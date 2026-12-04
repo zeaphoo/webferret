@@ -8,8 +8,10 @@ pub mod bing;
 mod duckduckgo;
 mod wikipedia;
 
-pub use bing::{BingEngine, WARMUP as BING_WARMUP};
-pub use duckduckgo::{DuckDuckGoEngine, WARMUP as DUCKDUCKGO_WARMUP};
+pub use bing::{BingEngine, SESSION_HEADERS as BING_SESSION_HEADERS, WARMUP as BING_WARMUP};
+pub use duckduckgo::{
+    DuckDuckGoEngine, SESSION_HEADERS as DUCKDUCKGO_SESSION_HEADERS, WARMUP as DUCKDUCKGO_WARMUP,
+};
 pub use wikipedia::WikipediaEngine;
 
 /// True when an HTML body is a captcha / bot-check interstitial rather than a
@@ -18,6 +20,26 @@ pub use wikipedia::WikipediaEngine;
 /// Shared by adapters because the markers are not engine-specific, and because a
 /// captcha that parses as zero results makes a blocked pool look healthy — the
 /// failure mode this function exists to prevent.
+/// True when an engine answered, but with nothing the query is about.
+///
+/// An engine can serve a decoy rather than a block: a page that parses cleanly, with
+/// the query in its own title, and ten results about something else entirely. Bing
+/// does exactly this from this host — a `postgres logical replication` search
+/// returned ten results about TikTok in Chinese, under a page titled `postgres
+/// logical replication - Search`. Measured frequency on a fresh session: it lands on
+/// the session's first answered request often enough that one query in six was
+/// affected.
+///
+/// So "parsed zero results" and "parsed results about nothing" are the same problem
+/// from the caller's side, and both warrant asking again. Deliberately not a
+/// challenge: a challenge needs a browser, a decoy only needs a second request.
+pub fn is_decoy(query: &str, results: &[crate::engine::RawResult]) -> bool {
+    !results.is_empty()
+        && !results
+            .iter()
+            .any(|r| !crate::score::is_off_query(query, &r.title, &r.snippet))
+}
+
 pub fn is_challenge_html(html: &str) -> bool {
     let sample: String = html
         .chars()
@@ -39,4 +61,48 @@ pub fn is_challenge_html(html: &str) -> bool {
 /// container at all. Used only to sharpen an "empty answer" into a warning.
 pub fn looks_like_empty_serp(html: &str) -> bool {
     !html.contains("b_algo") && !html.contains("result-link")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::engine::RawResult;
+
+    fn result(title: &str, snippet: &str) -> RawResult {
+        RawResult {
+            title: title.to_string(),
+            url: "https://example.com/x".to_string(),
+            snippet: snippet.to_string(),
+            published_date: None,
+            rank: 1,
+        }
+    }
+
+    #[test]
+    fn a_set_of_unrelated_pages_is_a_decoy() {
+        let page = vec![
+            result("Powerball Draw Result", "winning numbers"),
+            result("King Seiko straps", "leather watch bands"),
+            result("Yoga Clothes", "activewear"),
+        ];
+        assert!(is_decoy("postgres logical replication", &page));
+    }
+
+    #[test]
+    fn a_single_on_topic_result_is_enough_to_excuse_the_set() {
+        // The decoy judgement is "nothing here is about the query", not "most of this
+        // is". A real SERP with a weak tail must not be thrown away and re-requested.
+        let page = vec![
+            result("Powerball Draw Result", "winning numbers"),
+            result("PostgreSQL logical replication", "how to set it up"),
+        ];
+        assert!(!is_decoy("postgres logical replication", &page));
+    }
+
+    #[test]
+    fn an_empty_set_is_not_a_decoy() {
+        // Nothing to judge. An engine that answered with no results is reported as
+        // such, not silently re-requested.
+        assert!(!is_decoy("postgres logical replication", &[]));
+    }
 }

@@ -24,8 +24,11 @@ pub mod score;
 pub use client::{ClientError, ClientResponse, EngineClient};
 pub use engine::{
     Engine, EngineEntry, EngineFailure, EngineFuture, EngineOutcome, EngineQuery, EngineResult,
-    FailureReason, Quality, RawResult, SkipReason, Transport,
+    FailureReason, PrepareFuture, Quality, RawResult, SkipReason, Transport,
 };
-pub use engines::{BING_WARMUP, BingEngine, DUCKDUCKGO_WARMUP, DuckDuckGoEngine, WikipediaEngine};
+pub use engines::{
+    BING_SESSION_HEADERS, BING_WARMUP, BingEngine, DUCKDUCKGO_SESSION_HEADERS, DUCKDUCKGO_WARMUP,
+    DuckDuckGoEngine, WikipediaEngine,
+};
 pub use fusion::{Fused, fuse};
 pub use orchestrator::{SearchRequest, SearchService};

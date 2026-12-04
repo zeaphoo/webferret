@@ -52,6 +52,13 @@ pub enum EngineClient {
 }
 
 impl EngineClient {
+    /// Warm a session-backed client, or do nothing on the plain one.
+    pub async fn prepare(&self) {
+        if let Self::Session(session) = self {
+            session.warm_up().await;
+        }
+    }
+
     /// Prefer the session; fall back with a log line when it could not be built.
     pub fn new(engine: &'static str, plain: HttpClient, session: Option<Session>) -> Self {
         match session {
@@ -165,6 +172,7 @@ mod tests {
         Session::new(SessionSpec {
             engine: "test",
             warmup_url: None,
+            headers: vec![("Accept-Language", "en-US,en;q=0.9")],
             max_bytes: 4096,
             timeout: Duration::from_secs(1),
             profile: BrowserProfile::Chrome149,

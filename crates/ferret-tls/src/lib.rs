@@ -38,6 +38,8 @@ use wreq_util::{Emulation, Platform, Profile};
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BrowserProfile {
     Chrome149,
+    /// The reference's own engine profile (`bing.ts`, `chrome_142` on Windows).
+    Chrome142,
     Chrome148,
     Chrome143,
     Firefox144,
@@ -48,6 +50,7 @@ impl BrowserProfile {
     pub fn parse(raw: &str) -> Option<Self> {
         match raw.trim().to_ascii_lowercase().as_str() {
             "chrome149" | "chrome_149" | "chrome" => Some(Self::Chrome149),
+            "chrome142" | "chrome_142" => Some(Self::Chrome142),
             "chrome148" | "chrome_148" => Some(Self::Chrome148),
             "chrome143" | "chrome_143" => Some(Self::Chrome143),
             "firefox144" | "firefox_144" | "firefox" => Some(Self::Firefox144),
@@ -59,6 +62,7 @@ impl BrowserProfile {
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Chrome149 => "chrome149",
+            Self::Chrome142 => "chrome142",
             Self::Chrome148 => "chrome148",
             Self::Chrome143 => "chrome143",
             Self::Firefox144 => "firefox144",
@@ -69,6 +73,7 @@ impl BrowserProfile {
     fn profile(self) -> Profile {
         match self {
             Self::Chrome149 => Profile::Chrome149,
+            Self::Chrome142 => Profile::Chrome142,
             Self::Chrome148 => Profile::Chrome148,
             Self::Chrome143 => Profile::Chrome143,
             Self::Firefox144 => Profile::Firefox144,
@@ -167,6 +172,38 @@ impl SessionResponse {
     }
 }
 
+/// How many times an origin is visited before it is queried.
+///
+/// Two. Measured on Bing from this host, one query per fresh session — the shape a
+/// one-shot CLI and the parity harness both produce — with the query string correct:
+///
+/// | visits before the query | parsed | on-topic |
+/// |---|---|---|
+/// | 1 | 60 | 10 |
+/// | 2 | 60 | 60 |
+///
+/// The second visit is not a fix and is not relied on as one: repeated measurement
+/// showed it moving a run from 10 of 60 to 60 of 60 in one window and doing nothing
+/// in another, so the decoy behaviour is probabilistic. What actually keeps the
+/// answer honest is the adapter's one-shot retry when it parses a decoy
+/// (`ferret_search::engines::is_decoy`). Two visits stay because they measurably
+/// reduce how often the retry is needed, and because a session that has exchanged
+/// cookies once behaves better at the origin for reasons this change did not
+/// identify.
+///
+/// Hypotheses tested and rejected before concluding the count is not the mechanism:
+/// `Accept-Language` on the warm-up, profile and platform, the cookie set itself, and
+/// draining the response body. All are recorded in
+/// `openspec/changes/m1a-engine-query-shape/design.md`.
+const WARMUP_VISITS: usize = 2;
+
+/// Headers the pinned profile owns. An engine setting them by hand would contradict
+/// the connection's own fingerprint.
+fn is_browser_naming(name: &str) -> bool {
+    let lower = name.to_ascii_lowercase();
+    lower == "user-agent" || lower == "sec-ch-ua" || lower.starts_with("sec-ch-ua-")
+}
+
 #[derive(Debug, thiserror::Error)]
 pub enum SessionError {
     #[error("could not build the impersonating client: {0}")]
@@ -183,6 +220,7 @@ pub enum SessionError {
 pub struct Session {
     client: wreq::Client,
     engine: &'static str,
+    headers: Vec<(&'static str, &'static str)>,
     warmup_url: Option<String>,
     warmed: std::sync::Arc<tokio::sync::OnceCell<()>>,
     max_bytes: usize,
@@ -197,6 +235,21 @@ pub struct SessionSpec {
     /// Origin page visited once before the first query. `None` for engines whose
     /// origin is a plain API that has no such convention.
     pub warmup_url: Option<&'static str>,
+    /// Headers every request carries, the warm-up visit included.
+    ///
+    /// The warm-up is why this exists rather than being left to each adapter's query
+    /// call. `Accept-Language` on the query alone is not enough: the warm-up goes out
+    /// first, and without a language the origin infers a market from the IP and writes
+    /// it into a cookie. Measured from a Hong Kong-egress host, `postgres logical
+    /// replication` came back as pages about 奇華餅家 and Larvotto with `setlang=en` on
+    /// the query — the cookie had already decided. The reference's `EngineSession` puts
+    /// these on the session for the same reason (its comment: "The warm-up visit
+    /// carries it too, as in the measured shape").
+    ///
+    /// Browser-naming headers are dropped: the pinned profile owns the UA and the
+    /// client hints, and contradicting the connection's own fingerprint is worse than
+    /// saying nothing.
+    pub headers: Vec<(&'static str, &'static str)>,
     pub max_bytes: usize,
     pub timeout: Duration,
     pub profile: BrowserProfile,
@@ -222,6 +275,7 @@ impl Session {
         Ok(Self {
             client,
             engine: spec.engine,
+            headers: spec.headers,
             warmup_url: spec.warmup_url.map(str::to_string),
             warmed: std::sync::Arc::new(tokio::sync::OnceCell::new()),
             max_bytes: spec.max_bytes,
@@ -235,6 +289,7 @@ impl Session {
         cfg: &Config,
         engine: &'static str,
         warmup_url: Option<&'static str>,
+        headers: Vec<(&'static str, &'static str)>,
     ) -> Result<Self, SessionError> {
         let profile = cfg
             .engine_profile
@@ -250,6 +305,7 @@ impl Session {
         Self::new(SessionSpec {
             engine,
             warmup_url,
+            headers,
             max_bytes: cfg.max_response_bytes,
             timeout: Duration::from_millis(cfg.engine_timeout_ms),
             profile,
@@ -276,23 +332,50 @@ impl Session {
         self.warmed
             .get_or_init(|| async {
                 let budget = self.timeout.min(Duration::from_secs(8));
-                match tokio::time::timeout(budget, self.client.get(url.as_str()).send()).await {
-                    Ok(Ok(response)) => {
-                        tracing::debug!(
+                for visit in 0..WARMUP_VISITS {
+                    match tokio::time::timeout(budget, self.visit(url)).await {
+                        Ok(Ok(status)) => tracing::debug!(
                             engine = self.engine,
-                            status = response.status().as_u16(),
-                            "warm-up visit complete"
-                        );
-                    }
-                    Ok(Err(e)) => {
-                        tracing::debug!(engine = self.engine, error = %e, "warm-up visit failed (ignored)");
-                    }
-                    Err(_) => {
-                        tracing::debug!(engine = self.engine, "warm-up visit timed out (ignored)");
+                            visit = visit + 1,
+                            status,
+                            "warm-up visit complete and drained"
+                        ),
+                        Ok(Err(e)) => tracing::debug!(
+                            engine = self.engine,
+                            visit = visit + 1,
+                            error = %e,
+                            "warm-up visit failed (ignored)"
+                        ),
+                        Err(_) => tracing::debug!(
+                            engine = self.engine,
+                            visit = visit + 1,
+                            "warm-up visit timed out (ignored)"
+                        ),
                     }
                 }
             })
             .await;
+    }
+
+    /// One warm-up request, with its body read to the end.
+    async fn visit(&self, url: &str) -> Result<u16, SessionError> {
+        let response = self
+            .headers_on(self.client.get(url), &[])
+            .send()
+            .await
+            .map_err(|e| SessionError::Request {
+                url: url.to_string(),
+                message: e.to_string(),
+            })?;
+        let status = response.status().as_u16();
+        // Read the body, do not merely receive it: an unread response cannot go back
+        // to the connection pool, so the next request would open a fresh connection
+        // and the warm-up would have bought nothing.
+        response
+            .bytes()
+            .await
+            .map_err(|e| SessionError::Body(e.to_string()))?;
+        Ok(status)
     }
 
     pub fn is_warmed(&self) -> bool {
@@ -306,10 +389,7 @@ impl Session {
         headers: &[(&str, &str)],
     ) -> Result<SessionResponse, SessionError> {
         self.warm_up().await;
-        let mut request = self.client.get(url);
-        for (name, value) in headers {
-            request = request.header(*name, *value);
-        }
+        let request = self.headers_on(self.client.get(url), headers);
         self.finish(request, url).await
     }
 
@@ -321,15 +401,46 @@ impl Session {
         headers: &[(&str, &str)],
     ) -> Result<SessionResponse, SessionError> {
         self.warm_up().await;
-        let mut request = self
-            .client
-            .post(url)
-            .header("Content-Type", "application/x-www-form-urlencoded")
+        let extra: Vec<(&str, &str)> = {
+            let mut merged = vec![("Content-Type", "application/x-www-form-urlencoded")];
+            merged.extend_from_slice(headers);
+            merged
+        };
+        let request = self
+            .headers_on(self.client.post(url), &extra)
             .body(body.to_string());
-        for (name, value) in headers {
-            request = request.header(*name, *value);
-        }
         self.finish(request, url).await
+    }
+
+    /// Session defaults first, then the call's own headers, which win.
+    ///
+    /// Browser-naming headers never come from config: the profile sets them, and a
+    /// hand-written `User-Agent` on a connection that is not that browser is a
+    /// contradiction the origin can see.
+    fn headers_on(
+        &self,
+        mut request: wreq::RequestBuilder,
+        extra: &[(&str, &str)],
+    ) -> wreq::RequestBuilder {
+        let mut map = wreq::header::HeaderMap::new();
+        for (name, value) in self.headers.iter().chain(extra.iter()) {
+            if is_browser_naming(name) {
+                continue;
+            }
+            let (Ok(name), Ok(value)) = (
+                wreq::header::HeaderName::try_from(*name),
+                wreq::header::HeaderValue::try_from(*value),
+            ) else {
+                continue;
+            };
+            // `insert` rather than `append`: a later set of the same header replaces the
+            // earlier one, which is what "the query's own language overrides it" means.
+            map.insert(name, value);
+        }
+        if !map.is_empty() {
+            request = request.headers(map);
+        }
+        request
     }
 
     async fn finish(
@@ -409,6 +520,7 @@ mod tests {
         SessionSpec {
             engine,
             warmup_url: None,
+            headers: Vec::new(),
             max_bytes: 1024 * 1024,
             timeout: Duration::from_secs(5),
             profile: BrowserProfile::Chrome149,
@@ -435,6 +547,7 @@ mod tests {
     fn profile_names_round_trip() {
         for p in [
             BrowserProfile::Chrome149,
+            BrowserProfile::Chrome142,
             BrowserProfile::Chrome148,
             BrowserProfile::Chrome143,
             BrowserProfile::Firefox144,
@@ -488,7 +601,7 @@ mod tests {
             engine_platform: Some("windows".into()),
             ..Config::default()
         };
-        let session = Session::from_config(&cfg, "bing", None).unwrap();
+        let session = Session::from_config(&cfg, "bing", None, Vec::new()).unwrap();
         assert_eq!(session.profile(), BrowserProfile::Firefox144);
     }
 
@@ -498,7 +611,7 @@ mod tests {
             engine_profile: Some("netscape".into()),
             ..Config::default()
         };
-        let session = Session::from_config(&cfg, "bing", None).unwrap();
+        let session = Session::from_config(&cfg, "bing", None, Vec::new()).unwrap();
         assert_eq!(session.profile(), BrowserProfile::Chrome149);
     }
 }

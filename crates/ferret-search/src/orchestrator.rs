@@ -109,10 +109,22 @@ impl SearchService {
 
     /// Run one search end to end.
     pub async fn search(&self, request: SearchRequest) -> SearchOutput {
-        let started = Instant::now();
         let vertical = intent::resolve(&request.query, false, request.vertical);
         let roster = self.select_engines(&request);
 
+        // Prepare every engine's transport FIRST, and start the clock after. A
+        // session's warm-up visits are the cost of having an identity at all, not the
+        // cost of answering this query; charging them to the pool's soft deadline made
+        // the first search of a process pay for two origin visits plus the request and
+        // get abandoned half the time. Measured: with preparation inside the budget the
+        // port reported zero results and `some_engines_failed` where the reference
+        // reported ten results, on the same query in the same minute.
+        //
+        // Concurrent because they are independent, and each engine is prepared once per
+        // process regardless of how many queries follow.
+        futures_util::future::join_all(roster.iter().map(|e| e.engine.prepare())).await;
+
+        let started = Instant::now();
         let outcomes = self.dispatch(&request, &roster).await;
         let elapsed_ms = started.elapsed().as_millis() as u64;
 

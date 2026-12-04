@@ -11,7 +11,9 @@ use scraper::{Html, Selector};
 
 use super::is_challenge_html;
 use crate::client::{ClientError, EngineClient};
-use crate::engine::{Engine, EngineFailure, EngineFuture, EngineQuery, RawResult, Transport};
+use crate::engine::{
+    Engine, EngineFailure, EngineFuture, EngineQuery, PrepareFuture, RawResult, Transport,
+};
 
 const FORM_URL: &str = "https://lite.duckduckgo.com/lite/";
 
@@ -20,6 +22,13 @@ const FORM_URL: &str = "https://lite.duckduckgo.com/lite/";
 /// Exposed so the roster can build this engine's session with the right warm-up
 /// target rather than the adapter owning client construction.
 pub const WARMUP: &str = "https://lite.duckduckgo.com/";
+
+/// Headers the session carries on every request, the warm-up included.
+///
+/// Same reason as Bing's `SESSION_HEADERS`: a warm-up that does not name a language
+/// lets the origin pick a market from the IP and keep it in a cookie, and the query's
+/// own `Accept-Language` arrives too late to undo that.
+pub const SESSION_HEADERS: &[(&str, &str)] = &[("Accept-Language", "en-US,en;q=0.9")];
 
 #[derive(Debug)]
 pub struct DuckDuckGoEngine {
@@ -40,6 +49,12 @@ impl DuckDuckGoEngine {
 impl Engine for DuckDuckGoEngine {
     fn name(&self) -> &'static str {
         "duckduckgo"
+    }
+
+    fn prepare(&self) -> PrepareFuture<'_> {
+        Box::pin(async move {
+            self.client.prepare().await;
+        })
     }
 
     fn search<'a>(&'a self, query: &'a EngineQuery) -> EngineFuture<'a> {

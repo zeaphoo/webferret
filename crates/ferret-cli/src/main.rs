@@ -19,8 +19,9 @@ use ferret_core::surface::search_for_cli;
 use ferret_fetch::{FetchRequest, Fetcher};
 use ferret_mcp::WebferretServer;
 use ferret_search::{
-    BING_WARMUP, BingEngine, DUCKDUCKGO_WARMUP, DuckDuckGoEngine, EngineClient, EngineEntry,
-    Quality, SearchRequest, SearchService, WikipediaEngine,
+    BING_SESSION_HEADERS, BING_WARMUP, BingEngine, DUCKDUCKGO_SESSION_HEADERS, DUCKDUCKGO_WARMUP,
+    DuckDuckGoEngine, EngineClient, EngineEntry, Quality, SearchRequest, SearchService,
+    WikipediaEngine,
 };
 
 mod logging;
@@ -285,18 +286,21 @@ fn build_search(config: &Config) -> SearchService {
     // A session per engine: its own cookie jar and warm-up. A failure to build one
     // is not fatal — the engine runs on the plain client and reports a degraded
     // transport, which is how a soft block gets traced to its cause.
-    let session =
-        |engine: &'static str, warmup: &'static str| match ferret_tls::Session::from_config(
-            config,
-            engine,
-            Some(warmup),
-        ) {
+    //
+    // The headers go on the SESSION, not on each query, because the warm-up visit
+    // needs them too: without `Accept-Language` there the origin infers a market from
+    // the IP and keeps it in a cookie that the query's own header cannot override.
+    let session = |engine: &'static str,
+                   warmup: &'static str,
+                   headers: &'static [(&'static str, &'static str)]| {
+        match ferret_tls::Session::from_config(config, engine, Some(warmup), headers.to_vec()) {
             Ok(s) => Some(s),
             Err(e) => {
                 tracing::warn!(engine, error = %e, "could not build a browser-shaped session");
                 None
             }
-        };
+        }
+    };
 
     // The reference's keyless general pool, and nothing more: Bing, DuckDuckGo and
     // Wikipedia. Weights mirror it — Wikipedia is deliberately low-weight because
@@ -307,14 +311,18 @@ fn build_search(config: &Config) -> SearchService {
                 EngineClient::new(
                     "duckduckgo",
                     http.clone(),
-                    session("duckduckgo", DUCKDUCKGO_WARMUP),
+                    session("duckduckgo", DUCKDUCKGO_WARMUP, DUCKDUCKGO_SESSION_HEADERS),
                 ),
                 timeout,
             ))
             .with_weight(1.0)
             .with_quality(Quality::Medium),
             EngineEntry::new(BingEngine::new(
-                EngineClient::new("bing", http.clone(), session("bing", BING_WARMUP)),
+                EngineClient::new(
+                    "bing",
+                    http.clone(),
+                    session("bing", BING_WARMUP, BING_SESSION_HEADERS),
+                ),
                 timeout,
             ))
             .with_weight(1.0)

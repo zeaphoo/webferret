@@ -23,7 +23,7 @@ And parity has three layers, only two of which this egress can measure:
 | layer | judge | now |
 |---|---|---|
 | **shape** | Rust output satisfies every field/type/presence rule in `contracts/fields.md` | **71/71 captures** |
-| **degradation** | both binaries, same moment, same egress: same `status` / `reason` / empty-set behaviour | **1 of 6 sampled fixtures agree**, 5 differ at 3/3 stability |
+| **degradation** | both binaries, same moment, same egress: same `status` / `reason` / empty-set behaviour | **7 of 19 fixtures agree**, 12 differ; port 3/3 stable on 17 |
 | **ranking** | top-N URL overlap on a healthy SERP | deferred — no clean egress exists, not claimed |
 
 Shape parity is green. Degradation parity is measured and failing on one named
@@ -40,6 +40,7 @@ retrofit:
 establish-contracts   ✓  contract captured from the reference, generated, guarded
 m0-search-fetch-…     ✓  search + fetch end to end, managed browser, config, MCP
 m1-engine-sessions    ✓  browser-shaped engine transport (negative result, recorded)
+m1a-engine-query-shape ✓ the transport's real defects, found and fixed
 ```
 
 Eleven and a half thousand lines of Rust against the reference's eighty thousand
@@ -150,17 +151,38 @@ exactly one JSON document or protocol frames — never a log line.
 | `FERRET_USER_AGENT` | `ferret/<version>` | advertised agent |
 | `FERRET_LOG` | `info` | `tracing` filter; logs always go to stderr |
 
-### The engine lane presents a browser
+### The engine lane presents a browser — and asks the right question
 
 Engines are queried through `ferret-tls`: a pinned `wreq`/`wreq-util` profile, a
-per-engine cookie jar, and one warm-up visit to the origin per process. Page bodies
-go through the plain `ferret-http` client — identity matters for a search query and
-barely at all for retrieving a page, so the two lanes are separate crates rather
-than a flag.
+per-engine cookie jar, and warm-up visits to the origin made once per process *before*
+any query's budget starts. Page bodies go through the plain `ferret-http` client —
+identity matters for a search query and barely at all for retrieving a page, so the
+two lanes are separate crates rather than a flag.
 
-The claimed platform is **macOS regardless of the host**, and that is a measurement,
-not a preference: a datacenter Linux host claiming Linux Chrome got an empty result
-list from Bing while every other combination returned something.
+Three things turned out to matter, and the first two are not about identity at all:
+
+1. **The query string is part of the contract.** Bing is asked
+   `?q=…&setlang=en&form=QBRE`, exactly as the reference asks it. Drop `setlang` and
+   the origin localises the answer from its cookies and your IP: a `postgres logical
+   replication` search came back as ten results about TikTok in Chinese, under a page
+   titled `postgres logical replication - Search`. Measured 10 of 60 results on-topic
+   without those parameters, 60 of 60 with them.
+2. **Preparation is not query work.** Charging the warm-up visits to the 3.5 s pool
+   deadline made the first search of every process get abandoned in flight, reported
+   as zero results. It now runs before the clock starts.
+3. **A decoy gets one retry.** Bing will sometimes answer with a page that parses
+   cleanly and holds ten results about something else. The engine retries once on the
+   same session, at most twice in total.
+
+`cargo run -p ferret-search --example bing_probe -- chrome149 macos fresh` is the
+maintained diagnostic: it reports parsed and on-topic counts per query, per profile.
+
+The claimed platform is **macOS regardless of the host**. That is a measurement as of
+this writing, and it is worth knowing that the measurement it was originally based on
+was wrong (it counted CSS class names) and the conclusion survived re-testing by luck.
+What the re-test actually showed is that one pinned identity goes stale: the
+reference's own engine profile, `chrome_142` on Windows, is currently answered with
+decoys 5 times out of 6, while `chrome149` is answered properly.
 
 ### Degradation parity is a number
 
@@ -178,17 +200,29 @@ Repeated runs tell the truth that single samples cannot: the reference itself
 returned results on two of three identical runs of one query, so `--repeat N` takes
 a modal verdict per side and reports how stable each was.
 
-Current state, `--repeat 3`: **1 of 6 sampled fixtures agrees, 5 disagree at 3/3
-stability** — a systematic difference. Adding a browser-shaped TLS transport,
-warm-up and the reference's exact query shape did **not** close it. That is recorded
-as a negative result in that change's `design.md`
-(`openspec/changes/archive/2026-12-04-m1-engine-sessions/`) rather than
-tuned away, together with the one structural difference not yet replicated: the
-reference reuses one connection across its session lifetime.
+Current state, `--repeat 3` over all 19 general fixtures: **7 agree, 12 disagree**,
+and the port is 3/3 stable on 17 of the 19. What the 12 are is the interesting part:
 
-One measured inversion worth knowing: on a nonsense query this port returns a
-result the reference does not, because Wikipedia prefix-matched it. Winning by
-being less strict is a defect that looks like a success.
+- **10 are the reference receiving decoys.** Its own telemetry shows Bing handing it 7
+  or 10 raw results which its guard then drops as `off_query`, while the port receives
+  on-topic results for the same query in the same minute. Reaching the old target of
+  15/19 from here would mean failing the same way. The target was wrong, not the
+  instrument.
+- **2 are structural**: `t01` and `m01` are array queries, where the reference fans out
+  to 4 and 5 engine dispatches and the port sends 3.
+
+The history is worth keeping because it is the only reason the numbers are trusted:
+the first run took one sample per fixture and reported "7/19"; a repeated run showed
+the reference itself answering unreliably, so the single sample was measuring noise.
+Then a patch of work was built on a hypothesis (`m1-engine-sessions`) that turned out
+to be aimed at the wrong layer, and it closed as a documented negative result rather
+than being quietly retuned. The correction is
+`openspec/changes/m1a-engine-query-shape/`, and it lists six hypotheses that were
+tested and rejected before the real causes surfaced.
+
+One measured inversion worth knowing: on a nonsense query this port returns a result
+the reference does not, because Wikipedia prefix-matched it. Winning by being less
+strict is a defect that looks like a success.
 
 ### The browser is managed
 
@@ -356,6 +390,7 @@ core is cheaper than the reverse.
 | 1 | `establish-contracts` | types, error projections, shape-parity harness | ✓ |
 | 2 | `m0-search-fetch-surfaces` | workspace, config, `search` over the keyless pool, three-rung `fetch`, managed browser, MCP + CLI | ✓ |
 | 3 | `m1-engine-sessions` | browser-shaped engine transport: pinned TLS profile, per-engine jar, warm-up | ✓ (acceptance unmet) |
+| 3a | `m1a-engine-query-shape` | the query string, preparation outside the query budget, decoy retry | ✓ |
 | 4 | `m2-storage-cache` | SQLite store, migrations run, cache tier live, `ferret cache` | |
 | 5 | `m3-verticals-fanout` | intent router, `news/code/docs/papers/images`, the remaining 19 engines, multi-query fan-out, array queries | |
 | 6 | `m4-extract-crawl` | `extract`, `crawl`, schema/selector extraction | |

@@ -15,6 +15,9 @@ use std::sync::Arc;
 pub type EngineFuture<'a> = Pin<Box<dyn Future<Output = EngineResult> + Send + 'a>>;
 pub type EngineResult = Result<Vec<RawResult>, EngineFailure>;
 
+/// A preparation step that produces nothing: making a transport ready.
+pub type PrepareFuture<'a> = Pin<Box<dyn Future<Output = ()> + Send + 'a>>;
+
 /// One search result as an adapter produces it, before fusion.
 #[derive(Debug, Clone, PartialEq)]
 pub struct RawResult {
@@ -216,6 +219,20 @@ pub trait Engine: Send + Sync + fmt::Debug {
     /// Dispatch one query. Implementations must classify every outcome into
     /// [`EngineFailure`] and must not panic on a non-200 response.
     fn search<'a>(&'a self, query: &'a EngineQuery) -> EngineFuture<'a>;
+
+    /// Make the engine's transport ready, outside any query's budget.
+    ///
+    /// A browser-shaped session needs a warm-up visit before its first query, and
+    /// that visit is preparation, not query work: charging it to the pool's soft
+    /// deadline made a 3.5 s budget pay for two origin visits plus the search, so the
+    /// first query of a process was regularly abandoned while still in flight. The
+    /// pool calls this once, for every engine, before the clock starts.
+    ///
+    /// Idempotent and cheap after the first call. The default is a no-op for adapters
+    /// whose client needs no preparation.
+    fn prepare(&self) -> PrepareFuture<'_> {
+        Box::pin(async {})
+    }
 }
 
 /// What happened when one engine was asked.

@@ -10,9 +10,11 @@ use std::time::Duration;
 
 use scraper::{Html, Selector};
 
-use super::is_challenge_html;
+use super::{is_challenge_html, is_decoy};
 use crate::client::{ClientError, EngineClient};
-use crate::engine::{Engine, EngineFailure, EngineFuture, EngineQuery, RawResult, Transport};
+use crate::engine::{
+    Engine, EngineFailure, EngineFuture, EngineQuery, PrepareFuture, RawResult, Transport,
+};
 
 const SEARCH_URL: &str = "https://www.bing.com/search";
 
@@ -20,6 +22,25 @@ const SEARCH_URL: &str = "https://www.bing.com/search";
 /// DuckDuckGo does: measured, a fresh session per request got unrelated pages from
 /// the second query onward, while one warmed session answered every probe.
 pub const WARMUP: &str = "https://www.bing.com/";
+
+/// Headers the session carries on every request, the warm-up visit included.
+///
+/// The warm-up must carry the language, and this is the single most expensive thing
+/// found in `m1`. A warm-up without it lets Bing infer the market from the IP and
+/// write it into a cookie; `setlang=en` on the query does not override that cookie.
+/// Measured from this host, one query per fresh session:
+///
+/// | warm-up | parsed | on-topic |
+/// |---|---|---|
+/// | no `Accept-Language` | 60 | **10** |
+/// | with `Accept-Language` | 60 | **60** |
+///
+/// The junk was not random either: `postgres logical replication` came back as
+/// property listings for Larvotto and a Kee Wah Bakery shop page, which is what a
+/// Hong Kong market SERP looks like for an English technical query.
+///
+/// The reference's `bing.ts` sends the same pair and says so in a comment.
+pub const SESSION_HEADERS: &[(&str, &str)] = &[("Accept-Language", "en-US,en;q=0.9")];
 
 #[derive(Debug)]
 pub struct BingEngine {
@@ -42,67 +63,111 @@ impl Engine for BingEngine {
         "bing"
     }
 
-    fn search<'a>(&'a self, query: &'a EngineQuery) -> EngineFuture<'a> {
+    fn prepare(&self) -> PrepareFuture<'_> {
         Box::pin(async move {
-            let mut url = format!("{SEARCH_URL}?q={}", urlencode(&query.query));
-            if let Some(country) = &query.country {
-                url.push_str(&format!("&cc={}", urlencode(country)));
-            }
-            let lang = query
-                .language
-                .clone()
-                .unwrap_or_else(|| "en-US,en;q=0.9".to_string());
-
-            let response = match self
-                .client
-                .get(
-                    &url,
-                    &[
-                        ("Accept-Language", lang.as_str()),
-                        ("Accept", "text/html,application/xhtml+xml"),
-                    ],
-                )
-                .await
-            {
-                Ok(r) => r,
-                Err(ClientError::Timeout) => {
-                    return Err(EngineFailure::Timeout(format!(
-                        "bing did not answer within {}ms",
-                        self.timeout.as_millis()
-                    )));
-                }
-                Err(ClientError::Transport(message)) => {
-                    return Err(EngineFailure::Error(format!("bing: {message}")));
-                }
-            };
-
-            if response.status == 429 {
-                return Err(EngineFailure::RateLimit {
-                    detail: "bing returned 429".to_string(),
-                    retry_after_ms: response
-                        .header("retry-after")
-                        .and_then(|v| v.parse::<u64>().ok())
-                        .map(|s| s * 1000),
-                });
-            }
-
-            let html = response.body.clone();
-            if is_challenge_html(&html) {
-                return Err(EngineFailure::Challenge(
-                    "bing returned a challenge page".to_string(),
-                ));
-            }
-            if !(200..300).contains(&response.status) {
-                return Err(EngineFailure::Error(format!(
-                    "bing returned HTTP {}",
-                    response.status
-                )));
-            }
-
-            // An empty SERP is a legitimate answer, not an error.
-            Ok(parse_results(&html, query.max_results))
+            self.client.prepare().await;
         })
     }
+
+    fn search<'a>(&'a self, query: &'a EngineQuery) -> EngineFuture<'a> {
+        Box::pin(async move {
+            let url = search_url(&query.query, query.country.as_deref());
+            // The session already sends this; a per-query language overrides it.
+            let lang = query.language.clone();
+
+            // No `Accept` here on purpose. The profile supplies one that a real Chrome
+            // sends, and a hand-written shorter one contradicts the connection's own
+            // fingerprint — a browser-shaped TLS handshake announcing a header list no
+            // browser produces. The reference sets only `Accept-Language` on the same
+            // request and drops browser-naming headers from the session.
+            let mut headers: Vec<(&str, &str)> = Vec::new();
+            if let Some(lang) = lang.as_deref() {
+                headers.push(("Accept-Language", lang));
+            }
+            // Up to two attempts, and the second one is the point of this loop. Bing
+            // sometimes answers with a decoy: a page that parses cleanly and holds ten
+            // results about something else entirely (see `is_decoy` for the
+            // measurement). Asking again on the same session gets a real answer, so the
+            // retry belongs to the engine that can tell, not to the pool.
+            //
+            // Bounded at two rather than a loop: a decoy is a first-answer behaviour,
+            // and an unbounded retry would turn a persistently blocked engine into a
+            // self-inflicted rate limit.
+            let mut last = Vec::new();
+            for attempt in 0..2 {
+                let response = match self.client.get(&url, &headers).await {
+                    Ok(r) => r,
+                    Err(ClientError::Timeout) => {
+                        return Err(EngineFailure::Timeout(format!(
+                            "bing did not answer within {}ms",
+                            self.timeout.as_millis()
+                        )));
+                    }
+                    Err(ClientError::Transport(message)) => {
+                        return Err(EngineFailure::Error(format!("bing: {message}")));
+                    }
+                };
+
+                if response.status == 429 {
+                    return Err(EngineFailure::RateLimit {
+                        detail: "bing returned 429".to_string(),
+                        retry_after_ms: response
+                            .header("retry-after")
+                            .and_then(|v| v.parse::<u64>().ok())
+                            .map(|s| s * 1000),
+                    });
+                }
+
+                let html = response.body.clone();
+                if is_challenge_html(&html) {
+                    return Err(EngineFailure::Challenge(
+                        "bing returned a challenge page".to_string(),
+                    ));
+                }
+                if !(200..300).contains(&response.status) {
+                    return Err(EngineFailure::Error(format!(
+                        "bing returned HTTP {}",
+                        response.status
+                    )));
+                }
+
+                // An empty SERP is a legitimate answer, not an error — but it is also
+                // what a decoy that failed to parse looks like, so it earns the second
+                // attempt before it is believed.
+                last = parse_results(&html, query.max_results);
+                if !last.is_empty() && !is_decoy(&query.query, &last) {
+                    break;
+                }
+                tracing::debug!(
+                    attempt,
+                    results = last.len(),
+                    "bing answered with a decoy; asking again"
+                );
+            }
+            Ok(last)
+        })
+    }
+}
+
+/// The query string Bing is asked with.
+///
+/// This is the reference's measured on-topic shape, parameter for parameter
+/// (`bing.ts`): `setlang=en`, `form=QBRE`, and no market or result-count parameter.
+/// `setlang` is not cosmetic. Without it the origin localises the answer from its own
+/// cookies and the caller's IP, and this host gets Hong Kong market pages. Measured on
+/// one session in one minute, only the URL differing: without these two parameters a
+/// `postgres logical replication` search came back as ten results about TikTok in
+/// Chinese, three times out of three; with them, ten PostgreSQL pages, three times
+/// out of three.
+///
+/// `cc` is added only for a non-US country: the reference treats the United States as
+/// the same shape as the default, so sending it would itself be a difference.
+pub fn search_url(query: &str, country: Option<&str>) -> String {
+    let mut url = format!("{SEARCH_URL}?q={}&setlang=en&form=QBRE", urlencode(query));
+    if let Some(country) = country.filter(|c| !c.eq_ignore_ascii_case("us")) {
+        url.push_str(&format!("&cc={}", urlencode(country)));
+    }
+    url
 }
 
 pub fn parse_results(html: &str, max_results: usize) -> Vec<RawResult> {
@@ -277,6 +342,27 @@ mod tests {
         assert_eq!(r[0].url, "https://example.com/one");
         assert_eq!(r[0].published_date.as_deref(), Some("2025-01-15"));
         assert_eq!(r[1].rank, 2);
+    }
+
+    /// The two parameters the reference measured as decisive. Dropping either one is
+    /// the difference between ten PostgreSQL pages and ten TikTok pages, so it is a
+    /// test and not a comment.
+    #[test]
+    fn the_query_carries_the_measured_on_topic_shape() {
+        let url = search_url("postgres logical replication", None);
+        assert!(url.contains("setlang=en"), "{url}");
+        assert!(url.contains("form=QBRE"), "{url}");
+        assert!(url.contains("q=postgres+logical+replication"), "{url}");
+    }
+
+    #[test]
+    fn a_us_country_is_the_default_shape_and_is_not_sent() {
+        assert_eq!(
+            search_url("tokio", Some("us")),
+            search_url("tokio", None),
+            "the reference treats US as the default, so `cc=us` would be a difference"
+        );
+        assert!(search_url("tokio", Some("de")).contains("cc=de"));
     }
 
     #[test]

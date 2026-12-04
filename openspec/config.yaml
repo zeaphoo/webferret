@@ -40,6 +40,9 @@ context: |
     ✓ m0-search-fetch-surfaces  search + fetch end to end, managed browser, MCP, CLI
     ✓ m1-engine-sessions     engine transport; ACCEPTANCE UNMET — negative result
                              recorded in that change's design.md, not tuned away
+    ✓ m1a-engine-query-shape the same lane's real defects: query string, preparation
+                             outside the query budget, decoy retry. Parity is now
+                             blocked by the REFERENCE receiving decoys, not by us.
     → m2-storage-cache       SQLite store; unblocks extract/cache/diff/watch/crawl
       m3-verticals-fanout    intent router, 5 missing verticals, 19 missing engines
       m4-extract-crawl
@@ -55,6 +58,9 @@ context: |
 
   Known-imperfect-but-shipped
   ---------------------------
+  - Degradation parity is 7/19, and 10 of the 12 disagreements are the reference
+    failing where this port succeeds. Do not "fix" that by reproducing its failure,
+    and do not treat the old 15/19 target as live.
   - The fetch ladder's TLS rung is declared and refuses (tls_tier_unavailable)
     even though ferret-tls exists for the engine lane. Wiring it into fetch is
     m2 work; do not report it as implemented.

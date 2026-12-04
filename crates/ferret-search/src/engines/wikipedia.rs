@@ -12,7 +12,7 @@
 use serde_json::Value;
 
 use crate::client::{ClientError, EngineClient};
-use crate::engine::{Engine, EngineFailure, EngineFuture, EngineQuery, RawResult};
+use crate::engine::{Engine, EngineFailure, EngineFuture, EngineQuery, PrepareFuture, RawResult};
 
 #[derive(Debug)]
 pub struct WikipediaEngine {
@@ -43,6 +43,12 @@ impl WikipediaEngine {
 impl Engine for WikipediaEngine {
     fn name(&self) -> &'static str {
         "wikipedia"
+    }
+
+    fn prepare(&self) -> PrepareFuture<'_> {
+        Box::pin(async move {
+            self.client.prepare().await;
+        })
     }
 
     fn search<'a>(&'a self, query: &'a EngineQuery) -> EngineFuture<'a> {
