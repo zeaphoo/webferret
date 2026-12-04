@@ -41,6 +41,10 @@ fn run_live(args: &[String]) -> Result<()> {
     while i < args.len() {
         match args[i].as_str() {
             "--dry-run" => opts.dry_run = true,
+            "--repeat" => {
+                i += 1;
+                opts.repeat = args.get(i).and_then(|v| v.parse().ok()).unwrap_or(1);
+            }
             "--limit" => {
                 i += 1;
                 opts.limit = args.get(i).and_then(|v| v.parse().ok());
@@ -210,7 +214,7 @@ fn main() -> Result<()> {
     if args.first().map(String::as_str) != Some("check") {
         eprintln!("usage:");
         eprintln!("  parity check [--json] [--verbose] [--root <dir>]");
-        eprintln!("  parity live  [--limit N] [--only id,id] [--dry-run]");
+        eprintln!("  parity live  [--limit N] [--only id,id] [--repeat N] [--dry-run]");
         eprintln!("               [--wigolo <dist/index.js>] [--ferret <bin>] [--out <file>]");
         std::process::exit(2);
     }

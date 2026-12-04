@@ -18,6 +18,7 @@ ferret-search.workspace = true
 ferret-fetch.workspace = true
 ferret-mcp.workspace = true
 ferret-http.workspace = true
+ferret-tls.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 clap.workspace = true

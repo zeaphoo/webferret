@@ -7,23 +7,33 @@
 
 use std::time::Duration;
 
-use ferret_http::{HttpClient, HttpError};
 use scraper::{Html, Selector};
 
 use super::is_challenge_html;
-use crate::engine::{Engine, EngineFailure, EngineFuture, EngineQuery, RawResult};
+use crate::client::{ClientError, EngineClient};
+use crate::engine::{Engine, EngineFailure, EngineFuture, EngineQuery, RawResult, Transport};
 
 const FORM_URL: &str = "https://lite.duckduckgo.com/lite/";
 
+/// The origin a person would visit before searching.
+///
+/// Exposed so the roster can build this engine's session with the right warm-up
+/// target rather than the adapter owning client construction.
+pub const WARMUP: &str = "https://lite.duckduckgo.com/";
+
 #[derive(Debug)]
 pub struct DuckDuckGoEngine {
-    http: HttpClient,
+    client: EngineClient,
     timeout: Duration,
 }
 
 impl DuckDuckGoEngine {
-    pub fn new(http: HttpClient, timeout: Duration) -> Self {
-        Self { http, timeout }
+    pub fn new(client: EngineClient, timeout: Duration) -> Self {
+        Self { client, timeout }
+    }
+
+    pub fn transport(&self) -> Transport {
+        self.client.transport()
     }
 }
 
@@ -40,31 +50,25 @@ impl Engine for DuckDuckGoEngine {
                 .clone()
                 .unwrap_or_else(|| "en-US,en;q=0.9".to_string());
 
-            let result = tokio::time::timeout(
-                self.timeout,
-                self.http.post_form(
-                    FORM_URL,
-                    &body,
-                    &[
-                        ("Accept-Language", lang.as_str()),
-                        ("Origin", "https://lite.duckduckgo.com"),
-                        ("Referer", FORM_URL),
-                        ("Sec-Fetch-Site", "same-origin"),
-                        ("Sec-Fetch-User", "?1"),
-                    ],
-                ),
-            )
-            .await;
+            let headers = [
+                ("Accept-Language", lang.as_str()),
+                ("Origin", "https://lite.duckduckgo.com"),
+                ("Referer", FORM_URL),
+                ("Sec-Fetch-Site", "same-origin"),
+                ("Sec-Fetch-User", "?1"),
+            ];
 
-            let response = match result {
-                Err(_) => {
+            let response = match self.client.post_form(FORM_URL, &body, &headers).await {
+                Ok(r) => r,
+                Err(ClientError::Timeout) => {
                     return Err(EngineFailure::Timeout(format!(
                         "duckduckgo did not answer within {}ms",
                         self.timeout.as_millis()
                     )));
                 }
-                Ok(Err(e)) => return Err(map_http_error(e)),
-                Ok(Ok(r)) => r,
+                Err(ClientError::Transport(message)) => {
+                    return Err(EngineFailure::Error(format!("duckduckgo: {message}")));
+                }
             };
 
             // 202 is DuckDuckGo's challenge page, not a result page.
@@ -83,7 +87,7 @@ impl Engine for DuckDuckGoEngine {
                 });
             }
 
-            let html = response.text();
+            let html = response.body.clone();
             let results = parse_results(&html, query.max_results);
 
             // A page that parsed to results is a result page even if it carries a
@@ -101,14 +105,6 @@ impl Engine for DuckDuckGoEngine {
             }
             Ok(results)
         })
-    }
-}
-
-fn map_http_error(e: HttpError) -> EngineFailure {
-    if matches!(e, HttpError::Timeout { .. }) {
-        EngineFailure::Timeout(e.to_string())
-    } else {
-        EngineFailure::Error(e.to_string())
     }
 }
 

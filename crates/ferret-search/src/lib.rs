@@ -12,6 +12,7 @@
 //! accidentally become slow, which is a stronger guarantee than a comment saying
 //! it should not.
 
+pub mod client;
 pub mod engine;
 pub mod engines;
 pub mod fusion;
@@ -20,10 +21,11 @@ pub mod ledger;
 pub mod orchestrator;
 pub mod score;
 
+pub use client::{ClientError, ClientResponse, EngineClient};
 pub use engine::{
     Engine, EngineEntry, EngineFailure, EngineFuture, EngineOutcome, EngineQuery, EngineResult,
-    FailureReason, Quality, RawResult, SkipReason,
+    FailureReason, Quality, RawResult, SkipReason, Transport,
 };
-pub use engines::{BingEngine, DuckDuckGoEngine, WikipediaEngine};
+pub use engines::{BING_WARMUP, BingEngine, DUCKDUCKGO_WARMUP, DuckDuckGoEngine, WikipediaEngine};
 pub use fusion::{Fused, fuse};
 pub use orchestrator::{SearchRequest, SearchService};

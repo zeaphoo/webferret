@@ -1,0 +1,21 @@
+[package]
+name = "ferret-tls"
+description = "Browser-shaped outbound identity for the engine lane"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+ferret-config.workspace = true
+wreq.workspace = true
+wreq-util.workspace = true
+tokio.workspace = true
+bytes.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+reqwest.workspace = true
+tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }

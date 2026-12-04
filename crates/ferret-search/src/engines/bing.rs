@@ -8,23 +8,32 @@
 
 use std::time::Duration;
 
-use ferret_http::{HttpClient, HttpError};
 use scraper::{Html, Selector};
 
 use super::is_challenge_html;
-use crate::engine::{Engine, EngineFailure, EngineFuture, EngineQuery, RawResult};
+use crate::client::{ClientError, EngineClient};
+use crate::engine::{Engine, EngineFailure, EngineFuture, EngineQuery, RawResult, Transport};
 
 const SEARCH_URL: &str = "https://www.bing.com/search";
 
+/// The origin a person would visit before searching. Bing needs this more than
+/// DuckDuckGo does: measured, a fresh session per request got unrelated pages from
+/// the second query onward, while one warmed session answered every probe.
+pub const WARMUP: &str = "https://www.bing.com/";
+
 #[derive(Debug)]
 pub struct BingEngine {
-    http: HttpClient,
+    client: EngineClient,
     timeout: Duration,
 }
 
 impl BingEngine {
-    pub fn new(http: HttpClient, timeout: Duration) -> Self {
-        Self { http, timeout }
+    pub fn new(client: EngineClient, timeout: Duration) -> Self {
+        Self { client, timeout }
+    }
+
+    pub fn transport(&self) -> Transport {
+        self.client.transport()
     }
 }
 
@@ -44,27 +53,27 @@ impl Engine for BingEngine {
                 .clone()
                 .unwrap_or_else(|| "en-US,en;q=0.9".to_string());
 
-            let result = tokio::time::timeout(
-                self.timeout,
-                self.http.get(
+            let response = match self
+                .client
+                .get(
                     &url,
                     &[
                         ("Accept-Language", lang.as_str()),
                         ("Accept", "text/html,application/xhtml+xml"),
                     ],
-                ),
-            )
-            .await;
-
-            let response = match result {
-                Err(_) => {
+                )
+                .await
+            {
+                Ok(r) => r,
+                Err(ClientError::Timeout) => {
                     return Err(EngineFailure::Timeout(format!(
                         "bing did not answer within {}ms",
                         self.timeout.as_millis()
                     )));
                 }
-                Ok(Err(e)) => return Err(map_http_error(e)),
-                Ok(Ok(r)) => r,
+                Err(ClientError::Transport(message)) => {
+                    return Err(EngineFailure::Error(format!("bing: {message}")));
+                }
             };
 
             if response.status == 429 {
@@ -77,7 +86,7 @@ impl Engine for BingEngine {
                 });
             }
 
-            let html = response.text();
+            let html = response.body.clone();
             if is_challenge_html(&html) {
                 return Err(EngineFailure::Challenge(
                     "bing returned a challenge page".to_string(),
@@ -93,14 +102,6 @@ impl Engine for BingEngine {
             // An empty SERP is a legitimate answer, not an error.
             Ok(parse_results(&html, query.max_results))
         })
-    }
-}
-
-fn map_http_error(e: HttpError) -> EngineFailure {
-    if matches!(e, HttpError::Timeout { .. }) {
-        EngineFailure::Timeout(e.to_string())
-    } else {
-        EngineFailure::Error(e.to_string())
     }
 }
 

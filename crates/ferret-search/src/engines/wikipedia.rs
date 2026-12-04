@@ -11,16 +11,17 @@
 
 use serde_json::Value;
 
+use crate::client::{ClientError, EngineClient};
 use crate::engine::{Engine, EngineFailure, EngineFuture, EngineQuery, RawResult};
 
 #[derive(Debug)]
 pub struct WikipediaEngine {
-    http: ferret_http::HttpClient,
+    client: EngineClient,
 }
 
 impl WikipediaEngine {
-    pub fn new(http: ferret_http::HttpClient) -> Self {
-        Self { http }
+    pub fn new(client: EngineClient) -> Self {
+        Self { client }
     }
 
     fn endpoint(language: Option<&str>, query: &str, limit: usize) -> String {
@@ -48,17 +49,22 @@ impl Engine for WikipediaEngine {
         Box::pin(async move {
             let url = Self::endpoint(query.language.as_deref(), &query.query, query.max_results);
 
-            // The client already carries a policy-compliant agent; overriding it
-            // here with a bare product token is what got this endpoint a 403.
+            // The client already carries a policy-compliant agent; overriding it here
+            // with a bare product token is what got this endpoint a 403.
+            //
+            // This engine deliberately runs on the plain client even though the
+            // roster hands every adapter the same type: Wikimedia publishes a UA
+            // policy and serves a public API, so impersonating a browser to call it
+            // would be a needless lie that its own policy asks against.
             let response = self
-                .http
+                .client
                 .get(&url, &[("Accept", "application/json")])
                 .await
                 .map_err(|e| match e {
-                    ferret_http::HttpError::Timeout { .. } => {
-                        EngineFailure::Timeout(format!("wikipedia: {e}"))
+                    ClientError::Timeout => EngineFailure::Timeout("wikipedia timed out".into()),
+                    ClientError::Transport(message) => {
+                        EngineFailure::Error(format!("wikipedia: {message}"))
                     }
-                    other => EngineFailure::Error(format!("wikipedia: {other}")),
                 })?;
 
             if response.status == 429 {
@@ -77,7 +83,7 @@ impl Engine for WikipediaEngine {
                 )));
             }
 
-            let body: Value = serde_json::from_str(&response.text()).map_err(|e| {
+            let body: Value = serde_json::from_str(&response.body).map_err(|e| {
                 EngineFailure::Error(format!("wikipedia returned invalid JSON: {e}"))
             })?;
 

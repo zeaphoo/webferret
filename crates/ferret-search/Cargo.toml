@@ -11,6 +11,7 @@ repository.workspace = true
 ferret-core.workspace = true
 ferret-config.workspace = true
 ferret-http.workspace = true
+ferret-tls.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 scraper.workspace = true

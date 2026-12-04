@@ -64,6 +64,11 @@ impl QueryValue {
 #[derive(Debug, Default)]
 pub struct LiveOptions {
     pub limit: Option<usize>,
+    /// Runs per fixture per side. A single sample cannot tell a systematic
+    /// difference from a flaky origin: the reference itself returned results on two
+    /// of three identical runs of one query, so one sample per fixture is a coin
+    /// toss reported as a finding.
+    pub repeat: usize,
     pub only: Option<BTreeSet<String>>,
     pub wigolo: Option<PathBuf>,
     pub ferret: Option<PathBuf>,
@@ -79,6 +84,53 @@ pub struct Comparison {
     pub reference: Option<Value>,
     pub port: Option<Value>,
     pub errors: Vec<String>,
+    /// Runs per side.
+    pub repeat: usize,
+    /// How many of those runs produced the reference's modal verdict. `repeat`
+    /// means stable; anything less means the origin is flaky and the comparison is
+    /// weaker than it looks.
+    pub reference_agreement: usize,
+    pub port_agreement: usize,
+}
+
+/// One verdict and how many runs produced it.
+struct Bucket {
+    status: Option<String>,
+    reason: Option<String>,
+    count: usize,
+    value: Option<Value>,
+}
+
+/// The most common `(status, reason)` pair among the runs, and how many runs chose
+/// it. Ties go to the first-seen pair so the result is deterministic.
+fn modal(runs: &[Option<Value>]) -> (Option<Value>, usize) {
+    let mut buckets: Vec<Bucket> = Vec::new();
+    for run in runs.iter().flatten() {
+        let status = run
+            .get("status")
+            .and_then(Value::as_str)
+            .map(str::to_string);
+        let reason = run
+            .get("reason")
+            .and_then(Value::as_str)
+            .map(str::to_string);
+        match buckets
+            .iter_mut()
+            .find(|b| b.status == status && b.reason == reason)
+        {
+            Some(b) => b.count += 1,
+            None => buckets.push(Bucket {
+                status,
+                reason,
+                count: 1,
+                value: Some(run.clone()),
+            }),
+        }
+    }
+    match buckets.into_iter().max_by_key(|b| b.count) {
+        Some(b) => (b.value, b.count),
+        None => (None, 0),
+    }
 }
 
 impl Comparison {
@@ -257,7 +309,7 @@ impl Summary {
         md.push_str(&format!("- disagreed: {}\n\n", self.failures()));
 
         md.push_str("## Asserted\n\n");
-        md.push_str("| id | status | reason | engines | verdict |\n|---|---|---|---|---|\n");
+        md.push_str("| id | status | reason | engines | ref stable | port stable | verdict |\n|---|---|---|---|---|---|---|\n");
         for c in &self.comparisons {
             let (rs, ps) = c.status();
             let (rr, pr) = c.reason();
@@ -268,7 +320,7 @@ impl Summary {
                 "**differs**"
             };
             md.push_str(&format!(
-                "| {} | `{}` / `{}` | `{}` / `{}` | {} / {} | {} |\n",
+                "| {} | `{}` / `{}` | `{}` / `{}` | {} / {} | {}/{} | {}/{} | {} |\n",
                 c.id,
                 rs.as_deref().unwrap_or("-"),
                 ps.as_deref().unwrap_or("-"),
@@ -276,6 +328,10 @@ impl Summary {
                 pr.as_deref().unwrap_or("-"),
                 re.len(),
                 pe.len(),
+                c.reference_agreement,
+                c.repeat,
+                c.port_agreement,
+                c.repeat,
                 verdict
             ));
         }
@@ -366,27 +422,39 @@ pub fn run(root: &Path, opts: &LiveOptions) -> Result<Summary> {
         });
     }
 
+    let repeat = opts.repeat.max(1);
     let mut comparisons = Vec::new();
     for fixture in selected {
         let query = fixture.query.first();
         println!("[{}] {}", fixture.id, query);
 
-        let reference = run_json(
-            Command::new("node")
-                .arg(&wigolo)
-                // `--force-refresh` is required: without it the reference answers
-                // from the cache the baseline capture populated, returning an empty
-                // `engine_telemetry` because nothing was dispatched — which then
-                // looks like a behavioural difference and is not one.
-                .args([
-                    "search",
-                    &query,
-                    "--json",
-                    "--search-depth=fast",
-                    "--force-refresh",
-                ]),
-        );
-        let port = run_json(Command::new(&ferret).args(["search", &query, "--json"]));
+        let mut reference_runs = Vec::new();
+        let mut port_runs = Vec::new();
+        for _ in 0..repeat {
+            reference_runs.push(run_json(
+                Command::new("node")
+                    .arg(&wigolo)
+                    // `--force-refresh` is required: without it the reference answers
+                    // from the cache the baseline capture populated, returning an
+                    // empty `engine_telemetry` because nothing was dispatched — which
+                    // then looks like a behavioural difference and is not one.
+                    .args([
+                        "search",
+                        &query,
+                        "--json",
+                        "--search-depth=fast",
+                        "--force-refresh",
+                    ]),
+            ));
+            port_runs.push(run_json(
+                Command::new(&ferret).args(["search", &query, "--json"]),
+            ));
+        }
+
+        // Majority verdict: the modal (status, reason) per side, with the agreement
+        // count kept so an unstable origin is visible rather than averaged away.
+        let (reference, reference_agreement) = modal(&reference_runs);
+        let (port, port_agreement) = modal(&port_runs);
 
         let mut errors = Vec::new();
         if reference.is_none() {
@@ -402,6 +470,9 @@ pub fn run(root: &Path, opts: &LiveOptions) -> Result<Summary> {
             reference,
             port,
             errors,
+            repeat,
+            reference_agreement,
+            port_agreement,
         });
     }
 
@@ -512,6 +583,9 @@ mod tests {
             reference: Some(reference),
             port: Some(port),
             errors: Vec::new(),
+            repeat: 1,
+            reference_agreement: 1,
+            port_agreement: 1,
         }
     }
 

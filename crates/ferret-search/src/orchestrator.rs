@@ -30,7 +30,7 @@ use ferret_core::{
 use tokio::task::JoinSet;
 
 use crate::engine::{
-    EngineEntry, EngineFailure, EngineOutcome, EngineQuery, FailureReason, SkipReason,
+    EngineEntry, EngineFailure, EngineOutcome, EngineQuery, FailureReason, SkipReason, Transport,
 };
 use crate::fusion::{self, EngineList};
 use crate::intent;
@@ -241,6 +241,7 @@ impl SearchService {
                     skipped: None,
                     timed_out: true,
                     off_query: false,
+                    transport: Transport::default(),
                 });
             }
         }

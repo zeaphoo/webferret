@@ -107,8 +107,22 @@ exactly one JSON document or protocol frames — never a log line.
 | `FERRET_BROWSER_VERSION` | pinned CfT build | what `browser install` fetches |
 | `FERRET_BROWSER_PATH` | unset | explicit browser binary; never probed |
 | `FERRET_ENGINES` | all | comma-separated engine allowlist |
+| `FERRET_ENGINE_PROFILE` | `chrome149` | TLS/HTTP2/header profile for the engine lane |
+| `FERRET_ENGINE_PLATFORM` | `macos` | platform the engine lane claims (**not** the host — measured) |
 | `FERRET_USER_AGENT` | `ferret/<version>` | advertised agent |
 | `FERRET_LOG` | `info` | `tracing` filter; logs always go to stderr |
+
+### The engine lane presents a browser
+
+Engines are queried through `ferret-tls`: a pinned `wreq`/`wreq-util` profile, a
+per-engine cookie jar, and one warm-up visit to the origin per process. Page bodies
+go through the plain `ferret-http` client — identity matters for a search query and
+barely at all for retrieving a page, so the two lanes are separate crates rather
+than a flag.
+
+The claimed platform is **macOS regardless of the host**, and that is a measurement,
+not a preference: a datacenter Linux host claiming Linux Chrome got an empty result
+list from Bing while every other combination returned something.
 
 ### Degradation parity is a number
 
@@ -122,11 +136,16 @@ be compared fairly. **Asserted**: `status`, `reason`, and that the port invents 
 engine the reference does not have. **Reported only**: warning codes, result counts
 and URL overlap — on a captcha'd egress those measure the wall, not the port.
 
-First run: **7/19 agreed**. Eight of the twelve differences are one shape — the
-reference returns results, this port's off-query guard empties its set — and one
-cause: the engine lane has no TLS/session continuity, so Bing serves it unrelated
-pages. Analysis in
-`openspec/changes/m0-search-fetch-surfaces/live-parity-analysis.md`.
+Repeated runs tell the truth that single samples cannot: the reference itself
+returned results on two of three identical runs of one query, so `--repeat N` takes
+a modal verdict per side and reports how stable each was.
+
+Current state, `--repeat 3`: **1 of 6 sampled fixtures agrees, 5 disagree at 3/3
+stability** — a systematic difference. Adding a browser-shaped TLS transport,
+warm-up and the reference's exact query shape did **not** close it. That is recorded
+as a negative result in `openspec/changes/m1-engine-sessions/design.md` rather than
+tuned away, together with the one structural difference not yet replicated: the
+reference reuses one connection across its session lifetime.
 
 One measured inversion worth knowing: on a nonsense query this port returns a
 result the reference does not, because Wikipedia prefix-matched it. Winning by

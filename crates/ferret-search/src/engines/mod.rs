@@ -4,12 +4,12 @@
 //! selectors, and maps every non-success outcome onto a [`crate::engine::EngineFailure`].
 //! Nothing here retries, paces or scores — that is the orchestrator's job.
 
-mod bing;
+pub mod bing;
 mod duckduckgo;
 mod wikipedia;
 
-pub use bing::BingEngine;
-pub use duckduckgo::DuckDuckGoEngine;
+pub use bing::{BingEngine, WARMUP as BING_WARMUP};
+pub use duckduckgo::{DuckDuckGoEngine, WARMUP as DUCKDUCKGO_WARMUP};
 pub use wikipedia::WikipediaEngine;
 
 /// True when an HTML body is a captcha / bot-check interstitial rather than a

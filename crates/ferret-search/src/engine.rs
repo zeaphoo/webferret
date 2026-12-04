@@ -109,6 +109,34 @@ impl Quality {
     }
 }
 
+/// How a request reached the origin.
+///
+/// A field, not a failure class: a caller branches on `challenge` / `rate-limit` /
+/// `timeout` / `error`, and "which transport did it" changes how much to trust a
+/// result rather than what happened to it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Transport {
+    /// Browser-shaped session: pinned TLS/HTTP2 profile, per-engine cookies.
+    #[default]
+    Tls,
+    /// Plain HTTP. Reported rather than hidden, because it is usually why an engine
+    /// soft-blocked.
+    Plain,
+}
+
+impl Transport {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Transport::Tls => "tls",
+            Transport::Plain => "plain",
+        }
+    }
+
+    pub const fn is_degraded(self) -> bool {
+        matches!(self, Transport::Plain)
+    }
+}
+
 /// What a registered engine declares about itself.
 #[derive(Debug, Clone)]
 pub struct EngineEntry {
@@ -204,6 +232,8 @@ pub struct EngineOutcome {
     pub timed_out: bool,
     /// True when the engine ran but its results were dropped as off-query.
     pub off_query: bool,
+    /// Which transport actually carried the request.
+    pub transport: Transport,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -222,6 +252,7 @@ impl EngineOutcome {
             skipped: None,
             timed_out: false,
             off_query: false,
+            transport: Transport::default(),
         }
     }
 
@@ -234,6 +265,7 @@ impl EngineOutcome {
             skipped: None,
             timed_out: false,
             off_query: false,
+            transport: Transport::default(),
         }
     }
 
@@ -246,6 +278,7 @@ impl EngineOutcome {
             skipped: Some(skip),
             timed_out: false,
             off_query: false,
+            transport: Transport::default(),
         }
     }
 

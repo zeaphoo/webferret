@@ -34,6 +34,12 @@ pub struct Config {
     /// is named. `None` means "use the built-in pin", which is what keeps two
     /// machines on the same build.
     pub browser_version: Option<String>,
+    /// Browser profile the engine lane presents. `None` uses the built-in pin.
+    /// A closed set — see `ferret_tls::BrowserProfile`.
+    pub engine_profile: Option<String>,
+    /// Platform the engine lane claims. `None` means "match the host", which keeps
+    /// the header set coherent with the transport underneath it.
+    pub engine_platform: Option<String>,
     /// Ceiling for one browser navigation plus the content read.
     pub browser_timeout_ms: u64,
     /// **Ceiling** on waiting for the DOM to stop changing, not a fixed sleep.
@@ -63,6 +69,8 @@ struct PartialConfig {
     browser_version: Option<String>,
     browser_timeout_ms: Option<u64>,
     browser_settle_ms: Option<u64>,
+    engine_profile: Option<String>,
+    engine_platform: Option<String>,
 }
 
 impl PartialConfig {
@@ -108,6 +116,12 @@ impl PartialConfig {
         if let Some(v) = self.browser_settle_ms {
             base.browser_settle_ms = v;
         }
+        if let Some(v) = self.engine_profile {
+            base.engine_profile = Some(v);
+        }
+        if let Some(v) = self.engine_platform {
+            base.engine_platform = Some(v);
+        }
     }
 }
 
@@ -135,6 +149,8 @@ impl Default for Config {
             browser_version: None,
             browser_timeout_ms: 20_000,
             browser_settle_ms: 8_000,
+            engine_profile: None,
+            engine_platform: None,
         }
     }
 }
@@ -318,6 +334,8 @@ fn env_layer(env: &BTreeMap<String, String>) -> Result<PartialConfig, ConfigErro
         browser_version: get(env, "BROWSER_VERSION").map(str::to_string),
         browser_timeout_ms: number(env, "BROWSER_TIMEOUT_MS", "browser_timeout_ms")?,
         browser_settle_ms: number(env, "BROWSER_SETTLE_MS", "browser_settle_ms")?,
+        engine_profile: get(env, "ENGINE_PROFILE").map(str::to_string),
+        engine_platform: get(env, "ENGINE_PLATFORM").map(str::to_string),
     })
 }
 

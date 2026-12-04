@@ -19,8 +19,8 @@ use ferret_core::surface::search_for_cli;
 use ferret_fetch::{FetchRequest, Fetcher};
 use ferret_mcp::WebferretServer;
 use ferret_search::{
-    BingEngine, DuckDuckGoEngine, EngineEntry, Quality, SearchRequest, SearchService,
-    WikipediaEngine,
+    BING_WARMUP, BingEngine, DUCKDUCKGO_WARMUP, DuckDuckGoEngine, EngineClient, EngineEntry,
+    Quality, SearchRequest, SearchService, WikipediaEngine,
 };
 
 mod logging;
@@ -281,20 +281,53 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
 fn build_search(config: &Config) -> SearchService {
     let http = ferret_http::HttpClient::new(config).expect("an HTTP client should always build");
     let timeout = std::time::Duration::from_millis(config.engine_timeout_ms);
+
+    // A session per engine: its own cookie jar and warm-up. A failure to build one
+    // is not fatal — the engine runs on the plain client and reports a degraded
+    // transport, which is how a soft block gets traced to its cause.
+    let session =
+        |engine: &'static str, warmup: &'static str| match ferret_tls::Session::from_config(
+            config,
+            engine,
+            Some(warmup),
+        ) {
+            Ok(s) => Some(s),
+            Err(e) => {
+                tracing::warn!(engine, error = %e, "could not build a browser-shaped session");
+                None
+            }
+        };
+
     // The reference's keyless general pool, and nothing more: Bing, DuckDuckGo and
     // Wikipedia. Weights mirror it — Wikipedia is deliberately low-weight because
     // an encyclopedia answers "what is X" and not "how do I fix X".
     SearchService::new(
         [
-            EngineEntry::new(DuckDuckGoEngine::new(http.clone(), timeout))
-                .with_weight(1.0)
-                .with_quality(Quality::Medium),
-            EngineEntry::new(BingEngine::new(http.clone(), timeout))
-                .with_weight(1.0)
-                .with_quality(Quality::Medium),
-            EngineEntry::new(WikipediaEngine::new(http))
-                .with_weight(0.6)
-                .with_quality(Quality::High),
+            EngineEntry::new(DuckDuckGoEngine::new(
+                EngineClient::new(
+                    "duckduckgo",
+                    http.clone(),
+                    session("duckduckgo", DUCKDUCKGO_WARMUP),
+                ),
+                timeout,
+            ))
+            .with_weight(1.0)
+            .with_quality(Quality::Medium),
+            EngineEntry::new(BingEngine::new(
+                EngineClient::new("bing", http.clone(), session("bing", BING_WARMUP)),
+                timeout,
+            ))
+            .with_weight(1.0)
+            .with_quality(Quality::Medium),
+            // No session: Wikimedia's own user-agent policy makes impersonation a
+            // needless lie, and the endpoint has no anti-bot layer to get past.
+            EngineEntry::new(WikipediaEngine::new(EngineClient::new(
+                "wikipedia",
+                http,
+                None,
+            )))
+            .with_weight(0.6)
+            .with_quality(Quality::High),
         ],
         config,
     )
