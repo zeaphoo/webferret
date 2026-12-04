@@ -40,6 +40,13 @@ pub struct Config {
     /// Platform the engine lane claims. `None` means "match the host", which keeps
     /// the header set coherent with the transport underneath it.
     pub engine_platform: Option<String>,
+    /// Whether the cache is consulted and written. On by default: a cache that has to
+    /// be switched on is a cache nobody has.
+    pub cache_enabled: bool,
+    /// How long a stored answer set is believed, in seconds. The reference's default.
+    pub cache_ttl_search: u64,
+    /// How long a stored page is believed, in seconds. The reference's default.
+    pub cache_ttl_content: u64,
     /// Ceiling for one browser navigation plus the content read.
     pub browser_timeout_ms: u64,
     /// **Ceiling** on waiting for the DOM to stop changing, not a fixed sleep.
@@ -71,6 +78,9 @@ struct PartialConfig {
     browser_settle_ms: Option<u64>,
     engine_profile: Option<String>,
     engine_platform: Option<String>,
+    cache_enabled: Option<bool>,
+    cache_ttl_search: Option<u64>,
+    cache_ttl_content: Option<u64>,
 }
 
 impl PartialConfig {
@@ -122,6 +132,15 @@ impl PartialConfig {
         if let Some(v) = self.engine_platform {
             base.engine_platform = Some(v);
         }
+        if let Some(v) = self.cache_enabled {
+            base.cache_enabled = v;
+        }
+        if let Some(v) = self.cache_ttl_search {
+            base.cache_ttl_search = v;
+        }
+        if let Some(v) = self.cache_ttl_content {
+            base.cache_ttl_content = v;
+        }
     }
 }
 
@@ -151,6 +170,12 @@ impl Default for Config {
             browser_settle_ms: 8_000,
             engine_profile: None,
             engine_platform: None,
+            cache_enabled: true,
+            // The reference's `cacheTtlSearch` / `cacheTtlContent`: a day for a set of
+            // answers, a week for a page. A page changes when its author changes it; a
+            // set of results changes when the web notices.
+            cache_ttl_search: 86_400,
+            cache_ttl_content: 604_800,
         }
     }
 }
@@ -250,6 +275,16 @@ impl Config {
         Ok(cfg)
     }
 
+    /// Where the cache database lives.
+    ///
+    /// A method rather than a field, so a config file cannot put the database somewhere
+    /// the digest-checked schema is not. The reference keeps `<dataDir>/wigolo.db`; the
+    /// name differs because the directory may be shared with a reference install and
+    /// two writers on one SQLite file is not a feature.
+    pub fn cache_path(&self) -> PathBuf {
+        self.data_dir.join("cache.db")
+    }
+
     fn validate(&self) -> Result<(), ConfigError> {
         if self.max_response_bytes < 1024 {
             return Err(ConfigError::OutOfRange {
@@ -336,6 +371,21 @@ fn env_layer(env: &BTreeMap<String, String>) -> Result<PartialConfig, ConfigErro
         browser_settle_ms: number(env, "BROWSER_SETTLE_MS", "browser_settle_ms")?,
         engine_profile: get(env, "ENGINE_PROFILE").map(str::to_string),
         engine_platform: get(env, "ENGINE_PLATFORM").map(str::to_string),
+        cache_enabled: match get(env, "CACHE_ENABLED") {
+            None => None,
+            Some(raw) => Some(match raw.trim().to_ascii_lowercase().as_str() {
+                "1" | "true" | "yes" | "on" => true,
+                "0" | "false" | "no" | "off" => false,
+                other => {
+                    return Err(ConfigError::NotParsable {
+                        field: "cache_enabled",
+                        value: other.to_string(),
+                    });
+                }
+            }),
+        },
+        cache_ttl_search: number(env, "CACHE_TTL_SEARCH", "cache_ttl_search")?,
+        cache_ttl_content: number(env, "CACHE_TTL_CONTENT", "cache_ttl_content")?,
     })
 }
 
@@ -438,5 +488,66 @@ mod tests {
         let err = Config::load_with(&env(&[("FERRET_ENGINE_TIMEOUT_MS", "soon")]), None);
         let msg = err.unwrap_err().to_string();
         assert!(msg.contains("engine_timeout_ms"), "got: {msg}");
+    }
+}
+
+#[cfg(test)]
+mod cache_tests {
+    use super::*;
+    use std::collections::BTreeMap;
+
+    fn env(pairs: &[(&str, &str)]) -> BTreeMap<String, String> {
+        pairs
+            .iter()
+            .map(|(k, v)| (k.to_string(), v.to_string()))
+            .collect()
+    }
+
+    #[test]
+    fn the_cache_is_on_by_default() {
+        let cfg = Config::load_with(&env(&[]), None).unwrap();
+        assert!(cfg.cache_enabled);
+        assert_eq!(cfg.cache_ttl_search, 86_400);
+        assert_eq!(cfg.cache_ttl_content, 604_800);
+    }
+
+    #[test]
+    fn the_cache_can_be_switched_off_and_the_ttls_changed() {
+        let cfg = Config::load_with(
+            &env(&[
+                ("FERRET_CACHE_ENABLED", "off"),
+                ("FERRET_CACHE_TTL_SEARCH", "60"),
+                ("FERRET_CACHE_TTL_CONTENT", "120"),
+            ]),
+            None,
+        )
+        .unwrap();
+        assert!(!cfg.cache_enabled);
+        assert_eq!(cfg.cache_ttl_search, 60);
+        assert_eq!(cfg.cache_ttl_content, 120);
+    }
+
+    #[test]
+    fn a_nonsense_boolean_is_an_error_not_a_silent_default() {
+        let err = Config::load_with(&env(&[("FERRET_CACHE_ENABLED", "maybe")]), None).unwrap_err();
+        assert!(err.to_string().contains("cache_enabled"), "{err}");
+    }
+
+    #[test]
+    fn the_database_lives_under_the_data_directory() {
+        let cfg =
+            Config::load_with(&env(&[("FERRET_DATA_DIR", "/tmp/ferret-test")]), None).unwrap();
+        assert_eq!(cfg.cache_path(), PathBuf::from("/tmp/ferret-test/cache.db"));
+    }
+
+    #[test]
+    fn the_file_layer_sets_the_cache_too() {
+        let cfg = Config::load_with(
+            &env(&[]),
+            Some("cache_enabled = false\ncache_ttl_search = 5\n"),
+        )
+        .unwrap();
+        assert!(!cfg.cache_enabled);
+        assert_eq!(cfg.cache_ttl_search, 5);
     }
 }

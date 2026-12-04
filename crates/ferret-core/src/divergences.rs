@@ -29,6 +29,10 @@ pub const DIVERGENCES: &[Divergence] = &[
                  also hides a pinned-revision mismatch and hangs the call past 120s.",
     },
     Divergence {
+        id: "D-4",
+        reason: "an answer set with no results is not written to `search_cache`. An empty set is                  indistinguishable from 'every engine was blocked right now' — 41% of the baseline                  capture — and storing it would serve a transient block from storage for a whole                  TTL without asking an engine.",
+    },
+    Divergence {
         id: "D-3",
         reason: "the `warning` -> `notice` rename exists once, in a typed projection, instead \
                  of separately in the CLI formatter and the MCP content builder. Same observable \

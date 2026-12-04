@@ -43,6 +43,8 @@ impl FetchOutcome {
 pub struct FetchRequest {
     /// Force rendering: skips the cheap rungs.
     pub render: bool,
+    /// Ignore any stored row and read the page again, then replace it.
+    pub force_refresh: bool,
     /// Extra request headers.
     pub headers: Vec<(String, String)>,
 }
@@ -56,6 +58,10 @@ pub struct Fetcher {
     browser_timeout: std::time::Duration,
     /// How long to let client-side rendering run before reading the DOM.
     browser_settle: std::time::Duration,
+    /// The cache, when it is enabled and opened. `None` means every fetch goes to
+    /// the network and nothing is stored — a working configuration, not a failure,
+    /// which is why a store that will not open degrades instead of aborting.
+    store: Option<ferret_store::Store>,
 }
 
 impl Fetcher {
@@ -63,6 +69,26 @@ impl Fetcher {
         Self {
             http,
             max_content_chars: 4_000_000,
+            // A store that cannot be opened is reported and ignored: refusing to
+            // fetch because the disk is full would turn a cache problem into a
+            // tool outage.
+            store: if cfg.cache_enabled {
+                match ferret_store::Store::open_with(
+                    &cfg.cache_path(),
+                    ferret_store::Ttl {
+                        content_seconds: cfg.cache_ttl_content,
+                        search_seconds: cfg.cache_ttl_search,
+                    },
+                ) {
+                    Ok(store) => Some(store),
+                    Err(e) => {
+                        tracing::warn!(error = %e, "cache unavailable; fetches will not be cached");
+                        None
+                    }
+                }
+            } else {
+                None
+            },
             browser: BrowserManager::new(cfg),
             browser_timeout: std::time::Duration::from_millis(cfg.browser_timeout_ms),
             browser_settle: std::time::Duration::from_millis(cfg.browser_settle_ms),
@@ -77,9 +103,83 @@ impl Fetcher {
         &self.browser
     }
 
+    pub fn store(&self) -> Option<&ferret_store::Store> {
+        self.store.as_ref()
+    }
+
     /// Fetch one URL, escalating only on an observed signal.
     pub async fn fetch(&self, url: &str, request: &FetchRequest) -> FetchOutcome {
         let started = Instant::now();
+
+        // The cache is a rung in front of the ladder, not a tier inside it: a served
+        // row never escalates, because there is nothing to escalate from.
+        if let Some(store) = self.store.as_ref().filter(|_| !request.force_refresh) {
+            {
+                match store.usable_content(url) {
+                    Ok(Some(row)) => {
+                        // A shell capture is a page whose frame arrived before its
+                        // content. Serving it is how a reader gets a beautifully
+                        // formatted page of nothing, so it is re-fetched — once, since
+                        // the fresh path writes a better row over it.
+                        if !row.completeness.is_shell() {
+                            return cached_outcome(row, started);
+                        }
+                        tracing::debug!(url, "cached capture is a shell; re-fetching once");
+                    }
+                    Ok(None) => {}
+                    Err(e) => tracing::warn!(error = %e, "cache lookup failed; reading the page"),
+                }
+            }
+        }
+
+        let outcome = self.ladder(url, request, started).await;
+        if outcome.failure.is_none() {
+            self.store_outcome(&outcome.payload);
+        }
+        outcome
+    }
+
+    /// Write a successful read. Failures are never written: a machine failure cached
+    /// as a settled read would outlive the machine problem that caused it.
+    fn store_outcome(&self, payload: &FetchOutput) {
+        let Some(store) = &self.store else {
+            return;
+        };
+        let entry = ferret_store::NewContent {
+            url: payload.url.clone(),
+            title: Some(payload.title.clone()),
+            markdown: Some(payload.markdown.clone()),
+            raw_html: None,
+            metadata: serde_json::to_string(&payload.metadata).ok(),
+            links: serde_json::to_string(&payload.links).ok(),
+            images: serde_json::to_string(&payload.images).ok(),
+            fetch_method: payload
+                .fetch_method
+                .and_then(|m| serde_json::to_value(m).ok())
+                .and_then(|v| v.as_str().map(str::to_string)),
+            extractor_used: Some("readability".to_string()),
+            http_status: payload.http_status,
+            completeness: match &payload.content_completeness {
+                Some(c) => ferret_store::Completeness {
+                    level: serde_json::to_value(c.level)
+                        .ok()
+                        .and_then(|v| v.as_str().map(str::to_string)),
+                    reason: serde_json::to_value(c.reason)
+                        .ok()
+                        .and_then(|v| v.as_str().map(str::to_string)),
+                    settled_by: serde_json::to_value(c.settled_by)
+                        .ok()
+                        .and_then(|v| v.as_str().map(str::to_string)),
+                },
+                None => Default::default(),
+            },
+        };
+        if let Err(e) = store.put_content(&entry) {
+            tracing::warn!(error = %e, "could not cache the fetched page");
+        }
+    }
+
+    async fn ladder(&self, url: &str, request: &FetchRequest, started: Instant) -> FetchOutcome {
         let mut tier = tier::starting_tier(request.render);
 
         loop {
@@ -408,6 +508,68 @@ fn truncate(s: &str, max_chars: usize) -> String {
         return s.to_string();
     }
     s.chars().take(max_chars).collect()
+}
+
+/// Turn a stored row back into the wire shape a fetch would have produced.
+///
+/// Every field a cached response carries is taken from the row; nothing is invented.
+/// `content_completeness` travels because a served capture that only had a page's frame
+/// still only has its frame, and the caller is entitled to know that.
+fn cached_outcome(row: ferret_store::CachedContent, started: Instant) -> FetchOutcome {
+    let metadata: ferret_core::fetch::PageMetadata = row
+        .metadata
+        .as_deref()
+        .and_then(|m| serde_json::from_str(m).ok())
+        .unwrap_or_default();
+    let links: Vec<String> = row
+        .links
+        .as_deref()
+        .and_then(|l| serde_json::from_str(l).ok())
+        .unwrap_or_default();
+    let images: Vec<String> = row
+        .images
+        .as_deref()
+        .and_then(|i| serde_json::from_str(i).ok())
+        .unwrap_or_default();
+    let completeness = match (
+        &row.completeness.level,
+        &row.completeness.reason,
+        &row.completeness.settled_by,
+    ) {
+        (Some(level), Some(reason), Some(settled)) => {
+            let level: Option<ContentLevel> =
+                serde_json::from_value(serde_json::Value::String(level.clone())).ok();
+            let reason: Option<ContentReason> =
+                serde_json::from_value(serde_json::Value::String(reason.clone())).ok();
+            let settled: Option<SettledBy> =
+                serde_json::from_value(serde_json::Value::String(settled.clone())).ok();
+            match (level, reason, settled) {
+                (Some(l), Some(r), Some(s)) => Some(ContentCompleteness::new(l, r, s)),
+                _ => None,
+            }
+        }
+        _ => None,
+    };
+
+    FetchOutcome {
+        payload: FetchOutput {
+            url: row.url,
+            title: row.title.unwrap_or_default(),
+            markdown: row.markdown.unwrap_or_default(),
+            metadata,
+            links,
+            images,
+            cached: true,
+            cached_at: Some(row.fetched_at),
+            fetch_method: Some(FetchMethod::Cache),
+            http_status: row.http_status,
+            content_hash: row.content_hash,
+            content_completeness: completeness,
+            response_time_ms: Some(started.elapsed().as_millis() as u64),
+            ..FetchOutput::default()
+        },
+        failure: None,
+    }
 }
 
 fn sha256_hex(bytes: &[u8]) -> String {

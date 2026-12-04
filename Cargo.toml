@@ -41,6 +41,14 @@ bytes = "1"
 url = "2.5"
 
 scraper = "0.29"
+
+# The cache directory. `bundled` compiles SQLite in, with FTS5 — verified before
+# the schema was built on it, because the whole migration set depends on FTS5 and
+# a host SQLite would make "interchangeable directory" a hope rather than a fact.
+rusqlite = { version = "0.39", features = ["bundled"] }
+# Zone-less UTC timestamps are written and parsed by hand; `time` does the
+# formatting without pulling in a tz database.
+time = { version = "0.3", features = ["formatting", "parsing", "macros"] }
 # Browser-shaped transport for the engine lane. `wreq` is the Rust client the
 # reference's `wreq-js` binding wraps, so this is the same transport rather than an
 # approximation; `wreq-util` owns the named browser profiles that `wreq` itself
@@ -80,6 +88,7 @@ ferret-core = { path = "crates/ferret-core" }
 ferret-config = { path = "crates/ferret-config" }
 ferret-http = { path = "crates/ferret-http" }
 ferret-tls = { path = "crates/ferret-tls" }
+ferret-store = { path = "crates/ferret-store" }
 ferret-search = { path = "crates/ferret-search" }
 ferret-fetch = { path = "crates/ferret-fetch" }
 ferret-mcp = { path = "crates/ferret-mcp" }

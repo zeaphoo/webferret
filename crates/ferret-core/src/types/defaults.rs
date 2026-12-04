@@ -42,6 +42,9 @@ impl Default for FetchOutput {
             links: Vec::new(),
             images: Vec::new(),
             cached: false,
+            // Absent unless the row came from storage; see the generator's
+            // EXTRA_FIELDS table for why this field is not in the capture.
+            cached_at: None,
             content_hash: None,
             fetch_method: None,
             http_status: None,

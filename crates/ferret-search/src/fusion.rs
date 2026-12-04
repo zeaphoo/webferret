@@ -138,6 +138,8 @@ pub fn fuse(lists: &[EngineList<'_>], query: &str) -> Vec<Fused> {
                     content_from_snippet: None,
                     content_truncated: None,
                     fetch_failed: None,
+                    // Fresh from the engines; a cache replay fills these in.
+                    cached_at: None,
                 },
             }
         })

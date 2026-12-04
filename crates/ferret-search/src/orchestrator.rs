@@ -51,6 +51,8 @@ pub struct SearchRequest {
     pub country: Option<String>,
     /// Restrict dispatch to these engine names.
     pub engines: Option<Vec<String>>,
+    /// Ignore any stored answer and ask the engines again, then replace it.
+    pub force_refresh: bool,
 }
 
 impl SearchRequest {
@@ -62,6 +64,7 @@ impl SearchRequest {
             language: None,
             country: None,
             engines: None,
+            force_refresh: false,
         }
     }
 }
@@ -70,6 +73,9 @@ impl SearchRequest {
 pub struct SearchService {
     entries: Vec<Arc<EngineEntry>>,
     ledger: Ledger,
+    /// The answer cache, when it is enabled and open. `None` means every search
+    /// dispatches, which is a working configuration rather than a failure.
+    store: Option<ferret_store::Store>,
     engine_timeout: Duration,
     pool_soft_deadline: Duration,
     chronic_deadline: Duration,
@@ -93,6 +99,23 @@ impl SearchService {
         Self {
             entries: entries.into_iter().map(Arc::new).collect(),
             ledger: Ledger::new(&cfg.data_dir, cfg.rest_base_ms),
+            store: if cfg.cache_enabled {
+                match ferret_store::Store::open_with(
+                    &cfg.cache_path(),
+                    ferret_store::Ttl {
+                        content_seconds: cfg.cache_ttl_content,
+                        search_seconds: cfg.cache_ttl_search,
+                    },
+                ) {
+                    Ok(store) => Some(store),
+                    Err(e) => {
+                        tracing::warn!(error = %e, "cache unavailable; searches will not be cached");
+                        None
+                    }
+                }
+            } else {
+                None
+            },
             engine_timeout: Duration::from_millis(cfg.engine_timeout_ms),
             pool_soft_deadline: Duration::from_millis(cfg.pool_soft_deadline_ms),
             chronic_deadline: Duration::from_millis(cfg.chronic_deadline_ms),
@@ -110,6 +133,23 @@ impl SearchService {
     /// Run one search end to end.
     pub async fn search(&self, request: SearchRequest) -> SearchOutput {
         let vertical = intent::resolve(&request.query, false, request.vertical);
+
+        // A stored answer, if there is one. Deliberately before engine selection:
+        // a cache hit must not depend on which engines are configured today, and
+        // must not pay for a warm-up to answer a question asked yesterday.
+        if let Some(store) = self.store.as_ref().filter(|_| !request.force_refresh) {
+            {
+                match store.get_search(&request.query) {
+                    Ok(Some(answer)) => {
+                        tracing::debug!(query = %request.query, "served from the answer cache");
+                        return replay(answer, &request);
+                    }
+                    Ok(None) => {}
+                    Err(e) => tracing::warn!(error = %e, "answer cache lookup failed"),
+                }
+            }
+        }
+
         let roster = self.select_engines(&request);
 
         // Prepare every engine's transport FIRST, and start the clock after. A
@@ -128,7 +168,38 @@ impl SearchService {
         let outcomes = self.dispatch(&request, &roster).await;
         let elapsed_ms = started.elapsed().as_millis() as u64;
 
-        self.assemble(request, vertical, outcomes, elapsed_ms)
+        let output = self.assemble(request, vertical, outcomes, elapsed_ms);
+        self.store_answer(&output);
+        output
+    }
+
+    /// Store a fresh answer, results and verdict and all.
+    ///
+    /// The verdict is not stored — see `ferret_store::search` for why — so a replay
+    /// recomputes its status from the results it serves, exactly as the reference does.
+    fn store_answer(&self, output: &SearchOutput) {
+        let Some(store) = &self.store else {
+            return;
+        };
+        let Ok(results) = serde_json::to_string(&output.results) else {
+            return;
+        };
+        let engines = serde_json::to_string(&output.engines_used).unwrap_or_else(|_| "[]".into());
+        // Nothing is stored when nothing was found: a miss today should be a real
+        // search tomorrow, and a cached empty set would hold a transient block for a
+        // day. The reference stores it anyway; this is a deliberate difference and it
+        // is recorded in the change's divergences note.
+        if output.results.is_empty() {
+            return;
+        }
+        let entry = ferret_store::NewAnswer {
+            query: output.query.clone(),
+            results,
+            engines_used: engines,
+        };
+        if let Err(e) = store.put_search(&entry) {
+            tracing::warn!(error = %e, "could not cache the answer");
+        }
     }
 
     /// Which engines this request may use.
@@ -524,13 +595,14 @@ mod tests {
     use crate::engine::{Engine, EngineFuture, EngineQuery, RawResult};
 
     #[derive(Debug)]
-    struct Stub {
-        name: &'static str,
-        behaviour: Behaviour,
+    pub(super) struct Stub {
+        pub(super) name: &'static str,
+        pub(super) behaviour: Behaviour,
     }
 
     #[derive(Debug, Clone)]
-    enum Behaviour {
+    #[allow(clippy::enum_variant_names)]
+    pub(super) enum Behaviour {
         Results(usize),
         Fail(EngineFailure),
         Hang,
@@ -576,6 +648,10 @@ mod tests {
             pool_soft_deadline_ms: 300,
             engine_timeout_ms: 500,
             chronic_deadline_ms: 100,
+            // Orchestration tests are about dispatch, not storage: a cache hit would
+            // hide the second dispatch they exist to observe. The cache has its own
+            // tests below, with its own store.
+            cache_enabled: false,
             ..Config::default()
         }
     }
@@ -759,5 +835,189 @@ mod tests {
         req.vertical = Some(Vertical::Docs);
         let out = svc.search(req).await;
         assert_eq!(out.query_understanding.intent, Vertical::Docs);
+    }
+}
+
+/// Turn a stored answer back into the wire payload.
+///
+/// The status is recomputed, not restored, because the reference does not store one:
+/// a cache hit has no engine telemetry, so its `failed` count is zero and a run that was
+/// `partial` when captured replays as `ok` (or `empty` when the set is empty). Doing the
+/// same thing is the only way two implementations agree about the same row.
+fn replay(answer: ferret_store::search::CachedAnswer, request: &SearchRequest) -> SearchOutput {
+    let mut results: Vec<SearchResultItem> =
+        serde_json::from_str(&answer.results).unwrap_or_default();
+    let engines_used: Vec<String> = serde_json::from_str(&answer.engines_used).unwrap_or_default();
+    for item in &mut results {
+        item.cached_at = Some(answer.searched_at.clone());
+    }
+    results.truncate(request.max_results);
+
+    let (status, reason) = compute_status(results.len(), &[], &[]);
+    SearchOutput {
+        status,
+        reason,
+        results,
+        query: answer.query.clone(),
+        engines_used,
+        total_time_ms: 0,
+        response_time_ms: 0,
+        search_time_ms: 0,
+        fetch_time_ms: 0,
+        query_understanding: QueryUnderstanding {
+            intent: crate::intent::resolve(&answer.query, false, request.vertical),
+            entities: Vec::new(),
+            date_hint: None,
+            language: request.language.clone().unwrap_or_else(|| "en".to_string()),
+            is_brand_collision_prone: false,
+            rewrites: Vec::new(),
+            compound_terms: Vec::new(),
+        },
+        queries_executed: vec![answer.query],
+        engine_telemetry: Vec::new(),
+        engine_warnings: Vec::new(),
+        engine_pool: EnginePool {
+            degraded: false,
+            healthy: 0,
+            reasons: None,
+            total: 0,
+        },
+        evidence: None,
+        citations: None,
+        images: None,
+        brand_collision_warning: None,
+        warning: None,
+    }
+}
+
+#[cfg(test)]
+mod cache_tests {
+    use super::tests::{Behaviour, Stub};
+    use super::*;
+    use ferret_config::Config;
+
+    /// The stub results say "Result N on topic", so every cache test asks a query
+    /// those results actually answer — otherwise the off-query guard drops them and the
+    /// test measures the guard instead of the store.
+    const ON_TOPIC: &str = "on topic";
+
+    fn cached_service(dir: &std::path::Path, stubs: Vec<Stub>) -> SearchService {
+        let cfg = Config {
+            data_dir: dir.to_path_buf(),
+            pool_soft_deadline_ms: 500,
+            engine_timeout_ms: 500,
+            chronic_deadline_ms: 100,
+            cache_enabled: true,
+            ..Config::default()
+        };
+        SearchService::new(stubs.into_iter().map(EngineEntry::new), &cfg)
+    }
+
+    fn temp_dir() -> std::path::PathBuf {
+        let dir = std::env::temp_dir().join(format!(
+            "ferret-search-cache-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    #[tokio::test]
+    async fn a_repeated_query_is_served_from_cache() {
+        let dir = temp_dir();
+        let svc = cached_service(
+            &dir,
+            vec![Stub {
+                name: "good",
+                behaviour: Behaviour::Results(3),
+            }],
+        );
+
+        let first = svc.search(SearchRequest::new(ON_TOPIC)).await;
+        assert_eq!(first.engine_telemetry.len(), 1, "the first run dispatched");
+        assert!(first.results.iter().all(|r| r.cached_at.is_none()));
+
+        let second = svc.search(SearchRequest::new(ON_TOPIC)).await;
+        assert!(
+            second.engine_telemetry.is_empty(),
+            "a cache hit must not dispatch an engine"
+        );
+        assert_eq!(second.results.len(), first.results.len());
+        assert!(
+            second.results.iter().all(|r| r.cached_at.is_some()),
+            "a replayed result carries when it was captured"
+        );
+        assert_eq!(second.query, ON_TOPIC);
+    }
+
+    #[tokio::test]
+    async fn a_degraded_answer_replays_as_healthy_because_it_recomputes() {
+        // The reference's behaviour, faithfully: the status is not stored, and a cache
+        // hit has no engine telemetry, so the failed count is zero.
+        let dir = temp_dir();
+        let svc = cached_service(
+            &dir,
+            vec![
+                Stub {
+                    name: "good",
+                    behaviour: Behaviour::Results(2),
+                },
+                Stub {
+                    name: "bad",
+                    behaviour: Behaviour::Fail(EngineFailure::Error("500".into())),
+                },
+            ],
+        );
+        let first = svc.search(SearchRequest::new(ON_TOPIC)).await;
+        assert_eq!(first.status, ferret_core::SearchStatus::Partial);
+
+        let second = svc.search(SearchRequest::new(ON_TOPIC)).await;
+        assert_eq!(second.status, ferret_core::SearchStatus::Ok);
+        assert!(second.engine_warnings.is_empty());
+    }
+
+    #[tokio::test]
+    async fn force_refresh_asks_the_engines_again_and_replaces_the_answer() {
+        let dir = temp_dir();
+        let svc = cached_service(
+            &dir,
+            vec![Stub {
+                name: "good",
+                behaviour: Behaviour::Results(2),
+            }],
+        );
+        let _ = svc.search(SearchRequest::new(ON_TOPIC)).await;
+
+        let mut request = SearchRequest::new(ON_TOPIC);
+        request.force_refresh = true;
+        let fresh = svc.search(request).await;
+        assert_eq!(fresh.engine_telemetry.len(), 1, "force_refresh dispatched");
+        assert!(fresh.results.iter().all(|r| r.cached_at.is_none()));
+    }
+
+    #[tokio::test]
+    async fn an_empty_answer_is_not_stored() {
+        // A miss today should be a real search tomorrow: caching an empty set would
+        // hold a transient block for the whole TTL.
+        let dir = temp_dir();
+        let svc = cached_service(
+            &dir,
+            vec![Stub {
+                name: "dead",
+                behaviour: Behaviour::Fail(EngineFailure::Error("no".into())),
+            }],
+        );
+        let first = svc.search(SearchRequest::new(ON_TOPIC)).await;
+        assert!(first.results.is_empty());
+        let second = svc.search(SearchRequest::new(ON_TOPIC)).await;
+        assert_eq!(
+            second.engine_telemetry.len(),
+            1,
+            "the second run still dispatched"
+        );
     }
 }

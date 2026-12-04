@@ -301,6 +301,13 @@ impl Summary {
             "- reference: `{}`\n- port: `{}`\n",
             self.wigolo, self.ferret
         ));
+        md.push_str(
+            "- both sides run with `--force-refresh`: a cache hit is not a "
+                .to_string()
+                .as_str(),
+        );
+        md.push_str("degradation result, and this port caches where the reference's one-shot\n");
+        md.push_str("  CLI does not (divergence D-4).\n".to_string().as_str());
         md.push_str(&format!("- fixtures: {}\n", self.comparisons.len()));
         md.push_str(&format!(
             "- agreed: {}\n",
@@ -446,9 +453,17 @@ pub fn run(root: &Path, opts: &LiveOptions) -> Result<Summary> {
                         "--force-refresh",
                     ]),
             ));
-            port_runs.push(run_json(
-                Command::new(&ferret).args(["search", &query, "--json"]),
-            ));
+            // `--force-refresh` for the same reason the reference gets it, and it
+            // matters more here: this port caches on the CLI path where the reference's
+            // one-shot CLI does not (divergence D-4). Without the flag the second
+            // repeat would be answered from storage and its empty `engine_telemetry`
+            // would read as "no engine worked".
+            port_runs.push(run_json(Command::new(&ferret).args([
+                "search",
+                &query,
+                "--json",
+                "--force-refresh",
+            ])));
         }
 
         // Majority verdict: the modal (status, reason) per side, with the agreement

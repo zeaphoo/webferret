@@ -15,8 +15,8 @@ number, so the goal is stated in things that can be counted on both sides:
 | MCP tools | 10 | **2** | `search`, `fetch`; `extract`, `crawl`, `cache`, `diff`, `find-similar`, `research`, `agent`, `watch` |
 | CLI commands | 30 | **6** | `mcp search fetch tools config browser`; the one-shot tool verbs and the ops verbs (`doctor status verify tune warmup health init`) |
 | search engines | 22 across 6 verticals | **3**, one vertical | Bing, DuckDuckGo, Wikipedia; `general` only — `news code docs papers images` absent |
-| fetch rungs | `http → tls → browser` + `reddit_api`, plus a cache tier | **2 wired** | the `tls` rung is declared and refuses (`tls_tier_unavailable`); `reddit_api` absent; no cache |
-| storage | SQLite, 10 migrations | schema copied verbatim, **no store** | every cache-dependent tool is blocked on this |
+| fetch rungs | `http → tls → browser` + `reddit_api`, plus a cache tier | **2 + cache** | the `tls` rung is declared and refuses (`tls_tier_unavailable`); `reddit_api` absent |
+| storage | SQLite, 10 migrations | **live**: schema applied, cache rung serving | `sqlite-vec` (vector search) not loaded |
 
 And parity has three layers, only two of which this egress can measure:
 
@@ -41,6 +41,7 @@ establish-contracts   ✓  contract captured from the reference, generated, guar
 m0-search-fetch-…     ✓  search + fetch end to end, managed browser, config, MCP
 m1-engine-sessions    ✓  browser-shaped engine transport (negative result, recorded)
 m1a-engine-query-shape ✓ the transport's real defects, found and fixed
+m2-storage-cache      ✓ SQLite store, migrations, cache rung, `ferret cache`
 ```
 
 Eleven and a half thousand lines of Rust against the reference's eighty thousand
@@ -114,6 +115,7 @@ Two structural decisions worth knowing:
 
 ```bash
 ferret search "rust async runtime" --json          # engines only, no page reads
+ferret search "rust async runtime" --force-refresh # ignore a stored answer, ask again
 ferret fetch https://example.com --json            # HTTP tier
 ferret fetch https://app.example/ --render-js      # straight to the browser
 ferret tools --json                                # tool catalogue + derived schemas
@@ -121,6 +123,11 @@ ferret config                                      # the effective configuration
 ferret mcp                                         # MCP over stdio
 ferret browser list                                # which browser would be used
 ferret browser install                             # download Chrome for Testing
+ferret cache stats                                 # rows, capture range, database size
+ferret cache query "wal mode"                      # full-text search over cached pages
+ferret cache get https://example.com               # one stored row, markdown and all
+ferret cache rm https://example.com                # drop one row
+ferret cache purge --expired                       # drop rows past their TTL
 ```
 
 Exit codes are part of the interface: `0` success, `1` the tool ran and failed,
@@ -148,6 +155,9 @@ exactly one JSON document or protocol frames — never a log line.
 | `FERRET_ENGINES` | all | comma-separated engine allowlist |
 | `FERRET_ENGINE_PROFILE` | `chrome149` | TLS/HTTP2/header profile for the engine lane |
 | `FERRET_ENGINE_PLATFORM` | `macos` | platform the engine lane claims (**not** the host — measured) |
+| `FERRET_CACHE_ENABLED` | `true` | consult and write the cache at all |
+| `FERRET_CACHE_TTL_SEARCH` | `86400` | how long a stored answer set is believed, seconds |
+| `FERRET_CACHE_TTL_CONTENT` | `604800` | how long a stored page is believed, seconds |
 | `FERRET_USER_AGENT` | `ferret/<version>` | advertised agent |
 | `FERRET_LOG` | `info` | `tracing` filter; logs always go to stderr |
 
@@ -223,6 +233,39 @@ tested and rejected before the real causes surfaced.
 One measured inversion worth knowing: on a nonsense query this port returns a result
 the reference does not, because Wikipedia prefix-matched it. Winning by being less
 strict is a defect that looks like a success.
+
+### The cache
+
+One SQLite file at `$FERRET_DATA_DIR/cache.db`, holding the reference's schema —
+copied, digest-checked, and applied migration by migration in its order. Two tables
+are used so far: `url_cache` for page reads and `search_cache` for answer sets.
+**A directory is interchangeable with the reference's**: same table and column names,
+same `schema_migrations` bookkeeping, same zone-less UTC timestamps.
+
+```
+first  ferret fetch https://example.com   → fetch_method: http
+second ferret fetch https://example.com   → fetch_method: cache, cached_at: …
+```
+
+Two deliberate differences from the reference, both recorded in
+`openspec/specs/core/parity/divergences.md`:
+
+- **An empty answer is not stored** (D-4). An empty set is indistinguishable from
+  "every engine was blocked right now" — 41% of the baseline capture — and caching it
+  would serve a transient block from storage for a whole TTL.
+- **The CLI caches where the reference's CLI does not** (D-1). Its one-shot path never
+  opens the database, so `wigolo search` always dispatches; `ferret search` answers the
+  second identical query from storage. Anything comparing the two must pass
+  `--force-refresh` to both — the parity harness does.
+
+A cached answer replays with its status **recomputed**, not restored, which is what the
+reference does too: its cache hit has no engine telemetry, so a run that was `partial`
+when captured comes back `ok`. The port stores what the reference stores, no more, so
+that a shared directory stays readable in both directions.
+
+Run offline: the store, the migrations, the URL normalizer and the timestamps all have
+unit tests, and `cargo test -p ferret-fetch --test cache -- --ignored` exercises the
+rung over a real page.
 
 ### The browser is managed
 
@@ -391,7 +434,7 @@ core is cheaper than the reverse.
 | 2 | `m0-search-fetch-surfaces` | workspace, config, `search` over the keyless pool, three-rung `fetch`, managed browser, MCP + CLI | ✓ |
 | 3 | `m1-engine-sessions` | browser-shaped engine transport: pinned TLS profile, per-engine jar, warm-up | ✓ (acceptance unmet) |
 | 3a | `m1a-engine-query-shape` | the query string, preparation outside the query budget, decoy retry | ✓ |
-| 4 | `m2-storage-cache` | SQLite store, migrations run, cache tier live, `ferret cache` | |
+| 4 | `m2-storage-cache` | SQLite store, migrations run, cache rung live, `ferret cache` | ✓ |
 | 5 | `m3-verticals-fanout` | intent router, `news/code/docs/papers/images`, the remaining 19 engines, multi-query fan-out, array queries | |
 | 6 | `m4-extract-crawl` | `extract`, `crawl`, schema/selector extraction | |
 | 7 | `m5-diff-watch-find-similar` | `diff`, `watch`, `find-similar` | |

@@ -61,6 +61,9 @@ enum Command {
         /// Vertical hint: general, news, code, docs, papers, images
         #[arg(long)]
         category: Option<String>,
+        /// Ask the engines again instead of serving a stored answer
+        #[arg(long)]
+        force_refresh: bool,
         /// Emit one JSON document on stdout
         #[arg(long)]
         json: bool,
@@ -75,6 +78,9 @@ enum Command {
         /// Truncate markdown to this many characters
         #[arg(long)]
         max_chars: Option<usize>,
+        /// Read the page again instead of serving a stored capture
+        #[arg(long)]
+        force_refresh: bool,
         /// Emit one JSON document on stdout
         #[arg(long)]
         json: bool,
@@ -91,6 +97,53 @@ enum Command {
     Browser {
         #[command(subcommand)]
         action: BrowserAction,
+    },
+    /// Inspect and maintain the cache
+    Cache {
+        #[command(subcommand)]
+        action: CacheAction,
+    },
+}
+
+#[derive(Subcommand, Debug)]
+enum CacheAction {
+    /// Row counts, captured range and database size
+    Stats {
+        /// Emit one JSON document on stdout
+        #[arg(long)]
+        json: bool,
+    },
+    /// List cached pages, newest first
+    Ls {
+        #[arg(long, default_value_t = 20)]
+        limit: usize,
+        /// Emit one JSON document on stdout
+        #[arg(long)]
+        json: bool,
+    },
+    /// Print one cached page
+    Get {
+        url: String,
+        /// Emit one JSON document on stdout
+        #[arg(long)]
+        json: bool,
+    },
+    /// Full-text search over cached pages
+    Query {
+        text: String,
+        #[arg(long, default_value_t = 5)]
+        limit: usize,
+        /// Emit one JSON document on stdout
+        #[arg(long)]
+        json: bool,
+    },
+    /// Remove one page from the cache
+    Rm { url: String },
+    /// Remove every page, or only the expired ones
+    Purge {
+        /// Only remove rows whose expiry has passed
+        #[arg(long)]
+        expired: bool,
     },
 }
 
@@ -147,6 +200,7 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
             max_results,
             engines,
             category,
+            force_refresh,
             json: _,
         } => {
             let service = build_search(&config);
@@ -159,6 +213,7 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
                     .collect()
             });
             request.vertical = category.as_deref().and_then(parse_vertical);
+            request.force_refresh = force_refresh;
 
             let output = service.search(request).await;
             let failed = output.status == ferret_core::SearchStatus::Failed;
@@ -179,6 +234,7 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
             url,
             render_js,
             max_chars,
+            force_refresh,
             json: _,
         } => {
             let fetcher = Fetcher::from_config(&config)?;
@@ -187,6 +243,7 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
                     &url,
                     &FetchRequest {
                         render: render_js,
+                        force_refresh,
                         headers: Vec::new(),
                     },
                 )
@@ -221,6 +278,8 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
                 ExitCode::from(EXIT_TOOL_FAILURE)
             })
         }
+
+        Command::Cache { action } => run_cache(&config, action),
 
         Command::Tools { json } => {
             let catalogue = ferret_mcp::tool_catalogue();
@@ -369,6 +428,173 @@ fn parse_vertical(raw: &str) -> Option<ferret_core::Vertical> {
         "papers" => Papers,
         "images" => Images,
         _ => return None,
+    })
+}
+
+/// `ferret cache …`
+///
+/// An inspector, not the `cache` MCP tool: it answers "why was this not served from
+/// the cache", which is a question about a row, a TTL and a timestamp.
+fn run_cache(config: &Config, action: CacheAction) -> anyhow::Result<ExitCode> {
+    if !config.cache_enabled {
+        eprintln!(
+            "ferret: the cache is disabled (FERRET_CACHE_ENABLED=0); nothing is stored and \
+             this command has nothing to inspect"
+        );
+        return Ok(ExitCode::from(EXIT_TOOL_FAILURE));
+    }
+    let store = ferret_store::Store::open_with(&config.cache_path(), ttl(config))?;
+
+    match action {
+        CacheAction::Stats { json } => {
+            let stats = store.stats()?;
+            let (answers, expired) = store.answer_counts()?;
+            if json {
+                print_json(&serde_json::json!({
+                    "path": store.path(),
+                    "pages": stats.pages,
+                    "answers": answers,
+                    "expired_answers": expired,
+                    "migrations": stats.migrations,
+                    "oldest_capture": stats.oldest_capture,
+                    "newest_capture": stats.newest_capture,
+                    "bytes": stats.bytes,
+                    "vector_search": stats.vec_extension,
+                    "enabled": config.cache_enabled,
+                }))?;
+            } else {
+                println!("path        {}", store.path());
+                println!("pages       {}", stats.pages);
+                println!("answers     {} ({} expired)", answers, expired);
+                println!(
+                    "captures    {} .. {}",
+                    stats.oldest_capture.as_deref().unwrap_or("-"),
+                    stats.newest_capture.as_deref().unwrap_or("-")
+                );
+                println!("size        {} bytes", stats.bytes);
+                println!("migrations  {} applied", stats.migrations);
+                if !stats.vec_extension {
+                    println!("vectors     unavailable: this build does not load sqlite-vec");
+                }
+            }
+            Ok(ExitCode::SUCCESS)
+        }
+
+        CacheAction::Ls { limit, json } => {
+            let rows = store.list_content(limit)?;
+            if json {
+                print_json(&serde_json::to_value(
+                    rows.iter().map(row_json).collect::<Vec<_>>(),
+                )?)?;
+            } else if rows.is_empty() {
+                println!("(nothing cached)");
+            } else {
+                for row in &rows {
+                    println!(
+                        "{:<19}  {:<8}  {}",
+                        row.fetched_at,
+                        row.fetch_method.as_deref().unwrap_or("-"),
+                        row.url
+                    );
+                }
+            }
+            Ok(ExitCode::SUCCESS)
+        }
+
+        CacheAction::Get { url, json } => match store.get_content(&url)? {
+            Some(row) => {
+                if json {
+                    print_json(&row_json(&row))?;
+                } else {
+                    println!("url         {}", row.url);
+                    println!("normalized  {}", row.normalized_url);
+                    println!("title       {}", row.title.as_deref().unwrap_or("-"));
+                    println!("fetched     {}", row.fetched_at);
+                    println!(
+                        "expires     {}",
+                        row.expires_at.as_deref().unwrap_or("never")
+                    );
+                    println!(
+                        "method      {}  status {}",
+                        row.fetch_method.as_deref().unwrap_or("-"),
+                        row.http_status
+                            .map(|s| s.to_string())
+                            .unwrap_or_else(|| "-".into())
+                    );
+                    println!("hash        {}", row.content_hash.as_deref().unwrap_or("-"));
+                    println!("---");
+                    println!("{}", row.markdown.as_deref().unwrap_or(""));
+                }
+                Ok(ExitCode::SUCCESS)
+            }
+            None => {
+                eprintln!("ferret: nothing cached for {url}");
+                Ok(ExitCode::from(EXIT_TOOL_FAILURE))
+            }
+        },
+
+        CacheAction::Query { text, limit, json } => {
+            let rows = store.query_content(&text, limit)?;
+            if json {
+                print_json(&serde_json::to_value(
+                    rows.iter().map(row_json).collect::<Vec<_>>(),
+                )?)?;
+            } else if rows.is_empty() {
+                println!("(no cached page matches {text:?})");
+            } else {
+                for row in &rows {
+                    println!(
+                        "{:<19}  {}\n    {}",
+                        row.fetched_at,
+                        row.url,
+                        row.title.as_deref().unwrap_or("")
+                    );
+                }
+            }
+            Ok(ExitCode::SUCCESS)
+        }
+
+        CacheAction::Rm { url } => {
+            let removed = store.delete_content(&url)?;
+            println!("removed {removed} row(s)");
+            Ok(if removed == 0 {
+                ExitCode::from(EXIT_TOOL_FAILURE)
+            } else {
+                ExitCode::SUCCESS
+            })
+        }
+
+        CacheAction::Purge { expired } => {
+            let removed = if expired {
+                store.purge_expired_content()? + store.delete_all_answers()?
+            } else {
+                store.delete_all_content()? + store.delete_all_answers()?
+            };
+            println!("removed {removed} row(s)");
+            Ok(ExitCode::SUCCESS)
+        }
+    }
+}
+
+fn ttl(config: &Config) -> ferret_store::Ttl {
+    ferret_store::Ttl {
+        content_seconds: config.cache_ttl_content,
+        search_seconds: config.cache_ttl_search,
+    }
+}
+
+fn row_json(row: &ferret_store::CachedContent) -> serde_json::Value {
+    serde_json::json!({
+        "url": row.url,
+        "normalized_url": row.normalized_url,
+        "title": row.title,
+        "fetched_at": row.fetched_at,
+        "expires_at": row.expires_at,
+        "fetch_method": row.fetch_method,
+        "http_status": row.http_status,
+        "content_hash": row.content_hash,
+        "completeness": row.completeness.level,
+        "chars": row.markdown.as_deref().map(str::chars).map(Iterator::count).unwrap_or(0),
     })
 }
 

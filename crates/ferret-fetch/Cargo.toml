@@ -9,6 +9,7 @@ repository.workspace = true
 
 [dependencies]
 ferret-core.workspace = true
+ferret-store.workspace = true
 ferret-config.workspace = true
 ferret-http.workspace = true
 serde.workspace = true

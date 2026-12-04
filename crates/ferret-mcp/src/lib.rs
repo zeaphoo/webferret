@@ -53,6 +53,9 @@ pub struct SearchParams {
     /// ISO 3166-1 alpha-2 country hint.
     #[serde(default)]
     pub country: Option<String>,
+    /// Ask the engines again instead of serving a stored answer.
+    #[serde(default)]
+    pub force_refresh: Option<bool>,
     /// `fast` is the only implemented depth. Anything else runs the fast tier and
     /// reports that page reading is not available yet.
     #[serde(default)]
@@ -72,6 +75,9 @@ pub struct FetchParams {
     /// Truncate the markdown to this many characters.
     #[serde(default)]
     pub max_chars: Option<usize>,
+    /// Read the page again instead of serving a stored capture, then replace it.
+    #[serde(default)]
+    pub force_refresh: Option<bool>,
 }
 
 /// The server. Holds only the two services; no tool logic lives here.
@@ -116,6 +122,7 @@ impl WebferretServer {
         request.vertical = params.category;
         request.language = params.language;
         request.country = params.country;
+        request.force_refresh = params.force_refresh.unwrap_or(false);
 
         let mut output = self.search.search(request).await;
 
@@ -163,6 +170,7 @@ impl WebferretServer {
     ) -> Result<CallToolResult, ErrorData> {
         let request = FetchRequest {
             render: params.render_js.unwrap_or(false),
+            force_refresh: params.force_refresh.unwrap_or(false),
             headers: Vec::new(),
         };
         let outcome = self.fetcher.fetch(&params.url, &request).await;

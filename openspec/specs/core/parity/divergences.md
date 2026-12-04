@@ -36,6 +36,15 @@ same pages twice. Reproducing it would mean reproducing a bug.
 the two implementations will disagree after a `search`. Expected; the check
 exempts `url_cache` writes on the `search` path.
 
+**Consequence now that storage exists (`m2-storage-cache`):** the same race means
+the reference's one-shot CLI never *reads* its search cache either, so
+`wigolo search` always dispatches while `ferret search` serves a stored answer on
+the second identical query. Wall time differs by an order of magnitude and result
+items carry `cached_at` on the port's side only. Anything comparing the two must
+pass `--force-refresh` to both; the parity harness does, and its report header
+says so. The alternative — reproducing the bug so the two CLIs behave alike —
+was rejected: the reference's *MCP* path caches, and that is the path people use.
+
 ---
 
 ## D-2. A missing browser tier fails fast
@@ -81,3 +90,23 @@ implementations of the same rename will eventually disagree.
 **Risk of diverging:** none observable; the check compares output, and the output
 matches. Recorded because "the code is structured differently" should be stated,
 not discovered.
+
+---
+
+## D-4. An empty answer is not stored
+
+**Reference:** writes the answer set to `search_cache` even when it holds no
+results, so a query that was blocked or degraded is answered from storage for the
+whole TTL (a day by default) without asking the engines again.
+
+**Port:** stores only answers that contain at least one result.
+
+**Why:** an empty answer is indistinguishable from "every engine was blocked right
+now", which is the single most common outcome from a datacenter egress — 41% of the
+baseline capture. Caching it turns a transient condition into a day-long one, and
+the failure is invisible: the second caller sees a normal-looking empty result set
+that no engine was asked about.
+
+**Risk of diverging:** a caller who repeats a genuinely empty query pays for the
+search again. That is the cheaper mistake, and it is in the direction that
+self-corrects as soon as the engines recover.

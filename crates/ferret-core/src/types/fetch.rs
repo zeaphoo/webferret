@@ -74,6 +74,9 @@ pub struct PageMetadata {
 /// `(root)`
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 pub struct FetchOutput {
+    /// source-derived, never captured: the capture time of a served cache row (`YYYY-MM-DD HH:MM:SS`, UTC). Absent unless `fetch_method` is `cache`
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cached_at: Option<String>,
     pub cached: bool,
     /// present in 7% of parent instances — conditional: the key is absent when None
     #[serde(default, skip_serializing_if = "Option::is_none")]

@@ -195,6 +195,21 @@ fn emit_structs(out: &mut String, node: &Node, tool: &str) -> Result<()> {
     )?;
     writeln!(out, "pub struct {name} {{")?;
 
+    // Fields the capture never produced, appended after the captured ones so a
+    // reviewer diffing the struct against contracts/fields.md sees the derived fields
+    // first and the source-derived ones marked as such.
+    for (tool_name, struct_path, field, ty, doc) in EXTRA_FIELDS {
+        if *tool_name != tool || *struct_path != node.path {
+            continue;
+        }
+        writeln!(out, "    /// {doc}")?;
+        writeln!(
+            out,
+            "    #[serde(default, skip_serializing_if = \"Option::is_none\")]"
+        )?;
+        writeln!(out, "    pub {field}: Option<{ty}>,")?;
+    }
+
     for (key, child) in &node.children {
         // A `x[]` child is the element struct of the `x` field, not a field of
         // its own. Emitting both would declare a duplicate.
@@ -397,6 +412,35 @@ const COMMENT_OVERRIDES: &[(&str, &str, &str)] = &[(
     "tri-state — see [`TriState`]: key absent when the failure was not a challenge, \
      `null` when a challenge blocked the page, a method when one cleared it",
 )];
+
+/// Fields the capture never saw, but the reference's source emits.
+///
+/// `(tool, struct path, field, rust type, doc)`. A cache hit is the one path the
+/// capture could not reach: the reference's one-shot CLI never opens its database
+/// (divergence D-4), so `cached` was always `false` and `cached_at` never appeared at
+/// all. Now that the port can actually hit its cache, the field has to exist or a
+/// served page would silently lose the time it was captured.
+///
+/// Emitted as optional, because they are absent on every non-cached response — which
+/// the capture proves, since it contains no counter-example.
+const EXTRA_FIELDS: &[(&str, &str, &str, &str, &str)] = &[
+    (
+        "fetch",
+        "",
+        "cached_at",
+        "String",
+        "source-derived, never captured: the capture time of a served cache row \
+         (`YYYY-MM-DD HH:MM:SS`, UTC). Absent unless `fetch_method` is `cache`",
+    ),
+    (
+        "search",
+        "results[]",
+        "cached_at",
+        "String",
+        "source-derived, never captured: the time the stored answer was captured. \
+         Absent unless this result came from storage",
+    ),
+];
 
 /// Fields the capture cannot prove optional, but the reference source does.
 ///

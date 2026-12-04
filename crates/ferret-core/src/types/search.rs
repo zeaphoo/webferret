@@ -134,6 +134,9 @@ pub struct FreshnessSignal {
 /// `results[]`
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 pub struct SearchResultItem {
+    /// source-derived, never captured: the time the stored answer was captured. Absent unless this result came from storage
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cached_at: Option<String>,
     /// present in 12% of parent instances — conditional: the key is absent when None
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub content_from_snippet: Option<bool>,
