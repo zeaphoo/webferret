@@ -7,14 +7,12 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.88"
 license = "AGPL-3.0-only"
-repository = "https://github.com/knockoutez/webferret"
+repository = "https://github.com/zeaphoo/webferret"
 authors = ["webferret contributors"]
 
 [workspace.dependencies]
 # Serialization + schema. `schemars` is pinned to the 1.x line that `rmcp` 3.12
-# requires (verified: rmcp declares `schemars = "1.0"`, resolves to 1.2.3). One
-# major version in the tree, so a type derives its wire form and its MCP tool
-# schema from the same definition.
+# requires (verified: rmcp declares `schemars = "1.0"`, resolves to 1.2.3).
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 schemars = "1.2"
@@ -25,8 +23,50 @@ tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 sha2 = "0.10"
 
-# Workspace-local crates
+tokio = { version = "1.54", features = ["rt-multi-thread", "macros", "time", "sync", "fs", "io-util"] }
+tokio-util = "0.7"
+futures-util = "0.3"
+
+# The plain HTTP rung. rustls keeps the build free of an OpenSSL dependency.
+reqwest = { version = "0.13", default-features = false, features = [
+  "rustls",
+  "webpki-roots",
+  "gzip",
+  "brotli",
+  "deflate",
+  "stream",
+  "charset",
+] }
+bytes = "1"
+url = "2.5"
+
+scraper = "0.29"
+# CDP client for the browser tier. Tracks a stable Chrome protocol (1.3), so a
+# Chrome-for-Testing build of any recent major works against it.
+chromiumoxide = "0.9"
+# Chrome for Testing ships as a .zip on every platform, including Linux.
+zip = "9.9"
+dom_smoothie = "0.20"
+htmd = "0.7"
+
+toml = "0.9"
+
+clap = { version = "4.6", features = ["derive", "env"] }
+
+rmcp = { version = "3.12", features = [
+  "transport-io",
+  "server",
+  "macros",
+  "schemars",
+  "transport-async-rw",
+] }
+
 ferret-core = { path = "crates/ferret-core" }
+ferret-config = { path = "crates/ferret-config" }
+ferret-http = { path = "crates/ferret-http" }
+ferret-search = { path = "crates/ferret-search" }
+ferret-fetch = { path = "crates/ferret-fetch" }
+ferret-mcp = { path = "crates/ferret-mcp" }
 
 [profile.release]
 lto = "fat"

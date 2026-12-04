@@ -1,0 +1,15 @@
+[package]
+name = "ferret-config"
+description = "Configuration: env > file > default, under a FERRET_ prefix"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+serde.workspace = true
+
+toml.workspace = true
+anyhow.workspace = true
+thiserror.workspace = true

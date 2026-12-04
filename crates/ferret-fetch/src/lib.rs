@@ -1,0 +1,504 @@
+//! The fetch service: ladder evaluation, and the payload a caller receives.
+//!
+//! One entry point, [`Fetcher::fetch`], which always returns a payload plus an
+//! optional failure. That shape is deliberate: the CLI's failure *is* a payload
+//! with `error` set, while MCP's failure is a stage envelope. Returning both lets
+//! each surface project without re-deriving anything — see divergence D-3.
+
+use std::time::Instant;
+
+use ferret_config::Config;
+use ferret_core::fetch::ContentCompleteness;
+use ferret_core::fetch::FetchOutput;
+use ferret_core::{ContentLevel, ErrorCode, FetchMethod, Stage, ToolError};
+use ferret_core::{ContentReason, SettledBy};
+use ferret_http::{HttpClient, HttpError};
+
+pub mod browser;
+pub mod extract;
+pub mod tier;
+
+use browser::BrowserManager;
+
+use crate::tier::{Next, Signal, Tier};
+
+/// Result of a fetch: the payload a caller sees, plus the failure, if any.
+///
+/// The payload is always populated — a failed fetch still carries the URL, an empty
+/// body and the status it observed. The failure is what the MCP surface renders as
+/// a stage envelope.
+#[derive(Debug)]
+pub struct FetchOutcome {
+    pub payload: FetchOutput,
+    pub failure: Option<ToolError>,
+}
+
+impl FetchOutcome {
+    pub fn is_ok(&self) -> bool {
+        self.failure.is_none()
+    }
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct FetchRequest {
+    /// Force rendering: skips the cheap rungs.
+    pub render: bool,
+    /// Extra request headers.
+    pub headers: Vec<(String, String)>,
+}
+
+#[derive(Debug)]
+pub struct Fetcher {
+    http: HttpClient,
+    max_content_chars: usize,
+    browser: BrowserManager,
+    /// Ceiling for one navigation plus the content read.
+    browser_timeout: std::time::Duration,
+    /// How long to let client-side rendering run before reading the DOM.
+    browser_settle: std::time::Duration,
+}
+
+impl Fetcher {
+    pub fn new(http: HttpClient, cfg: &Config) -> Self {
+        Self {
+            http,
+            max_content_chars: 4_000_000,
+            browser: BrowserManager::new(cfg),
+            browser_timeout: std::time::Duration::from_millis(cfg.browser_timeout_ms),
+            browser_settle: std::time::Duration::from_millis(cfg.browser_settle_ms),
+        }
+    }
+
+    pub fn from_config(cfg: &Config) -> Result<Self, HttpError> {
+        Ok(Self::new(HttpClient::new(cfg)?, cfg))
+    }
+
+    pub fn browser(&self) -> &BrowserManager {
+        &self.browser
+    }
+
+    /// Fetch one URL, escalating only on an observed signal.
+    pub async fn fetch(&self, url: &str, request: &FetchRequest) -> FetchOutcome {
+        let started = Instant::now();
+        let mut tier = tier::starting_tier(request.render);
+
+        loop {
+            let outcome = self.attempt(url, tier, started, request).await;
+
+            // A rung that succeeded, or a rung that failed for a reason no higher
+            // rung can cure, ends the ladder.
+            if outcome.failure.is_some() {
+                return outcome;
+            }
+
+            let signal = classify_signal(&outcome);
+            match tier::decide(tier, &signal) {
+                Next::Serve => return outcome,
+                Next::Escalate(mut higher) => {
+                    // Walk up past rungs this build does not have. A shell that
+                    // needs rendering must reach the browser, not stop at a TLS rung
+                    // that is declared but unimplemented.
+                    while !self.rung_is_available(higher) {
+                        match higher.next() {
+                            Some(next) => higher = next,
+                            None => {
+                                // Nothing above can serve it. Report the highest rung
+                                // we tried to reach, so the hint names the real fix.
+                                return self.unavailable(url, tier, higher, started);
+                            }
+                        }
+                    }
+                    tier = higher;
+                }
+            }
+        }
+    }
+
+    async fn attempt(
+        &self,
+        url: &str,
+        tier: Tier,
+        started: Instant,
+        request: &FetchRequest,
+    ) -> FetchOutcome {
+        match tier {
+            Tier::Http => self.http_attempt(url, started, request).await,
+            Tier::Browser => self.browser_attempt(url, started, request).await,
+            other => self.unavailable(url, other, other, started),
+        }
+    }
+
+    /// Whether a rung can actually run right now.
+    ///
+    /// The browser's answer depends on whether a build is installed, which is the
+    /// honest definition of "available": a declared-but-absent tier must never be
+    /// entered, or the escalation reports a launch failure where the real cause is
+    /// "not installed".
+    fn rung_is_available(&self, tier: Tier) -> bool {
+        match tier {
+            Tier::Http => true,
+            Tier::Tls => false,
+            Tier::Browser => self.browser.resolve().is_some(),
+        }
+    }
+
+    async fn browser_attempt(
+        &self,
+        url: &str,
+        started: Instant,
+        _request: &FetchRequest,
+    ) -> FetchOutcome {
+        let elapsed = |t: Instant| t.elapsed().as_millis() as u64;
+
+        let Some(source) = self.browser.resolve() else {
+            return FetchOutcome {
+                payload: failed_payload(url, elapsed(started)),
+                failure: Some(self.browser.unavailable_error()),
+            };
+        };
+
+        let session = match self.browser.launch(&source).await {
+            Ok(s) => s,
+            Err(e) => {
+                return FetchOutcome {
+                    payload: failed_payload(url, elapsed(started)),
+                    failure: Some(e),
+                };
+            }
+        };
+
+        tracing::debug!(
+            source = %source.describe(),
+            user_agent = source_user_agent(&session),
+            "browser session launched"
+        );
+
+        let page = match session
+            .fetch_html(url, self.browser_timeout, self.browser_settle)
+            .await
+        {
+            Ok(p) => p,
+            Err(e) => {
+                return FetchOutcome {
+                    payload: failed_payload(url, elapsed(started)),
+                    failure: Some(ToolError::new(
+                        ErrorCode::PlaywrightFetchFailed,
+                        Stage::Fetch,
+                        e,
+                    )),
+                };
+            }
+        };
+
+        session.close().await;
+
+        let extracted = crate::extract::extract(&page.html, &page.final_url);
+        let mut payload = FetchOutput {
+            url: url.to_string(),
+            title: extracted.title.clone(),
+            markdown: truncate(&extracted.markdown, self.max_content_chars),
+            metadata: extracted.metadata,
+            links: extracted.links,
+            images: extracted.images,
+            fetch_method: Some(FetchMethod::Browser),
+            response_time_ms: Some(elapsed(started)),
+            content_hash: Some(extracted.content_hash),
+            ..FetchOutput::default()
+        };
+        if !extracted.is_thin {
+            payload.content_completeness = Some(ContentCompleteness::new(
+                ContentLevel::Full,
+                ContentReason::ContentVerified,
+                SettledBy::Probe,
+            ));
+        }
+
+        FetchOutcome {
+            payload,
+            failure: None,
+        }
+    }
+
+    async fn http_attempt(
+        &self,
+        url: &str,
+        started: Instant,
+        request: &FetchRequest,
+    ) -> FetchOutcome {
+        let mut headers: Vec<(&str, &str)> = Vec::new();
+        let owned: Vec<(String, String)> = request.headers.clone();
+        for (k, v) in &owned {
+            headers.push((k.as_str(), v.as_str()));
+        }
+        headers.push((
+            "Accept",
+            "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        ));
+
+        let elapsed = |t: Instant| t.elapsed().as_millis() as u64;
+
+        match self.http.get(url, &headers).await {
+            Err(err) => {
+                let code = match &err {
+                    HttpError::Timeout { .. } => ErrorCode::Timeout,
+                    _ => ErrorCode::FetchFailed,
+                };
+                let stage = Stage::Fetch;
+                FetchOutcome {
+                    payload: failed_payload(url, elapsed(started)),
+                    failure: Some(ToolError::new(code, stage, err.to_string())),
+                }
+            }
+            Ok(response) => {
+                let content_type = response.content_type.clone();
+                let is_html = content_type
+                    .as_deref()
+                    .map(|ct| ct.contains("html") || ct.contains("xml"))
+                    .unwrap_or_else(|| response.text().trim_start().starts_with('<'));
+
+                let body_text = response.text();
+                let mut payload = FetchOutput {
+                    url: url.to_string(),
+                    fetch_method: Some(FetchMethod::Http),
+                    http_status: Some(response.status),
+                    response_time_ms: Some(elapsed(started)),
+                    ..FetchOutput::default()
+                };
+
+                if response.status >= 400 {
+                    // A page failure: the origin answered, and the answer was an
+                    // error. Escalation may still help a 403, so the tier decision
+                    // gets a chance before this is finalised.
+                    payload.error = Some(format!("Upstream returned HTTP {}", response.status));
+                    payload.title = String::new();
+                    payload.markdown = String::new();
+                    let failure = if response.status == 403 || response.status == 429 {
+                        ToolError::new(
+                            ErrorCode::HttpStatus,
+                            Stage::Fetch,
+                            format!("Upstream returned HTTP {}", response.status),
+                        )
+                        .with_hint(
+                            "A different transport may be accepted; the TLS and browser tiers are not implemented yet",
+                        )
+                    } else {
+                        ToolError::new(
+                            ErrorCode::HttpStatus,
+                            Stage::Fetch,
+                            format!("Upstream returned HTTP {}", response.status),
+                        )
+                    };
+                    return FetchOutcome {
+                        payload,
+                        failure: Some(failure),
+                    };
+                }
+
+                if !is_html {
+                    // PDFs and plain text are already served: the byte tier is the
+                    // HTTP rung.
+                    payload.markdown = truncate(&body_text, self.max_content_chars);
+                    payload.content_hash = Some(sha256_hex(payload.markdown.as_bytes()));
+                    payload.title = String::new();
+                    return FetchOutcome {
+                        payload,
+                        failure: None,
+                    };
+                }
+
+                let extracted = extract::extract(&body_text, &response.final_url);
+                payload.title = extracted.title.clone();
+                payload.markdown = truncate(&extracted.markdown, self.max_content_chars);
+                payload.metadata = extracted.metadata;
+                payload.links = extracted.links;
+                payload.images = extracted.images;
+                payload.content_hash = Some(extracted.content_hash);
+                if extracted.is_thin {
+                    // The contract already has the vocabulary for this: a partial
+                    // body whose thinness was settled by a probe. Using it means the
+                    // signal is on the wire, not hidden in a local heuristic.
+                    payload.content_completeness = Some(ContentCompleteness::new(
+                        ContentLevel::Partial,
+                        ContentReason::ThinContent,
+                        SettledBy::Probe,
+                    ));
+                }
+
+                FetchOutcome {
+                    payload,
+                    failure: None,
+                }
+            }
+        }
+    }
+
+    /// The rung exists in the vocabulary but not in this build.
+    ///
+    /// This is the machine-failure path from divergence D-2: the page is not
+    /// broken, the host is missing a component, and the hint names the fix.
+    fn unavailable(&self, url: &str, at: Tier, wanted: Tier, started: Instant) -> FetchOutcome {
+        let (code, hint) = match wanted {
+            Tier::Tls => (
+                ErrorCode::TlsTierUnavailable,
+                "the TLS-impersonation tier is not built into this version",
+            ),
+            Tier::Browser => (
+                ErrorCode::BrowserUnavailable,
+                "install a browser engine to render JavaScript pages",
+            ),
+            Tier::Http => (
+                ErrorCode::FetchFailed,
+                "the HTTP tier could not serve this page",
+            ),
+        };
+        let payload = failed_payload(url, started.elapsed().as_millis() as u64);
+        FetchOutcome {
+            payload,
+            failure: Some(
+                ToolError::new(
+                    code,
+                    Stage::Fetch,
+                    format!(
+                        "{} tier is unavailable; the page needed `{}`",
+                        wanted.name(),
+                        at.name()
+                    ),
+                )
+                .with_hint(hint),
+            ),
+        }
+    }
+}
+
+/// Which rung could serve a requested tier, in this build.
+fn source_user_agent(session: &browser::BrowserSession) -> &str {
+    session.user_agent.as_deref().unwrap_or("<unknown>")
+}
+
+/// Classify what a successful-looking attempt actually observed.
+fn classify_signal(outcome: &FetchOutcome) -> Signal {
+    if let Some(failure) = &outcome.failure {
+        return match failure.code {
+            ErrorCode::HttpStatus => Signal::ErrorStatus(outcome.payload.http_status.unwrap_or(0)),
+            ErrorCode::BlockedByChallenge => Signal::Challenge,
+            _ => Signal::Ordinary,
+        };
+    }
+    // Thinness is decided during extraction, from the DOM, and carried on the
+    // payload. Re-deriving it here from markdown length would flag a legitimate
+    // link directory as a shell.
+    match &outcome.payload.content_completeness {
+        Some(c) if c.level == ContentLevel::Partial => Signal::Shell,
+        _ => Signal::Ordinary,
+    }
+}
+
+fn failed_payload(url: &str, elapsed_ms: u64) -> FetchOutput {
+    FetchOutput {
+        url: url.to_string(),
+        cached: false,
+        response_time_ms: Some(elapsed_ms),
+        solve_method: ferret_core::TriState::Absent,
+        ..FetchOutput::default()
+    }
+}
+
+fn truncate(s: &str, max_chars: usize) -> String {
+    if s.chars().count() <= max_chars {
+        return s.to_string();
+    }
+    s.chars().take(max_chars).collect()
+}
+
+fn sha256_hex(bytes: &[u8]) -> String {
+    use sha2::{Digest, Sha256};
+    let mut h = Sha256::new();
+    h.update(bytes);
+    format!("{:x}", h.finalize())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn outcome_with(markdown: &str, title: &str) -> FetchOutcome {
+        FetchOutcome {
+            payload: FetchOutput {
+                markdown: markdown.to_string(),
+                title: title.to_string(),
+                ..FetchOutput::default()
+            },
+            failure: None,
+        }
+    }
+
+    #[test]
+    fn a_body_with_prose_is_ordinary() {
+        let o = outcome_with(
+            "A real article with several sentences. It continues here. And here too, at length.",
+            "Title",
+        );
+        assert_eq!(classify_signal(&o), Signal::Ordinary);
+    }
+
+    #[test]
+    fn an_unmarked_empty_body_is_ordinary() {
+        // No probe ran, so nothing claims thinness. A caller gets an empty body and
+        // a successful fetch, which is the honest answer.
+        assert_eq!(classify_signal(&outcome_with("", "")), Signal::Ordinary);
+    }
+
+    #[test]
+    fn a_thin_payload_is_a_shell_signal() {
+        let mut o = outcome_with("", "App");
+        o.payload.content_completeness = Some(ContentCompleteness::new(
+            ContentLevel::Partial,
+            ContentReason::ThinContent,
+            SettledBy::Probe,
+        ));
+        assert_eq!(classify_signal(&o), Signal::Shell);
+    }
+
+    #[test]
+    fn a_full_payload_is_ordinary_even_with_lots_of_links() {
+        let mut o = outcome_with("[a](https://x.example/1)", "Index");
+        o.payload.content_completeness = Some(ContentCompleteness::new(
+            ContentLevel::Full,
+            ContentReason::ContentVerified,
+            SettledBy::Probe,
+        ));
+        assert_eq!(classify_signal(&o), Signal::Ordinary);
+    }
+
+    #[test]
+    fn a_challenge_failure_is_a_challenge_signal() {
+        let mut o = outcome_with("", "");
+        o.failure = Some(ToolError::new(
+            ErrorCode::BlockedByChallenge,
+            Stage::Fetch,
+            "captcha",
+        ));
+        assert_eq!(classify_signal(&o), Signal::Challenge);
+    }
+
+    #[test]
+    fn an_error_status_carries_the_status() {
+        let mut o = outcome_with("", "");
+        o.payload.http_status = Some(403);
+        o.failure = Some(ToolError::new(ErrorCode::HttpStatus, Stage::Fetch, "403"));
+        assert_eq!(classify_signal(&o), Signal::ErrorStatus(403));
+    }
+
+    #[test]
+    fn a_failed_payload_still_carries_the_url() {
+        let p = failed_payload("https://example.com/x", 12);
+        assert_eq!(p.url, "https://example.com/x");
+        assert!(!p.cached);
+        assert_eq!(p.response_time_ms, Some(12));
+    }
+
+    #[test]
+    fn truncation_is_char_not_byte_safe() {
+        assert_eq!(truncate("日本語テスト", 3), "日本語");
+    }
+}

@@ -1,0 +1,29 @@
+//! Fast-tier search for webferret.
+//!
+//! This crate answers one question — "what does the web say about this query" —
+//! without reading a single page. It owns engine dispatch, weighted rank fusion,
+//! per-engine health, and the vocabulary a caller needs to tell "the web had
+//! nothing" from "our engines were blocked".
+//!
+//! # Why `fetch` is not a dependency
+//!
+//! Reading pages is a different tier with different failure modes and its own
+//! budget. Keeping it out of this crate's graph means the fast tier *cannot*
+//! accidentally become slow, which is a stronger guarantee than a comment saying
+//! it should not.
+
+pub mod engine;
+pub mod engines;
+pub mod fusion;
+pub mod intent;
+pub mod ledger;
+pub mod orchestrator;
+pub mod score;
+
+pub use engine::{
+    Engine, EngineEntry, EngineFailure, EngineFuture, EngineOutcome, EngineQuery, EngineResult,
+    FailureReason, Quality, RawResult, SkipReason,
+};
+pub use engines::{BingEngine, DuckDuckGoEngine};
+pub use fusion::{Fused, fuse};
+pub use orchestrator::{SearchRequest, SearchService};

@@ -71,6 +71,31 @@ context: |
     mid-request, hanging the call. The port must pin the revision and fail fast
     with browser_unavailable instead of installing inside a request.
 
+  Browser policy (decided, do not relitigate per-change)
+  ------------------------------------------------------
+  No stealth / anti-detect browser ships with this project.
+  The browser is MANAGED, exactly as the reference does it: `ferret browser
+  install` downloads a Chrome for Testing build from Google's official public
+  endpoint and caches it under $FERRET_DATA_DIR/browsers/. This is the default
+  and the only automatic source.
+  Do NOT probe for a system-installed Chrome/Chromium/Edge. The reference does
+  not, for a reason we reproduced: a host browser of a different revision than
+  the one expected fails silently and drags the caller into an auto-install
+  attempt mid-request. One known-good managed build is honest; a guess about the
+  host is not.
+  FERRET_BROWSER_PATH stays as an explicit override only. It is never probed
+  automatically; setting it is a deliberate act by the user.
+  Chrome for Testing rather than Playwright's CDN: the two ship the same thing
+  (Playwright's chromium reports itself as "Google Chrome for Testing"), so the
+  official endpoint wins by removing a Node/Playwright dependency.
+  CloakBrowser was evaluated and rejected: `BINARY-LICENSE.md` forbids
+  redistribution, requires a per-launch licence check, and forbids reverse
+  engineering, so it cannot be bundled, shipped in a Docker image, or audited.
+  Camoufox (MPL-2.0) is the only fully-auditable alternative, but it is Firefox
+  and speaks Juggler rather than CDP; adding it means a second browser backend.
+  Neither is in scope. If a Turnstile-class challenge ever blocks a real fixture,
+  prefer reimplementing the small CDP leak patches over adding a browser.
+
   Out of scope for v0.1
   ---------------------
   TUI wizard, searxng sidecar, Docker packaging, plugin system, Python/TS SDKs,

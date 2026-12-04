@@ -1,0 +1,341 @@
+//! The `ferret` binary: tool subcommands, plus the MCP stdio server.
+//!
+//! Two rules shape this file:
+//!
+//! 1. **stdout belongs to the caller.** A tool subcommand writes exactly one JSON
+//!    document there; everything else — logs, progress, usage errors — goes to
+//!    stderr. Under `ferret mcp` the same rule applies with the protocol as the
+//!    owner of stdout.
+//! 2. **Exit codes are part of the interface.** `0` success, `1` the tool ran and
+//!    failed, `2` the invocation itself was wrong. A script must be able to branch
+//!    without parsing output.
+
+use std::process::ExitCode;
+use std::sync::Arc;
+
+use clap::{Parser, Subcommand};
+use ferret_config::Config;
+use ferret_core::surface::search_for_cli;
+use ferret_fetch::{FetchRequest, Fetcher};
+use ferret_mcp::WebferretServer;
+use ferret_search::{
+    BingEngine, DuckDuckGoEngine, EngineEntry, Quality, SearchRequest, SearchService,
+};
+
+mod logging;
+
+/// Exit code for "the tool ran and reported a failure".
+const EXIT_TOOL_FAILURE: u8 = 1;
+/// Exit code for "the invocation was wrong". clap uses 2 by default.
+const EXIT_USAGE: u8 = 2;
+
+#[derive(Parser, Debug)]
+#[command(
+    name = "ferret",
+    version,
+    about = "Local-first web intelligence for AI agents",
+    long_about = None,
+    disable_help_subcommand = true
+)]
+struct Cli {
+    #[command(subcommand)]
+    command: Command,
+}
+
+#[derive(Subcommand, Debug)]
+enum Command {
+    /// Serve MCP over stdio (for coding agents)
+    Mcp,
+    /// Search the web across public engines
+    Search {
+        /// The query
+        query: String,
+        /// Maximum results
+        #[arg(long, default_value_t = 10)]
+        max_results: usize,
+        /// Restrict to these engine names (comma separated)
+        #[arg(long)]
+        engines: Option<String>,
+        /// Vertical hint: general, news, code, docs, papers, images
+        #[arg(long)]
+        category: Option<String>,
+        /// Emit one JSON document on stdout
+        #[arg(long)]
+        json: bool,
+    },
+    /// Fetch one URL as markdown
+    Fetch {
+        /// Absolute URL
+        url: String,
+        /// Force browser rendering
+        #[arg(long)]
+        render_js: bool,
+        /// Truncate markdown to this many characters
+        #[arg(long)]
+        max_chars: Option<usize>,
+        /// Emit one JSON document on stdout
+        #[arg(long)]
+        json: bool,
+    },
+    /// Print the tool catalogue and its derived schemas
+    Tools {
+        /// Emit one JSON document on stdout
+        #[arg(long)]
+        json: bool,
+    },
+    /// Print the effective configuration
+    Config,
+    /// Manage the browser engine used by `fetch`
+    Browser {
+        #[command(subcommand)]
+        action: BrowserAction,
+    },
+}
+
+#[derive(Subcommand, Debug)]
+enum BrowserAction {
+    /// Download and install a managed Chrome for Testing build
+    Install {
+        /// Version to install; defaults to the pinned one
+        #[arg(long)]
+        version: Option<String>,
+    },
+    /// Show which browser would be used and where it lives
+    List,
+}
+
+#[tokio::main]
+async fn main() -> ExitCode {
+    let cli = match Cli::try_parse() {
+        Ok(c) => c,
+        Err(e) => {
+            // clap already writes usage to stderr; the exit code is the contract.
+            let _ = e.print();
+            return ExitCode::from(EXIT_USAGE);
+        }
+    };
+
+    match run(cli).await {
+        Ok(code) => code,
+        Err(e) => {
+            // A setup failure (bad config, no client) is not a tool failure, but it
+            // is not a usage error either. It goes to stderr with a plain code.
+            eprintln!("ferret: {e}");
+            ExitCode::from(EXIT_TOOL_FAILURE)
+        }
+    }
+}
+
+async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
+    // `mcp` owns stdout, so logging must be configured for stderr before anything
+    // else can print.
+    let config = Config::load()?;
+    logging::init(&config.log);
+
+    match cli.command {
+        Command::Mcp => {
+            let server = build_server(&config)?;
+            tracing::info!("serving MCP over stdio");
+            server.serve_stdio().await?;
+            Ok(ExitCode::SUCCESS)
+        }
+
+        Command::Search {
+            query,
+            max_results,
+            engines,
+            category,
+            json: _,
+        } => {
+            let service = build_search(&config);
+            let mut request = SearchRequest::new(query);
+            request.max_results = max_results;
+            request.engines = engines.map(|e| {
+                e.split(',')
+                    .map(|s| s.trim().to_ascii_lowercase())
+                    .filter(|s| !s.is_empty())
+                    .collect()
+            });
+            request.vertical = category.as_deref().and_then(parse_vertical);
+
+            let output = service.search(request).await;
+            let failed = output.status == ferret_core::SearchStatus::Failed;
+
+            // The CLI projection keeps `warning`; the MCP one renames it. Only one
+            // shape exists here, so the flag selects formatting, not projection.
+            let payload = search_for_cli(&output);
+            print_json(&payload)?;
+
+            Ok(if failed {
+                ExitCode::from(EXIT_TOOL_FAILURE)
+            } else {
+                ExitCode::SUCCESS
+            })
+        }
+
+        Command::Fetch {
+            url,
+            render_js,
+            max_chars,
+            json: _,
+        } => {
+            let fetcher = Fetcher::from_config(&config)?;
+            let outcome = fetcher
+                .fetch(
+                    &url,
+                    &FetchRequest {
+                        render: render_js,
+                        headers: Vec::new(),
+                    },
+                )
+                .await;
+
+            // The CLI failure shape IS the payload with `error` set — there is no
+            // envelope here, which is exactly the divergence D-3 records.
+            let mut payload = serde_json::to_value(&outcome.payload)?;
+            if let Some(max) = max_chars
+                && let Some(md) = payload.get("markdown").and_then(|v| v.as_str())
+            {
+                payload["markdown"] = serde_json::Value::String(md.chars().take(max).collect());
+            }
+            if let Some(failure) = &outcome.payload.error {
+                tracing::debug!(error = %failure, "fetch failed");
+            }
+            if let Some(failure) = &outcome.failure {
+                // Mirror the code onto the payload the way the reference does: prose
+                // in `error`, no `stage`.
+                if let Some(obj) = payload.as_object_mut() {
+                    obj.insert(
+                        "error".to_string(),
+                        serde_json::Value::String(failure.reason.clone()),
+                    );
+                }
+            }
+            print_json(&payload)?;
+
+            Ok(if outcome.is_ok() {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::from(EXIT_TOOL_FAILURE)
+            })
+        }
+
+        Command::Tools { json } => {
+            let catalogue = ferret_mcp::tool_catalogue();
+            if json {
+                print_json(&serde_json::to_value(&catalogue)?)?;
+            } else {
+                for tool in catalogue {
+                    println!("{}\n  {}", tool.name, tool.description);
+                }
+            }
+            Ok(ExitCode::SUCCESS)
+        }
+
+        Command::Config => {
+            print_json(&serde_json::to_value(&config)?)?;
+            Ok(ExitCode::SUCCESS)
+        }
+
+        Command::Browser { action } => match action {
+            BrowserAction::Install { version } => {
+                let fetcher = Fetcher::from_config(&config)?;
+                let manager = fetcher.browser();
+                // Progress goes to stderr: a browser install can run underneath an
+                // MCP session, where stdout belongs to the protocol.
+                let installed = manager
+                    .install(&ferret_http::HttpClient::new(&config)?, version.as_deref())
+                    .await?;
+                print_json(&serde_json::json!({
+                    "ok": true,
+                    "version": installed.version,
+                    "executable": installed.executable,
+                    "bytes": installed.bytes,
+                    "reused": installed.reused,
+                }))?;
+                Ok(ExitCode::SUCCESS)
+            }
+            BrowserAction::List => {
+                let fetcher = Fetcher::from_config(&config)?;
+                let manager = fetcher.browser();
+                let resolved = manager.resolve();
+                let available = manager.installed();
+                print_json(&serde_json::json!({
+                    "pinned_version": manager.pinned_version(),
+                    "root": manager.root(),
+                    "resolved": resolved.as_ref().map(|s| s.describe()),
+                    "resolved_executable": resolved.as_ref().map(|s| s.executable()),
+                    "managed": available.as_ref().map(|s| s.describe()),
+                }))?;
+                Ok(if resolved.is_some() {
+                    ExitCode::SUCCESS
+                } else {
+                    ExitCode::from(EXIT_TOOL_FAILURE)
+                })
+            }
+        },
+    }
+}
+
+fn build_search(config: &Config) -> SearchService {
+    let http = ferret_http::HttpClient::new(config).expect("an HTTP client should always build");
+    let timeout = std::time::Duration::from_millis(config.engine_timeout_ms);
+    SearchService::new(
+        [
+            EngineEntry::new(DuckDuckGoEngine::new(http.clone(), timeout))
+                .with_quality(Quality::Medium),
+            EngineEntry::new(BingEngine::new(http, timeout)).with_quality(Quality::Medium),
+        ],
+        config,
+    )
+}
+
+fn build_server(config: &Config) -> anyhow::Result<WebferretServer> {
+    let fetcher = Fetcher::from_config(config)?;
+    Ok(WebferretServer::new(
+        Arc::new(build_search(config)),
+        Arc::new(fetcher),
+    ))
+}
+
+/// Write exactly one JSON document to stdout.
+fn print_json(value: &serde_json::Value) -> anyhow::Result<()> {
+    use std::io::Write;
+    let mut stdout = std::io::stdout().lock();
+    serde_json::to_writer_pretty(&mut stdout, value)?;
+    stdout.write_all(b"\n")?;
+    stdout.flush()?;
+    Ok(())
+}
+
+fn parse_vertical(raw: &str) -> Option<ferret_core::Vertical> {
+    use ferret_core::Vertical::*;
+    Some(match raw.to_ascii_lowercase().as_str() {
+        "general" => General,
+        "news" => News,
+        "code" => Code,
+        "docs" => Docs,
+        "papers" => Papers,
+        "images" => Images,
+        _ => return None,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn verticals_parse_case_insensitively() {
+        assert_eq!(parse_vertical("DOCS"), Some(ferret_core::Vertical::Docs));
+        assert_eq!(
+            parse_vertical("papers"),
+            Some(ferret_core::Vertical::Papers)
+        );
+    }
+
+    #[test]
+    fn an_unknown_vertical_is_none_rather_than_a_guess() {
+        assert_eq!(parse_vertical("sports"), None);
+    }
+}

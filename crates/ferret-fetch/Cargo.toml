@@ -1,0 +1,26 @@
+[package]
+name = "ferret-fetch"
+description = "The fetch tier ladder and its escalation rules"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+ferret-core.workspace = true
+ferret-config.workspace = true
+ferret-http.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+scraper.workspace = true
+chromiumoxide.workspace = true
+zip.workspace = true
+futures-util.workspace = true
+dom_smoothie.workspace = true
+htmd.workspace = true
+sha2.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+url.workspace = true
+thiserror.workspace = true

@@ -1,0 +1,416 @@
+use std::collections::BTreeMap;
+use std::path::PathBuf;
+
+use serde::{Deserialize, Serialize};
+
+/// Every knob the port reads. Field names map to `FERRET_<UPPER_SNAKE>`.
+///
+/// Unknown keys in a config file are an error: a typo that silently does nothing
+/// is worse than a startup failure.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Config {
+    /// Where the port keeps its state. `~` is expanded.
+    pub data_dir: PathBuf,
+    /// Hard cap on a single response body.
+    pub max_response_bytes: usize,
+    /// Per-engine abort budget.
+    pub engine_timeout_ms: u64,
+    /// Pool soft deadline: engines still in flight past this are recorded and
+    /// abandoned, but their requests keep running.
+    pub pool_soft_deadline_ms: u64,
+    /// Tighter budget for engines the breaker has repeatedly tripped.
+    pub chronic_deadline_ms: u64,
+    /// Base rest applied after an engine failure; escalates on repeats.
+    pub rest_base_ms: u64,
+    /// Timeout for one HTTP request in the fetch ladder.
+    pub http_timeout_ms: u64,
+    /// Advertised user agent.
+    pub user_agent: String,
+    /// Optional engine allowlist / ordering, e.g. `bing,duckduckgo`.
+    pub engines: Option<Vec<String>>,
+    /// `tracing` env filter.
+    pub log: String,
+    /// The Chrome for Testing version `ferret browser install` fetches when none
+    /// is named. `None` means "use the built-in pin", which is what keeps two
+    /// machines on the same build.
+    pub browser_version: Option<String>,
+    /// Ceiling for one browser navigation plus the content read.
+    pub browser_timeout_ms: u64,
+    /// **Ceiling** on waiting for the DOM to stop changing, not a fixed sleep.
+    /// The session polls the document's text length and stops when it stabilises,
+    /// so a static page costs a few hundred milliseconds and a slow renderer gets
+    /// the full budget.
+    pub browser_settle_ms: u64,
+}
+
+/// A layer of the resolution: every field optional, unknown keys rejected.
+///
+/// `deny_unknown_fields` is what turns a typo in a config file into a startup
+/// error instead of a silently ignored line.
+#[derive(Debug, Default, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+struct PartialConfig {
+    data_dir: Option<PathBuf>,
+    max_response_bytes: Option<usize>,
+    engine_timeout_ms: Option<u64>,
+    pool_soft_deadline_ms: Option<u64>,
+    chronic_deadline_ms: Option<u64>,
+    rest_base_ms: Option<u64>,
+    http_timeout_ms: Option<u64>,
+    user_agent: Option<String>,
+    engines: Option<Vec<String>>,
+    log: Option<String>,
+    browser_version: Option<String>,
+    browser_timeout_ms: Option<u64>,
+    browser_settle_ms: Option<u64>,
+}
+
+impl PartialConfig {
+    /// Overlay `self` on `base`: a set field wins, an unset field leaves `base`
+    /// alone. This is the entire precedence rule, in one function.
+    fn overlay(self, base: &mut Config) {
+        if let Some(v) = self.data_dir {
+            base.data_dir = v;
+        }
+        if let Some(v) = self.max_response_bytes {
+            base.max_response_bytes = v;
+        }
+        if let Some(v) = self.engine_timeout_ms {
+            base.engine_timeout_ms = v;
+        }
+        if let Some(v) = self.pool_soft_deadline_ms {
+            base.pool_soft_deadline_ms = v;
+        }
+        if let Some(v) = self.chronic_deadline_ms {
+            base.chronic_deadline_ms = v;
+        }
+        if let Some(v) = self.rest_base_ms {
+            base.rest_base_ms = v;
+        }
+        if let Some(v) = self.http_timeout_ms {
+            base.http_timeout_ms = v;
+        }
+        if let Some(v) = self.user_agent {
+            base.user_agent = v;
+        }
+        if let Some(v) = self.engines {
+            base.engines = Some(v);
+        }
+        if let Some(v) = self.log {
+            base.log = v;
+        }
+        if let Some(v) = self.browser_version {
+            base.browser_version = Some(v);
+        }
+        if let Some(v) = self.browser_timeout_ms {
+            base.browser_timeout_ms = v;
+        }
+        if let Some(v) = self.browser_settle_ms {
+            base.browser_settle_ms = v;
+        }
+    }
+}
+
+impl Default for Config {
+    fn default() -> Self {
+        Self {
+            data_dir: default_data_dir(),
+            max_response_bytes: 20 * 1024 * 1024,
+            engine_timeout_ms: 10_000,
+            pool_soft_deadline_ms: 3_500,
+            chronic_deadline_ms: 1_200,
+            rest_base_ms: 30_000,
+            http_timeout_ms: 15_000,
+            user_agent: concat!("ferret/", env!("CARGO_PKG_VERSION")).to_string(),
+            engines: None,
+            log: "info".to_string(),
+            browser_version: None,
+            browser_timeout_ms: 20_000,
+            browser_settle_ms: 8_000,
+        }
+    }
+}
+
+/// `$FERRET_DATA_DIR` default. Falls back to the current directory when there is
+/// no home directory, which happens in some CI containers; a working directory is
+/// a better answer than a panic at startup.
+pub fn default_data_dir() -> PathBuf {
+    match std::env::var_os("HOME") {
+        Some(home) if !home.is_empty() => PathBuf::from(home).join(".ferret"),
+        _ => PathBuf::from(".ferret"),
+    }
+}
+
+#[derive(Debug, thiserror::Error)]
+pub enum ConfigError {
+    #[error("config file {path} could not be read: {source}")]
+    Unreadable {
+        path: PathBuf,
+        #[source]
+        source: std::io::Error,
+    },
+    #[error("config file {path} is invalid: {message}")]
+    Invalid { path: PathBuf, message: String },
+    #[error("{field} must be {expectation}, got {value}")]
+    OutOfRange {
+        field: &'static str,
+        expectation: &'static str,
+        value: String,
+    },
+    #[error("{field} is not a valid value: {value}")]
+    NotParsable { field: &'static str, value: String },
+}
+
+impl Config {
+    /// Read the process environment and the config file, then resolve.
+    pub fn load() -> Result<Self, ConfigError> {
+        let env: BTreeMap<String, String> = std::env::vars().collect();
+
+        // The config path itself may depend on the data directory, so resolve
+        // that one knob first from the environment only. A `data_dir` in the file
+        // cannot influence where the file is, which is the usual convention and
+        // avoids a chicken-and-egg read.
+        let probe_dir = env
+            .get("FERRET_DATA_DIR")
+            .filter(|v| !v.trim().is_empty())
+            .map(|v| expand_tilde(v))
+            .unwrap_or_else(default_data_dir);
+        let path = env
+            .get("FERRET_CONFIG")
+            .filter(|v| !v.trim().is_empty())
+            .map(|v| expand_tilde(v))
+            .unwrap_or_else(|| probe_dir.join("config.toml"));
+
+        let file = if path.is_file() {
+            Some(
+                std::fs::read_to_string(&path).map_err(|source| ConfigError::Unreadable {
+                    path: path.clone(),
+                    source,
+                })?,
+            )
+        } else {
+            None
+        };
+
+        let mut cfg = Self::load_with(&env, file.as_deref()).map_err(|e| match e {
+            ConfigError::Invalid { message, .. } => ConfigError::Invalid {
+                path: path.clone(),
+                message,
+            },
+            other => other,
+        })?;
+        cfg.data_dir = expand_tilde(&cfg.data_dir.to_string_lossy());
+        Ok(cfg)
+    }
+
+    /// Resolve from explicit inputs. The whole point of this entry point is that
+    /// precedence can be tested without touching the process environment.
+    pub fn load_with(
+        env: &BTreeMap<String, String>,
+        file_toml: Option<&str>,
+    ) -> Result<Self, ConfigError> {
+        let mut cfg = Config::default();
+
+        if let Some(raw) = file_toml {
+            let layer: PartialConfig = toml::from_str(raw).map_err(|e| ConfigError::Invalid {
+                path: PathBuf::from("<file>"),
+                message: e.to_string(),
+            })?;
+            layer.overlay(&mut cfg);
+        }
+
+        env_layer(env)?.overlay(&mut cfg);
+
+        cfg.data_dir = expand_tilde(&cfg.data_dir.to_string_lossy());
+        cfg.validate()?;
+        Ok(cfg)
+    }
+
+    fn validate(&self) -> Result<(), ConfigError> {
+        if self.max_response_bytes < 1024 {
+            return Err(ConfigError::OutOfRange {
+                field: "max_response_bytes",
+                expectation: "at least 1024",
+                value: self.max_response_bytes.to_string(),
+            });
+        }
+        for (field, value) in [
+            ("engine_timeout_ms", self.engine_timeout_ms),
+            ("pool_soft_deadline_ms", self.pool_soft_deadline_ms),
+            ("chronic_deadline_ms", self.chronic_deadline_ms),
+            ("rest_base_ms", self.rest_base_ms),
+            ("http_timeout_ms", self.http_timeout_ms),
+            ("browser_timeout_ms", self.browser_timeout_ms),
+        ] {
+            if value == 0 {
+                return Err(ConfigError::OutOfRange {
+                    field,
+                    expectation: "greater than zero",
+                    value: value.to_string(),
+                });
+            }
+        }
+        if self.data_dir.as_os_str().is_empty() {
+            return Err(ConfigError::OutOfRange {
+                field: "data_dir",
+                expectation: "a non-empty path",
+                value: String::new(),
+            });
+        }
+        Ok(())
+    }
+}
+
+/// Lift the known `FERRET_*` variables into a layer.
+///
+/// Unknown `FERRET_` variables are ignored on purpose: an unrelated marker such
+/// as `FERRET_CI=1` must not fail startup. A *known* variable with a bad value
+/// still fails, and names the field.
+fn env_layer(env: &BTreeMap<String, String>) -> Result<PartialConfig, ConfigError> {
+    fn get<'a>(env: &'a BTreeMap<String, String>, suffix: &str) -> Option<&'a str> {
+        env.get(&format!("FERRET_{suffix}"))
+            .map(String::as_str)
+            .filter(|v| !v.trim().is_empty())
+    }
+
+    fn number<T: std::str::FromStr>(
+        env: &BTreeMap<String, String>,
+        suffix: &str,
+        field: &'static str,
+    ) -> Result<Option<T>, ConfigError> {
+        match get(env, suffix) {
+            None => Ok(None),
+            Some(raw) => raw
+                .trim()
+                .parse::<T>()
+                .map(Some)
+                .map_err(|_| ConfigError::NotParsable {
+                    field,
+                    value: raw.to_string(),
+                }),
+        }
+    }
+
+    Ok(PartialConfig {
+        data_dir: get(env, "DATA_DIR").map(PathBuf::from),
+        max_response_bytes: number(env, "MAX_RESPONSE_BYTES", "max_response_bytes")?,
+        engine_timeout_ms: number(env, "ENGINE_TIMEOUT_MS", "engine_timeout_ms")?,
+        pool_soft_deadline_ms: number(env, "POOL_SOFT_DEADLINE_MS", "pool_soft_deadline_ms")?,
+        chronic_deadline_ms: number(env, "CHRONIC_DEADLINE_MS", "chronic_deadline_ms")?,
+        rest_base_ms: number(env, "REST_BASE_MS", "rest_base_ms")?,
+        http_timeout_ms: number(env, "HTTP_TIMEOUT_MS", "http_timeout_ms")?,
+        user_agent: get(env, "USER_AGENT").map(str::to_string),
+        engines: get(env, "ENGINES").map(|v| {
+            v.split(',')
+                .map(|s| s.trim().to_ascii_lowercase())
+                .filter(|s| !s.is_empty())
+                .collect()
+        }),
+        log: get(env, "LOG").map(str::to_string),
+        browser_version: get(env, "BROWSER_VERSION").map(str::to_string),
+        browser_timeout_ms: number(env, "BROWSER_TIMEOUT_MS", "browser_timeout_ms")?,
+        browser_settle_ms: number(env, "BROWSER_SETTLE_MS", "browser_settle_ms")?,
+    })
+}
+
+/// Expand a leading `~` or `~/`.
+fn expand_tilde(raw: &str) -> PathBuf {
+    if raw == "~" {
+        return std::env::var_os("HOME")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| PathBuf::from("~"));
+    }
+    if let (Some(rest), Some(home)) = (raw.strip_prefix("~/"), std::env::var_os("HOME")) {
+        return PathBuf::from(home).join(rest);
+    }
+    PathBuf::from(raw)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn env(pairs: &[(&str, &str)]) -> BTreeMap<String, String> {
+        pairs
+            .iter()
+            .map(|(k, v)| ((*k).to_string(), (*v).to_string()))
+            .collect()
+    }
+
+    #[test]
+    fn defaults_apply_when_nothing_is_set() {
+        let cfg = Config::load_with(&BTreeMap::new(), None).unwrap();
+        assert_eq!(cfg.max_response_bytes, 20 * 1024 * 1024);
+        assert_eq!(cfg.pool_soft_deadline_ms, 3_500);
+        assert!(cfg.engines.is_none());
+    }
+
+    #[test]
+    fn file_beats_default() {
+        let cfg = Config::load_with(&BTreeMap::new(), Some("max_response_bytes = 4096")).unwrap();
+        assert_eq!(cfg.max_response_bytes, 4096);
+        // Untouched keys keep their defaults.
+        assert_eq!(cfg.engine_timeout_ms, 10_000);
+    }
+
+    #[test]
+    fn env_beats_file() {
+        let cfg = Config::load_with(
+            &env(&[("FERRET_MAX_RESPONSE_BYTES", "8192")]),
+            Some("max_response_bytes = 4096"),
+        )
+        .unwrap();
+        assert_eq!(cfg.max_response_bytes, 8192);
+    }
+
+    #[test]
+    fn an_unparsable_file_is_an_error_not_a_default() {
+        let err = Config::load_with(&BTreeMap::new(), Some("this is not = = toml"));
+        assert!(
+            err.is_err(),
+            "a broken config file must not silently fall back"
+        );
+    }
+
+    #[test]
+    fn an_unknown_file_key_is_an_error() {
+        let err = Config::load_with(&BTreeMap::new(), Some("max_respones_bytes = 4096"));
+        let msg = err.unwrap_err().to_string();
+        assert!(
+            msg.contains("max_respones_bytes"),
+            "the error should name the typo, got: {msg}"
+        );
+    }
+
+    #[test]
+    fn an_unrelated_ferret_variable_is_ignored() {
+        // A CI marker like FERRET_CI=1 must not fail startup.
+        let cfg = Config::load_with(&env(&[("FERRET_CI", "1")]), None).unwrap();
+        assert_eq!(cfg.max_response_bytes, 20 * 1024 * 1024);
+    }
+
+    #[test]
+    fn engine_list_is_split_from_a_comma_string() {
+        let cfg = Config::load_with(&env(&[("FERRET_ENGINES", " Bing , ducks ,,")]), None).unwrap();
+        assert_eq!(cfg.engines.unwrap(), vec!["bing", "ducks"]);
+    }
+
+    #[test]
+    fn an_out_of_range_value_is_rejected() {
+        let err = Config::load_with(&env(&[("FERRET_MAX_RESPONSE_BYTES", "10")]), None);
+        assert!(err.is_err(), "a 10-byte cap is a configuration mistake");
+    }
+
+    #[test]
+    fn zero_timeout_is_rejected() {
+        let err = Config::load_with(&env(&[("FERRET_ENGINE_TIMEOUT_MS", "0")]), None);
+        assert!(err.is_err());
+    }
+
+    #[test]
+    fn a_non_numeric_value_names_the_field() {
+        let err = Config::load_with(&env(&[("FERRET_ENGINE_TIMEOUT_MS", "soon")]), None);
+        let msg = err.unwrap_err().to_string();
+        assert!(msg.contains("engine_timeout_ms"), "got: {msg}");
+    }
+}

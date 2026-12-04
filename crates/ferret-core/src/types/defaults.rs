@@ -1,0 +1,75 @@
+//! `Default` implementations the generated files deliberately do not derive.
+//!
+//! The generator emits no `Default` on structs holding a closed enum, because a
+//! default for `SearchStatus` would be an invented contract value — `ok` and
+//! `failed` mean different things and neither is "the zero one".
+//!
+//! Two payloads are different: every field is optional, a collection or a primitive
+//! with an obvious empty value, so a `Default` says something true ("nothing has
+//! been observed yet") without inventing a semantic. They are written here rather
+//! than in the generated files so regeneration cannot drop them.
+
+use super::fetch::{ContentCompleteness, FetchOutput, PageMetadata};
+use crate::tristate::TriState;
+
+// `#[allow(clippy::derivable_impls)]`: the derive would have to live in the
+// generated file, where the next `gen-types` run would overwrite it. The impl is
+// hand-written precisely so regeneration cannot delete it.
+#[allow(clippy::derivable_impls)]
+impl Default for PageMetadata {
+    fn default() -> Self {
+        Self {
+            author: None,
+            canonical_url: None,
+            date: None,
+            description: None,
+            language: None,
+            og_image: None,
+            og_type: None,
+            title: None,
+        }
+    }
+}
+
+#[allow(clippy::derivable_impls)]
+impl Default for FetchOutput {
+    fn default() -> Self {
+        Self {
+            url: String::new(),
+            title: String::new(),
+            markdown: String::new(),
+            metadata: PageMetadata::default(),
+            links: Vec::new(),
+            images: Vec::new(),
+            cached: false,
+            content_hash: None,
+            fetch_method: None,
+            http_status: None,
+            error: None,
+            fetch_failed: None,
+            challenge_class: None,
+            // Absent, not present-null: nothing has been observed about a challenge.
+            solve_method: TriState::Absent,
+            response_time_ms: None,
+            content_completeness: None,
+            evidence: None,
+        }
+    }
+}
+
+/// `ContentCompleteness` has three closed enums, so it gets no default either.
+/// Provided as a constructor instead, which forces the caller to say which level
+/// and why.
+impl ContentCompleteness {
+    pub fn new(
+        level: crate::enums::ContentLevel,
+        reason: crate::enums::ContentReason,
+        settled_by: crate::enums::SettledBy,
+    ) -> Self {
+        Self {
+            level,
+            reason,
+            settled_by,
+        }
+    }
+}

@@ -1,0 +1,750 @@
+//! Fast-tier search: dispatch, budgets, telemetry, and the honest degradation
+//! vocabulary.
+//!
+//! The orchestrator owns every decision an adapter is not allowed to make: which
+//! engines run, how long each gets, what a failure means for the pool, and what
+//! the caller is told about it. Adapters only answer "here are results" or "here
+//! is why I could not".
+//!
+//! # The three budgets
+//!
+//! - **per-engine abort** — bounds one adapter.
+//! - **pool soft deadline** — engines still in flight are recorded and abandoned;
+//!   their requests keep running. This is what stops one straggler from defining
+//!   the latency of every search.
+//! - **chronic budget** — a tighter abort for engines whose breaker has tripped
+//!   repeatedly, so a permanently broken engine cannot cost the full budget on
+//!   every call.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use ferret_config::Config;
+use ferret_core::search::{
+    EnginePool, EngineTelemetry, EngineWarning, QueryUnderstanding, SearchOutput, SearchResultItem,
+};
+use ferret_core::{
+    EngineOutcome as WireOutcome, EngineWarningCode, SearchStatus, SearchStatusReason, Vertical,
+};
+use tokio::task::JoinSet;
+
+use crate::engine::{
+    EngineEntry, EngineFailure, EngineOutcome, EngineQuery, FailureReason, SkipReason,
+};
+use crate::fusion::{self, EngineList};
+use crate::intent;
+use crate::ledger::Ledger;
+use crate::score::is_off_query;
+
+/// Consecutive failures after which an engine gets the tighter chronic budget.
+const CHRONIC_THRESHOLD: u32 = 3;
+
+/// What a caller asks for.
+#[derive(Debug, Clone)]
+pub struct SearchRequest {
+    pub query: String,
+    pub max_results: usize,
+    /// Caller's vertical; wins over classification.
+    pub vertical: Option<Vertical>,
+    pub language: Option<String>,
+    pub country: Option<String>,
+    /// Restrict dispatch to these engine names.
+    pub engines: Option<Vec<String>>,
+}
+
+impl SearchRequest {
+    pub fn new(query: impl Into<String>) -> Self {
+        Self {
+            query: query.into(),
+            max_results: 10,
+            vertical: None,
+            language: None,
+            country: None,
+            engines: None,
+        }
+    }
+}
+
+/// The search service: a fixed engine roster, a ledger, and the configured budgets.
+pub struct SearchService {
+    entries: Vec<Arc<EngineEntry>>,
+    ledger: Ledger,
+    engine_timeout: Duration,
+    pool_soft_deadline: Duration,
+    chronic_deadline: Duration,
+}
+
+impl std::fmt::Debug for SearchService {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SearchService")
+            .field("engines", &self.engine_names())
+            .field("engine_timeout_ms", &self.engine_timeout.as_millis())
+            .field(
+                "pool_soft_deadline_ms",
+                &self.pool_soft_deadline.as_millis(),
+            )
+            .finish()
+    }
+}
+
+impl SearchService {
+    pub fn new(entries: impl IntoIterator<Item = EngineEntry>, cfg: &Config) -> Self {
+        Self {
+            entries: entries.into_iter().map(Arc::new).collect(),
+            ledger: Ledger::new(&cfg.data_dir, cfg.rest_base_ms),
+            engine_timeout: Duration::from_millis(cfg.engine_timeout_ms),
+            pool_soft_deadline: Duration::from_millis(cfg.pool_soft_deadline_ms),
+            chronic_deadline: Duration::from_millis(cfg.chronic_deadline_ms),
+        }
+    }
+
+    pub fn engine_names(&self) -> Vec<&'static str> {
+        self.entries.iter().map(|e| e.name()).collect()
+    }
+
+    pub fn ledger(&self) -> &Ledger {
+        &self.ledger
+    }
+
+    /// Run one search end to end.
+    pub async fn search(&self, request: SearchRequest) -> SearchOutput {
+        let started = Instant::now();
+        let vertical = intent::resolve(&request.query, false, request.vertical);
+        let roster = self.select_engines(&request);
+
+        let outcomes = self.dispatch(&request, &roster).await;
+        let elapsed_ms = started.elapsed().as_millis() as u64;
+
+        self.assemble(request, vertical, outcomes, elapsed_ms)
+    }
+
+    /// Which engines this request may use.
+    ///
+    /// A caller-named set wins; otherwise every non-opt-in engine is eligible.
+    /// Unknown names are ignored rather than fatal so a stale config does not make
+    /// search impossible.
+    fn select_engines(&self, request: &SearchRequest) -> Vec<Arc<EngineEntry>> {
+        match &request.engines {
+            Some(names) if !names.is_empty() => self
+                .entries
+                .iter()
+                .filter(|e| names.iter().any(|n| n.eq_ignore_ascii_case(e.name())))
+                .cloned()
+                .collect(),
+            _ => self.entries.iter().filter(|e| !e.opt_in).cloned().collect(),
+        }
+    }
+
+    /// Dispatch every eligible engine under the three budgets.
+    async fn dispatch(
+        &self,
+        request: &SearchRequest,
+        roster: &[Arc<EngineEntry>],
+    ) -> Vec<EngineOutcome> {
+        let mut outcomes: Vec<EngineOutcome> = Vec::new();
+        let mut set: JoinSet<(usize, EngineOutcome)> = JoinSet::new();
+        // Engines spawned but not yet reported, so an abandoned one can still be
+        // recorded instead of silently vanishing from telemetry.
+        let mut pending: BTreeMap<usize, &'static str> = BTreeMap::new();
+        let mut slot = 0usize;
+
+        for entry in roster {
+            let name = entry.name();
+
+            if let Some((reason, remaining)) = self.ledger.rest_status(name) {
+                outcomes.push(EngineOutcome::skipped(
+                    name,
+                    SkipReason {
+                        reason,
+                        cooldown_remaining_ms: remaining,
+                    },
+                ));
+                continue;
+            }
+
+            let chronic = self.ledger.read(name).consecutive_failures >= CHRONIC_THRESHOLD;
+            let budget = if chronic {
+                self.chronic_deadline.min(self.engine_timeout)
+            } else {
+                self.engine_timeout
+            };
+
+            let engine = Arc::clone(&entry.engine);
+            let query = EngineQuery {
+                query: request.query.clone(),
+                max_results: request.max_results,
+                language: request.language.clone(),
+                country: request.country.clone(),
+            };
+            let id = slot;
+            slot += 1;
+            pending.insert(id, name);
+
+            set.spawn(async move {
+                let started = Instant::now();
+                let result = tokio::time::timeout(budget, engine.search(&query)).await;
+                let latency_ms = started.elapsed().as_millis() as u64;
+                let outcome = match result {
+                    Err(_) => EngineOutcome::failed(
+                        engine.name(),
+                        EngineFailure::Timeout(format!(
+                            "engine did not answer within {}ms",
+                            budget.as_millis()
+                        )),
+                        latency_ms,
+                    ),
+                    Ok(Ok(results)) => EngineOutcome::ok(engine.name(), results, latency_ms),
+                    Ok(Err(failure)) => EngineOutcome::failed(engine.name(), failure, latency_ms),
+                };
+                (id, outcome)
+            });
+        }
+
+        let deadline = Instant::now() + self.pool_soft_deadline;
+        loop {
+            let now = Instant::now();
+            if now >= deadline {
+                break;
+            }
+            let remaining = deadline - now;
+            match tokio::time::timeout(remaining, set.join_next()).await {
+                Err(_) => break,
+                Ok(None) => break,
+                Ok(Some(Ok((id, outcome)))) => {
+                    pending.remove(&id);
+                    outcomes.push(outcome);
+                }
+                Ok(Some(Err(join_err))) => {
+                    // A panicking adapter must not take the search down. Its engine
+                    // name is unknown here, so the failure is recorded generically.
+                    outcomes.push(EngineOutcome::failed(
+                        "unknown",
+                        EngineFailure::Error(format!("engine task failed: {join_err}")),
+                        self.pool_soft_deadline.as_millis() as u64,
+                    ));
+                }
+            }
+        }
+
+        if !set.is_empty() {
+            // Abandoned at the pool deadline. The tasks are detached rather than
+            // aborted: their requests keep running and may still warm a cache in a
+            // later change, exactly as the reference behaves.
+            set.detach_all();
+            for (_id, name) in pending {
+                outcomes.push(EngineOutcome {
+                    engine: name.to_string(),
+                    results: Vec::new(),
+                    failure: None,
+                    latency_ms: self.pool_soft_deadline.as_millis() as u64,
+                    skipped: None,
+                    timed_out: true,
+                    off_query: false,
+                });
+            }
+        }
+
+        outcomes
+    }
+
+    /// Turn outcomes into the wire payload.
+    fn assemble(
+        &self,
+        request: SearchRequest,
+        vertical: Vertical,
+        outcomes: Vec<EngineOutcome>,
+        elapsed_ms: u64,
+    ) -> SearchOutput {
+        // Persist health before anything else: a failure discovered here must hold
+        // for the next process, not just this call.
+        for outcome in &outcomes {
+            if let Some(failure) = &outcome.failure {
+                let retry_after = match failure {
+                    EngineFailure::RateLimit { retry_after_ms, .. } => *retry_after_ms,
+                    _ => None,
+                };
+                self.ledger
+                    .record_failure(&outcome.engine, failure.reason(), retry_after);
+            } else if outcome.answered() {
+                self.ledger.record_success(&outcome.engine);
+            }
+        }
+
+        // Off-query guard: an engine that answered with unrelated pages must not
+        // consume ranking budget meant for on-topic results.
+        let mut outcomes = outcomes;
+        for outcome in &mut outcomes {
+            if outcome.results.is_empty() {
+                continue;
+            }
+            let before = outcome.results.len();
+            outcome.results.retain(|r| {
+                let keep = !is_off_query(&request.query, &r.title, &r.snippet);
+                if !keep {
+                    tracing::debug!(
+                        engine = %outcome.engine,
+                        url = %r.url,
+                        title = %r.title,
+                        alignment = crate::score::lexical_alignment(&request.query, &r.title, &r.snippet),
+                        "dropped a result as off-query"
+                    );
+                }
+                keep
+            });
+            if outcome.results.is_empty() && before > 0 {
+                outcome.off_query = true;
+            }
+        }
+
+        let lists: Vec<EngineList<'_>> = outcomes
+            .iter()
+            .filter(|o| !o.results.is_empty())
+            .filter_map(|o| {
+                let entry = self.entries.iter().find(|e| e.name() == o.engine)?;
+                Some(EngineList {
+                    engine: entry.name(),
+                    weight: entry.effective_weight(),
+                    results: &o.results,
+                })
+            })
+            .collect();
+
+        let mut fused = fusion::fuse(&lists, &request.query);
+        let kept: BTreeSet<String> = fused.iter().map(|f| f.item.url.clone()).collect();
+
+        let engines_used: Vec<String> = outcomes
+            .iter()
+            .filter(|o| o.contributed(&kept))
+            .map(|o| o.engine.clone())
+            .collect();
+
+        let telemetry: Vec<EngineTelemetry> = outcomes
+            .iter()
+            .map(|o| self.telemetry_row(o, &kept))
+            .collect();
+
+        let warnings: Vec<EngineWarning> = outcomes.iter().filter_map(warning_row).collect();
+
+        let total = telemetry.len() as u32;
+        let healthy = telemetry.iter().filter(|t| t.result_count > 0).count() as u32;
+        let off_query_any = outcomes.iter().any(|o| o.off_query);
+        let pool_reasons: Vec<String> = if off_query_any {
+            vec!["off_query".to_string()]
+        } else {
+            Vec::new()
+        };
+        let pool = EnginePool {
+            degraded: healthy < total || !pool_reasons.is_empty(),
+            healthy,
+            reasons: if pool_reasons.is_empty() {
+                None
+            } else {
+                Some(pool_reasons.clone())
+            },
+            total,
+        };
+
+        let (status, reason) = compute_status(fused.len(), &telemetry, &pool_reasons);
+
+        fused.truncate(request.max_results);
+        let results: Vec<SearchResultItem> = fused.into_iter().map(|f| f.item).collect();
+
+        SearchOutput {
+            status,
+            reason,
+            results,
+            query: request.query.clone(),
+            engines_used,
+            total_time_ms: elapsed_ms,
+            response_time_ms: elapsed_ms,
+            search_time_ms: elapsed_ms,
+            // Fast tier reads no page. The field is always present because the
+            // contract requires it; a non-zero value here would be a bug.
+            fetch_time_ms: 0,
+            query_understanding: QueryUnderstanding {
+                intent: vertical,
+                entities: Vec::new(),
+                date_hint: None,
+                language: request.language.clone().unwrap_or_else(|| "en".to_string()),
+                is_brand_collision_prone: false,
+                rewrites: Vec::new(),
+                compound_terms: Vec::new(),
+            },
+            queries_executed: vec![request.query.clone()],
+            engine_telemetry: telemetry,
+            engine_warnings: warnings,
+            engine_pool: pool,
+            evidence: None,
+            citations: None,
+            images: None,
+            brand_collision_warning: None,
+            warning: None,
+        }
+    }
+
+    fn telemetry_row(&self, outcome: &EngineOutcome, kept: &BTreeSet<String>) -> EngineTelemetry {
+        let (wire_outcome, error) = if let Some(skip) = &outcome.skipped {
+            (
+                WireOutcome::Skipped,
+                Some(format!(
+                    "resting after {}: {}ms remaining",
+                    skip.reason.as_str(),
+                    skip.cooldown_remaining_ms
+                )),
+            )
+        } else if outcome.timed_out {
+            (
+                WireOutcome::Error,
+                Some("soft-deadline timeout: engine abandoned at the pool budget".to_string()),
+            )
+        } else if let Some(failure) = &outcome.failure {
+            (WireOutcome::Error, Some(failure.to_string()))
+        } else if outcome.off_query {
+            (
+                WireOutcome::Error,
+                Some("off_query: results shared too little with the query".to_string()),
+            )
+        } else {
+            (WireOutcome::Ok, None)
+        };
+
+        EngineTelemetry {
+            name: outcome.engine.clone(),
+            latency_ms: outcome.latency_ms,
+            result_count: outcome.results.len() as u32,
+            outcome: wire_outcome,
+            dedup_kept: outcome
+                .results
+                .iter()
+                .filter(|r| kept.contains(&r.url))
+                .count() as u32,
+            error,
+        }
+    }
+}
+
+/// Map an outcome onto a warning row, using the reference's closed code set.
+///
+/// A challenge maps to `error` because that is what the reference emits for a
+/// captcha — the code set has no `challenge` member, and inventing one would be a
+/// contract change rather than an improvement.
+fn warning_row(outcome: &EngineOutcome) -> Option<EngineWarning> {
+    if outcome.skipped.is_some() {
+        return None;
+    }
+    if outcome.timed_out {
+        return Some(EngineWarning {
+            engine: outcome.engine.clone(),
+            code: EngineWarningCode::Timeout,
+            message: "soft-deadline timeout: engine did not answer within the pool budget"
+                .to_string(),
+        });
+    }
+    if outcome.off_query {
+        return Some(EngineWarning {
+            engine: outcome.engine.clone(),
+            code: EngineWarningCode::OffQuery,
+            message: "off_query: results share too little with the query".to_string(),
+        });
+    }
+    let failure = outcome.failure.as_ref()?;
+    let code = match failure.reason() {
+        FailureReason::RateLimit => EngineWarningCode::Http429,
+        FailureReason::Timeout => EngineWarningCode::Timeout,
+        FailureReason::Challenge | FailureReason::Error => EngineWarningCode::Error,
+    };
+    Some(EngineWarning {
+        engine: outcome.engine.clone(),
+        code,
+        message: failure.detail().to_string(),
+    })
+}
+
+/// Compute `status` / `reason` from the telemetry.
+///
+/// The distinction that matters: an engine that answered with nothing is healthy,
+/// an engine that failed is not. Collapsing them would report a blocked pool as an
+/// empty web.
+fn compute_status(
+    result_count: usize,
+    telemetry: &[EngineTelemetry],
+    pool_reasons: &[String],
+) -> (SearchStatus, Option<SearchStatusReason>) {
+    let failed = telemetry
+        .iter()
+        .filter(|t| t.outcome != WireOutcome::Ok)
+        .count();
+
+    if result_count > 0 {
+        return if failed > 0 {
+            (
+                SearchStatus::Partial,
+                Some(SearchStatusReason::SomeEnginesFailed),
+            )
+        } else {
+            (SearchStatus::Ok, None)
+        };
+    }
+
+    if failed == 0 {
+        return (SearchStatus::Empty, Some(SearchStatusReason::NoResults));
+    }
+    if pool_reasons.iter().any(|r| r == "off_query") {
+        return (SearchStatus::Failed, Some(SearchStatusReason::OffQuery));
+    }
+    if failed >= telemetry.len() && !telemetry.is_empty() {
+        return (
+            SearchStatus::Failed,
+            Some(SearchStatusReason::AllEnginesFailed),
+        );
+    }
+    (
+        SearchStatus::Failed,
+        Some(SearchStatusReason::SomeEnginesFailed),
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::engine::{Engine, EngineFuture, EngineQuery, RawResult};
+
+    #[derive(Debug)]
+    struct Stub {
+        name: &'static str,
+        behaviour: Behaviour,
+    }
+
+    #[derive(Debug, Clone)]
+    enum Behaviour {
+        Results(usize),
+        Fail(EngineFailure),
+        Hang,
+    }
+
+    impl Engine for Stub {
+        fn name(&self) -> &'static str {
+            self.name
+        }
+        fn search<'a>(&'a self, _q: &'a EngineQuery) -> EngineFuture<'a> {
+            let behaviour = self.behaviour.clone();
+            Box::pin(async move {
+                match behaviour {
+                    Behaviour::Results(n) => Ok((0..n)
+                        .map(|i| RawResult {
+                            title: format!("Result {i} on topic"),
+                            url: format!("https://example.com/{}/{i}", self.name),
+                            snippet: "on topic content".to_string(),
+                            published_date: None,
+                            rank: i as u32 + 1,
+                        })
+                        .collect::<Vec<_>>()),
+                    Behaviour::Fail(f) => Err(f),
+                    Behaviour::Hang => {
+                        tokio::time::sleep(Duration::from_secs(3600)).await;
+                        Ok(Vec::new())
+                    }
+                }
+            })
+        }
+    }
+
+    fn cfg() -> Config {
+        Config {
+            data_dir: std::env::temp_dir().join(format!(
+                "ferret-search-test-{}-{}",
+                std::process::id(),
+                std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .unwrap()
+                    .as_nanos()
+            )),
+            pool_soft_deadline_ms: 300,
+            engine_timeout_ms: 500,
+            chronic_deadline_ms: 100,
+            ..Config::default()
+        }
+    }
+
+    fn service(stubs: Vec<Stub>) -> SearchService {
+        let cfg = cfg();
+        SearchService::new(stubs.into_iter().map(EngineEntry::new), &cfg)
+    }
+
+    #[tokio::test]
+    async fn results_from_every_engine_produce_partial_when_one_failed() {
+        let svc = service(vec![
+            Stub {
+                name: "good",
+                behaviour: Behaviour::Results(3),
+            },
+            Stub {
+                name: "bad",
+                behaviour: Behaviour::Fail(EngineFailure::Error("500".into())),
+            },
+        ]);
+        let out = svc.search(SearchRequest::new("on topic")).await;
+
+        assert_eq!(out.status, SearchStatus::Partial);
+        assert_eq!(out.reason, Some(SearchStatusReason::SomeEnginesFailed));
+        assert!(!out.results.is_empty());
+        assert_eq!(out.fetch_time_ms, 0, "fast tier must not read pages");
+        assert!(out.engine_warnings.iter().any(|w| w.engine == "bad"));
+    }
+
+    #[tokio::test]
+    async fn every_engine_empty_is_empty_not_failed() {
+        let svc = service(vec![
+            Stub {
+                name: "a",
+                behaviour: Behaviour::Results(0),
+            },
+            Stub {
+                name: "b",
+                behaviour: Behaviour::Results(0),
+            },
+        ]);
+        let out = svc.search(SearchRequest::new("on topic")).await;
+
+        assert_eq!(out.status, SearchStatus::Empty);
+        assert_eq!(out.reason, Some(SearchStatusReason::NoResults));
+    }
+
+    #[tokio::test]
+    async fn every_engine_failing_is_failed() {
+        let svc = service(vec![
+            Stub {
+                name: "a",
+                behaviour: Behaviour::Fail(EngineFailure::Challenge("captcha".into())),
+            },
+            Stub {
+                name: "b",
+                behaviour: Behaviour::Fail(EngineFailure::Error("boom".into())),
+            },
+        ]);
+        let out = svc.search(SearchRequest::new("on topic")).await;
+
+        assert_eq!(out.status, SearchStatus::Failed);
+        assert_eq!(out.reason, Some(SearchStatusReason::AllEnginesFailed));
+        assert!(out.results.is_empty());
+    }
+
+    #[tokio::test]
+    async fn a_hanging_engine_does_not_hold_the_response() {
+        let svc = service(vec![
+            Stub {
+                name: "fast",
+                behaviour: Behaviour::Results(2),
+            },
+            Stub {
+                name: "slow",
+                behaviour: Behaviour::Hang,
+            },
+        ]);
+        let started = Instant::now();
+        let out = svc.search(SearchRequest::new("on topic")).await;
+        let elapsed = started.elapsed();
+
+        assert!(
+            elapsed < Duration::from_secs(2),
+            "the soft deadline should have returned first, took {elapsed:?}"
+        );
+        let slow = out
+            .engine_telemetry
+            .iter()
+            .find(|t| t.name == "slow")
+            .expect("the abandoned engine must still be reported");
+        assert_eq!(slow.outcome, WireOutcome::Error);
+        assert!(
+            slow.error
+                .as_deref()
+                .unwrap_or_default()
+                .contains("deadline")
+        );
+    }
+
+    #[tokio::test]
+    async fn engines_used_names_only_contributors() {
+        let svc = service(vec![
+            Stub {
+                name: "a",
+                behaviour: Behaviour::Results(2),
+            },
+            Stub {
+                name: "b",
+                behaviour: Behaviour::Results(0),
+            },
+        ]);
+        let out = svc.search(SearchRequest::new("on topic")).await;
+        assert!(out.engines_used.contains(&"a".to_string()));
+        assert!(!out.engines_used.contains(&"b".to_string()));
+    }
+
+    #[tokio::test]
+    async fn a_failed_engine_is_rested_for_the_next_call() {
+        let svc = service(vec![
+            Stub {
+                name: "flaky",
+                behaviour: Behaviour::Fail(EngineFailure::RateLimit {
+                    detail: "429".into(),
+                    retry_after_ms: Some(60_000),
+                }),
+            },
+            Stub {
+                name: "ok",
+                behaviour: Behaviour::Results(1),
+            },
+        ]);
+        let first = svc.search(SearchRequest::new("on topic")).await;
+        assert!(
+            first
+                .engine_warnings
+                .iter()
+                .any(|w| w.code == EngineWarningCode::Http429)
+        );
+
+        let second = svc.search(SearchRequest::new("on topic")).await;
+        let flaky = second
+            .engine_telemetry
+            .iter()
+            .find(|t| t.name == "flaky")
+            .unwrap();
+        assert_eq!(
+            flaky.outcome,
+            WireOutcome::Skipped,
+            "the rest must survive into the next call"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_caller_named_engine_set_restricts_dispatch() {
+        let svc = service(vec![
+            Stub {
+                name: "a",
+                behaviour: Behaviour::Results(1),
+            },
+            Stub {
+                name: "b",
+                behaviour: Behaviour::Results(1),
+            },
+        ]);
+        let mut req = SearchRequest::new("on topic");
+        req.engines = Some(vec!["b".into()]);
+        let out = svc.search(req).await;
+        assert_eq!(out.engine_telemetry.len(), 1);
+        assert_eq!(out.engine_telemetry[0].name, "b");
+    }
+
+    #[tokio::test]
+    async fn the_caller_vertical_is_reported() {
+        let svc = service(vec![Stub {
+            name: "a",
+            behaviour: Behaviour::Results(1),
+        }]);
+        let mut req = SearchRequest::new("attention is all you need arxiv");
+        req.vertical = Some(Vertical::Docs);
+        let out = svc.search(req).await;
+        assert_eq!(out.query_understanding.intent, Vertical::Docs);
+    }
+}

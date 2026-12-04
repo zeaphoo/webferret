@@ -5,9 +5,9 @@ intelligence for AI agents. **Goal: feature parity first.** The reference
 implementation is wigolo 0.3.5 (TypeScript, AGPL-3.0-only); this project is
 licensed the same way, so translating its source is permitted.
 
-Status: **M-1 (baseline) complete. `establish-contracts` implemented.** The
-contract is captured, derived, encoded as Rust types, and enforced by an offline
-check that fails the build on drift.
+Status: **M-1 complete · `establish-contracts` complete · `m0-search-fetch-surfaces`
+25/31.** Two tools work end to end: `search` over real engines, and `fetch` with a
+managed browser for pages that need rendering.
 
 ---
 
@@ -68,6 +68,64 @@ Two structural decisions worth knowing:
 - **`search` and `fetch` types are not merged.** The capture proved `images[]` is
   a `Vec<String>` in fetch and an object array in search. One shared type would be
   wrong for one of them.
+
+## The binary
+
+```bash
+ferret search "rust async runtime" --json          # engines only, no page reads
+ferret fetch https://example.com --json            # HTTP tier
+ferret fetch https://app.example/ --render-js      # straight to the browser
+ferret tools --json                                # tool catalogue + derived schemas
+ferret config                                      # the effective configuration
+ferret mcp                                         # MCP over stdio
+ferret browser list                                # which browser would be used
+ferret browser install                             # download Chrome for Testing
+```
+
+Exit codes are part of the interface: `0` success, `1` the tool ran and failed,
+`2` the invocation was wrong. Under `--json` and under `mcp`, stdout carries
+exactly one JSON document or protocol frames — never a log line.
+
+### Configuration
+
+`env > file > default`, prefix `FERRET_`, file at `$FERRET_DATA_DIR/config.toml`
+(override with `FERRET_CONFIG`). Every knob:
+
+| variable | default | meaning |
+|---|---|---|
+| `FERRET_DATA_DIR` | `~/.ferret` | state root; `~` is expanded |
+| `FERRET_MAX_RESPONSE_BYTES` | `20971520` | cap on one response body |
+| `FERRET_ENGINE_TIMEOUT_MS` | `10000` | per-engine abort |
+| `FERRET_POOL_SOFT_DEADLINE_MS` | `3500` | abandon stragglers at this point |
+| `FERRET_CHRONIC_DEADLINE_MS` | `1200` | tighter budget for a repeatedly failing engine |
+| `FERRET_REST_BASE_MS` | `30000` | base rest after an engine failure; escalates |
+| `FERRET_HTTP_TIMEOUT_MS` | `15000` | one HTTP request in the fetch ladder |
+| `FERRET_BROWSER_TIMEOUT_MS` | `20000` | one navigation plus the content read |
+| `FERRET_BROWSER_SETTLE_MS` | `8000` | **ceiling** on waiting for the DOM to stop changing |
+| `FERRET_BROWSER_VERSION` | pinned CfT build | what `browser install` fetches |
+| `FERRET_BROWSER_PATH` | unset | explicit browser binary; never probed |
+| `FERRET_ENGINES` | all | comma-separated engine allowlist |
+| `FERRET_USER_AGENT` | `ferret/<version>` | advertised agent |
+| `FERRET_LOG` | `info` | `tracing` filter; logs always go to stderr |
+
+### The browser is managed
+
+Two sources only: a build `ferret browser install` downloaded, or a path you set
+in `FERRET_BROWSER_PATH`. The system's own Chrome is **not** probed.
+
+That is deliberate and it is what the reference does. A host browser of an
+unexpected revision looks installed, so the tier reports itself ready, and the
+failure appears later as either an unexplained launch error or an auto-install
+attempt inside a request. Measured first-hand while capturing the baseline:
+Playwright pinned chromium 1223, the host carried 1234, the tier went silently
+unavailable, and the next full-tier search hung past 120 s installing 175 MB.
+
+Chrome for Testing is used rather than Playwright's CDN because they are the same
+thing — a Playwright-installed chromium reports `Google Chrome for Testing
+151.0.7922.34` — and the official endpoint removes a Node dependency.
+
+No stealth or anti-detect browser ships with this project. See
+`openspec/config.yaml` → Browser policy for the decision and its reasoning.
 
 ## Running it
 
@@ -181,6 +239,19 @@ The change is **implemented**: 22/22 tasks, 31 tests, shape parity green over al
 | D6 numeric types follow the observed domain | `u16` for `http_status`, `u64` for `*_ms`, `f64` wherever the capture saw both `1` and `0.83` |
 | D8 divergences are data, not comments | the check reports "known divergence" instead of failing silently |
 | D9 a three-state field gets `TriState`, not `Option<Option<T>>` | serde maps `null` to the outer `None`, so `Option<Option<_>>` cannot tell absent from null — which is exactly the distinction `solve_method` carries |
+
+## What was measured, and what it cost
+
+Three findings changed the design rather than merely informing it:
+
+1. **A real browser passes a soft block; a spoofed user agent does not.** Against
+   Bing from a datacenter IP: `curl` with a Chrome UA and warmed cookies returned
+   unrelated pages; Chrome for Testing with a `HeadlessChrome` UA returned the
+   right ones. The deciding variable was the engine, not the UA string.
+2. **Waiting for a rendered page is polling, not sleeping.** 1.2 s of fixed sleep
+   gave 3 222 characters of navigation chrome; a stability poll gave 6 705.
+3. **`Path::starts_with` does not resolve `..`.** The first version of the archive
+   extraction guard was wrong and the zip-slip test said so.
 
 ### The change sequence
 

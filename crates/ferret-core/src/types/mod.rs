@@ -10,6 +10,7 @@
 //! Only the two root payloads are re-exported at the top level. Reach into
 //! [`search`] or [`fetch`] for their nested types.
 
+mod defaults;
 pub mod fetch;
 pub mod handwritten;
 pub mod search;

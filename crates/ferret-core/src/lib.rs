@@ -28,11 +28,13 @@
 pub mod divergences;
 pub mod enums;
 pub mod error;
+pub mod surface;
 pub mod tristate;
 pub mod types;
 
 pub use divergences::{DIVERGENCES, Divergence, find as find_divergence};
 pub use enums::*;
 pub use error::*;
+pub use surface::*;
 pub use tristate::*;
 pub use types::*;
