@@ -2,8 +2,9 @@
 
 Behavior the port intentionally does **not** reproduce. Each entry is an
 exemption the shape-parity check reports as `known divergence: <reason>` rather
-than a failure. See `design.md` D8 and `specs/core/parity` — "Divergence from the
-reference is recorded explicitly".
+than a failure. See the `core/parity` spec — "Divergence from the reference is recorded
+explicitly". This file is the standing register; it outlives the change that
+created it, so `crates/ferret-core` includes it from here.
 
 Adding an entry here requires evidence, not opinion: name what was observed, and
 what the port does instead.

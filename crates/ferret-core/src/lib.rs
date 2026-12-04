@@ -17,7 +17,8 @@
 //!
 //! # Invariants
 //!
-//! Derived from `openspec/changes/establish-contracts/specs/core/response-contract`:
+//! Derived from `openspec/specs/core/response-contract` (originally the
+//! `establish-contracts` change):
 //!
 //! - A field at 100% presence is always present. A field below it is present
 //!   exactly when its trigger holds, and **absent** otherwise — not `null`.

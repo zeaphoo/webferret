@@ -11,7 +11,7 @@
 //!    condition modelled as unconditional, or the reverse).
 //!
 //! It needs no network, no browser and no model. See
-//! `openspec/changes/establish-contracts/specs/core/parity`.
+//! `openspec/specs/core/parity`.
 //!
 //! Usage:
 //!   cargo run -p ferret-parity -- check [--json] [--verbose] [--root <dir>]

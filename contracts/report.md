@@ -136,7 +136,7 @@ pacing or breaker rest, not noise. Reproduce before deciding whether to copy it.
 
 `cacheContent failed: Database not initialized.` The content-fetch stage
 outlives database shutdown in the one-shot CLI path. Not ported; see
-`openspec/changes/establish-contracts/divergences.md` D-1.
+`openspec/specs/core/parity/divergences.md` D-1.
 
 ### 9. The browser tier is revision-pinned
 

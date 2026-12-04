@@ -5,11 +5,49 @@ intelligence for AI agents. **Goal: feature parity first.** The reference
 implementation is wigolo 0.3.5 (TypeScript, AGPL-3.0-only); this project is
 licensed the same way, so translating its source is permitted.
 
-Status: **M-1 complete · `establish-contracts` complete · `m0-search-fetch-surfaces`
-complete (31/31).** Two tools work end to end: `search` over the reference's keyless
-engine pool, and `fetch` with a managed browser for pages that need rendering.
-Degradation parity against the reference is measured, not assumed — currently 7/19,
-with one named cause and a plan.
+## Goal, counted
+
+Feature parity with wigolo 0.3.5 — but "parity" only means something if it is a
+number, so the goal is stated in things that can be counted on both sides:
+
+| surface | reference | here | what is missing |
+|---|---|---|---|
+| MCP tools | 10 | **2** | `search`, `fetch`; `extract`, `crawl`, `cache`, `diff`, `find-similar`, `research`, `agent`, `watch` |
+| CLI commands | 30 | **6** | `mcp search fetch tools config browser`; the one-shot tool verbs and the ops verbs (`doctor status verify tune warmup health init`) |
+| search engines | 22 across 6 verticals | **3**, one vertical | Bing, DuckDuckGo, Wikipedia; `general` only — `news code docs papers images` absent |
+| fetch rungs | `http → tls → browser` + `reddit_api`, plus a cache tier | **2 wired** | the `tls` rung is declared and refuses (`tls_tier_unavailable`); `reddit_api` absent; no cache |
+| storage | SQLite, 10 migrations | schema copied verbatim, **no store** | every cache-dependent tool is blocked on this |
+
+And parity has three layers, only two of which this egress can measure:
+
+| layer | judge | now |
+|---|---|---|
+| **shape** | Rust output satisfies every field/type/presence rule in `contracts/fields.md` | **71/71 captures** |
+| **degradation** | both binaries, same moment, same egress: same `status` / `reason` / empty-set behaviour | **1 of 6 sampled fixtures agree**, 5 differ at 3/3 stability |
+| **ranking** | top-N URL overlap on a healthy SERP | deferred — no clean egress exists, not claimed |
+
+Shape parity is green. Degradation parity is measured and failing on one named
+origin, with the cause recorded rather than tuned away. Ranking parity is
+untestable from a datacenter IP and is therefore not asserted anywhere.
+
+## Where this stands
+
+Three changes are complete and validated; the work is roughly the first fifth of
+the surface, and the foundations it rests on are the parts that are hardest to
+retrofit:
+
+```
+establish-contracts   ✓  contract captured from the reference, generated, guarded
+m0-search-fetch-…     ✓  search + fetch end to end, managed browser, config, MCP
+m1-engine-sessions    ✓  browser-shaped engine transport (negative result, recorded)
+```
+
+Eleven and a half thousand lines of Rust against the reference's eighty thousand
+TypeScript lines. What is real: the wire contract is derived mechanically and
+cannot drift unnoticed; two tools work end to end; the browser tier is managed and
+revision-pinned; degradation parity is a command you can run. What is absent is
+listed in the table above, and the largest absence is storage — no cache means no
+`extract`, no `cache`, no `diff`, no `watch`, no incremental `crawl`.
 
 ---
 
@@ -143,7 +181,8 @@ a modal verdict per side and reports how stable each was.
 Current state, `--repeat 3`: **1 of 6 sampled fixtures agrees, 5 disagree at 3/3
 stability** — a systematic difference. Adding a browser-shaped TLS transport,
 warm-up and the reference's exact query shape did **not** close it. That is recorded
-as a negative result in `openspec/changes/m1-engine-sessions/design.md` rather than
+as a negative result in that change's `design.md`
+(`openspec/changes/archive/2026-12-04-m1-engine-sessions/`) rather than
 tuned away, together with the one structural difference not yet replicated: the
 reference reuses one connection across its session lifetime.
 
@@ -174,7 +213,7 @@ No stealth or anti-detect browser ships with this project. See
 
 ```bash
 # Full verification — runs offline, no network, no browser, no model
-cargo test --workspace                 # 31 tests
+cargo test --workspace                 # 190 tests
 cargo run -q -p ferret-parity -- check # shape parity over all 71 captures
 node parity/derive-contract.mjs --check # contracts/ is reproducible
 
@@ -248,28 +287,27 @@ tightened once it can be compared against a real client.
 
 ## The OpenSpec layer
 
-The plan is `openspec` change-by-change, not one upfront specification.
-`openspec init` has been run and the first change, `establish-contracts`, has its
-four planning artifacts complete and validated (`openspec status --change
-establish-contracts` → 4/4, 22 tasks).
+The plan is `openspec` change-by-change, not one upfront specification. Each
+change carries four artifacts — `proposal.md` (why, and what is out of scope),
+`design.md` (decisions with their reasoning), `specs/` (what the capability
+promises) and `tasks.md` (tracked work) — and is validated by `openspec validate`
+before it is archived.
 
 ```
 openspec/
-├── config.yaml                  project constitution (read this first)
-├── specs/                       standing contract — grows as changes archive
-└── changes/establish-contracts/
-    ├── proposal.md              why, and what is out of scope
-    ├── design.md                8 decisions, 3 recorded divergences, risks
-    ├── divergences.md           D-1..D-3, each with evidence and reasoning
-    ├── tasks.md                 22 tracked tasks in 7 groups
-    └── specs/
-        ├── core/response-contract/spec.md   envelope, projections, provenance
-        ├── core/cache-semantics/spec.md     keys, settled reads, ledger
-        └── core/parity/spec.md              the three layers, deferral rules
+├── config.yaml                  project constitution — objectives + stage ledger
+├── specs/                       the standing contract; archived changes land here
+│   ├── core/{response-contract,cache-semantics,parity,surfaces}/
+│   └── {search,fetch}/…         orchestration, engine-sessions, tiers
+└── changes/
+    └── archive/2026-12-04-{establish-contracts,m0-search-fetch-surfaces,
+                            m1-engine-sessions}/
 ```
 
-The change is **implemented**: 22/22 tasks, 31 tests, shape parity green over all
-71 captures. Next change is `m0-workspace-mcp-cli`.
+A change is allowed to close on a negative result, and `m1-engine-sessions` did:
+its acceptance number did not move, so the measurement, the mistake in the
+instrument and the corrected design decision were written into `design.md` instead
+of the code being quietly tuned until the number looked better.
 
 ### What `establish-contracts` decides
 
@@ -308,12 +346,23 @@ Findings that changed the design rather than merely informing it:
 
 ### The change sequence
 
-| # | change | scope |
-|---|---|---|
-| 1 | `establish-contracts` | **written** — types, error projections, shape-parity harness |
-| 2 | `m0-workspace-mcp-cli` | workspace, `ferret mcp`, `ferret search` over one engine |
-| 3 | `m1-fetch-extract-cache` | three-tier fetch, extraction, SQLite |
-| 4 | `m2-search-core` | intent router, verticals, RRF, evidence scoring |
-| 5 | `m3-crawl-extract-struct-find-similar` | |
-| 6 | `m4-research-agent` | |
-| 7 | `m5-serve-diff-watch` | REST, SSRF, scheduler |
+Reordered once already: the original plan put storage in `m1`, but the first live
+parity run showed the engine lane was failing for a transport reason, not a
+storage one, and measuring a fix before building eight tools on top of an unmeasured
+core is cheaper than the reverse.
+
+| # | change | scope | state |
+|---|---|---|---|
+| 1 | `establish-contracts` | types, error projections, shape-parity harness | ✓ |
+| 2 | `m0-search-fetch-surfaces` | workspace, config, `search` over the keyless pool, three-rung `fetch`, managed browser, MCP + CLI | ✓ |
+| 3 | `m1-engine-sessions` | browser-shaped engine transport: pinned TLS profile, per-engine jar, warm-up | ✓ (acceptance unmet) |
+| 4 | `m2-storage-cache` | SQLite store, migrations run, cache tier live, `ferret cache` | |
+| 5 | `m3-verticals-fanout` | intent router, `news/code/docs/papers/images`, the remaining 19 engines, multi-query fan-out, array queries | |
+| 6 | `m4-extract-crawl` | `extract`, `crawl`, schema/selector extraction | |
+| 7 | `m5-diff-watch-find-similar` | `diff`, `watch`, `find-similar` | |
+| 8 | `m6-research-agent` | `research`, `agent` | |
+| 9 | `m7-serve-ops` | REST `serve`, SSRF policy, scheduler, `doctor`/`status`/`verify`/`tune` | |
+
+Ordering principle: **the unmeasured thing moves up.** Storage is next not because
+it is the largest gap but because nine of the remaining behaviours are invisible
+until a cache exists to compare against.

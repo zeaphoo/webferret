@@ -19,6 +19,48 @@ context: |
   write clean-room derivations of logic that already exists there; do cite the
   file it came from in a code comment.
 
+  Objectives
+  ----------
+  Primary: FEATURE PARITY with wigolo 0.3.5, defined countable on both sides —
+  10 MCP tools, 30 CLI commands, 22 engines across 6 verticals, three fetch
+  rungs plus reddit_api and a cache tier, one SQLite store. A change is judged
+  against whichever of those it claims, never against "the port feels complete".
+
+  v0.1 is DONE when:
+    1. all 10 MCP tools answer, with shapes matching contracts/fields.md;
+    2. shape parity holds over all 71 captures (it holds now — it must not regress);
+    3. degradation parity is measured and its residual is documented per origin;
+    4. a cache directory is interchangeable with the reference's.
+  Ranking parity stays deferred until a clean egress exists; it is never a
+  completion criterion here, and no threshold may be invented for it.
+
+  Stage ledger (keep this current; it is the first thing a new change reads)
+  --------------------------------------------------------------------------
+    ✓ establish-contracts    contract captured, generated, guarded; 71/71 shape
+    ✓ m0-search-fetch-surfaces  search + fetch end to end, managed browser, MCP, CLI
+    ✓ m1-engine-sessions     engine transport; ACCEPTANCE UNMET — negative result
+                             recorded in that change's design.md, not tuned away
+    → m2-storage-cache       SQLite store; unblocks extract/cache/diff/watch/crawl
+      m3-verticals-fanout    intent router, 5 missing verticals, 19 missing engines
+      m4-extract-crawl
+      m5-diff-watch-find-similar
+      m6-research-agent
+      m7-serve-ops           REST serve, SSRF policy, scheduler, doctor/status
+
+  Ordering principle: the unmeasured thing moves up. Storage precedes more search
+  engines not because the gap is larger but because nine remaining behaviours are
+  invisible until a cache exists to compare against. The original plan had storage
+  in m1; the first live parity run moved it, because the engine lane was failing on
+  transport, not storage, and that had to be measured before more was built on it.
+
+  Known-imperfect-but-shipped
+  ---------------------------
+  - The fetch ladder's TLS rung is declared and refuses (tls_tier_unavailable)
+    even though ferret-tls exists for the engine lane. Wiring it into fetch is
+    m2 work; do not report it as implemented.
+  - search/engine-sessions passes its own tests and does not move the parity
+    number. Its residual hypothesis is connection reuse across warm-up and query.
+
   The baseline
   ------------
   webferret/contracts/ is GENERATED from a real capture of the reference binary

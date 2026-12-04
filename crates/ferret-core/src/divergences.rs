@@ -1,6 +1,6 @@
 //! The divergence register.
 //!
-//! Mirrors `openspec/changes/establish-contracts/divergences.md`. The parity
+//! Mirrors `openspec/specs/core/parity/divergences.md`. The parity
 //! check reports a mismatch covered here as `known divergence: <id>` instead of
 //! failing, so the register must live in code where the check can read it.
 //!
@@ -46,9 +46,13 @@ mod tests {
 
     /// The register and the markdown are two representations of one fact. If they
     /// diverge, the parity check exempts something nobody documented.
+    ///
+    /// The markdown lives in the standing spec rather than in the change that first
+    /// introduced it: divergences outlive their originating change, and a path
+    /// through `changes/archive/` would be a dated path this file cannot survive.
     #[test]
     fn register_matches_the_markdown() {
-        let md = include_str!("../../../openspec/changes/establish-contracts/divergences.md");
+        let md = include_str!("../../../openspec/specs/core/parity/divergences.md");
         let documented: Vec<&str> = md
             .lines()
             .filter_map(|l| {
@@ -74,7 +78,7 @@ mod tests {
         }
         for d in DIVERGENCES {
             assert!(
-                include_str!("../../../openspec/changes/establish-contracts/divergences.md")
+                include_str!("../../../openspec/specs/core/parity/divergences.md")
                     .contains(&format!("## {}", d.id)),
                 "{} is in DIVERGENCES but not documented",
                 d.id
