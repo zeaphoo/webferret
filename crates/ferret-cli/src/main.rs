@@ -20,6 +20,7 @@ use ferret_fetch::{FetchRequest, Fetcher};
 use ferret_mcp::WebferretServer;
 use ferret_search::{
     BingEngine, DuckDuckGoEngine, EngineEntry, Quality, SearchRequest, SearchService,
+    WikipediaEngine,
 };
 
 mod logging;
@@ -280,11 +281,20 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
 fn build_search(config: &Config) -> SearchService {
     let http = ferret_http::HttpClient::new(config).expect("an HTTP client should always build");
     let timeout = std::time::Duration::from_millis(config.engine_timeout_ms);
+    // The reference's keyless general pool, and nothing more: Bing, DuckDuckGo and
+    // Wikipedia. Weights mirror it — Wikipedia is deliberately low-weight because
+    // an encyclopedia answers "what is X" and not "how do I fix X".
     SearchService::new(
         [
             EngineEntry::new(DuckDuckGoEngine::new(http.clone(), timeout))
+                .with_weight(1.0)
                 .with_quality(Quality::Medium),
-            EngineEntry::new(BingEngine::new(http, timeout)).with_quality(Quality::Medium),
+            EngineEntry::new(BingEngine::new(http.clone(), timeout))
+                .with_weight(1.0)
+                .with_quality(Quality::Medium),
+            EngineEntry::new(WikipediaEngine::new(http))
+                .with_weight(0.6)
+                .with_quality(Quality::High),
         ],
         config,
     )

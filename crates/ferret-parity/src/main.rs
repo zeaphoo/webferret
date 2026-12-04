@@ -25,7 +25,76 @@ use anyhow::{Context, Result, bail};
 use ferret_core::{DIVERGENCES, FetchOutput, SearchOutput};
 use serde_json::Value;
 
+mod live;
+
 // ---------------------------------------------------------------- contract
+
+fn run_live(args: &[String]) -> Result<()> {
+    let mut opts = live::LiveOptions::default();
+    let mut root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .and_then(Path::parent)
+        .expect("workspace root")
+        .to_path_buf();
+
+    let mut i = 0;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--dry-run" => opts.dry_run = true,
+            "--limit" => {
+                i += 1;
+                opts.limit = args.get(i).and_then(|v| v.parse().ok());
+            }
+            "--only" => {
+                i += 1;
+                opts.only = args.get(i).map(|v| {
+                    v.split(',')
+                        .map(|s| s.trim().to_string())
+                        .filter(|s| !s.is_empty())
+                        .collect()
+                });
+            }
+            "--wigolo" => {
+                i += 1;
+                opts.wigolo = args.get(i).map(PathBuf::from);
+            }
+            "--ferret" => {
+                i += 1;
+                opts.ferret = args.get(i).map(PathBuf::from);
+            }
+            "--out" => {
+                i += 1;
+                opts.out = args.get(i).map(PathBuf::from);
+            }
+            "--root" => {
+                i += 1;
+                if let Some(p) = args.get(i) {
+                    root = PathBuf::from(p);
+                }
+            }
+            other => {
+                eprintln!("unknown argument: {other}");
+                std::process::exit(2);
+            }
+        }
+        i += 1;
+    }
+
+    let summary = live::run(&root, &opts)?;
+    if opts.dry_run {
+        return Ok(());
+    }
+    println!(
+        "\ndegradation parity: {} fixtures, {} agreed, {} disagreed",
+        summary.comparisons.len(),
+        summary.comparisons.len() - summary.failures(),
+        summary.failures()
+    );
+    if summary.failures() > 0 {
+        std::process::exit(1);
+    }
+    Ok(())
+}
 
 #[derive(serde::Deserialize)]
 struct Inventory {
@@ -135,8 +204,14 @@ struct Stats {
 
 fn main() -> Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.first().map(String::as_str) == Some("live") {
+        return run_live(&args[1..]);
+    }
     if args.first().map(String::as_str) != Some("check") {
-        eprintln!("usage: parity check [--json] [--verbose] [--root <dir>]");
+        eprintln!("usage:");
+        eprintln!("  parity check [--json] [--verbose] [--root <dir>]");
+        eprintln!("  parity live  [--limit N] [--only id,id] [--dry-run]");
+        eprintln!("               [--wigolo <dist/index.js>] [--ferret <bin>] [--out <file>]");
         std::process::exit(2);
     }
     let json_out = args.iter().any(|a| a == "--json");

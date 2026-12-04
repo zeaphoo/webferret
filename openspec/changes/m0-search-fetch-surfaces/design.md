@@ -238,3 +238,32 @@ written, and `openspec validate` passes with them.
   handler to observe the reply; aborting the driver first left it unanswered, so
   Chromium was killed in the background and the caller saw a "not closed manually"
   warning. Fixed by closing, waiting for the child, then aborting.
+
+### A13. A7 was half wrong: the search lane needs the TLS rung
+
+The first live degradation parity run (`live-parity-analysis.md`) measured 7/19
+agreement, and eight of the twelve disagreements share one shape: the reference
+returns results and this port's off-query guard empties the set.
+
+A7 concluded from the fetch experiments that "a real browser engine, not the user
+agent and not the TLS fingerprint" was the deciding variable. That was measured on
+**fetch**. The search lane has no browser in either implementation — the reference
+unsticks Bing with `EngineSession`: a pinned browser TLS profile, a matching OS
+profile, and a warm-up visit before the first query. This port issues a bare
+`reqwest` request.
+
+So the conclusion splits, and both halves are measured:
+
+| lane | what unsticks a soft-blocked origin |
+|---|---|
+| fetch | a real browser engine |
+| search | TLS/HTTP2 fingerprint + session continuity + warm-up |
+
+The engine lane therefore needs a TLS/session rung before more adapters are worth
+adding — otherwise every new engine inherits the same soft block. That is the first
+task of the next change, and `parity live` is how its success gets measured.
+
+Three inversions are recorded too: g03/g08/u01 have this port producing results
+where the reference produced none, because Wikipedia answered. On u01 (a nonsense
+query) that is a defect, not a win — a nonsense query returning a result means the
+prefix matcher is too willing.

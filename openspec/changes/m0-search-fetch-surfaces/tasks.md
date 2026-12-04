@@ -105,18 +105,18 @@
 
 ## 5. Degradation parity
 
-- [ ] 5.1 Add a `parity live` subcommand that runs a given command for both
+- [x] 5.1 Add a `parity live` subcommand that runs a given command for both
   binaries over the fast-tier fixture subset and records both outputs. Verify:
   `cargo run -p ferret-parity -- live --dry-run` lists the planned invocations
   without executing them.
 
-- [ ] 5.2 Implement the comparison from design.md D8: assert `status`, `reason`,
+- [x] 5.2 Implement the comparison from design.md D8: assert `status`, `reason`,
   the engine-name set and the warning-code set; report result-count band and URL
   overlap without asserting. Verify: a unit test feeding two synthetic outputs
   asserts a pass when status/reason/sets agree while URLs differ, and a fail when
   `reason` differs.
 
-- [ ] 5.3 Run it against the real fixtures and record the first result in the
+- [x] 5.3 Run it against the real fixtures and record the first result in the
   change directory as `live-parity-run.md`. Verify: the file exists, states the
   date, the egress conditions, the pass/fail per assertion, and names every
   divergence found.
@@ -168,6 +168,14 @@
   exits 0, reports `fetch_method: "browser"`, and the markdown contains
   `Tokio - An asynchronous Rust runtime`. Measured: 4 057–6 705 characters
   depending on how much Bing renders in the window.
+
+### First live run: 7/19 agreed
+
+Twelve disagreements, one dominant cause: this port's engine lane has no
+TLS/session continuity, so Bing serves it unrelated pages and the off-query guard
+correctly empties the set. Three fixtures invert (the port wins via Wikipedia, once
+by being too willing on a nonsense query). Analysis in `live-parity-analysis.md`;
+it corrects design.md A7 and makes the TLS rung the first task of the next change.
 
 ### Not verified here
 

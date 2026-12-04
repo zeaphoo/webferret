@@ -926,6 +926,7 @@ dependencies = [
  "ferret-core",
  "ferret-http",
  "futures-util",
+ "reqwest",
  "scraper",
  "serde",
  "serde_json",

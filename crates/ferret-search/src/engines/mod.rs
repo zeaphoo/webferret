@@ -6,9 +6,11 @@
 
 mod bing;
 mod duckduckgo;
+mod wikipedia;
 
 pub use bing::BingEngine;
 pub use duckduckgo::DuckDuckGoEngine;
+pub use wikipedia::WikipediaEngine;
 
 /// True when an HTML body is a captcha / bot-check interstitial rather than a
 /// result page.

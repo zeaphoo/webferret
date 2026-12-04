@@ -24,6 +24,6 @@ pub use engine::{
     Engine, EngineEntry, EngineFailure, EngineFuture, EngineOutcome, EngineQuery, EngineResult,
     FailureReason, Quality, RawResult, SkipReason,
 };
-pub use engines::{BingEngine, DuckDuckGoEngine};
+pub use engines::{BingEngine, DuckDuckGoEngine, WikipediaEngine};
 pub use fusion::{Fused, fuse};
 pub use orchestrator::{SearchRequest, SearchService};

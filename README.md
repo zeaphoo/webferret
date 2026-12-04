@@ -6,8 +6,10 @@ implementation is wigolo 0.3.5 (TypeScript, AGPL-3.0-only); this project is
 licensed the same way, so translating its source is permitted.
 
 Status: **M-1 complete · `establish-contracts` complete · `m0-search-fetch-surfaces`
-25/31.** Two tools work end to end: `search` over real engines, and `fetch` with a
-managed browser for pages that need rendering.
+complete (31/31).** Two tools work end to end: `search` over the reference's keyless
+engine pool, and `fetch` with a managed browser for pages that need rendering.
+Degradation parity against the reference is measured, not assumed — currently 7/19,
+with one named cause and a plan.
 
 ---
 
@@ -107,6 +109,28 @@ exactly one JSON document or protocol frames — never a log line.
 | `FERRET_ENGINES` | all | comma-separated engine allowlist |
 | `FERRET_USER_AGENT` | `ferret/<version>` | advertised agent |
 | `FERRET_LOG` | `info` | `tracing` filter; logs always go to stderr |
+
+### Degradation parity is a number
+
+```bash
+cargo run -q -p ferret-parity -- live --dry-run          # what would run
+cargo run -q -p ferret-parity -- live --out run.md       # run it
+```
+
+Runs both binaries over the same fixtures at the same moment and compares what can
+be compared fairly. **Asserted**: `status`, `reason`, and that the port invents no
+engine the reference does not have. **Reported only**: warning codes, result counts
+and URL overlap — on a captcha'd egress those measure the wall, not the port.
+
+First run: **7/19 agreed**. Eight of the twelve differences are one shape — the
+reference returns results, this port's off-query guard empties its set — and one
+cause: the engine lane has no TLS/session continuity, so Bing serves it unrelated
+pages. Analysis in
+`openspec/changes/m0-search-fetch-surfaces/live-parity-analysis.md`.
+
+One measured inversion worth knowing: on a nonsense query this port returns a
+result the reference does not, because Wikipedia prefix-matched it. Winning by
+being less strict is a defect that looks like a success.
 
 ### The browser is managed
 
@@ -242,7 +266,7 @@ The change is **implemented**: 22/22 tasks, 31 tests, shape parity green over al
 
 ## What was measured, and what it cost
 
-Three findings changed the design rather than merely informing it:
+Findings that changed the design rather than merely informing it:
 
 1. **A real browser passes a soft block; a spoofed user agent does not.** Against
    Bing from a datacenter IP: `curl` with a Chrome UA and warmed cookies returned
@@ -252,6 +276,16 @@ Three findings changed the design rather than merely informing it:
    gave 3 222 characters of navigation chrome; a stability poll gave 6 705.
 3. **`Path::starts_with` does not resolve `..`.** The first version of the archive
    extraction guard was wrong and the zip-slip test said so.
+4. **A user agent without a contact URL is refused.** Wikimedia's edge answered
+   `403` to `ferret/0.1.0 (webferret)` and `200` to `ferret/0.1.0
+   (https://github.com/… )`. The answer to a UA policy is a compliant UA, not a
+   spoofed one — so the default agent carries a URL.
+5. **`opensearch` is a title-prefix match, not full-text search.** Wikipedia is
+   silent for most natural-language queries and decisive for short brand ones. That
+   is why its weight is 0.6 and not 1.0.
+6. **The search lane and the fetch lane are unstuck by different things.** fetch
+   needs a real engine; search needs TLS/HTTP2 impersonation plus a warm-up request.
+   The first live parity run is what separated the two.
 
 ### The change sequence
 

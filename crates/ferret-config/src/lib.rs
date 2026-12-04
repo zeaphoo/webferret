@@ -121,7 +121,15 @@ impl Default for Config {
             chronic_deadline_ms: 1_200,
             rest_base_ms: 30_000,
             http_timeout_ms: 15_000,
-            user_agent: concat!("ferret/", env!("CARGO_PKG_VERSION")).to_string(),
+            // Product token plus a contact URL, which is what Wikimedia's edge
+            // enforces: a user agent without one is refused with HTTP 403. Measured
+            // — `ferret/0.1.0 (webferret)` and `curl/8.5.0` both got 403 while the
+            // same request with a URL got 200. The answer to a UA policy is a
+            // compliant UA, not a spoofed one.
+            user_agent: format!(
+                "webferret/{} (+https://github.com/zeaphoo/webferret)",
+                env!("CARGO_PKG_VERSION")
+            ),
             engines: None,
             log: "info".to_string(),
             browser_version: None,
