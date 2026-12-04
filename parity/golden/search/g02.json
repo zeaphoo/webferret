@@ -1,0 +1,255 @@
+{
+  "meta": {
+    "id": "g02",
+    "tool": "search",
+    "args": [
+      "search",
+      "postgres logical replication",
+      "--json",
+      "--search-depth=fast",
+      "--force-refresh"
+    ],
+    "fixture": {
+      "id": "g02",
+      "tier": "fast",
+      "query": "postgres logical replication",
+      "why": "general, docs-heavy SERP"
+    },
+    "captured_at": "2026-12-03T14:37:38.160Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "duration_ms": 1910,
+    "exit_code": 0,
+    "timed_out": false,
+    "spawn_error": null,
+    "parse_error": null,
+    "stdout_bytes": 7300,
+    "wigolo_version": "0.3.5"
+  },
+  "result": {
+    "status": "partial",
+    "reason": "some_engines_failed",
+    "results": [
+      {
+        "title": "PostgreSQL: Windows installers",
+        "url": "https://www.postgresql.org/download/windows/",
+        "snippet": "This download is intended for users who wish to include Postgres as part of another application installer. Platform support The …",
+        "relevance_score": 1,
+        "evidence_score": {
+          "final": 1,
+          "components": {
+            "base_rrf": 0.19014492753623188,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.3333333333333333,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.190, domain=1.00, lex=0.33, engines=1"
+        }
+      },
+      {
+        "title": "PostgreSQL: The world's most advanced open source database",
+        "url": "https://www.postgresql.org/",
+        "snippet": "14 hours ago · PostgreSQL is a powerful, open source object-relational database system with over 40 years of active development …",
+        "relevance_score": 0.7552479008396642,
+        "published_date": "2026-12-03T00:37:37.749Z",
+        "freshness_signal": {
+          "published_date": "2026-12-03T00:37:37.749Z",
+          "inferred": false,
+          "confidence": "extracted"
+        },
+        "evidence_score": {
+          "final": 0.7552479008396642,
+          "components": {
+            "base_rrf": 0.19147540983606556,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.191, domain=1.00, lex=0.00, engines=1"
+        }
+      },
+      {
+        "title": "PostgreSQL: Downloads",
+        "url": "https://www.postgresql.org/download/",
+        "snippet": "Downloads PostgreSQL Downloads PostgreSQL is available for download as ready-to-use packages or installers for various …",
+        "relevance_score": 0.7545178501180174,
+        "evidence_score": {
+          "final": 0.7545178501180174,
+          "components": {
+            "base_rrf": 0.19129032258064516,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.191, domain=1.00, lex=0.00, engines=1"
+        }
+      },
+      {
+        "title": "PostgreSQL: Documentation",
+        "url": "https://www.postgresql.org/docs/",
+        "snippet": "Looking for documentation for an older, unsupported, version? Check the archive of older manuals.",
+        "relevance_score": 0.7505884594691535,
+        "evidence_score": {
+          "final": 0.7505884594691535,
+          "components": {
+            "base_rrf": 0.1902941176470588,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.190, domain=1.00, lex=0.00, engines=1"
+        }
+      },
+      {
+        "title": "About - PostgreSQL",
+        "url": "https://www.postgresql.org/about/",
+        "snippet": "About What is PostgreSQL? PostgreSQL is a powerful, open source object-relational database system that uses and extends the …",
+        "relevance_score": 0.7494283536585367,
+        "evidence_score": {
+          "final": 0.7494283536585367,
+          "components": {
+            "base_rrf": 0.19,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.190, domain=1.00, lex=0.00, engines=1"
+        }
+      },
+      {
+        "title": "PostgreSQL - Wikipedia",
+        "url": "https://en.wikipedia.org/wiki/PostgreSQL",
+        "snippet": "PostgreSQL (/ ˈpoʊstɡrɛskjuˌɛl / ⓘ POHST-gres-kew-EL), [11][12] also known as Postgres, is a free and open-source relational …",
+        "relevance_score": 0.11102642276422764,
+        "evidence_score": {
+          "final": 0.11102642276422764,
+          "components": {
+            "base_rrf": 0.02111111111111111,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.3333333333333333,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.021, domain=1.00, lex=0.33, engines=1"
+        }
+      },
+      {
+        "title": "PostgreSQL - 维基百科，自由的百科全书",
+        "url": "https://zh.wikipedia.org/wiki/PostgreSQL",
+        "snippet": "Postgres在1993年开始拥有大量用户，这些用户提供了大量的功能与优化建议。 但是在发行了作为细节修正的版本4.0之后，Postgres …",
+        "relevance_score": 0.10753776847469967,
+        "evidence_score": {
+          "final": 0.10753776847469967,
+          "components": {
+            "base_rrf": 0.02044776119402985,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.3333333333333333,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.020, domain=1.00, lex=0.33, engines=1"
+        }
+      },
+      {
+        "title": "GitHub - postgres/postgres: Mirror of the official PostgreSQL GIT ...",
+        "url": "https://github.com/postgres/postgres",
+        "snippet": "This directory contains the source code distribution of the PostgreSQL database management system. PostgreSQL is an advanced …",
+        "relevance_score": 0.0575219131097561,
+        "evidence_score": {
+          "final": 0.0575219131097561,
+          "components": {
+            "base_rrf": 0.0109375,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.3333333333333333,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.011, domain=1.00, lex=0.33, engines=1"
+        }
+      }
+    ],
+    "query": "postgres logical replication",
+    "engines_used": [
+      "bing"
+    ],
+    "total_time_ms": 742,
+    "response_time_ms": 742,
+    "search_time_ms": 740,
+    "fetch_time_ms": 0,
+    "query_understanding": {
+      "intent": "general",
+      "entities": [
+        "postgres"
+      ],
+      "date_hint": null,
+      "language": "en",
+      "is_brand_collision_prone": false,
+      "rewrites": [],
+      "compound_terms": []
+    },
+    "queries_executed": [
+      "postgres logical replication"
+    ],
+    "engine_telemetry": [
+      {
+        "name": "bing",
+        "latency_ms": 371,
+        "result_count": 10,
+        "outcome": "ok",
+        "dedup_kept": 10
+      },
+      {
+        "name": "duckduckgo",
+        "latency_ms": 715,
+        "result_count": 0,
+        "outcome": "error",
+        "dedup_kept": 0,
+        "error": "DDG returned 202 captcha challenge"
+      },
+      {
+        "name": "wikipedia",
+        "latency_ms": 293,
+        "result_count": 0,
+        "outcome": "ok",
+        "dedup_kept": 0
+      }
+    ],
+    "engine_warnings": [
+      {
+        "engine": "duckduckgo",
+        "code": "error",
+        "message": "DDG returned 202 captcha challenge"
+      }
+    ],
+    "engine_pool": {
+      "healthy": 1,
+      "total": 3,
+      "degraded": true,
+      "reasons": [
+        "pool_collapsed"
+      ]
+    }
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-03T14:37:37.366Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n{\"ts\":\"2026-12-03T14:37:37.376Z\",\"level\":\"info\",\"msg\":\"search provider selected\",\"module\":\"providers\",\"data\":{\"provider\":\"core\"}}\n{\"ts\":\"2026-12-03T14:37:37.380Z\",\"level\":\"info\",\"msg\":\"orchestrator dispatching engines\",\"module\":\"search\",\"data\":{\"vertical\":\"general\",\"engineCount\":3,\"hasDateBound\":false}}\n"
+}

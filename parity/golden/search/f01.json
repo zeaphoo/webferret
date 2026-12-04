@@ -1,0 +1,117 @@
+{
+  "meta": {
+    "id": "f01",
+    "tool": "search",
+    "args": [
+      "search",
+      "sqlite fts5 external content table",
+      "--json",
+      "--search-depth=fast",
+      "--exact-match",
+      "--force-refresh"
+    ],
+    "fixture": {
+      "id": "f01",
+      "tier": "fast",
+      "query": "sqlite fts5 external content table",
+      "args": [
+        "--exact-match"
+      ],
+      "why": "exact-match phrase path"
+    },
+    "captured_at": "2026-12-03T14:42:36.852Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "duration_ms": 16472,
+    "exit_code": 1,
+    "timed_out": false,
+    "spawn_error": null,
+    "parse_error": null,
+    "stdout_bytes": 2035,
+    "wigolo_version": "0.3.5"
+  },
+  "result": {
+    "status": "failed",
+    "reason": "off_query",
+    "results": [],
+    "query": "sqlite fts5 external content table",
+    "engines_used": [],
+    "total_time_ms": 3527,
+    "response_time_ms": 3527,
+    "search_time_ms": 3527,
+    "fetch_time_ms": 0,
+    "query_understanding": {
+      "intent": "general",
+      "entities": [
+        "sqlite"
+      ],
+      "date_hint": null,
+      "language": "en",
+      "is_brand_collision_prone": false,
+      "rewrites": [
+        "sqlite \"fts5\" external content table"
+      ],
+      "compound_terms": [
+        "fts5"
+      ]
+    },
+    "queries_executed": [
+      "sqlite fts5 external content table",
+      "sqlite \"fts5\" external content table"
+    ],
+    "engine_telemetry": [
+      {
+        "name": "bing",
+        "latency_ms": 3906,
+        "result_count": 0,
+        "outcome": "error",
+        "dedup_kept": 0,
+        "error": "soft-deadline timeout: engine did not respond within the pool budget"
+      },
+      {
+        "name": "duckduckgo",
+        "latency_ms": 7004,
+        "result_count": 0,
+        "outcome": "error",
+        "dedup_kept": 0,
+        "error": "soft-deadline timeout: engine did not respond within the pool budget"
+      },
+      {
+        "name": "wikipedia",
+        "latency_ms": 3812,
+        "result_count": 0,
+        "outcome": "error",
+        "dedup_kept": 0,
+        "error": "soft-deadline timeout: engine did not respond within the pool budget"
+      }
+    ],
+    "engine_warnings": [
+      {
+        "engine": "bing",
+        "code": "timeout",
+        "message": "soft-deadline timeout: engine did not respond within the pool budget"
+      },
+      {
+        "engine": "duckduckgo",
+        "code": "timeout",
+        "message": "soft-deadline timeout: engine did not respond within the pool budget"
+      },
+      {
+        "engine": "wikipedia",
+        "code": "timeout",
+        "message": "soft-deadline timeout: engine did not respond within the pool budget"
+      }
+    ],
+    "engine_pool": {
+      "healthy": 0,
+      "total": 3,
+      "degraded": true,
+      "reasons": [
+        "pool_collapsed",
+        "off_query"
+      ]
+    },
+    "warning": "all engines failed or no results"
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-03T14:42:21.561Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n{\"ts\":\"2026-12-03T14:42:21.573Z\",\"level\":\"info\",\"msg\":\"search provider selected\",\"module\":\"providers\",\"data\":{\"provider\":\"core\"}}\n{\"ts\":\"2026-12-03T14:42:21.577Z\",\"level\":\"info\",\"msg\":\"orchestrator dispatching engines\",\"module\":\"search\",\"data\":{\"vertical\":\"general\",\"engineCount\":3,\"hasDateBound\":false}}\n{\"ts\":\"2026-12-03T14:42:21.592Z\",\"level\":\"info\",\"msg\":\"orchestrator dispatching engines\",\"module\":\"search\",\"data\":{\"vertical\":\"general\",\"engineCount\":3,\"hasDateBound\":false}}\n{\"ts\":\"2026-12-03T14:42:25.092Z\",\"level\":\"warn\",\"msg\":\"orchestrator returning degraded result\",\"module\":\"search\",\"data\":{\"vertical\":\"general\",\"attempted\":3,\"ok\":0,\"resultCount\":0}}\n{\"ts\":\"2026-12-03T14:42:25.100Z\",\"level\":\"warn\",\"msg\":\"orchestrator returning degraded result\",\"module\":\"search\",\"data\":{\"vertical\":\"general\",\"attempted\":3,\"ok\":1,\"resultCount\":0}}\n"
+}

@@ -1,0 +1,292 @@
+{
+  "meta": {
+    "id": "f03",
+    "tool": "search",
+    "args": [
+      "search",
+      "python",
+      "--json",
+      "--search-depth=fast",
+      "--exclude-domains=python.org",
+      "--force-refresh"
+    ],
+    "fixture": {
+      "id": "f03",
+      "tier": "fast",
+      "query": "python",
+      "args": [
+        "--exclude-domains=python.org"
+      ],
+      "why": "exclude_domains filter"
+    },
+    "captured_at": "2026-12-03T14:43:04.738Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "duration_ms": 11471,
+    "exit_code": 0,
+    "timed_out": false,
+    "spawn_error": null,
+    "parse_error": null,
+    "stdout_bytes": 7390,
+    "wigolo_version": "0.3.5"
+  },
+  "result": {
+    "status": "partial",
+    "reason": "some_engines_failed",
+    "results": [
+      {
+        "title": "Python (programming language) - Wikipedia",
+        "url": "https://en.wikipedia.org/wiki/Python_(programming_language)",
+        "snippet": "Python is a high-level, general-purpose programming language that emphasizes code readability, simplicity, and ease-of-writing with …",
+        "relevance_score": 1,
+        "evidence_score": {
+          "final": 1,
+          "components": {
+            "base_rrf": 0.06657679345209436,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 1,
+            "recency_boost": 1,
+            "engine_consensus": 2,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.067, domain=1.00, lex=1.00, engines=2"
+        }
+      },
+      {
+        "title": "Python",
+        "url": "https://en.wikipedia.org/wiki/Python",
+        "snippet": "",
+        "relevance_score": 0.8470435372278627,
+        "evidence_score": {
+          "final": 0.8470435372278627,
+          "components": {
+            "base_rrf": 0.05639344262295082,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 1,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.056, domain=1.00, lex=1.00, engines=1"
+        }
+      },
+      {
+        "title": "Python syntax and semantics",
+        "url": "https://en.wikipedia.org/wiki/Python_syntax_and_semantics",
+        "snippet": "",
+        "relevance_score": 0.8355013378652012,
+        "evidence_score": {
+          "final": 0.8355013378652012,
+          "components": {
+            "base_rrf": 0.055625,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 1,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.056, domain=1.00, lex=1.00, engines=1"
+        }
+      },
+      {
+        "title": "Python (missile)",
+        "url": "https://en.wikipedia.org/wiki/Python_(missile)",
+        "snippet": "",
+        "relevance_score": 0.8318907011414968,
+        "evidence_score": {
+          "final": 0.8318907011414968,
+          "components": {
+            "base_rrf": 0.055384615384615386,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 1,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.055, domain=1.00, lex=1.00, engines=1"
+        }
+      },
+      {
+        "title": "Python brongersmai",
+        "url": "https://en.wikipedia.org/wiki/Python_brongersmai",
+        "snippet": "",
+        "relevance_score": 0.828389477651844,
+        "evidence_score": {
+          "final": 0.828389477651844,
+          "components": {
+            "base_rrf": 0.05515151515151515,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 1,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.055, domain=1.00, lex=1.00, engines=1"
+        }
+      },
+      {
+        "title": "Python (genus)",
+        "url": "https://en.wikipedia.org/wiki/Python_(genus)",
+        "snippet": "",
+        "relevance_score": 0.8249927682962107,
+        "evidence_score": {
+          "final": 0.8249927682962107,
+          "components": {
+            "base_rrf": 0.05492537313432836,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 1,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.055, domain=1.00, lex=1.00, engines=1"
+        }
+      },
+      {
+        "title": "Python Lee Jackson",
+        "url": "https://en.wikipedia.org/wiki/Python_Lee_Jackson",
+        "snippet": "",
+        "relevance_score": 0.8216959621569195,
+        "evidence_score": {
+          "final": 0.8216959621569195,
+          "components": {
+            "base_rrf": 0.054705882352941174,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 1,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.055, domain=1.00, lex=1.00, engines=1"
+        }
+      },
+      {
+        "title": "The Python Hunt",
+        "url": "https://en.wikipedia.org/wiki/The_Python_Hunt",
+        "snippet": "",
+        "relevance_score": 0.8184947156158688,
+        "evidence_score": {
+          "final": 0.8184947156158688,
+          "components": {
+            "base_rrf": 0.05449275362318841,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 1,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.054, domain=1.00, lex=1.00, engines=1"
+        }
+      },
+      {
+        "title": "Python (mythology)",
+        "url": "https://en.wikipedia.org/wiki/Python_(mythology)",
+        "snippet": "",
+        "relevance_score": 0.8153849332617051,
+        "evidence_score": {
+          "final": 0.8153849332617051,
+          "components": {
+            "base_rrf": 0.054285714285714284,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 1,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.054, domain=1.00, lex=1.00, engines=1"
+        }
+      },
+      {
+        "title": "Learn Python - Free Interactive Python Tutorial",
+        "url": "https://www.learnpython.org/",
+        "snippet": "learnpython.org is a free interactive Python tutorial for people who want to learn Python, fast.",
+        "relevance_score": 0.7510124385305179,
+        "evidence_score": {
+          "final": 0.7510124385305179,
+          "components": {
+            "base_rrf": 0.05,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 1,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.050, domain=1.00, lex=1.00, engines=1"
+        }
+      }
+    ],
+    "query": "python",
+    "engines_used": [
+      "bing",
+      "wikipedia"
+    ],
+    "total_time_ms": 3530,
+    "response_time_ms": 3530,
+    "search_time_ms": 3526,
+    "fetch_time_ms": 0,
+    "query_understanding": {
+      "intent": "general",
+      "entities": [
+        "python"
+      ],
+      "date_hint": null,
+      "language": "en",
+      "is_brand_collision_prone": false,
+      "rewrites": [],
+      "compound_terms": []
+    },
+    "queries_executed": [
+      "python"
+    ],
+    "engine_telemetry": [
+      {
+        "name": "bing",
+        "latency_ms": 504,
+        "result_count": 10,
+        "outcome": "ok",
+        "dedup_kept": 2
+      },
+      {
+        "name": "duckduckgo",
+        "latency_ms": 3502,
+        "result_count": 0,
+        "outcome": "error",
+        "dedup_kept": 0,
+        "error": "soft-deadline timeout: engine did not respond within the pool budget"
+      },
+      {
+        "name": "wikipedia",
+        "latency_ms": 304,
+        "result_count": 10,
+        "outcome": "ok",
+        "dedup_kept": 9
+      }
+    ],
+    "engine_warnings": [
+      {
+        "engine": "duckduckgo",
+        "code": "timeout",
+        "message": "soft-deadline timeout: engine did not respond within the pool budget"
+      }
+    ],
+    "engine_pool": {
+      "healthy": 2,
+      "total": 3,
+      "degraded": true,
+      "reasons": [
+        "thin_pool"
+      ]
+    }
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-03T14:42:54.374Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n{\"ts\":\"2026-12-03T14:42:54.385Z\",\"level\":\"info\",\"msg\":\"search provider selected\",\"module\":\"providers\",\"data\":{\"provider\":\"core\"}}\n{\"ts\":\"2026-12-03T14:42:54.389Z\",\"level\":\"info\",\"msg\":\"orchestrator dispatching engines\",\"module\":\"search\",\"data\":{\"vertical\":\"general\",\"engineCount\":3,\"hasDateBound\":false}}\n"
+}

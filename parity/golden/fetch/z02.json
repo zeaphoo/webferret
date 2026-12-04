@@ -1,0 +1,58 @@
+{
+  "meta": {
+    "id": "z02",
+    "tool": "fetch",
+    "args": [
+      "fetch",
+      "https://www.ruanyifeng.com/blog/2019/09/oauth2.html",
+      "--json",
+      "--force-refresh"
+    ],
+    "fixture": {
+      "id": "z02",
+      "url": "https://www.ruanyifeng.com/blog/2019/09/oauth2.html",
+      "tier_hint": "http",
+      "kind": "Chinese blog, static"
+    },
+    "captured_at": "2026-12-03T14:49:06.293Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "duration_ms": 2723,
+    "exit_code": 0,
+    "timed_out": false,
+    "spawn_error": null,
+    "parse_error": null,
+    "stdout_bytes": 905,
+    "wigolo_version": "0.3.5"
+  },
+  "result": {
+    "url": "https://www.ruanyifeng.com/blog/2019/09/oauth2.html",
+    "title": "404 Not Found",
+    "markdown": "## Not Found\n\nThe requested URL was not found on this server.\n\n* * *\n\nApache/2.4.54 (Debian) Server at www.ruanyifeng.com Port 80",
+    "metadata": {
+      "title": "404 Not Found"
+    },
+    "links": [],
+    "images": [],
+    "cached": false,
+    "fetch_method": "http",
+    "http_status": 404,
+    "content_hash": "d97193e72cb6db8f305668149f527ff8bd6d9f6488072170814c1a64ff3b8a0a",
+    "evidence": [
+      {
+        "title": "404 Not Found",
+        "url": "https://www.ruanyifeng.com/blog/2019/09/oauth2.html",
+        "section_heading": "Not Found",
+        "excerpt": "Apache/2.4.54 (Debian) Server at www.ruanyifeng.com Port 80",
+        "score": -11.414737701416016,
+        "citation_id": "bd1376cd4898",
+        "source_span": {
+          "start": 70,
+          "end": 129
+        }
+      }
+    ],
+    "response_time_ms": 1434
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-03T14:49:04.679Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n{\"ts\":\"2026-12-03T14:49:05.730Z\",\"level\":\"info\",\"msg\":\"extract provider ready\",\"module\":\"providers\",\"data\":{\"provider\":\"extract\",\"impl\":\"v1\"}}\n{\"ts\":\"2026-12-03T14:49:05.866Z\",\"level\":\"info\",\"msg\":\"Loading rerank model\",\"module\":\"reranker\",\"data\":{\"modelId\":\"Xenova/ms-marco-MiniLM-L-6-v2\"}}\ndtype not specified for \"model\". Using the default dtype (fp32) for this device (cpu).\n{\"ts\":\"2026-12-03T14:49:06.098Z\",\"level\":\"info\",\"msg\":\"rerank provider ready\",\"module\":\"providers\",\"data\":{\"provider\":\"rerank\",\"impl\":\"transformers\",\"modelId\":\"Xenova/ms-marco-MiniLM-L-6-v2\"}}\n{\"ts\":\"2026-12-03T14:49:06.136Z\",\"level\":\"info\",\"msg\":\"EmbeddingService shut down\",\"module\":\"embedding\"}\n"
+}

@@ -1,0 +1,376 @@
+{
+  "meta": {
+    "id": "p02",
+    "tool": "search",
+    "args": [
+      "search",
+      "attention is all you need",
+      "--json",
+      "--search-depth=fast",
+      "--category=papers",
+      "--force-refresh"
+    ],
+    "fixture": {
+      "id": "p02",
+      "tier": "fast",
+      "query": "attention is all you need",
+      "args": [
+        "--category=papers"
+      ],
+      "why": "papers vertical, exact title"
+    },
+    "captured_at": "2026-12-03T14:41:27.064Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "duration_ms": 4425,
+    "exit_code": 0,
+    "timed_out": false,
+    "spawn_error": null,
+    "parse_error": null,
+    "stdout_bytes": 11530,
+    "wigolo_version": "0.3.5"
+  },
+  "result": {
+    "status": "partial",
+    "reason": "some_engines_failed",
+    "results": [
+      {
+        "title": "\"All You Need\" is Not All You Need for a Paper Title: On the Origins of a Scientific Meme",
+        "url": "http://arxiv.org/abs/2512.19700v1",
+        "snippet": "The 2017 paper ''Attention Is All You Need'' introduced the Transformer architecture-and inadvertently spawned one of machine learning's most persistent naming conventions. We analyze 717 arXiv prepri",
+        "relevance_score": 1,
+        "published_date": "2025-12-03T17:36:45.000Z",
+        "freshness_signal": {
+          "published_date": "2025-12-03T17:36:45.000Z",
+          "inferred": false,
+          "confidence": "extracted"
+        },
+        "evidence_score": {
+          "final": 1,
+          "components": {
+            "base_rrf": 0.05129032258064516,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 1,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1.2666666666666666
+          },
+          "explanation": "base=0.051, domain=1.00, lex=1.00, engines=1"
+        }
+      },
+      {
+        "title": "Attention Is All You Need In Speech Separation",
+        "url": "https://doi.org/10.1109/icassp39728.2021.9413901",
+        "snippet": "Recurrent Neural Networks (RNNs) have long been the dominant architecture in sequence-to-sequence learning. RNNs, however, are inherently sequential models that do not allow parallelization of their c",
+        "relevance_score": 1,
+        "published_date": "2021-05-13",
+        "freshness_signal": {
+          "published_date": "2021-05-13",
+          "inferred": false,
+          "confidence": "extracted"
+        },
+        "evidence_score": {
+          "final": 1,
+          "components": {
+            "base_rrf": 0.05129032258064516,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 1,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1.2666666666666666
+          },
+          "explanation": "base=0.051, domain=1.00, lex=1.00, engines=1"
+        }
+      },
+      {
+        "title": "Channel Attention Is All You Need for Video Frame Interpolation",
+        "url": "https://doi.org/10.1609/aaai.v34i07.6693",
+        "snippet": "Prevailing video frame interpolation techniques rely heavily on optical flow estimation and require additional model complexity and computational cost; it is also susceptible to error propagation in c",
+        "relevance_score": 0.9965059399021663,
+        "published_date": "2020-04-03",
+        "freshness_signal": {
+          "published_date": "2020-04-03",
+          "inferred": false,
+          "confidence": "extracted"
+        },
+        "evidence_score": {
+          "final": 0.9965059399021663,
+          "components": {
+            "base_rrf": 0.05111111111111111,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 1,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1.2666666666666666
+          },
+          "explanation": "base=0.051, domain=1.00, lex=1.00, engines=1"
+        }
+      },
+      {
+        "title": "Attention Is All You Need",
+        "url": "https://doi.org/10.1201/9781003561460-19",
+        "snippet": "In their groundbreaking and highly influential paper— over 148,500 citations at the time of writing —the transformer architecture was introduced by Ashish Vaswani et al. at NIPS 2017 as a new deep lea",
+        "relevance_score": 0.99312106918239,
+        "published_date": "2025-10-31",
+        "freshness_signal": {
+          "published_date": "2025-10-31",
+          "inferred": false,
+          "confidence": "extracted"
+        },
+        "evidence_score": {
+          "final": 0.99312106918239,
+          "components": {
+            "base_rrf": 0.0509375,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 1,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1.2666666666666666
+          },
+          "explanation": "base=0.051, domain=1.00, lex=1.00, engines=1"
+        }
+      },
+      {
+        "title": "Attention is all you need: utilizing attention in AI-enabled drug discovery",
+        "url": "https://doi.org/10.1093/bib/bbad467",
+        "snippet": "Recently, attention mechanism and derived models have gained significant traction in drug development due to their outstanding performance and interpretability in handling complex data structures. Thi",
+        "relevance_score": 0.9898403483309144,
+        "published_date": "2023-11-22",
+        "freshness_signal": {
+          "published_date": "2023-11-22",
+          "inferred": false,
+          "confidence": "extracted"
+        },
+        "evidence_score": {
+          "final": 0.9898403483309144,
+          "components": {
+            "base_rrf": 0.05076923076923077,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 1,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1.2666666666666666
+          },
+          "explanation": "base=0.051, domain=1.00, lex=1.00, engines=1"
+        }
+      },
+      {
+        "title": "Attention is all you need",
+        "url": "https://doi.org/10.5281/zenodo.18289747",
+        "snippet": "«Attention is all you need» («Aufmerksamkeit ist alles, was man braucht») lautet der Titel eines wissenschaftlichen Artikels, der zu den meistzitierten gehört, obwohl er noch keine zehn Jahre alt ist.",
+        "relevance_score": 0.986659043262817,
+        "published_date": "2026-01-17",
+        "freshness_signal": {
+          "published_date": "2026-01-17",
+          "inferred": false,
+          "confidence": "extracted"
+        },
+        "evidence_score": {
+          "final": 0.986659043262817,
+          "components": {
+            "base_rrf": 0.050606060606060606,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 1,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1.2666666666666666
+          },
+          "explanation": "base=0.051, domain=1.00, lex=1.00, engines=1"
+        }
+      },
+      {
+        "title": "Not All Attention Is All You Need",
+        "url": "http://arxiv.org/abs/2104.04692",
+        "snippet": "Beyond the success story of pre-trained language models (PrLMs) in recent natural language processing, they are susceptible to over-fitting due to unusual large model size. To this end, dropout serves",
+        "relevance_score": 0.9835727025251102,
+        "published_date": "2021-04-10",
+        "freshness_signal": {
+          "published_date": "2021-04-10",
+          "inferred": false,
+          "confidence": "extracted"
+        },
+        "evidence_score": {
+          "final": 0.9835727025251102,
+          "components": {
+            "base_rrf": 0.05044776119402985,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 1,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1.2666666666666666
+          },
+          "explanation": "base=0.050, domain=1.00, lex=1.00, engines=1"
+        }
+      },
+      {
+        "title": "Cross-Attention is All You Need: Adapting Pretrained Transformers for Machine Translation",
+        "url": "https://doi.org/10.18653/v1/2021.emnlp-main.132",
+        "snippet": "We study the power of cross-attention in the Transformer architecture within the context of transfer learning for machine translation, and extend the findings of studies into cross-attention when trai",
+        "relevance_score": 0.9805771365149832,
+        "published_date": "2021-01-01",
+        "freshness_signal": {
+          "published_date": "2021-01-01",
+          "inferred": false,
+          "confidence": "extracted"
+        },
+        "evidence_score": {
+          "final": 0.9805771365149832,
+          "components": {
+            "base_rrf": 0.05029411764705882,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 1,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1.2666666666666666
+          },
+          "explanation": "base=0.050, domain=1.00, lex=1.00, engines=1"
+        }
+      },
+      {
+        "title": "Moral Attention Is All You Need",
+        "url": "https://doi.org/10.1080/14746700.2025.2472118",
+        "snippet": "",
+        "relevance_score": 0.97766839850515,
+        "published_date": "2025-03-17",
+        "freshness_signal": {
+          "published_date": "2025-03-17",
+          "inferred": false,
+          "confidence": "extracted"
+        },
+        "evidence_score": {
+          "final": 0.97766839850515,
+          "components": {
+            "base_rrf": 0.050144927536231884,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 1,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1.2666666666666666
+          },
+          "explanation": "base=0.050, domain=1.00, lex=1.00, engines=1"
+        }
+      },
+      {
+        "title": "Attention Is All You Need",
+        "url": "https://doi.org/10.5281/zenodo.24734511",
+        "snippet": "Uji penautan arXiv otomatis.",
+        "relevance_score": 0.9748427672955976,
+        "published_date": "2026-12-02",
+        "freshness_signal": {
+          "published_date": "2026-12-02",
+          "inferred": false,
+          "confidence": "extracted"
+        },
+        "evidence_score": {
+          "final": 0.9748427672955976,
+          "components": {
+            "base_rrf": 0.05,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 1,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1.2666666666666666
+          },
+          "explanation": "base=0.050, domain=1.00, lex=1.00, engines=1"
+        }
+      }
+    ],
+    "query": "attention is all you need",
+    "engines_used": [
+      "arxiv",
+      "openalex"
+    ],
+    "total_time_ms": 3199,
+    "response_time_ms": 3199,
+    "search_time_ms": 3193,
+    "fetch_time_ms": 0,
+    "query_understanding": {
+      "intent": "papers",
+      "entities": [],
+      "date_hint": null,
+      "language": "en",
+      "is_brand_collision_prone": false,
+      "rewrites": [],
+      "compound_terms": []
+    },
+    "queries_executed": [
+      "attention is all you need"
+    ],
+    "engine_telemetry": [
+      {
+        "name": "arxiv",
+        "latency_ms": 369,
+        "result_count": 10,
+        "outcome": "ok",
+        "dedup_kept": 1
+      },
+      {
+        "name": "semantic-scholar",
+        "latency_ms": 688,
+        "result_count": 0,
+        "outcome": "error",
+        "dedup_kept": 0,
+        "error": "Semantic Scholar returned 429"
+      },
+      {
+        "name": "openalex",
+        "latency_ms": 3150,
+        "result_count": 10,
+        "outcome": "ok",
+        "dedup_kept": 9
+      },
+      {
+        "name": "dblp",
+        "latency_ms": 1070,
+        "result_count": 0,
+        "outcome": "error",
+        "dedup_kept": 0,
+        "error": "Unexpected token '<', \"<!doctype \"... is not valid JSON"
+      },
+      {
+        "name": "openreview",
+        "latency_ms": 795,
+        "result_count": 0,
+        "outcome": "error",
+        "dedup_kept": 0,
+        "error": "OpenReview returned 400"
+      }
+    ],
+    "engine_warnings": [
+      {
+        "engine": "semantic-scholar",
+        "code": "http_429",
+        "message": "Semantic Scholar returned 429"
+      },
+      {
+        "engine": "dblp",
+        "code": "error",
+        "message": "Unexpected token '<', \"<!doctype \"... is not valid JSON"
+      },
+      {
+        "engine": "openreview",
+        "code": "http_400",
+        "message": "OpenReview returned 400"
+      }
+    ],
+    "engine_pool": {
+      "healthy": 2,
+      "total": 5,
+      "degraded": true,
+      "reasons": [
+        "pool_collapsed"
+      ]
+    }
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-03T14:41:23.760Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n{\"ts\":\"2026-12-03T14:41:23.774Z\",\"level\":\"info\",\"msg\":\"search provider selected\",\"module\":\"providers\",\"data\":{\"provider\":\"core\"}}\n{\"ts\":\"2026-12-03T14:41:23.780Z\",\"level\":\"info\",\"msg\":\"orchestrator dispatching engines\",\"module\":\"search\",\"data\":{\"vertical\":\"papers\",\"engineCount\":5,\"hasDateBound\":false}}\n"
+}

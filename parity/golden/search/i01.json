@@ -1,0 +1,86 @@
+{
+  "meta": {
+    "id": "i01",
+    "tool": "search",
+    "args": [
+      "search",
+      "rust logo",
+      "--json",
+      "--search-depth=fast",
+      "--category=images",
+      "--force-refresh"
+    ],
+    "fixture": {
+      "id": "i01",
+      "tier": "fast",
+      "query": "rust logo",
+      "args": [
+        "--category=images"
+      ],
+      "why": "images vertical (DDG image + Brave image)"
+    },
+    "captured_at": "2026-12-03T14:41:42.174Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "duration_ms": 11924,
+    "exit_code": 1,
+    "timed_out": false,
+    "spawn_error": null,
+    "parse_error": null,
+    "stdout_bytes": 1118,
+    "wigolo_version": "0.3.5"
+  },
+  "result": {
+    "status": "failed",
+    "reason": "all_engines_failed",
+    "results": [],
+    "query": "rust logo",
+    "engines_used": [],
+    "total_time_ms": 3535,
+    "response_time_ms": 3535,
+    "search_time_ms": 3531,
+    "fetch_time_ms": 0,
+    "query_understanding": {
+      "intent": "images",
+      "entities": [
+        "rust"
+      ],
+      "date_hint": null,
+      "language": "en",
+      "is_brand_collision_prone": false,
+      "rewrites": [],
+      "compound_terms": []
+    },
+    "queries_executed": [
+      "rust logo"
+    ],
+    "engine_telemetry": [
+      {
+        "name": "ddg-image",
+        "latency_ms": 3517,
+        "result_count": 0,
+        "outcome": "error",
+        "dedup_kept": 0,
+        "error": "soft-deadline timeout: engine did not respond within the pool budget"
+      }
+    ],
+    "engine_warnings": [
+      {
+        "engine": "ddg-image",
+        "code": "timeout",
+        "message": "soft-deadline timeout: engine did not respond within the pool budget"
+      }
+    ],
+    "engine_pool": {
+      "healthy": 0,
+      "total": 1,
+      "degraded": true,
+      "reasons": [
+        "pool_collapsed"
+      ]
+    },
+    "images": [],
+    "warning": "all engines failed or no results"
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-03T14:41:31.712Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n{\"ts\":\"2026-12-03T14:41:31.737Z\",\"level\":\"info\",\"msg\":\"search provider selected\",\"module\":\"providers\",\"data\":{\"provider\":\"core\"}}\n{\"ts\":\"2026-12-03T14:41:31.741Z\",\"level\":\"info\",\"msg\":\"orchestrator dispatching engines\",\"module\":\"search\",\"data\":{\"vertical\":\"images\",\"engineCount\":1,\"hasDateBound\":false}}\n{\"ts\":\"2026-12-03T14:41:35.263Z\",\"level\":\"warn\",\"msg\":\"orchestrator returning degraded result\",\"module\":\"search\",\"data\":{\"vertical\":\"images\",\"attempted\":1,\"ok\":0,\"resultCount\":0}}\n"
+}

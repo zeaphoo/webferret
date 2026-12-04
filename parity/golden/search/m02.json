@@ -1,0 +1,115 @@
+{
+  "meta": {
+    "id": "m02",
+    "tool": "search",
+    "args": [
+      "search",
+      "tokio spawn blocking",
+      "tokio spawn_blocking deadlock",
+      "--json",
+      "--search-depth=fast",
+      "--force-refresh"
+    ],
+    "fixture": {
+      "id": "m02",
+      "tier": "fast",
+      "query": [
+        "tokio spawn blocking",
+        "tokio spawn_blocking deadlock"
+      ],
+      "why": "array query, near-duplicate phrasings"
+    },
+    "captured_at": "2026-12-03T14:43:32.592Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "duration_ms": 16368,
+    "exit_code": 1,
+    "timed_out": false,
+    "spawn_error": null,
+    "parse_error": null,
+    "stdout_bytes": 2059,
+    "wigolo_version": "0.3.5"
+  },
+  "result": {
+    "status": "failed",
+    "reason": "off_query",
+    "results": [],
+    "query": "tokio spawn blocking tokio spawn_blocking deadlock",
+    "engines_used": [],
+    "total_time_ms": 3524,
+    "response_time_ms": 3524,
+    "search_time_ms": 3524,
+    "fetch_time_ms": 0,
+    "query_understanding": {
+      "intent": "general",
+      "entities": [],
+      "date_hint": null,
+      "language": "en",
+      "is_brand_collision_prone": false,
+      "rewrites": [
+        "tokio spawn blocking tokio \"spawn_blocking\" deadlock"
+      ],
+      "compound_terms": [
+        "spawn_blocking"
+      ]
+    },
+    "queries_executed": [
+      "tokio spawn blocking tokio spawn_blocking deadlock",
+      "tokio spawn blocking tokio \"spawn_blocking\" deadlock"
+    ],
+    "engine_telemetry": [
+      {
+        "name": "bing",
+        "latency_ms": 4020,
+        "result_count": 0,
+        "outcome": "error",
+        "dedup_kept": 0,
+        "error": "off_query: 7 results share too little with the query"
+      },
+      {
+        "name": "duckduckgo",
+        "latency_ms": 7006,
+        "result_count": 0,
+        "outcome": "error",
+        "dedup_kept": 0,
+        "error": "soft-deadline timeout: engine did not respond within the pool budget"
+      },
+      {
+        "name": "wikipedia",
+        "latency_ms": 7007,
+        "result_count": 0,
+        "outcome": "error",
+        "dedup_kept": 0,
+        "error": "soft-deadline timeout: engine did not respond within the pool budget"
+      }
+    ],
+    "engine_warnings": [
+      {
+        "engine": "bing",
+        "code": "off_query",
+        "message": "off_query: 7 results share too little with the query"
+      },
+      {
+        "engine": "duckduckgo",
+        "code": "timeout",
+        "message": "soft-deadline timeout: engine did not respond within the pool budget"
+      },
+      {
+        "engine": "wikipedia",
+        "code": "timeout",
+        "message": "soft-deadline timeout: engine did not respond within the pool budget"
+      }
+    ],
+    "engine_pool": {
+      "healthy": 0,
+      "total": 3,
+      "degraded": true,
+      "reasons": [
+        "pool_collapsed",
+        "off_query"
+      ]
+    },
+    "warning": "all engines failed or no results"
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-03T14:43:17.270Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n{\"ts\":\"2026-12-03T14:43:17.279Z\",\"level\":\"info\",\"msg\":\"search provider selected\",\"module\":\"providers\",\"data\":{\"provider\":\"core\"}}\n{\"ts\":\"2026-12-03T14:43:17.283Z\",\"level\":\"info\",\"msg\":\"orchestrator dispatching engines\",\"module\":\"search\",\"data\":{\"vertical\":\"general\",\"engineCount\":3,\"hasDateBound\":false}}\n{\"ts\":\"2026-12-03T14:43:17.297Z\",\"level\":\"info\",\"msg\":\"orchestrator dispatching engines\",\"module\":\"search\",\"data\":{\"vertical\":\"general\",\"engineCount\":3,\"hasDateBound\":false}}\n{\"ts\":\"2026-12-03T14:43:20.802Z\",\"level\":\"warn\",\"msg\":\"orchestrator returning degraded result\",\"module\":\"search\",\"data\":{\"vertical\":\"general\",\"attempted\":3,\"ok\":0,\"resultCount\":0}}\n{\"ts\":\"2026-12-03T14:43:20.803Z\",\"level\":\"warn\",\"msg\":\"orchestrator returning degraded result\",\"module\":\"search\",\"data\":{\"vertical\":\"general\",\"attempted\":3,\"ok\":0,\"resultCount\":0}}\n"
+}

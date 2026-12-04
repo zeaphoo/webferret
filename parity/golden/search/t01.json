@@ -1,0 +1,141 @@
+{
+  "meta": {
+    "id": "t01",
+    "tool": "search",
+    "args": [
+      "search",
+      "latest rust release notes",
+      "--json",
+      "--search-depth=fast",
+      "--force-refresh"
+    ],
+    "fixture": {
+      "id": "t01",
+      "tier": "fast",
+      "query": "latest rust release notes",
+      "why": "temporal intent, recency boost path"
+    },
+    "captured_at": "2026-12-03T14:42:08.189Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "duration_ms": 14341,
+    "exit_code": 0,
+    "timed_out": false,
+    "spawn_error": null,
+    "parse_error": null,
+    "stdout_bytes": 3051,
+    "wigolo_version": "0.3.5"
+  },
+  "result": {
+    "status": "partial",
+    "reason": "some_engines_failed",
+    "results": [
+      {
+        "title": "Show HN: Lilo – a lightweight Markdown notes app built with Rust and egui",
+        "url": "https://github.com/HellterEnjoy/Lilo",
+        "snippet": "I’m building Lilo, a desktop Markdown notes&#x2F;PKM app with wiki links, backlinks, search and a knowledge graph.<p>The latest release adds Daily Notes, Quick Capture, templates, a Command Palette an",
+        "relevance_score": 0.009341677947866781,
+        "published_date": "2026-08-18T07:47:48.000Z",
+        "freshness_signal": {
+          "published_date": "2026-08-18T07:47:48.000Z",
+          "inferred": false,
+          "confidence": "extracted"
+        },
+        "evidence_score": {
+          "final": 0.011243534439596452,
+          "components": {
+            "base_rrf": 0.011243534439596452,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 1,
+            "recency_boost": 1.0279802914475293,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.011, domain=1.00, lex=1.00, recency=1.03, engines=1"
+        }
+      }
+    ],
+    "query": "latest rust release notes",
+    "engines_used": [
+      "hn-algolia"
+    ],
+    "total_time_ms": 3698,
+    "response_time_ms": 3698,
+    "search_time_ms": 3686,
+    "fetch_time_ms": 0,
+    "query_understanding": {
+      "intent": "news",
+      "entities": [
+        "rust"
+      ],
+      "date_hint": null,
+      "language": "en",
+      "is_brand_collision_prone": false,
+      "rewrites": [],
+      "compound_terms": []
+    },
+    "queries_executed": [
+      "latest rust release notes"
+    ],
+    "engine_telemetry": [
+      {
+        "name": "hn-algolia",
+        "latency_ms": 1703,
+        "result_count": 10,
+        "outcome": "ok",
+        "dedup_kept": 10
+      },
+      {
+        "name": "lobsters",
+        "latency_ms": 3509,
+        "result_count": 0,
+        "outcome": "error",
+        "dedup_kept": 0,
+        "error": "soft-deadline timeout: engine did not respond within the pool budget"
+      },
+      {
+        "name": "bing_news",
+        "latency_ms": 655,
+        "result_count": 0,
+        "outcome": "error",
+        "dedup_kept": 0,
+        "error": "off_query: 10 results share too little with the query"
+      },
+      {
+        "name": "duckduckgo",
+        "latency_ms": 3508,
+        "result_count": 0,
+        "outcome": "error",
+        "dedup_kept": 0,
+        "error": "soft-deadline timeout: engine did not respond within the pool budget"
+      }
+    ],
+    "engine_warnings": [
+      {
+        "engine": "lobsters",
+        "code": "timeout",
+        "message": "soft-deadline timeout: engine did not respond within the pool budget"
+      },
+      {
+        "engine": "bing_news",
+        "code": "off_query",
+        "message": "off_query: 10 results share too little with the query"
+      },
+      {
+        "engine": "duckduckgo",
+        "code": "timeout",
+        "message": "soft-deadline timeout: engine did not respond within the pool budget"
+      }
+    ],
+    "engine_pool": {
+      "healthy": 1,
+      "total": 4,
+      "degraded": true,
+      "reasons": [
+        "pool_collapsed"
+      ]
+    }
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-03T14:41:56.945Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n{\"ts\":\"2026-12-03T14:41:57.002Z\",\"level\":\"info\",\"msg\":\"search provider selected\",\"module\":\"providers\",\"data\":{\"provider\":\"core\"}}\n{\"ts\":\"2026-12-03T14:41:57.018Z\",\"level\":\"info\",\"msg\":\"orchestrator dispatching engines\",\"module\":\"search\",\"data\":{\"vertical\":\"news\",\"engineCount\":4,\"hasDateBound\":false}}\n"
+}

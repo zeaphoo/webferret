@@ -1,0 +1,105 @@
+{
+  "meta": {
+    "id": "r02",
+    "tool": "search",
+    "args": [
+      "search",
+      "rrf_k reciprocal rank fusion",
+      "--json",
+      "--search-depth=fast",
+      "--force-refresh"
+    ],
+    "fixture": {
+      "id": "r02",
+      "tier": "fast",
+      "query": "rrf_k reciprocal rank fusion",
+      "why": "rare term: snake_case token"
+    },
+    "captured_at": "2026-12-03T14:39:43.099Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "duration_ms": 3060,
+    "exit_code": 1,
+    "timed_out": false,
+    "spawn_error": null,
+    "parse_error": null,
+    "stdout_bytes": 1648,
+    "wigolo_version": "0.3.5"
+  },
+  "result": {
+    "status": "failed",
+    "reason": "off_query",
+    "results": [],
+    "query": "rrf_k reciprocal rank fusion",
+    "engines_used": [],
+    "total_time_ms": 1526,
+    "response_time_ms": 1526,
+    "search_time_ms": 1525,
+    "fetch_time_ms": 0,
+    "query_understanding": {
+      "intent": "general",
+      "entities": [],
+      "date_hint": null,
+      "language": "en",
+      "is_brand_collision_prone": false,
+      "rewrites": [
+        "\"rrf_k\" reciprocal rank fusion"
+      ],
+      "compound_terms": [
+        "rrf_k"
+      ]
+    },
+    "queries_executed": [
+      "rrf_k reciprocal rank fusion",
+      "\"rrf_k\" reciprocal rank fusion"
+    ],
+    "engine_telemetry": [
+      {
+        "name": "bing",
+        "latency_ms": 926,
+        "result_count": 0,
+        "outcome": "error",
+        "dedup_kept": 0,
+        "error": "off_query: 10 results share too little with the query"
+      },
+      {
+        "name": "duckduckgo",
+        "latency_ms": 1444,
+        "result_count": 0,
+        "outcome": "error",
+        "dedup_kept": 0,
+        "error": "DDG returned 202 captcha challenge"
+      },
+      {
+        "name": "wikipedia",
+        "latency_ms": 1782,
+        "result_count": 0,
+        "outcome": "ok",
+        "dedup_kept": 0
+      }
+    ],
+    "engine_warnings": [
+      {
+        "engine": "bing",
+        "code": "off_query",
+        "message": "off_query: 10 results share too little with the query"
+      },
+      {
+        "engine": "duckduckgo",
+        "code": "error",
+        "message": "DDG returned 202 captcha challenge"
+      }
+    ],
+    "engine_pool": {
+      "healthy": 0,
+      "total": 3,
+      "degraded": true,
+      "reasons": [
+        "pool_collapsed",
+        "off_query"
+      ]
+    },
+    "warning": "all engines failed or no results"
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-03T14:39:41.492Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n{\"ts\":\"2026-12-03T14:39:41.521Z\",\"level\":\"info\",\"msg\":\"search provider selected\",\"module\":\"providers\",\"data\":{\"provider\":\"core\"}}\n{\"ts\":\"2026-12-03T14:39:41.538Z\",\"level\":\"info\",\"msg\":\"orchestrator dispatching engines\",\"module\":\"search\",\"data\":{\"vertical\":\"general\",\"engineCount\":3,\"hasDateBound\":false}}\n{\"ts\":\"2026-12-03T14:39:41.567Z\",\"level\":\"info\",\"msg\":\"orchestrator dispatching engines\",\"module\":\"search\",\"data\":{\"vertical\":\"general\",\"engineCount\":3,\"hasDateBound\":false}}\n{\"ts\":\"2026-12-03T14:39:42.300Z\",\"level\":\"warn\",\"msg\":\"orchestrator returning degraded result\",\"module\":\"search\",\"data\":{\"vertical\":\"general\",\"attempted\":3,\"ok\":1,\"resultCount\":0}}\n{\"ts\":\"2026-12-03T14:39:43.050Z\",\"level\":\"warn\",\"msg\":\"orchestrator returning degraded result\",\"module\":\"search\",\"data\":{\"vertical\":\"general\",\"attempted\":3,\"ok\":1,\"resultCount\":0}}\n"
+}

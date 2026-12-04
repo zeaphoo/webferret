@@ -1,0 +1,304 @@
+{
+  "meta": {
+    "id": "m01",
+    "tool": "search",
+    "args": [
+      "search",
+      "rust error handling",
+      "rust anyhow vs thiserror",
+      "--json",
+      "--search-depth=fast",
+      "--force-refresh"
+    ],
+    "fixture": {
+      "id": "m01",
+      "tier": "fast",
+      "query": [
+        "rust error handling",
+        "rust anyhow vs thiserror"
+      ],
+      "why": "array query fan-out + RRF across dispatches"
+    },
+    "captured_at": "2026-12-03T14:43:16.222Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "duration_ms": 11484,
+    "exit_code": 0,
+    "timed_out": false,
+    "spawn_error": null,
+    "parse_error": null,
+    "stdout_bytes": 9815,
+    "wigolo_version": "0.3.5"
+  },
+  "result": {
+    "status": "partial",
+    "reason": "some_engines_failed",
+    "results": [
+      {
+        "title": "error-codes",
+        "url": "https://crates.io/crates/error-codes",
+        "snippet": "Structured error handling for Rust: derive macros for error codes, HTTP status mapping, and RFC 7807 Problem Details (v1.1.1, 1486 downloads)",
+        "relevance_score": 1,
+        "evidence_score": {
+          "final": 1,
+          "components": {
+            "base_rrf": 0.055384615384615386,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.5,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1.08
+          },
+          "explanation": "base=0.055, domain=1.00, lex=0.50, engines=1"
+        }
+      },
+      {
+        "title": "CSS error handling",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Syntax/Error_handling",
+        "snippet": "When an error exists in CSS, such as an invalid value or a missing semicolon, instead of throwing an error like in JavaScript, the browser (or other user agent) will gracefully recover. Browsers don't provide CSS-related alerts or otherwise indicate errors have occurred in styles. They just discard invalid content and parse subsequent valid styles. This is a feature of CSS, not a bug.",
+        "relevance_score": 0.9443249701314215,
+        "evidence_score": {
+          "final": 0.9443249701314215,
+          "components": {
+            "base_rrf": 0.1961290322580645,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.3333333333333333,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1.08
+          },
+          "explanation": "base=0.196, domain=1.00, lex=0.33, engines=1"
+        }
+      },
+      {
+        "title": "JavaScript debugging and error handling",
+        "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Scripting/Debugging_JavaScript",
+        "snippet": "In this lesson, we will return to the subject of debugging JavaScript (which we first looked at in What went wrong?). Here we will delve deeper into techniques for tracking down errors and explain how to code defensively and handle errors in your code, avoiding problems in the first place.",
+        "relevance_score": 0.9430922986478542,
+        "evidence_score": {
+          "final": 0.9430922986478542,
+          "components": {
+            "base_rrf": 0.19587301587301587,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.3333333333333333,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1.08
+          },
+          "explanation": "base=0.196, domain=1.00, lex=0.33, engines=1"
+        }
+      },
+      {
+        "title": "Control flow and error handling",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Control_flow_and_error_handling",
+        "snippet": "JavaScript supports a compact set of statements, specifically\ncontrol flow statements, that you can use to incorporate a great deal of interactivity\nin your application. This chapter provides an overview of these statements.",
+        "relevance_score": 0.9418981481481479,
+        "evidence_score": {
+          "final": 0.9418981481481479,
+          "components": {
+            "base_rrf": 0.195625,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.3333333333333333,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1.08
+          },
+          "explanation": "base=0.196, domain=1.00, lex=0.33, engines=1"
+        }
+      },
+      {
+        "title": "pleme-error",
+        "url": "https://crates.io/crates/pleme-error",
+        "snippet": "Unified error handling library for Pleme platform (v0.1.2, 755 downloads)",
+        "relevance_score": 0.2690182245737801,
+        "evidence_score": {
+          "final": 0.2690182245737801,
+          "components": {
+            "base_rrf": 0.05587301587301587,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.3333333333333333,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1.08
+          },
+          "explanation": "base=0.056, domain=1.00, lex=0.33, engines=1"
+        }
+      },
+      {
+        "title": "yarel",
+        "url": "https://crates.io/crates/yarel",
+        "snippet": "yet another rust error library (v0.2.0, 33 downloads)",
+        "relevance_score": 0.2655443322109989,
+        "evidence_score": {
+          "final": 0.2655443322109989,
+          "components": {
+            "base_rrf": 0.05515151515151515,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.3333333333333333,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1.08
+          },
+          "explanation": "base=0.055, domain=1.00, lex=0.33, engines=1"
+        }
+      },
+      {
+        "title": "Compiling from Rust to WebAssembly",
+        "url": "https://developer.mozilla.org/en-US/docs/WebAssembly/Guides/Rust_to_Wasm",
+        "snippet": "This tutorial shows you how to compile a Rust project into WebAssembly and use it in an existing web app.",
+        "relevance_score": 0.23948916661044772,
+        "evidence_score": {
+          "final": 0.23948916661044772,
+          "components": {
+            "base_rrf": 0.06139344262295082,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.16666666666666666,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.061, domain=1.00, lex=0.17, engines=1"
+        }
+      },
+      {
+        "title": "Rust",
+        "url": "https://devdocs.io/rust",
+        "snippet": "Rust — Language",
+        "relevance_score": 0.23661145966853314,
+        "evidence_score": {
+          "final": 0.23661145966853314,
+          "components": {
+            "base_rrf": 0.01819672131147541,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.16666666666666666,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.018, domain=1.00, lex=0.17, engines=1"
+        }
+      },
+      {
+        "title": "Handling conflicts",
+        "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Styling_basics/Handling_conflicts",
+        "snippet": "The aim of this lesson is to develop your understanding of some of the most fundamental concepts of CSS — the cascade, specificity, and inheritance — which control how CSS is applied to HTML and how conflicts between style declarations are resolved.",
+        "relevance_score": 0.23555384087791492,
+        "evidence_score": {
+          "final": 0.23555384087791492,
+          "components": {
+            "base_rrf": 0.060384615384615384,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.16666666666666666,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.060, domain=1.00, lex=0.17, engines=1"
+        }
+      },
+      {
+        "title": "Handling common HTML and CSS problems",
+        "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Testing/HTML_and_CSS",
+        "snippet": "With the scene set, we'll now look specifically at the common cross-browser problems you will come across in HTML and CSS code, and what tools can be used to prevent problems from happening, or fix problems that occur. This includes linting code, handling CSS prefixes, using browser dev tools to track down problems, using polyfills to add support into browsers, tackling responsive design problems, and more.",
+        "relevance_score": 0.23464454212911004,
+        "evidence_score": {
+          "final": 0.23464454212911004,
+          "components": {
+            "base_rrf": 0.06015151515151515,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.16666666666666666,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.060, domain=1.00, lex=0.17, engines=1"
+        }
+      }
+    ],
+    "query": "rust error handling rust anyhow vs thiserror",
+    "engines_used": [
+      "devdocs",
+      "mdn",
+      "crates-io"
+    ],
+    "total_time_ms": 3534,
+    "response_time_ms": 3534,
+    "search_time_ms": 3528,
+    "fetch_time_ms": 0,
+    "query_understanding": {
+      "intent": "code",
+      "entities": [
+        "rust"
+      ],
+      "date_hint": null,
+      "language": "en",
+      "is_brand_collision_prone": false,
+      "rewrites": [],
+      "compound_terms": []
+    },
+    "queries_executed": [
+      "rust error handling rust anyhow vs thiserror"
+    ],
+    "engine_telemetry": [
+      {
+        "name": "stackoverflow",
+        "latency_ms": 772,
+        "result_count": 0,
+        "outcome": "ok",
+        "dedup_kept": 0
+      },
+      {
+        "name": "devdocs",
+        "latency_ms": 5,
+        "result_count": 1,
+        "outcome": "ok",
+        "dedup_kept": 1
+      },
+      {
+        "name": "duckduckgo",
+        "latency_ms": 3503,
+        "result_count": 0,
+        "outcome": "error",
+        "dedup_kept": 0,
+        "error": "soft-deadline timeout: engine did not respond within the pool budget"
+      },
+      {
+        "name": "mdn",
+        "latency_ms": 569,
+        "result_count": 10,
+        "outcome": "ok",
+        "dedup_kept": 6
+      },
+      {
+        "name": "crates-io",
+        "latency_ms": 684,
+        "result_count": 10,
+        "outcome": "ok",
+        "dedup_kept": 3
+      }
+    ],
+    "engine_warnings": [
+      {
+        "engine": "duckduckgo",
+        "code": "timeout",
+        "message": "soft-deadline timeout: engine did not respond within the pool budget"
+      }
+    ],
+    "engine_pool": {
+      "healthy": 3,
+      "total": 5,
+      "degraded": true
+    }
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-03T14:43:05.794Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n{\"ts\":\"2026-12-03T14:43:05.803Z\",\"level\":\"info\",\"msg\":\"search provider selected\",\"module\":\"providers\",\"data\":{\"provider\":\"core\"}}\n{\"ts\":\"2026-12-03T14:43:05.807Z\",\"level\":\"info\",\"msg\":\"orchestrator dispatching engines\",\"module\":\"search\",\"data\":{\"vertical\":\"code\",\"engineCount\":5,\"hasDateBound\":false}}\n"
+}

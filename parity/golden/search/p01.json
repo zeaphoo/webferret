@@ -1,0 +1,375 @@
+{
+  "meta": {
+    "id": "p01",
+    "tool": "search",
+    "args": [
+      "search",
+      "retrieval augmented generation survey",
+      "--json",
+      "--search-depth=fast",
+      "--category=papers",
+      "--force-refresh"
+    ],
+    "fixture": {
+      "id": "p01",
+      "tier": "fast",
+      "query": "retrieval augmented generation survey",
+      "args": [
+        "--category=papers"
+      ],
+      "why": "papers vertical"
+    },
+    "captured_at": "2026-12-03T14:41:22.639Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "duration_ms": 2416,
+    "exit_code": 0,
+    "timed_out": false,
+    "spawn_error": null,
+    "parse_error": null,
+    "stdout_bytes": 11770,
+    "wigolo_version": "0.3.5"
+  },
+  "result": {
+    "status": "partial",
+    "reason": "some_engines_failed",
+    "results": [
+      {
+        "title": "Graph Retrieval-Augmented Generation: A Survey",
+        "url": "https://doi.org/10.1145/3777378",
+        "snippet": "Recently, Retrieval-Augmented Generation (RAG) has achieved remarkable success in addressing the challenges of Large Language Models (LLMs) without necessitating retraining. By referencing an external",
+        "relevance_score": 1,
+        "published_date": "2025-12-23",
+        "freshness_signal": {
+          "published_date": "2025-12-23",
+          "inferred": false,
+          "confidence": "extracted"
+        },
+        "evidence_score": {
+          "final": 1,
+          "components": {
+            "base_rrf": 0.05147540983606558,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 1,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1.2666666666666666
+          },
+          "explanation": "base=0.051, domain=1.00, lex=1.00, engines=1"
+        }
+      },
+      {
+        "title": "Evaluation of Retrieval-Augmented Generation: A Survey",
+        "url": "https://doi.org/10.1007/978-981-96-1024-2_8",
+        "snippet": "",
+        "relevance_score": 0.9929228591648974,
+        "published_date": "2025-01-24",
+        "freshness_signal": {
+          "published_date": "2025-01-24",
+          "inferred": false,
+          "confidence": "extracted"
+        },
+        "evidence_score": {
+          "final": 0.9929228591648974,
+          "components": {
+            "base_rrf": 0.05111111111111111,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 1,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1.2666666666666666
+          },
+          "explanation": "base=0.051, domain=1.00, lex=1.00, engines=1"
+        }
+      },
+      {
+        "title": "Retrieval-Augmented Generation for AI-Generated Content: A Survey",
+        "url": "https://doi.org/10.1007/s41019-025-00335-5",
+        "snippet": "Advancements in model algorithms, the growth of foundational models, and access to high-quality datasets have propelled the evolution of Artificial Intelligence Generated Content (AIGC). Despite its n",
+        "relevance_score": 0.9895501592356688,
+        "published_date": "2026-01-02",
+        "freshness_signal": {
+          "published_date": "2026-01-02",
+          "inferred": false,
+          "confidence": "extracted"
+        },
+        "evidence_score": {
+          "final": 0.9895501592356688,
+          "components": {
+            "base_rrf": 0.0509375,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 1,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1.2666666666666666
+          },
+          "explanation": "base=0.051, domain=1.00, lex=1.00, engines=1"
+        }
+      },
+      {
+        "title": "Agentic Retrieval-Augmented Generation: A Survey on Agentic RAG",
+        "url": "http://arxiv.org/abs/2501.09136",
+        "snippet": "Large Language Models (LLMs) have advanced artificial intelligence by enabling human-like text generation and natural language understanding. However, their reliance on static training data limits the",
+        "relevance_score": 0.986281234688878,
+        "published_date": "2025-01-15",
+        "freshness_signal": {
+          "published_date": "2025-01-15",
+          "inferred": false,
+          "confidence": "extracted"
+        },
+        "evidence_score": {
+          "final": 0.986281234688878,
+          "components": {
+            "base_rrf": 0.05076923076923077,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 1,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1.2666666666666666
+          },
+          "explanation": "base=0.051, domain=1.00, lex=1.00, engines=1"
+        }
+      },
+      {
+        "title": "A Survey of Multimodal Retrieval-Augmented Generation",
+        "url": "http://arxiv.org/abs/2504.08748",
+        "snippet": "Multimodal Retrieval-Augmented Generation (MRAG) enhances large language models (LLMs) by integrating multimodal data (text, images, videos) into retrieval and generation processes, overcoming the lim",
+        "relevance_score": 0.983111368461687,
+        "published_date": "2025-03-26",
+        "freshness_signal": {
+          "published_date": "2025-03-26",
+          "inferred": false,
+          "confidence": "extracted"
+        },
+        "evidence_score": {
+          "final": 0.983111368461687,
+          "components": {
+            "base_rrf": 0.050606060606060606,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 1,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1.2666666666666666
+          },
+          "explanation": "base=0.051, domain=1.00, lex=1.00, engines=1"
+        }
+      },
+      {
+        "title": "Retrieval-Augmented Generation for Large Language Models: A Survey",
+        "url": "http://arxiv.org/abs/2312.10997",
+        "snippet": "Large Language Models (LLMs) showcase impressive capabilities but encounter challenges like hallucination, outdated knowledge, and non-transparent, untraceable reasoning processes. Retrieval-Augmented",
+        "relevance_score": 0.9800361251069493,
+        "published_date": "2023-12-18",
+        "freshness_signal": {
+          "published_date": "2023-12-18",
+          "inferred": false,
+          "confidence": "extracted"
+        },
+        "evidence_score": {
+          "final": 0.9800361251069493,
+          "components": {
+            "base_rrf": 0.05044776119402985,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 1,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1.2666666666666666
+          },
+          "explanation": "base=0.050, domain=1.00, lex=1.00, engines=1"
+        }
+      },
+      {
+        "title": "A Survey on Retrieval-Augmented Text Generation for Large Language Models",
+        "url": "https://doi.org/10.1145/3805774",
+        "snippet": "Retrieval-Augmented Generation (RAG) merges information retrieval (IR) techniques with deep learning advancements to address the static limitations of large language models (LLMs) by enabling the dyna",
+        "relevance_score": 0.9770513300861745,
+        "published_date": "2026-05-15",
+        "freshness_signal": {
+          "published_date": "2026-05-15",
+          "inferred": false,
+          "confidence": "extracted"
+        },
+        "evidence_score": {
+          "final": 0.9770513300861745,
+          "components": {
+            "base_rrf": 0.05029411764705882,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 1,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1.2666666666666666
+          },
+          "explanation": "base=0.050, domain=1.00, lex=1.00, engines=1"
+        }
+      },
+      {
+        "title": "Trustworthiness in Retrieval-Augmented Generation Systems: A Survey",
+        "url": "https://arxiv.org/abs/2409.10102",
+        "snippet": "Retrieval-Augmented Generation (RAG) has quickly grown into a pivotal paradigm in the development of Large Language Models (LLMs). Although existing research mainly emphasizes accuracy and efficiency,",
+        "relevance_score": 0.9741530508631034,
+        "published_date": "2024-09-16",
+        "freshness_signal": {
+          "published_date": "2024-09-16",
+          "inferred": false,
+          "confidence": "extracted"
+        },
+        "evidence_score": {
+          "final": 0.9741530508631034,
+          "components": {
+            "base_rrf": 0.050144927536231884,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 1,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1.2666666666666666
+          },
+          "explanation": "base=0.050, domain=1.00, lex=1.00, engines=1"
+        }
+      },
+      {
+        "title": "A Survey of Graph Retrieval-Augmented Generation for Customized Large Language Models",
+        "url": "http://arxiv.org/abs/2501.13958",
+        "snippet": "Large language models (LLMs) have demonstrated remarkable capabilities in a wide range of tasks, yet their application to specialized domains remains challenging due to the need for deep expertise. Re",
+        "relevance_score": 0.9713375796178345,
+        "published_date": "2025-01-21",
+        "freshness_signal": {
+          "published_date": "2025-01-21",
+          "inferred": false,
+          "confidence": "extracted"
+        },
+        "evidence_score": {
+          "final": 0.9713375796178345,
+          "components": {
+            "base_rrf": 0.05,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 1,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1.2666666666666666
+          },
+          "explanation": "base=0.050, domain=1.00, lex=1.00, engines=1"
+        }
+      },
+      {
+        "title": "A Survey on Retrieval-Augmented Text Generation",
+        "url": "http://arxiv.org/abs/2202.01110",
+        "snippet": "Recently, retrieval-augmented text generation attracted increasing attention of the computational linguistics community. Compared with conventional generation models, retrieval-augmented text generati",
+        "relevance_score": 0.8915196868275065,
+        "published_date": "2022-02-02",
+        "freshness_signal": {
+          "published_date": "2022-02-02",
+          "inferred": false,
+          "confidence": "extracted"
+        },
+        "evidence_score": {
+          "final": 0.8915196868275065,
+          "components": {
+            "base_rrf": 0.05129032258064516,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 1,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1.1333333333333333
+          },
+          "explanation": "base=0.051, domain=1.00, lex=1.00, engines=1"
+        }
+      }
+    ],
+    "query": "retrieval augmented generation survey",
+    "engines_used": [
+      "openalex"
+    ],
+    "total_time_ms": 1307,
+    "response_time_ms": 1307,
+    "search_time_ms": 1305,
+    "fetch_time_ms": 0,
+    "query_understanding": {
+      "intent": "papers",
+      "entities": [],
+      "date_hint": null,
+      "language": "en",
+      "is_brand_collision_prone": false,
+      "rewrites": [],
+      "compound_terms": []
+    },
+    "queries_executed": [
+      "retrieval augmented generation survey"
+    ],
+    "engine_telemetry": [
+      {
+        "name": "arxiv",
+        "latency_ms": 677,
+        "result_count": 10,
+        "outcome": "ok",
+        "dedup_kept": 0
+      },
+      {
+        "name": "semantic-scholar",
+        "latency_ms": 718,
+        "result_count": 0,
+        "outcome": "error",
+        "dedup_kept": 0,
+        "error": "Semantic Scholar returned 429"
+      },
+      {
+        "name": "openalex",
+        "latency_ms": 1281,
+        "result_count": 10,
+        "outcome": "ok",
+        "dedup_kept": 10
+      },
+      {
+        "name": "dblp",
+        "latency_ms": 1213,
+        "result_count": 0,
+        "outcome": "error",
+        "dedup_kept": 0,
+        "error": "Unexpected token '<', \"<!doctype \"... is not valid JSON"
+      },
+      {
+        "name": "openreview",
+        "latency_ms": 936,
+        "result_count": 0,
+        "outcome": "error",
+        "dedup_kept": 0,
+        "error": "OpenReview returned 400"
+      }
+    ],
+    "engine_warnings": [
+      {
+        "engine": "semantic-scholar",
+        "code": "http_429",
+        "message": "Semantic Scholar returned 429"
+      },
+      {
+        "engine": "dblp",
+        "code": "error",
+        "message": "Unexpected token '<', \"<!doctype \"... is not valid JSON"
+      },
+      {
+        "engine": "openreview",
+        "code": "http_400",
+        "message": "OpenReview returned 400"
+      }
+    ],
+    "engine_pool": {
+      "healthy": 2,
+      "total": 5,
+      "degraded": true,
+      "reasons": [
+        "pool_collapsed"
+      ]
+    }
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-03T14:41:21.275Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n{\"ts\":\"2026-12-03T14:41:21.285Z\",\"level\":\"info\",\"msg\":\"search provider selected\",\"module\":\"providers\",\"data\":{\"provider\":\"core\"}}\n{\"ts\":\"2026-12-03T14:41:21.288Z\",\"level\":\"info\",\"msg\":\"orchestrator dispatching engines\",\"module\":\"search\",\"data\":{\"vertical\":\"papers\",\"engineCount\":5,\"hasDateBound\":false}}\n"
+}

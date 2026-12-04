@@ -1,0 +1,39 @@
+{
+  "meta": {
+    "id": "o03",
+    "tool": "fetch",
+    "args": [
+      "fetch",
+      "https://lobste.rs/",
+      "--json",
+      "--force-refresh"
+    ],
+    "fixture": {
+      "id": "o03",
+      "url": "https://lobste.rs/",
+      "tier_hint": "http",
+      "kind": "lobsters front page"
+    },
+    "captured_at": "2026-12-03T14:47:57.568Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "duration_ms": 6425,
+    "exit_code": 1,
+    "timed_out": false,
+    "spawn_error": null,
+    "parse_error": null,
+    "stdout_bytes": 179,
+    "wigolo_version": "0.3.5"
+  },
+  "result": {
+    "url": "https://lobste.rs/",
+    "title": "",
+    "markdown": "",
+    "metadata": {},
+    "links": [],
+    "images": [],
+    "cached": false,
+    "error": "Connection reset (ECONNRESET)"
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-03T14:47:52.242Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n{\"ts\":\"2026-12-03T14:47:57.529Z\",\"level\":\"warn\",\"msg\":\"http fetch failed\",\"module\":\"fetch\",\"data\":{\"url\":\"https://lobste.rs/\",\"domain\":\"lobste.rs\",\"failureCount\":1,\"error\":\"fetch failed\"}}\n{\"ts\":\"2026-12-03T14:47:57.529Z\",\"level\":\"error\",\"msg\":\"Fetch failed\",\"module\":\"fetch\",\"data\":{\"url\":\"https://lobste.rs/\",\"error\":\"TypeError: fetch failed\"}}\n"
+}

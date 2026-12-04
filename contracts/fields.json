@@ -1,0 +1,2188 @@
+{
+  "generated_at": "2026-12-03T23:27:19.170Z",
+  "source": "reference capture (0.3.5)",
+  "presence_model": "instance-based: presence = instances where the key exists / instances of the parent. A zero denominator yields 1.0 (always present).",
+  "tools": {
+    "search": {
+      "runs": 41,
+      "parsed": 41
+    },
+    "fetch": {
+      "runs": 30,
+      "parsed": 30
+    }
+  },
+  "fields": [
+    {
+      "path": "brand_collision_warning",
+      "types": [
+        "object"
+      ],
+      "types_by_tool": {
+        "search": [
+          "object"
+        ]
+      },
+      "presence": {
+        "search": 0.0975609756097561
+      },
+      "samples": []
+    },
+    {
+      "path": "brand_collision_warning.brand_domains_in_top_3",
+      "types": [
+        "array"
+      ],
+      "types_by_tool": {
+        "search": [
+          "array"
+        ]
+      },
+      "presence": {
+        "search": 1
+      },
+      "samples": []
+    },
+    {
+      "path": "brand_collision_warning.detected",
+      "types": [
+        "boolean"
+      ],
+      "types_by_tool": {
+        "search": [
+          "boolean"
+        ]
+      },
+      "presence": {
+        "search": 1
+      },
+      "samples": [
+        "true"
+      ]
+    },
+    {
+      "path": "brand_collision_warning.reason",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "search": [
+          "string"
+        ]
+      },
+      "presence": {
+        "search": 1
+      },
+      "samples": [
+        "query \"next\" is lexically close to \"next\" — a popular dev term; results may be drawn from…",
+        "query \"Phoenix framework deployment\" pairs the entity \"Phoenix\" with a generic term — the…"
+      ]
+    },
+    {
+      "path": "brand_collision_warning.suggested_rewrites",
+      "types": [
+        "array",
+        "string"
+      ],
+      "types_by_tool": {
+        "search": [
+          "array",
+          "string"
+        ]
+      },
+      "presence": {
+        "search": 1
+      },
+      "samples": [
+        "next React hook",
+        "\"next\" documentation",
+        "next api reference",
+        "\"Phoenix\" framework deployment"
+      ]
+    },
+    {
+      "path": "cached",
+      "types": [
+        "boolean"
+      ],
+      "types_by_tool": {
+        "fetch": [
+          "boolean"
+        ]
+      },
+      "presence": {
+        "fetch": 1
+      },
+      "samples": [
+        "false"
+      ]
+    },
+    {
+      "path": "challenge_class",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "fetch": [
+          "string"
+        ]
+      },
+      "presence": {
+        "fetch": 0.06666666666666667
+      },
+      "samples": [
+        "behavioral"
+      ]
+    },
+    {
+      "path": "citations",
+      "types": [
+        "array",
+        "object"
+      ],
+      "types_by_tool": {
+        "search": [
+          "array",
+          "object"
+        ]
+      },
+      "presence": {
+        "search": 0.0975609756097561
+      },
+      "samples": []
+    },
+    {
+      "path": "citations[].citation_id",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "search": [
+          "string"
+        ]
+      },
+      "presence": {
+        "search": 0.675
+      },
+      "samples": [
+        "526615ea1a68",
+        "5fdc6c37507c",
+        "bb9937effd98",
+        "e45760b8112a"
+      ]
+    },
+    {
+      "path": "citations[].index",
+      "types": [
+        "integer"
+      ],
+      "types_by_tool": {
+        "search": [
+          "integer"
+        ]
+      },
+      "presence": {
+        "search": 1
+      },
+      "samples": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ]
+    },
+    {
+      "path": "citations[].snippet",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "search": [
+          "string"
+        ]
+      },
+      "presence": {
+        "search": 1
+      },
+      "samples": [
+        "The JSON.parse() static method parses a JSON string, constructing the JavaScript value or…",
+        "I am new to Rust. I am trying to parse a JSON file and store the data as objects in rust.…",
+        "How can I force serde to parse a JSON Number as a Rust u16 type? Below I parse a JSON fil…",
+        "I have the JSON data below and I need to parse it using Rust. Using serde, I can access s…"
+      ]
+    },
+    {
+      "path": "citations[].title",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "search": [
+          "string"
+        ]
+      },
+      "presence": {
+        "search": 1
+      },
+      "samples": [
+        "JSON.parse()",
+        "How to parse this JSON file in Rust using serde?",
+        "Force Rust serde to deserialize JSON Number to u16",
+        "How to filter a multidimensional array in Rust?"
+      ]
+    },
+    {
+      "path": "citations[].url",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "search": [
+          "string"
+        ]
+      },
+      "presence": {
+        "search": 1
+      },
+      "samples": [
+        "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON/par…",
+        "https://stackoverflow.com/questions/75553500/how-to-parse-this-json-file-in-rust-using-se…",
+        "https://stackoverflow.com/questions/79509762/force-rust-serde-to-deserialize-json-number-…",
+        "https://stackoverflow.com/questions/78130637/how-to-filter-a-multidimensional-array-in-ru…"
+      ]
+    },
+    {
+      "path": "content_completeness",
+      "types": [
+        "object"
+      ],
+      "types_by_tool": {
+        "fetch": [
+          "object"
+        ]
+      },
+      "presence": {
+        "fetch": 0.26666666666666666
+      },
+      "samples": []
+    },
+    {
+      "path": "content_completeness.level",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "fetch": [
+          "string"
+        ]
+      },
+      "presence": {
+        "fetch": 1
+      },
+      "samples": [
+        "partial",
+        "full"
+      ]
+    },
+    {
+      "path": "content_completeness.reason",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "fetch": [
+          "string"
+        ]
+      },
+      "presence": {
+        "fetch": 1
+      },
+      "samples": [
+        "thin_content",
+        "content_verified"
+      ]
+    },
+    {
+      "path": "content_completeness.settled_by",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "fetch": [
+          "string"
+        ]
+      },
+      "presence": {
+        "fetch": 1
+      },
+      "samples": [
+        "budget",
+        "probe"
+      ]
+    },
+    {
+      "path": "content_hash",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "fetch": [
+          "string"
+        ]
+      },
+      "presence": {
+        "fetch": 0.8
+      },
+      "samples": [
+        "f61006e714f7b7254f8ba17cbcecabe3fdcfee081ce1d6651eac5eb6525eaed4",
+        "fa114c31d535a6066c0539c3827e02b4f15a77e1e6a606a258f30e83eec26840",
+        "c13b258fdebf47f9e7657a001a5d0942d98ef6d3b32e1667dcfde0b29d21a005",
+        "0729d32192b81cc8ad270ce924edfac7a3dd013318de4498133279d4e1b55c2e"
+      ]
+    },
+    {
+      "path": "engine_pool",
+      "types": [
+        "object"
+      ],
+      "types_by_tool": {
+        "search": [
+          "object"
+        ]
+      },
+      "presence": {
+        "search": 1
+      },
+      "samples": []
+    },
+    {
+      "path": "engine_pool.degraded",
+      "types": [
+        "boolean"
+      ],
+      "types_by_tool": {
+        "search": [
+          "boolean"
+        ]
+      },
+      "presence": {
+        "search": 1
+      },
+      "samples": [
+        "true"
+      ]
+    },
+    {
+      "path": "engine_pool.healthy",
+      "types": [
+        "integer"
+      ],
+      "types_by_tool": {
+        "search": [
+          "integer"
+        ]
+      },
+      "presence": {
+        "search": 1
+      },
+      "samples": [
+        "4",
+        "1",
+        "2",
+        "0"
+      ]
+    },
+    {
+      "path": "engine_pool.reasons",
+      "types": [
+        "array",
+        "string"
+      ],
+      "types_by_tool": {
+        "search": [
+          "array",
+          "string"
+        ]
+      },
+      "presence": {
+        "search": 0.9024390243902439
+      },
+      "samples": [
+        "pool_collapsed",
+        "thin_pool",
+        "off_query",
+        "no_lexical_match"
+      ]
+    },
+    {
+      "path": "engine_pool.total",
+      "types": [
+        "integer"
+      ],
+      "types_by_tool": {
+        "search": [
+          "integer"
+        ]
+      },
+      "presence": {
+        "search": 1
+      },
+      "samples": [
+        "5",
+        "4",
+        "3",
+        "1"
+      ]
+    },
+    {
+      "path": "engine_telemetry",
+      "types": [
+        "array",
+        "object"
+      ],
+      "types_by_tool": {
+        "search": [
+          "array",
+          "object"
+        ]
+      },
+      "presence": {
+        "search": 1
+      },
+      "samples": []
+    },
+    {
+      "path": "engine_telemetry[].dedup_kept",
+      "types": [
+        "integer"
+      ],
+      "types_by_tool": {
+        "search": [
+          "integer"
+        ]
+      },
+      "presence": {
+        "search": 1
+      },
+      "samples": [
+        "9",
+        "0",
+        "1",
+        "8"
+      ]
+    },
+    {
+      "path": "engine_telemetry[].error",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "search": [
+          "string"
+        ]
+      },
+      "presence": {
+        "search": 0.5492957746478874
+      },
+      "samples": [
+        "DDG returned 202 captcha challenge",
+        "soft-deadline timeout: engine did not respond within the pool budget",
+        "off_query: 10 results share too little with the query",
+        "off_query: 9 results share too little with the query"
+      ]
+    },
+    {
+      "path": "engine_telemetry[].latency_ms",
+      "types": [
+        "integer"
+      ],
+      "types_by_tool": {
+        "search": [
+          "integer"
+        ]
+      },
+      "presence": {
+        "search": 1
+      },
+      "samples": [
+        "537",
+        "8",
+        "835",
+        "717"
+      ]
+    },
+    {
+      "path": "engine_telemetry[].name",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "search": [
+          "string"
+        ]
+      },
+      "presence": {
+        "search": 1
+      },
+      "samples": [
+        "stackoverflow",
+        "devdocs",
+        "duckduckgo",
+        "mdn"
+      ]
+    },
+    {
+      "path": "engine_telemetry[].outcome",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "search": [
+          "string"
+        ]
+      },
+      "presence": {
+        "search": 1
+      },
+      "samples": [
+        "ok",
+        "error"
+      ]
+    },
+    {
+      "path": "engine_telemetry[].result_count",
+      "types": [
+        "integer"
+      ],
+      "types_by_tool": {
+        "search": [
+          "integer"
+        ]
+      },
+      "presence": {
+        "search": 1
+      },
+      "samples": [
+        "10",
+        "1",
+        "0",
+        "2"
+      ]
+    },
+    {
+      "path": "engine_warnings",
+      "types": [
+        "array",
+        "object"
+      ],
+      "types_by_tool": {
+        "search": [
+          "array",
+          "object"
+        ]
+      },
+      "presence": {
+        "search": 1
+      },
+      "samples": []
+    },
+    {
+      "path": "engine_warnings[].code",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "search": [
+          "string"
+        ]
+      },
+      "presence": {
+        "search": 1
+      },
+      "samples": [
+        "error",
+        "timeout",
+        "off_query",
+        "http_429"
+      ]
+    },
+    {
+      "path": "engine_warnings[].engine",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "search": [
+          "string"
+        ]
+      },
+      "presence": {
+        "search": 1
+      },
+      "samples": [
+        "duckduckgo",
+        "bing",
+        "wikipedia",
+        "crates-io"
+      ]
+    },
+    {
+      "path": "engine_warnings[].message",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "search": [
+          "string"
+        ]
+      },
+      "presence": {
+        "search": 1
+      },
+      "samples": [
+        "DDG returned 202 captcha challenge",
+        "soft-deadline timeout: engine did not respond within the pool budget",
+        "off_query: 10 results share too little with the query",
+        "off_query: 9 results share too little with the query"
+      ]
+    },
+    {
+      "path": "engines_used",
+      "types": [
+        "array",
+        "string"
+      ],
+      "types_by_tool": {
+        "search": [
+          "array",
+          "string"
+        ]
+      },
+      "presence": {
+        "search": 1
+      },
+      "samples": [
+        "stackoverflow",
+        "crates-io",
+        "devdocs",
+        "mdn"
+      ]
+    },
+    {
+      "path": "error",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "fetch": [
+          "string"
+        ]
+      },
+      "presence": {
+        "fetch": 0.2
+      },
+      "samples": [
+        "Upstream returned HTTP 404",
+        "The site's bot protection served a challenge page that could not be cleared automatically",
+        "Upstream returned HTTP 419: Sorry",
+        "Connection reset (ECONNRESET)"
+      ]
+    },
+    {
+      "path": "evidence",
+      "types": [
+        "array",
+        "object"
+      ],
+      "types_by_tool": {
+        "search": [
+          "array",
+          "object"
+        ],
+        "fetch": [
+          "array",
+          "object"
+        ]
+      },
+      "presence": {
+        "search": 0.0975609756097561,
+        "fetch": 0.7333333333333333
+      },
+      "samples": []
+    },
+    {
+      "path": "evidence[].citation_id",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "search": [
+          "string"
+        ],
+        "fetch": [
+          "string"
+        ]
+      },
+      "presence": {
+        "search": 1,
+        "fetch": 1
+      },
+      "samples": [
+        "e45760b8112a",
+        "bb9937effd98",
+        "ca0c705a0b8c",
+        "5fdc6c37507c"
+      ]
+    },
+    {
+      "path": "evidence[].excerpt",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "search": [
+          "string"
+        ],
+        "fetch": [
+          "string"
+        ]
+      },
+      "presence": {
+        "search": 1,
+        "fetch": 1
+      },
+      "samples": [
+        "I have the JSON data below and I need to parse it using Rust. Using serde, I can access s…",
+        "How can I force serde to parse a JSON Number as a Rust u16 type? Below I parse a JSON fil…",
+        "I'm working on a parser in Rust. The goal is to parse into an AST and then use serde to s…",
+        "I am new to Rust. I am trying to parse a JSON file and store the data as objects in rust.…"
+      ]
+    },
+    {
+      "path": "evidence[].score",
+      "types": [
+        "number"
+      ],
+      "types_by_tool": {
+        "search": [
+          "number"
+        ],
+        "fetch": [
+          "number"
+        ]
+      },
+      "presence": {
+        "search": 1,
+        "fetch": 1
+      },
+      "samples": [
+        "7.762514114379883",
+        "7.388487815856934",
+        "6.7339372634887695",
+        "4.600697994232178"
+      ]
+    },
+    {
+      "path": "evidence[].section_heading",
+      "types": [
+        "null",
+        "string"
+      ],
+      "types_by_tool": {
+        "search": [
+          "null",
+          "string"
+        ],
+        "fetch": [
+          "null",
+          "string"
+        ]
+      },
+      "presence": {
+        "search": 1,
+        "fetch": 1
+      },
+      "samples": [
+        "null",
+        "[Using the reviver parameter](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Ref…",
+        "[JSON.parse() does not allow trailing commas](https://developer.mozilla.org/en-US/docs/We…",
+        "JSON.parse()"
+      ]
+    },
+    {
+      "path": "evidence[].source_span",
+      "types": [
+        "object"
+      ],
+      "types_by_tool": {
+        "search": [
+          "object"
+        ],
+        "fetch": [
+          "object"
+        ]
+      },
+      "presence": {
+        "search": 1,
+        "fetch": 1
+      },
+      "samples": []
+    },
+    {
+      "path": "evidence[].source_span.end",
+      "types": [
+        "integer"
+      ],
+      "types_by_tool": {
+        "search": [
+          "integer"
+        ],
+        "fetch": [
+          "integer"
+        ]
+      },
+      "presence": {
+        "search": 1,
+        "fetch": 1
+      },
+      "samples": [
+        "200",
+        "8459",
+        "3343",
+        "739"
+      ]
+    },
+    {
+      "path": "evidence[].source_span.start",
+      "types": [
+        "integer"
+      ],
+      "types_by_tool": {
+        "search": [
+          "integer"
+        ],
+        "fetch": [
+          "integer"
+        ]
+      },
+      "presence": {
+        "search": 1,
+        "fetch": 1
+      },
+      "samples": [
+        "0",
+        "8301",
+        "3290",
+        "490"
+      ]
+    },
+    {
+      "path": "evidence[].title",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "search": [
+          "string"
+        ],
+        "fetch": [
+          "string"
+        ]
+      },
+      "presence": {
+        "search": 1,
+        "fetch": 1
+      },
+      "samples": [
+        "How to filter a multidimensional array in Rust?",
+        "Force Rust serde to deserialize JSON Number to u16",
+        "Writing parser in Rust - peeking two chars ahead",
+        "How to parse this JSON file in Rust using serde?"
+      ]
+    },
+    {
+      "path": "evidence[].url",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "search": [
+          "string"
+        ],
+        "fetch": [
+          "string"
+        ]
+      },
+      "presence": {
+        "search": 1,
+        "fetch": 1
+      },
+      "samples": [
+        "https://stackoverflow.com/questions/78130637/how-to-filter-a-multidimensional-array-in-ru…",
+        "https://stackoverflow.com/questions/79509762/force-rust-serde-to-deserialize-json-number-…",
+        "https://stackoverflow.com/questions/41290069/writing-parser-in-rust-peeking-two-chars-ahe…",
+        "https://stackoverflow.com/questions/75553500/how-to-parse-this-json-file-in-rust-using-se…"
+      ]
+    },
+    {
+      "path": "fetch_failed",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "fetch": [
+          "string"
+        ]
+      },
+      "presence": {
+        "fetch": 0.03333333333333333
+      },
+      "samples": [
+        "blocked"
+      ]
+    },
+    {
+      "path": "fetch_method",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "fetch": [
+          "string"
+        ]
+      },
+      "presence": {
+        "fetch": 0.8
+      },
+      "samples": [
+        "browser",
+        "http"
+      ]
+    },
+    {
+      "path": "fetch_time_ms",
+      "types": [
+        "integer"
+      ],
+      "types_by_tool": {
+        "search": [
+          "integer"
+        ]
+      },
+      "presence": {
+        "search": 1
+      },
+      "samples": [
+        "0",
+        "4188",
+        "3094",
+        "107"
+      ]
+    },
+    {
+      "path": "http_status",
+      "types": [
+        "integer"
+      ],
+      "types_by_tool": {
+        "fetch": [
+          "integer"
+        ]
+      },
+      "presence": {
+        "fetch": 0.9333333333333333
+      },
+      "samples": [
+        "200",
+        "404",
+        "403",
+        "419"
+      ]
+    },
+    {
+      "path": "images",
+      "types": [
+        "array",
+        "string"
+      ],
+      "types_by_tool": {
+        "search": [
+          "array"
+        ],
+        "fetch": [
+          "array",
+          "string"
+        ]
+      },
+      "presence": {
+        "search": 0.04878048780487805,
+        "fetch": 1
+      },
+      "samples": [
+        "https://images-na.ssl-images-amazon.com/images/G/01/error/en_US/title._TTD_.png",
+        "https://camo.githubusercontent.com/1586d34ab15d5ba6c2b1b0a0a41ecd17dbacf45d37e0e2b863bc81d91be3e065/68747470733a2f2f696d672e736869656c64732e696f2f6372617465732f762f746f6b696f2e737667",
+        "https://camo.githubusercontent.com/3f66e5c1e948d61ed1824c4de00ca0cfdf12d13a6e274045433807519130c96e/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f6c6963656e73652d4d49542d626c75652e737667",
+        "https://camo.githubusercontent.com/70508d1420318ab3f7131f9ab74d29cdc44242aab57c2d679eb47f343c180526/68747470733a2f2f696d672e736869656c64732e696f2f646973636f72642f3530303032383838363032353839353933362e7376673f6c6f676f3d646973636f7264267374796c653d666c61742d737175617265"
+      ]
+    },
+    {
+      "path": "links",
+      "types": [
+        "array",
+        "string"
+      ],
+      "types_by_tool": {
+        "fetch": [
+          "array",
+          "string"
+        ]
+      },
+      "presence": {
+        "fetch": 1
+      },
+      "samples": [
+        "https://www.reddit.com/login/",
+        "https://support.reddithelp.com/hc/en-us/requests/new?ticket_form_id=21879292693140",
+        "https://www.amazon.com/",
+        "https://dash.cloudflare.com/sign-up"
+      ]
+    },
+    {
+      "path": "markdown",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "fetch": [
+          "string"
+        ]
+      },
+      "presence": {
+        "fetch": 1
+      },
+      "samples": [
+        "You've been blocked by network security. To continue, log in to your Reddit account or us…",
+        "[](https://www.amazon.com/) [![Sorry! We couldn't find that page. Try searching or go to …",
+        "## Everything we learned from powering 20% of the Internet—yours by default One platform …",
+        "[Open in app](https://play.google.com/store/apps/details?id=com.medium.reader&referrer=ut…"
+      ]
+    },
+    {
+      "path": "metadata",
+      "types": [
+        "object"
+      ],
+      "types_by_tool": {
+        "fetch": [
+          "object"
+        ]
+      },
+      "presence": {
+        "fetch": 1
+      },
+      "samples": []
+    },
+    {
+      "path": "metadata.author",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "fetch": [
+          "string"
+        ]
+      },
+      "presence": {
+        "fetch": 0.1
+      },
+      "samples": [
+        "matthiaskrgr",
+        "Vercel",
+        "Ashish Vaswani, Noam Shazeer, Niki Parmar, Jakob Uszkoreit, Llion Jones, Aidan N. Gomez, …"
+      ]
+    },
+    {
+      "path": "metadata.canonical_url",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "fetch": [
+          "string"
+        ]
+      },
+      "presence": {
+        "fetch": 0.26666666666666666
+      },
+      "samples": [
+        "https://www.cloudflare.com/",
+        "https://pypi.org/project/wigolo/",
+        "https://github.com/rust-lang/rust/issues/123456",
+        "https://react.dev/learn/synchronizing-with-effects"
+      ]
+    },
+    {
+      "path": "metadata.date",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "fetch": [
+          "string"
+        ]
+      },
+      "presence": {
+        "fetch": 0.13333333333333333
+      },
+      "samples": [
+        "2026-11-30T16:37:03+0000",
+        "2024-04-04T14:41:05Z",
+        "2026-08-25",
+        "2026-11-19T14:06:20.852311"
+      ]
+    },
+    {
+      "path": "metadata.description",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "fetch": [
+          "string"
+        ]
+      },
+      "presence": {
+        "fetch": 0.43333333333333335
+      },
+      "samples": [
+        "Welcome to Cloudflare - Powering the next generation of applications",
+        "Thin Python client for the wigolo local-first web intelligence REST API",
+        "A runtime for writing reliable asynchronous applications with Rust. Provides I/O, network…",
+        "code: trait Project { const SELF: Self; } fn take1( _: Project< SELF = { j2.join().unwrap…"
+      ]
+    },
+    {
+      "path": "metadata.language",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "fetch": [
+          "string"
+        ]
+      },
+      "presence": {
+        "fetch": 0.43333333333333335
+      },
+      "samples": [
+        "en",
+        "Rust",
+        "en-US"
+      ]
+    },
+    {
+      "path": "metadata.og_image",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "fetch": [
+          "string"
+        ]
+      },
+      "presence": {
+        "fetch": 0.4
+      },
+      "samples": [
+        "https://www.cloudflare.com/preview.png",
+        "https://pypi.org/static/images/og-card.00947198.webp",
+        "https://opengraph.githubassets.com/14679c8d5575390923a53af7dc8023805d5326224e0c5c5a4ea868…",
+        "https://opengraph.githubassets.com/75cd9bfb38272e1f65bfefa5023981d25bb2f2ae9bff1d88269607…"
+      ]
+    },
+    {
+      "path": "metadata.og_type",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "fetch": [
+          "string"
+        ]
+      },
+      "presence": {
+        "fetch": 0.4
+      },
+      "samples": [
+        "website",
+        "object",
+        "summary_large_image",
+        "article"
+      ]
+    },
+    {
+      "path": "metadata.title",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "fetch": [
+          "string"
+        ]
+      },
+      "presence": {
+        "fetch": 0.5666666666666667
+      },
+      "samples": [
+        "Page Not Found",
+        "Cloudflare: Build for the agent era",
+        "Medium",
+        "wigolo · PyPI"
+      ]
+    },
+    {
+      "path": "queries_executed",
+      "types": [
+        "array",
+        "string"
+      ],
+      "types_by_tool": {
+        "search": [
+          "array",
+          "string"
+        ]
+      },
+      "presence": {
+        "search": 1
+      },
+      "samples": [
+        "rust borrow checker explained",
+        "python asyncio gather vs wait",
+        "how to parse json in rust serde",
+        "tokio select macro"
+      ]
+    },
+    {
+      "path": "query",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "search": [
+          "string"
+        ]
+      },
+      "presence": {
+        "search": 1
+      },
+      "samples": [
+        "rust borrow checker explained",
+        "python asyncio gather vs wait",
+        "how to parse json in rust serde",
+        "tokio select macro"
+      ]
+    },
+    {
+      "path": "query_understanding",
+      "types": [
+        "object"
+      ],
+      "types_by_tool": {
+        "search": [
+          "object"
+        ]
+      },
+      "presence": {
+        "search": 1
+      },
+      "samples": []
+    },
+    {
+      "path": "query_understanding.compound_terms",
+      "types": [
+        "array",
+        "string"
+      ],
+      "types_by_tool": {
+        "search": [
+          "array",
+          "string"
+        ]
+      },
+      "presence": {
+        "search": 1
+      },
+      "samples": [
+        "err_module_not_found",
+        "fts5",
+        "spawn_blocking",
+        "sqlite-vec"
+      ]
+    },
+    {
+      "path": "query_understanding.date_hint",
+      "types": [
+        "null"
+      ],
+      "types_by_tool": {
+        "search": [
+          "null"
+        ]
+      },
+      "presence": {
+        "search": 1
+      },
+      "samples": [
+        "null"
+      ]
+    },
+    {
+      "path": "query_understanding.entities",
+      "types": [
+        "array",
+        "string"
+      ],
+      "types_by_tool": {
+        "search": [
+          "array",
+          "string"
+        ]
+      },
+      "presence": {
+        "search": 1
+      },
+      "samples": [
+        "rust",
+        "python",
+        "MDN",
+        "react"
+      ]
+    },
+    {
+      "path": "query_understanding.intent",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "search": [
+          "string"
+        ]
+      },
+      "presence": {
+        "search": 1
+      },
+      "samples": [
+        "code",
+        "docs",
+        "general",
+        "images"
+      ]
+    },
+    {
+      "path": "query_understanding.is_brand_collision_prone",
+      "types": [
+        "boolean"
+      ],
+      "types_by_tool": {
+        "search": [
+          "boolean"
+        ]
+      },
+      "presence": {
+        "search": 1
+      },
+      "samples": [
+        "false",
+        "true"
+      ]
+    },
+    {
+      "path": "query_understanding.language",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "search": [
+          "string"
+        ]
+      },
+      "presence": {
+        "search": 1
+      },
+      "samples": [
+        "en"
+      ]
+    },
+    {
+      "path": "query_understanding.rewrites",
+      "types": [
+        "array",
+        "string"
+      ],
+      "types_by_tool": {
+        "search": [
+          "array",
+          "string"
+        ]
+      },
+      "presence": {
+        "search": 1
+      },
+      "samples": [
+        "ERR_MODULE_NOT_FOUND",
+        "E0499",
+        "SQLSTATE",
+        "sqlite \"fts5\" external content table"
+      ]
+    },
+    {
+      "path": "reason",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "search": [
+          "string"
+        ]
+      },
+      "presence": {
+        "search": 1
+      },
+      "samples": [
+        "some_engines_failed",
+        "off_query",
+        "all_engines_failed"
+      ]
+    },
+    {
+      "path": "response_time_ms",
+      "types": [
+        "integer"
+      ],
+      "types_by_tool": {
+        "search": [
+          "integer"
+        ],
+        "fetch": [
+          "integer"
+        ]
+      },
+      "presence": {
+        "search": 1,
+        "fetch": 0.8
+      },
+      "samples": [
+        "873",
+        "3528",
+        "8466",
+        "3531"
+      ]
+    },
+    {
+      "path": "results",
+      "types": [
+        "array",
+        "object"
+      ],
+      "types_by_tool": {
+        "search": [
+          "array",
+          "object"
+        ]
+      },
+      "presence": {
+        "search": 1
+      },
+      "samples": []
+    },
+    {
+      "path": "results[].content_from_snippet",
+      "types": [
+        "boolean"
+      ],
+      "types_by_tool": {
+        "search": [
+          "boolean"
+        ]
+      },
+      "presence": {
+        "search": 0.12435233160621761
+      },
+      "samples": [
+        "true"
+      ]
+    },
+    {
+      "path": "results[].content_truncated",
+      "types": [
+        "boolean"
+      ],
+      "types_by_tool": {
+        "search": [
+          "boolean"
+        ]
+      },
+      "presence": {
+        "search": 0.03626943005181347
+      },
+      "samples": [
+        "true"
+      ]
+    },
+    {
+      "path": "results[].evidence_score",
+      "types": [
+        "object"
+      ],
+      "types_by_tool": {
+        "search": [
+          "object"
+        ]
+      },
+      "presence": {
+        "search": 1
+      },
+      "samples": []
+    },
+    {
+      "path": "results[].evidence_score.components",
+      "types": [
+        "object"
+      ],
+      "types_by_tool": {
+        "search": [
+          "object"
+        ]
+      },
+      "presence": {
+        "search": 1
+      },
+      "samples": []
+    },
+    {
+      "path": "results[].evidence_score.components.base_rrf",
+      "types": [
+        "number"
+      ],
+      "types_by_tool": {
+        "search": [
+          "number"
+        ]
+      },
+      "presence": {
+        "search": 1
+      },
+      "samples": [
+        "0.054705882352941174",
+        "0.01639344262295082",
+        "0.015873015873015872",
+        "0.016129032258064516"
+      ]
+    },
+    {
+      "path": "results[].evidence_score.components.context_cosine",
+      "types": [
+        "integer"
+      ],
+      "types_by_tool": {
+        "search": [
+          "integer"
+        ]
+      },
+      "presence": {
+        "search": 1
+      },
+      "samples": [
+        "0"
+      ]
+    },
+    {
+      "path": "results[].evidence_score.components.cross_encoder",
+      "types": [
+        "integer",
+        "number"
+      ],
+      "types_by_tool": {
+        "search": [
+          "integer",
+          "number"
+        ]
+      },
+      "presence": {
+        "search": 0.20725388601036268
+      },
+      "samples": [
+        "0.2801144696045424",
+        "1",
+        "0.9483369342583223",
+        "0.9159104257001901"
+      ]
+    },
+    {
+      "path": "results[].evidence_score.components.domain_quality",
+      "types": [
+        "integer"
+      ],
+      "types_by_tool": {
+        "search": [
+          "integer"
+        ]
+      },
+      "presence": {
+        "search": 1
+      },
+      "samples": [
+        "1"
+      ]
+    },
+    {
+      "path": "results[].evidence_score.components.engine_consensus",
+      "types": [
+        "integer"
+      ],
+      "types_by_tool": {
+        "search": [
+          "integer"
+        ]
+      },
+      "presence": {
+        "search": 1
+      },
+      "samples": [
+        "1",
+        "2"
+      ]
+    },
+    {
+      "path": "results[].evidence_score.components.lexical_alignment",
+      "types": [
+        "integer",
+        "number"
+      ],
+      "types_by_tool": {
+        "search": [
+          "integer",
+          "number"
+        ]
+      },
+      "presence": {
+        "search": 1
+      },
+      "samples": [
+        "0.5",
+        "0.75",
+        "0.2",
+        "0"
+      ]
+    },
+    {
+      "path": "results[].evidence_score.components.rare_terms",
+      "types": [
+        "integer",
+        "number"
+      ],
+      "types_by_tool": {
+        "search": [
+          "integer",
+          "number"
+        ]
+      },
+      "presence": {
+        "search": 1
+      },
+      "samples": [
+        "1.1333333333333333",
+        "1.2666666666666666",
+        "1",
+        "1.3"
+      ]
+    },
+    {
+      "path": "results[].evidence_score.components.recency_boost",
+      "types": [
+        "integer",
+        "number"
+      ],
+      "types_by_tool": {
+        "search": [
+          "integer",
+          "number"
+        ]
+      },
+      "presence": {
+        "search": 1
+      },
+      "samples": [
+        "1",
+        "1.5771170358674906",
+        "1.0000000000000004",
+        "1.0064005529574518"
+      ]
+    },
+    {
+      "path": "results[].evidence_score.explanation",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "search": [
+          "string"
+        ]
+      },
+      "presence": {
+        "search": 1
+      },
+      "samples": [
+        "base=0.055, domain=1.00, lex=0.50, engines=1",
+        "base=0.016, domain=1.00, lex=0.75, engines=1",
+        "base=0.015, domain=1.00, lex=0.75, engines=1",
+        "base=0.014, domain=1.00, lex=0.50, engines=1"
+      ]
+    },
+    {
+      "path": "results[].evidence_score.final",
+      "types": [
+        "integer",
+        "number"
+      ],
+      "types_by_tool": {
+        "search": [
+          "integer",
+          "number"
+        ]
+      },
+      "presence": {
+        "search": 1
+      },
+      "samples": [
+        "1",
+        "0.390739761443093",
+        "0.3783353245718837",
+        "0.34397040120245115"
+      ]
+    },
+    {
+      "path": "results[].fetch_failed",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "search": [
+          "string"
+        ]
+      },
+      "presence": {
+        "search": 0.12435233160621761
+      },
+      "samples": [
+        "stage_timeout",
+        "timeout",
+        "total_timeout"
+      ]
+    },
+    {
+      "path": "results[].freshness_signal",
+      "types": [
+        "object"
+      ],
+      "types_by_tool": {
+        "search": [
+          "object"
+        ]
+      },
+      "presence": {
+        "search": 0.7668393782383419
+      },
+      "samples": []
+    },
+    {
+      "path": "results[].freshness_signal.confidence",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "search": [
+          "string"
+        ]
+      },
+      "presence": {
+        "search": 1
+      },
+      "samples": [
+        "extracted"
+      ]
+    },
+    {
+      "path": "results[].freshness_signal.inferred",
+      "types": [
+        "boolean"
+      ],
+      "types_by_tool": {
+        "search": [
+          "boolean"
+        ]
+      },
+      "presence": {
+        "search": 1
+      },
+      "samples": [
+        "false"
+      ]
+    },
+    {
+      "path": "results[].freshness_signal.published_date",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "search": [
+          "string"
+        ]
+      },
+      "presence": {
+        "search": 1
+      },
+      "samples": [
+        "2024-06-03T10:04:50.000Z",
+        "2020-08-11T01:26:31.000Z",
+        "2023-10-31T16:23:01.000Z",
+        "2019-07-25T14:19:45.000Z"
+      ]
+    },
+    {
+      "path": "results[].published_date",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "search": [
+          "string"
+        ]
+      },
+      "presence": {
+        "search": 0.38341968911917096
+      },
+      "samples": [
+        "2024-06-03T10:04:50.000Z",
+        "2020-08-11T01:26:31.000Z",
+        "2023-10-31T16:23:01.000Z",
+        "2019-07-25T14:19:45.000Z"
+      ]
+    },
+    {
+      "path": "results[].relevance_score",
+      "types": [
+        "integer",
+        "number"
+      ],
+      "types_by_tool": {
+        "search": [
+          "integer",
+          "number"
+        ]
+      },
+      "presence": {
+        "search": 1
+      },
+      "samples": [
+        "1",
+        "0.390739761443093",
+        "0.3783353245718837",
+        "0.34397040120245115"
+      ]
+    },
+    {
+      "path": "results[].snippet",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "search": [
+          "string"
+        ]
+      },
+      "presence": {
+        "search": 1
+      },
+      "samples": [
+        "Compile votre crate, attrape l'erreur du borrow checker et demande à une IA (OpenAI, Gemi…",
+        "I need some help figuring out the Rust borrow checker. The following is a minimal example…",
+        "Is there some way to get verbose output from the Rust borrow checker to see its logic for…",
+        "This might not be the right place to ask this, but I'm working on interview questions in …"
+      ]
+    },
+    {
+      "path": "results[].title",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "search": [
+          "string"
+        ]
+      },
+      "presence": {
+        "search": 1
+      },
+      "samples": [
+        "cargo-explain-error",
+        "Rust Borrow Checker Issues",
+        "Verbose and/or Debug Output from Rust Borrow Checker",
+        "Can you explain why this solution to rust&#39;s borrow checker error?"
+      ]
+    },
+    {
+      "path": "results[].url",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "search": [
+          "string"
+        ]
+      },
+      "presence": {
+        "search": 1
+      },
+      "samples": [
+        "https://crates.io/crates/cargo-explain-error",
+        "https://stackoverflow.com/questions/78569605/rust-borrow-checker-issues",
+        "https://stackoverflow.com/questions/63350207/verbose-and-or-debug-output-from-rust-borrow…",
+        "https://stackoverflow.com/questions/77397609/can-you-explain-why-this-solution-to-rusts-b…"
+      ]
+    },
+    {
+      "path": "search_time_ms",
+      "types": [
+        "integer"
+      ],
+      "types_by_tool": {
+        "search": [
+          "integer"
+        ]
+      },
+      "presence": {
+        "search": 1
+      },
+      "samples": [
+        "870",
+        "3526",
+        "4276",
+        "3529"
+      ]
+    },
+    {
+      "path": "solve_method",
+      "types": [
+        "null"
+      ],
+      "types_by_tool": {
+        "fetch": [
+          "null"
+        ]
+      },
+      "presence": {
+        "fetch": 0.06666666666666667
+      },
+      "samples": [
+        "null"
+      ]
+    },
+    {
+      "path": "status",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "search": [
+          "string"
+        ]
+      },
+      "presence": {
+        "search": 1
+      },
+      "samples": [
+        "partial",
+        "failed"
+      ]
+    },
+    {
+      "path": "title",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "fetch": [
+          "string"
+        ]
+      },
+      "presence": {
+        "fetch": 1
+      },
+      "samples": [
+        "",
+        "Page Not Found",
+        "Cloudflare: Build for the agent era",
+        "Medium"
+      ]
+    },
+    {
+      "path": "total_time_ms",
+      "types": [
+        "integer"
+      ],
+      "types_by_tool": {
+        "search": [
+          "integer"
+        ]
+      },
+      "presence": {
+        "search": 1
+      },
+      "samples": [
+        "873",
+        "3528",
+        "8466",
+        "3531"
+      ]
+    },
+    {
+      "path": "url",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "fetch": [
+          "string"
+        ]
+      },
+      "presence": {
+        "fetch": 1
+      },
+      "samples": [
+        "https://www.reddit.com/r/rust/comments/1abcdef/test/",
+        "https://www.amazon.com/dp/B08N5WRWNW",
+        "https://www.cloudflare.com/",
+        "https://medium.com/@foo/bar-1234567890"
+      ]
+    },
+    {
+      "path": "warning",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "search": [
+          "string"
+        ]
+      },
+      "presence": {
+        "search": 0.3902439024390244
+      },
+      "samples": [
+        "all engines failed or no results"
+      ]
+    }
+  ],
+  "enums": [
+    {
+      "tool": "fetch",
+      "path": "content_completeness.level",
+      "values": [
+        "partial",
+        "full"
+      ],
+      "count": 4
+    },
+    {
+      "tool": "fetch",
+      "path": "content_completeness.reason",
+      "values": [
+        "thin_content",
+        "content_verified"
+      ],
+      "count": 4
+    },
+    {
+      "tool": "fetch",
+      "path": "content_completeness.settled_by",
+      "values": [
+        "budget",
+        "probe"
+      ],
+      "count": 4
+    },
+    {
+      "tool": "search",
+      "path": "engine_telemetry[].outcome",
+      "values": [
+        "ok",
+        "error"
+      ],
+      "count": 142
+    },
+    {
+      "tool": "search",
+      "path": "engine_warnings[].code",
+      "values": [
+        "error",
+        "timeout",
+        "off_query",
+        "http_429",
+        "http_400"
+      ],
+      "count": 78
+    },
+    {
+      "tool": "fetch",
+      "path": "fetch_method",
+      "values": [
+        "browser",
+        "http"
+      ],
+      "count": 24
+    },
+    {
+      "tool": "search",
+      "path": "query_understanding.intent",
+      "values": [
+        "code",
+        "docs",
+        "general",
+        "images",
+        "news",
+        "papers"
+      ],
+      "count": 41
+    },
+    {
+      "tool": "search",
+      "path": "reason",
+      "values": [
+        "some_engines_failed",
+        "off_query",
+        "all_engines_failed"
+      ],
+      "count": 41
+    },
+    {
+      "tool": "search",
+      "path": "results[].fetch_failed",
+      "values": [
+        "stage_timeout",
+        "timeout",
+        "total_timeout"
+      ],
+      "count": 24
+    },
+    {
+      "tool": "search",
+      "path": "status",
+      "values": [
+        "partial",
+        "failed"
+      ],
+      "count": 41
+    }
+  ]
+}

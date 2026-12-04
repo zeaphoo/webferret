@@ -1,0 +1,630 @@
+{
+  "meta": {
+    "id": "t02",
+    "tool": "search",
+    "args": [
+      "search",
+      "new in postgres 18",
+      "--json",
+      "--search-depth=balanced",
+      "--force-refresh"
+    ],
+    "fixture": {
+      "id": "t02",
+      "tier": "full",
+      "query": "new in postgres 18",
+      "why": "temporal + full pipeline"
+    },
+    "captured_at": "2026-12-03T14:42:20.379Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "duration_ms": 12189,
+    "exit_code": 0,
+    "timed_out": false,
+    "spawn_error": null,
+    "parse_error": null,
+    "stdout_bytes": 22666,
+    "wigolo_version": "0.3.5"
+  },
+  "result": {
+    "status": "partial",
+    "reason": "some_engines_failed",
+    "results": [
+      {
+        "title": "Play Today's Bing Quiz – 5 Trivia Questions, Daily Challenge",
+        "url": "https://bingquiz.org/",
+        "snippet": "2 days ago · Play Bing Quiz online! Take 5 daily trivia questions across 6 categories and climb the rank ladder from Wanderer to …",
+        "relevance_score": 0.375,
+        "published_date": "2026-12-01T14:42:10.826Z",
+        "freshness_signal": {
+          "published_date": "2026-12-01T14:42:10.826Z",
+          "inferred": false,
+          "confidence": "extracted"
+        },
+        "evidence_score": {
+          "final": 0.375,
+          "components": {
+            "base_rrf": 0.021475409836065572,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1,
+            "cross_encoder": 0.5
+          },
+          "explanation": "base=0.021, domain=1.00, lex=0.00, engines=1, xenc=0.50"
+        },
+        "fetch_failed": "timeout",
+        "content_from_snippet": true
+      },
+      {
+        "title": "Bing Quiz Today – Play 10 Questions + Answers | Bing Quizzes",
+        "url": "https://bingquizzes.com/",
+        "snippet": "2 days ago · Play today's free latest Bing quiz: 10 fresh trivia questions on a new topic every day, a five-minute timer, and a clear …",
+        "relevance_score": 0.22989417989417985,
+        "published_date": "2026-12-01T14:42:10.827Z",
+        "freshness_signal": {
+          "published_date": "2026-12-01T14:42:10.827Z",
+          "inferred": false,
+          "confidence": "extracted"
+        },
+        "evidence_score": {
+          "final": 0.22989417989417985,
+          "components": {
+            "base_rrf": 0.01111111111111111,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.3333333333333333,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1,
+            "cross_encoder": 0.5
+          },
+          "explanation": "base=0.011, domain=1.00, lex=0.33, engines=1, xenc=0.50"
+        }
+      },
+      {
+        "title": "Bing Social Media Quiz - TikTok, Instagram, YouTube & Viral Trends …",
+        "url": "https://bingquiz.com/bing-social-media-quiz/",
+        "snippet": "Jul 24, 2026 · Play the Bing Social Media Quiz and test your knowledge of TikTok, Instagram, YouTube, Facebook, X, Snapchat, …",
+        "relevance_score": 0.15311059907834101,
+        "published_date": "2026-07-23T16:00:00.000Z",
+        "freshness_signal": {
+          "published_date": "2026-07-23T16:00:00.000Z",
+          "inferred": false,
+          "confidence": "extracted"
+        },
+        "evidence_score": {
+          "final": 0.15311059907834101,
+          "components": {
+            "base_rrf": 0.01129032258064516,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1,
+            "cross_encoder": 0.5
+          },
+          "explanation": "base=0.011, domain=1.00, lex=0.00, engines=1, xenc=0.50"
+        },
+        "fetch_failed": "timeout",
+        "content_from_snippet": true
+      },
+      {
+        "title": "Bing Homepage Quiz - Daily Trivia | Bing Quiz Today",
+        "url": "https://bingquiz.com/bing-homepage-quiz/",
+        "snippet": "4 days ago · Bing Homepage Quiz Today — Play 10 fresh daily trivia questions and answers covering trending topics, general …",
+        "relevance_score": 0.14542410714285714,
+        "published_date": "2026-11-29T14:42:10.828Z",
+        "freshness_signal": {
+          "published_date": "2026-11-29T14:42:10.828Z",
+          "inferred": false,
+          "confidence": "extracted"
+        },
+        "evidence_score": {
+          "final": 0.14542410714285714,
+          "components": {
+            "base_rrf": 0.0109375,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1,
+            "cross_encoder": 0.5
+          },
+          "explanation": "base=0.011, domain=1.00, lex=0.00, engines=1, xenc=0.50"
+        },
+        "fetch_failed": "timeout",
+        "content_from_snippet": true
+      },
+      {
+        "title": "Bing Home Page Quiz | Daily Bing Quiz Trivia & Answers",
+        "url": "https://binghomepagequizze.com/",
+        "snippet": "Play the Bing Home Page Quiz for daily trivia, Bing quiz questions, answers, and clear explanations. Test your knowledge with a …",
+        "relevance_score": 0.14175824175824175,
+        "evidence_score": {
+          "final": 0.14175824175824175,
+          "components": {
+            "base_rrf": 0.010769230769230769,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1,
+            "cross_encoder": 0.5
+          },
+          "explanation": "base=0.011, domain=1.00, lex=0.00, engines=1, xenc=0.50"
+        },
+        "fetch_failed": "timeout",
+        "content_from_snippet": true
+      },
+      {
+        "title": "How to Play the Bing Homepage Quiz: Complete Guide",
+        "url": "https://www.wikihow.com/Play-Bing-Homepage-Quiz",
+        "snippet": "Feb 12, 2026 · If you want a quick way to test your knowledge, the Bing homepage quiz is the perfect daily game to play in any …",
+        "relevance_score": 0.1382034632034632,
+        "published_date": "2026-02-11T16:00:00.000Z",
+        "freshness_signal": {
+          "published_date": "2026-02-11T16:00:00.000Z",
+          "inferred": false,
+          "confidence": "extracted"
+        },
+        "evidence_score": {
+          "final": 0.1382034632034632,
+          "components": {
+            "base_rrf": 0.010606060606060605,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1,
+            "cross_encoder": 0.5
+          },
+          "explanation": "base=0.011, domain=1.00, lex=0.00, engines=1, xenc=0.50"
+        }
+      },
+      {
+        "title": "Bing Homepage Quiz Today – Daily Trivia | Bing Quizzes",
+        "url": "https://bingquizzes.com/bing-homepage-quiz-today/",
+        "snippet": "2 days ago · Play today's Bing Homepage Quiz with 10 fun trivia questions on history, science, geography, and more. Beat the 5 …",
+        "relevance_score": 0.13475479744136457,
+        "published_date": "2026-12-01T14:42:10.829Z",
+        "freshness_signal": {
+          "published_date": "2026-12-01T14:42:10.829Z",
+          "inferred": false,
+          "confidence": "extracted"
+        },
+        "evidence_score": {
+          "final": 0.13475479744136457,
+          "components": {
+            "base_rrf": 0.01044776119402985,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1,
+            "cross_encoder": 0.5
+          },
+          "explanation": "base=0.010, domain=1.00, lex=0.00, engines=1, xenc=0.50"
+        },
+        "fetch_failed": "timeout",
+        "content_from_snippet": true
+      },
+      {
+        "title": "Today's Play Bing Quiz - Trends 10+ Trivia Questions Daily Challenge",
+        "url": "https://bingquiz.popularnowonbing.com/bing-homepage-quiz/",
+        "snippet": "Jun 21, 2026 · Take on the daily challenge featuring 10+ fun trivia questions. Test your knowledge and discover quick facts now.",
+        "relevance_score": 0.1314075630252101,
+        "published_date": "2026-06-20T16:00:00.000Z",
+        "freshness_signal": {
+          "published_date": "2026-06-20T16:00:00.000Z",
+          "inferred": false,
+          "confidence": "extracted"
+        },
+        "evidence_score": {
+          "final": 0.1314075630252101,
+          "components": {
+            "base_rrf": 0.010294117647058823,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1,
+            "cross_encoder": 0.5
+          },
+          "explanation": "base=0.010, domain=1.00, lex=0.00, engines=1, xenc=0.50"
+        },
+        "fetch_failed": "timeout",
+        "content_from_snippet": true
+      },
+      {
+        "title": "AI Tools - Bing",
+        "url": "https://www.bing.com/tools/ai",
+        "snippet": "Use Microsoft's free AI tools to instantly create stickers, outfit try-ons, and more. Just upload and generate - no skills required. Start …",
+        "relevance_score": 0.1281573498964803,
+        "evidence_score": {
+          "final": 0.1281573498964803,
+          "components": {
+            "base_rrf": 0.010144927536231883,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1,
+            "cross_encoder": 0.5
+          },
+          "explanation": "base=0.010, domain=1.00, lex=0.00, engines=1, xenc=0.50"
+        }
+      },
+      {
+        "title": "Bing Quiz Today: Play 10 Free Trivia Questions | BingQuiz.net",
+        "url": "https://bingquiz.net/",
+        "snippet": "1 day ago · The best known is the three-question quiz about the daily Bing photo: check today's Bing Homepage Quiz answers, or …",
+        "relevance_score": 0.125,
+        "published_date": "2026-12-02T14:42:10.829Z",
+        "freshness_signal": {
+          "published_date": "2026-12-02T14:42:10.829Z",
+          "inferred": false,
+          "confidence": "extracted"
+        },
+        "evidence_score": {
+          "final": 0.125,
+          "components": {
+            "base_rrf": 0.01,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1,
+            "cross_encoder": 0.5
+          },
+          "explanation": "base=0.010, domain=1.00, lex=0.00, engines=1, xenc=0.50"
+        }
+      }
+    ],
+    "query": "new in postgres 18",
+    "engines_used": [
+      "bing"
+    ],
+    "total_time_ms": 7030,
+    "response_time_ms": 7030,
+    "search_time_ms": 3888,
+    "fetch_time_ms": 3140,
+    "query_understanding": {
+      "intent": "general",
+      "entities": [
+        "postgres"
+      ],
+      "date_hint": null,
+      "language": "en",
+      "is_brand_collision_prone": false,
+      "rewrites": [],
+      "compound_terms": []
+    },
+    "queries_executed": [
+      "new in postgres 18"
+    ],
+    "engine_telemetry": [
+      {
+        "name": "bing",
+        "latency_ms": 1476,
+        "result_count": 10,
+        "outcome": "ok",
+        "dedup_kept": 10
+      },
+      {
+        "name": "duckduckgo",
+        "latency_ms": 3501,
+        "result_count": 0,
+        "outcome": "error",
+        "dedup_kept": 0,
+        "error": "soft-deadline timeout: engine did not respond within the pool budget"
+      },
+      {
+        "name": "wikipedia",
+        "latency_ms": 1031,
+        "result_count": 0,
+        "outcome": "ok",
+        "dedup_kept": 0
+      }
+    ],
+    "engine_warnings": [
+      {
+        "engine": "duckduckgo",
+        "code": "timeout",
+        "message": "soft-deadline timeout: engine did not respond within the pool budget"
+      }
+    ],
+    "engine_pool": {
+      "healthy": 1,
+      "total": 3,
+      "degraded": true,
+      "reasons": [
+        "pool_collapsed"
+      ]
+    },
+    "evidence": [
+      {
+        "title": "AI Tools - Bing",
+        "url": "https://www.bing.com/tools/ai",
+        "section_heading": "Microsoft AI 工具",
+        "excerpt": "使用免費的 Microsoft Bing AI 服裝產生器，虛擬試穿各種有趣服裝。上傳相片，探索適合派對、角色扮演或數位娛樂的經典與奇幻造型。",
+        "score": -11.251716613769531,
+        "citation_id": "cdd100d1d4fc",
+        "source_span": {
+          "start": 435,
+          "end": 506
+        }
+      },
+      {
+        "title": "AI Tools - Bing",
+        "url": "https://www.bing.com/tools/ai",
+        "section_heading": "Microsoft AI 工具",
+        "excerpt": "覺得自己很懂嗎?選擇一個主題，進行測驗並找出...並賺取 Microsoft Rewards 點數。",
+        "score": -11.271464347839355,
+        "citation_id": "5bf1a8642795",
+        "source_span": {
+          "start": 1379,
+          "end": 1429
+        }
+      },
+      {
+        "title": "AI Tools - Bing",
+        "url": "https://www.bing.com/tools/ai",
+        "section_heading": "Microsoft AI 工具",
+        "excerpt": "使用 Microsoft 免費 AI 工具，從任何相片快速建立詳細且可列印的著色頁面。只要上傳影像，即可立即取得清晰且高品質的設計，方便著色、列印或分享。",
+        "score": -11.27575969696045,
+        "citation_id": "b52db87d14aa",
+        "source_span": {
+          "start": 634,
+          "end": 711
+        }
+      },
+      {
+        "title": "AI Tools - Bing",
+        "url": "https://www.bing.com/tools/ai",
+        "section_heading": "Microsoft AI 工具",
+        "excerpt": "使用 Microsoft Bing AI 貼圖製作工具立即產生免費自訂貼圖。將您的相片轉換成獨特且風格化的貼圖，完美適用於聊天、送禮或創意專案。立即開始建立!",
+        "score": -11.278461456298828,
+        "citation_id": "2bc6a4941557",
+        "source_span": {
+          "start": 218,
+          "end": 297
+        }
+      },
+      {
+        "title": "AI Tools - Bing",
+        "url": "https://www.bing.com/tools/ai",
+        "section_heading": "Microsoft AI 工具",
+        "excerpt": "使用 Microsoft 的免費 AI 工具，為任何場合建立完美訊息。只需選取語氣與風格，即可立即產生可編輯、複製或分享的即用訊息。",
+        "score": -11.282989501953125,
+        "citation_id": "38a9db9cbb83",
+        "source_span": {
+          "start": 839,
+          "end": 905
+        }
+      },
+      {
+        "title": "Bing Quiz Today: Play 10 Free Trivia Questions | BingQuiz.net",
+        "url": "https://bingquiz.net/",
+        "section_heading": "Frequently Asked Questions",
+        "excerpt": "Our Bing Quiz gets a new 10-question set every day by the U.S. Eastern date, and the previous set stays on this page with its answers. Microsoft's official quizzes follow their own schedule; the daily image quiz changes with the new Bing photo. See the [Homepage Quiz reset times](https://bingquiz.net/bing-homepage-quiz-today/#reset).",
+        "score": -11.34929370880127,
+        "citation_id": "67ad76d16a2f",
+        "source_span": {
+          "start": 19377,
+          "end": 19712
+        }
+      },
+      {
+        "title": "Bing Quiz Today: Play 10 Free Trivia Questions | BingQuiz.net",
+        "url": "https://bingquiz.net/",
+        "section_heading": "Quiz Categories",
+        "excerpt": "Want more practice? Every category below has its own set of questions and answers.",
+        "score": -11.352750778198242,
+        "citation_id": "aef5422150d9",
+        "source_span": {
+          "start": 15325,
+          "end": 15407
+        }
+      },
+      {
+        "title": "How to Play the Bing Homepage Quiz: Complete Guide",
+        "url": "https://www.wikihow.com/Play-Bing-Homepage-Quiz",
+        "section_heading": "Bing Daily Homepage Quiz Instructions",
+        "excerpt": "Include your email address to get a message when this question is answered.",
+        "score": -11.361648559570312,
+        "citation_id": "0eb69b733e03",
+        "source_span": {
+          "start": 10006,
+          "end": 10081
+        }
+      },
+      {
+        "title": "Bing Quiz Today – Play 10 Questions + Answers | Bing Quizzes",
+        "url": "https://bingquizzes.com/",
+        "section_heading": "Frequently Asked Questions",
+        "excerpt": "A new set of 10 questions is published every day, usually on a different topic from the day before.",
+        "score": -11.367500305175781,
+        "citation_id": "5dcdc15fe63f",
+        "source_span": {
+          "start": 5718,
+          "end": 5817
+        }
+      },
+      {
+        "title": "Bing Quiz Today: Play 10 Free Trivia Questions | BingQuiz.net",
+        "url": "https://bingquiz.net/",
+        "section_heading": "Yesterday's Bing Quiz Answers",
+        "excerpt": "Yesterday's set: December 2, 2026 · 10 questions with the correct answer",
+        "score": -11.373919486999512,
+        "citation_id": "85fe5a0a5ffa",
+        "source_span": {
+          "start": 7217,
+          "end": 7289
+        }
+      },
+      {
+        "title": "Bing Quiz Today: Play 10 Free Trivia Questions | BingQuiz.net",
+        "url": "https://bingquiz.net/",
+        "section_heading": "Playing the daily quiz on BingQuiz.net",
+        "excerpt": "1.  Press [Start](https://bingquiz.net/#play) at the top of this page.\n2.  Read each question and choose A, B or C. The correct answer turns green and a fact explains it.\n3.  After ten questions you get your score. Come back tomorrow for a completely new set.",
+        "score": -11.375362396240234,
+        "citation_id": "fc5c41a8e61d",
+        "source_span": {
+          "start": 12302,
+          "end": 12561
+        }
+      },
+      {
+        "title": "Bing Quiz Today – Play 10 Questions + Answers | Bing Quizzes",
+        "url": "https://bingquizzes.com/",
+        "section_heading": "Bing Wellbeing Quiz",
+        "excerpt": "Sleep, stress, healthy habits, and everyday wellness.",
+        "score": -11.387218475341797,
+        "citation_id": "349472e0f5df",
+        "source_span": {
+          "start": 2890,
+          "end": 2943
+        }
+      },
+      {
+        "title": "Bing Quiz Today – Play 10 Questions + Answers | Bing Quizzes",
+        "url": "https://bingquizzes.com/",
+        "section_heading": "Bing NBA Quiz",
+        "excerpt": "Teams, champions, legends, and basketball records.",
+        "score": -11.398956298828125,
+        "citation_id": "5c8997fa6163",
+        "source_span": {
+          "start": 3135,
+          "end": 3185
+        }
+      },
+      {
+        "title": "Bing Homepage Quiz - Daily Trivia | Bing Quiz Today",
+        "url": "https://bingquiz.com/bing-homepage-quiz/",
+        "section_heading": null,
+        "excerpt": "4 days ago · Bing Homepage Quiz Today — Play 10 fresh daily trivia questions and answers covering trending topics, general …",
+        "score": -11.404531478881836,
+        "citation_id": "0a7d39562b6d",
+        "source_span": {
+          "start": 0,
+          "end": 124
+        }
+      },
+      {
+        "title": "How to Play the Bing Homepage Quiz: Complete Guide",
+        "url": "https://www.wikihow.com/Play-Bing-Homepage-Quiz",
+        "section_heading": "About This Article",
+        "excerpt": "Thanks to all authors for creating a page that has been read 134,818 times.",
+        "score": -11.404909133911133,
+        "citation_id": "c7771e052bce",
+        "source_span": {
+          "start": 10195,
+          "end": 10270
+        }
+      },
+      {
+        "title": "Bing Quiz Today: Play 10 Free Trivia Questions | BingQuiz.net",
+        "url": "https://bingquiz.net/",
+        "section_heading": "Today's Trivia Questions and Answers",
+        "excerpt": "Today's set: December 3, 2026 · 10 questions · facts from Wikipedia’s featured content for today",
+        "score": -11.413866996765137,
+        "citation_id": "a11487591dfd",
+        "source_span": {
+          "start": 1950,
+          "end": 2046
+        }
+      },
+      {
+        "title": "Bing Quiz Today – Play 10 Questions + Answers | Bing Quizzes",
+        "url": "https://bingquizzes.com/",
+        "section_heading": "See your results",
+        "excerpt": "After the last question, your results show your score, links to more quizzes, and a complete answer review.",
+        "score": -11.415515899658203,
+        "citation_id": "4bac8af572e9",
+        "source_span": {
+          "start": 2095,
+          "end": 2202
+        }
+      }
+    ],
+    "citations": [
+      {
+        "index": 1,
+        "url": "https://bingquiz.org/",
+        "title": "Play Today's Bing Quiz – 5 Trivia Questions, Daily Challenge",
+        "snippet": "2 days ago · Play Bing Quiz online! Take 5 daily trivia questions across 6 categories and climb the rank ladder from Wanderer to …"
+      },
+      {
+        "index": 2,
+        "url": "https://bingquizzes.com/",
+        "title": "Bing Quiz Today – Play 10 Questions + Answers | Bing Quizzes",
+        "snippet": "2 days ago · Play today's free latest Bing quiz: 10 fresh trivia questions on a new topic every day, a five-minute timer, and a clear …",
+        "citation_id": "5dcdc15fe63f"
+      },
+      {
+        "index": 3,
+        "url": "https://bingquiz.com/bing-social-media-quiz/",
+        "title": "Bing Social Media Quiz - TikTok, Instagram, YouTube & Viral Trends …",
+        "snippet": "Jul 24, 2026 · Play the Bing Social Media Quiz and test your knowledge of TikTok, Instagram, YouTube, Facebook, X, Snapchat, …"
+      },
+      {
+        "index": 4,
+        "url": "https://bingquiz.com/bing-homepage-quiz/",
+        "title": "Bing Homepage Quiz - Daily Trivia | Bing Quiz Today",
+        "snippet": "4 days ago · Bing Homepage Quiz Today — Play 10 fresh daily trivia questions and answers covering trending topics, general …",
+        "citation_id": "0a7d39562b6d"
+      },
+      {
+        "index": 5,
+        "url": "https://binghomepagequizze.com/",
+        "title": "Bing Home Page Quiz | Daily Bing Quiz Trivia & Answers",
+        "snippet": "Play the Bing Home Page Quiz for daily trivia, Bing quiz questions, answers, and clear explanations. Test your knowledge with a …"
+      },
+      {
+        "index": 6,
+        "url": "https://www.wikihow.com/Play-Bing-Homepage-Quiz",
+        "title": "How to Play the Bing Homepage Quiz: Complete Guide",
+        "snippet": "Feb 12, 2026 · If you want a quick way to test your knowledge, the Bing homepage quiz is the perfect daily game to play in any …",
+        "citation_id": "0eb69b733e03"
+      },
+      {
+        "index": 7,
+        "url": "https://bingquizzes.com/bing-homepage-quiz-today/",
+        "title": "Bing Homepage Quiz Today – Daily Trivia | Bing Quizzes",
+        "snippet": "2 days ago · Play today's Bing Homepage Quiz with 10 fun trivia questions on history, science, geography, and more. Beat the 5 …"
+      },
+      {
+        "index": 8,
+        "url": "https://bingquiz.popularnowonbing.com/bing-homepage-quiz/",
+        "title": "Today's Play Bing Quiz - Trends 10+ Trivia Questions Daily Challenge",
+        "snippet": "Jun 21, 2026 · Take on the daily challenge featuring 10+ fun trivia questions. Test your knowledge and discover quick facts now."
+      },
+      {
+        "index": 9,
+        "url": "https://www.bing.com/tools/ai",
+        "title": "AI Tools - Bing",
+        "snippet": "Use Microsoft's free AI tools to instantly create stickers, outfit try-ons, and more. Just upload and generate - no skills required. Start …",
+        "citation_id": "cdd100d1d4fc"
+      },
+      {
+        "index": 10,
+        "url": "https://bingquiz.net/",
+        "title": "Bing Quiz Today: Play 10 Free Trivia Questions | BingQuiz.net",
+        "snippet": "1 day ago · The best known is the three-question quiz about the daily Bing photo: check today's Bing Homepage Quiz answers, or …",
+        "citation_id": "67ad76d16a2f"
+      }
+    ]
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-03T14:42:09.338Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n{\"ts\":\"2026-12-03T14:42:09.349Z\",\"level\":\"info\",\"msg\":\"search provider selected\",\"module\":\"providers\",\"data\":{\"provider\":\"core\"}}\n{\"ts\":\"2026-12-03T14:42:09.353Z\",\"level\":\"info\",\"msg\":\"orchestrator dispatching engines\",\"module\":\"search\",\"data\":{\"vertical\":\"general\",\"engineCount\":3,\"hasDateBound\":false}}\n{\"ts\":\"2026-12-03T14:42:12.938Z\",\"level\":\"info\",\"msg\":\"Loading rerank model\",\"module\":\"reranker\",\"data\":{\"modelId\":\"Xenova/ms-marco-MiniLM-L-6-v2\"}}\ndtype not specified for \"model\". Using the default dtype (fp32) for this device (cpu).\n{\"ts\":\"2026-12-03T14:42:13.181Z\",\"level\":\"info\",\"msg\":\"rerank provider ready\",\"module\":\"providers\",\"data\":{\"provider\":\"rerank\",\"impl\":\"transformers\",\"modelId\":\"Xenova/ms-marco-MiniLM-L-6-v2\"}}\n{\"ts\":\"2026-12-03T14:42:14.047Z\",\"level\":\"info\",\"msg\":\"extract provider ready\",\"module\":\"providers\",\"data\":{\"provider\":\"extract\",\"impl\":\"v1\"}}\n{\"ts\":\"2026-12-03T14:42:19.362Z\",\"level\":\"warn\",\"msg\":\"http fetch failed\",\"module\":\"fetch\",\"data\":{\"url\":\"https://bingquiz.popularnowonbing.com/bing-homepage-quiz/\",\"domain\":\"bingquiz.popularnowonbing.com\",\"failureCount\":1,\"error\":\"timeout\"}}\n{\"ts\":\"2026-12-03T14:42:19.363Z\",\"level\":\"warn\",\"msg\":\"http fetch failed\",\"module\":\"fetch\",\"data\":{\"url\":\"https://binghomepagequizze.com/\",\"domain\":\"binghomepagequizze.com\",\"failureCount\":1,\"error\":\"timeout\"}}\n{\"ts\":\"2026-12-03T14:42:19.363Z\",\"level\":\"warn\",\"msg\":\"http fetch failed\",\"module\":\"fetch\",\"data\":{\"url\":\"https://bingquiz.com/bing-homepage-quiz/\",\"domain\":\"bingquiz.com\",\"failureCount\":1,\"error\":\"timeout\"}}\n{\"ts\":\"2026-12-03T14:42:19.363Z\",\"level\":\"warn\",\"msg\":\"http fetch failed\",\"module\":\"fetch\",\"data\":{\"url\":\"https://bingquiz.com/bing-social-media-quiz/\",\"domain\":\"bingquiz.com\",\"failureCount\":2,\"error\":\"timeout\"}}\n{\"ts\":\"2026-12-03T14:42:19.363Z\",\"level\":\"warn\",\"msg\":\"http fetch failed\",\"module\":\"fetch\",\"data\":{\"url\":\"https://bingquiz.org/\",\"domain\":\"bingquiz.org\",\"failureCount\":1,\"error\":\"timeout\"}}\n{\"ts\":\"2026-12-03T14:42:19.577Z\",\"level\":\"info\",\"msg\":\"EmbeddingService shut down\",\"module\":\"embedding\"}\n"
+}

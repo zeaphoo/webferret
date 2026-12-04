@@ -1,0 +1,310 @@
+{
+  "meta": {
+    "id": "c02",
+    "tool": "search",
+    "args": [
+      "search",
+      "python asyncio gather vs wait",
+      "--json",
+      "--search-depth=fast",
+      "--category=code",
+      "--force-refresh"
+    ],
+    "fixture": {
+      "id": "c02",
+      "tier": "fast",
+      "query": "python asyncio gather vs wait",
+      "args": [
+        "--category=code"
+      ],
+      "why": "code vertical"
+    },
+    "captured_at": "2026-12-03T14:39:56.899Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "duration_ms": 11533,
+    "exit_code": 0,
+    "timed_out": false,
+    "spawn_error": null,
+    "parse_error": null,
+    "stdout_bytes": 10821,
+    "wigolo_version": "0.3.5"
+  },
+  "result": {
+    "status": "partial",
+    "reason": "some_engines_failed",
+    "results": [
+      {
+        "title": "Python",
+        "url": "https://developer.mozilla.org/en-US/docs/Glossary/Python",
+        "snippet": "Python is a high-level general-purpose programming language. It uses a multi-paradigm approach, meaning it supports procedural, object-oriented, and some functional programming constructs.",
+        "relevance_score": 1,
+        "evidence_score": {
+          "final": 1,
+          "components": {
+            "base_rrf": 0.06139344262295082,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.2,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.061, domain=1.00, lex=0.20, engines=1"
+        }
+      },
+      {
+        "title": "Atomics.wait()",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Atomics/wait",
+        "snippet": "The Atomics.wait() static method verifies that a shared memory location contains a given value and if so sleeps, awaiting a wake-up notification or a timeout. It returns a string which is \"not-equal\" if the memory location does not match the given value, \"ok\" if woken by Atomics.notify(), or \"timed-out\" if the timeout expires.",
+        "relevance_score": 0.9956931823075929,
+        "evidence_score": {
+          "final": 0.9956931823075929,
+          "components": {
+            "base_rrf": 0.061129032258064514,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.2,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.061, domain=1.00, lex=0.20, engines=1"
+        }
+      },
+      {
+        "title": "Python 3.12",
+        "url": "https://devdocs.io/python",
+        "snippet": "Python 3.12 — Language",
+        "relevance_score": 0.9879839786381842,
+        "evidence_score": {
+          "final": 0.9879839786381842,
+          "components": {
+            "base_rrf": 0.01819672131147541,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.2,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.018, domain=1.00, lex=0.20, engines=1"
+        }
+      },
+      {
+        "title": "Django Web Framework (Python)",
+        "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Server-side/Django",
+        "snippet": "Django is an extremely popular and fully featured server-side web framework, written in Python. This module shows you why Django is one of the most popular web server frameworks, how to set up a development environment, and how to start using it to create your own web applications.",
+        "relevance_score": 0.9874833110814418,
+        "evidence_score": {
+          "final": 0.9874833110814418,
+          "components": {
+            "base_rrf": 0.060625,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.2,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.061, domain=1.00, lex=0.20, engines=1"
+        }
+      },
+      {
+        "title": "Performance Monitoring: RUM vs. synthetic monitoring",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/Performance/Guides/Rum-vs-Synthetic",
+        "snippet": "Synthetic monitoring and real user monitoring (RUM) are two approaches for monitoring and providing insight into web performance. RUM and synthetic monitoring provide for different views of performance and have benefits, good use cases and shortfalls. RUM is generally best suited for understanding long-term trends whereas synthetic monitoring is very well suited to regression testing and mitigating shorter-term performance issues during development. In this article we define and compare these two performance monitoring approaches.",
+        "relevance_score": 0.9760875196779785,
+        "evidence_score": {
+          "final": 0.9760875196779785,
+          "components": {
+            "base_rrf": 0.05992537313432836,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.2,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.060, domain=1.00, lex=0.20, engines=1"
+        }
+      },
+      {
+        "title": "asyncio: collecting results from an async function in an executor",
+        "url": "https://stackoverflow.com/questions/53263596/asyncio-collecting-results-from-an-async-function-in-an-executor",
+        "snippet": "I would like to start a large number of HTTP requests and collect their results, once all of them have returned. Sending the requests in a non-blocking fashion is possible with asyncio , but I have pr",
+        "relevance_score": 0.8900756564307967,
+        "published_date": "2018-11-12T13:50:20.000Z",
+        "freshness_signal": {
+          "published_date": "2018-11-12T13:50:20.000Z",
+          "inferred": false,
+          "confidence": "extracted"
+        },
+        "evidence_score": {
+          "final": 0.8900756564307967,
+          "components": {
+            "base_rrf": 0.01639344262295082,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.2,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.016, domain=1.00, lex=0.20, engines=1"
+        }
+      },
+      {
+        "title": "Atomics.waitAsync()",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Atomics/waitAsync",
+        "snippet": "The Atomics.waitAsync() static method verifies that a shared memory location contains a given value, immediately returning an object with the value property containing the string \"not-equal\" if the memory location does not match the given value, or \"timed-out\" if the timeout was set to zero. Otherwise the method returns an object where the value property is a Promise that fulfills with either \"ok\" when Atomics.notify() is called, or \"timed-out\" if the timeout expires.",
+        "relevance_score": 0.8262692408219777,
+        "evidence_score": {
+          "final": 0.8262692408219777,
+          "components": {
+            "base_rrf": 0.06087301587301587,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.061, domain=1.00, lex=0.00, engines=1"
+        }
+      },
+      {
+        "title": "ExtendableEvent: waitUntil() method",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/ExtendableEvent/waitUntil",
+        "snippet": "The ExtendableEvent.waitUntil()\nmethod tells the event dispatcher that work is ongoing. It can also be used to detect\nwhether that work was successful. In service workers, waitUntil() tells\nthe browser that work is ongoing until the promise settles, and it shouldn't terminate\nthe service worker if it wants that work to complete.",
+        "relevance_score": 0.8196398616959364,
+        "evidence_score": {
+          "final": 0.8196398616959364,
+          "components": {
+            "base_rrf": 0.060384615384615384,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.060, domain=1.00, lex=0.00, engines=1"
+        }
+      },
+      {
+        "title": "ViewTransition: waitUntil() method",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/ViewTransition/waitUntil",
+        "snippet": "The waitUntil() method of the ViewTransition interface delays finishing the view transition and the destruction of the associated pseudo-element tree until a Promise passed into the method has resolved.",
+        "relevance_score": 0.8164758398403258,
+        "evidence_score": {
+          "final": 0.8164758398403258,
+          "components": {
+            "base_rrf": 0.06015151515151515,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.060, domain=1.00, lex=0.00, engines=1"
+        }
+      },
+      {
+        "title": "WebGL2RenderingContext: waitSync() method",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/WebGL2RenderingContext/waitSync",
+        "snippet": "The WebGL2RenderingContext.waitSync() method of the WebGL 2 API returns immediately, but waits on\nthe GL server until the given WebGLSync object is signaled.",
+        "relevance_score": 0.810426974528129,
+        "evidence_score": {
+          "final": 0.810426974528129,
+          "components": {
+            "base_rrf": 0.05970588235294118,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.060, domain=1.00, lex=0.00, engines=1"
+        }
+      }
+    ],
+    "query": "python asyncio gather vs wait",
+    "engines_used": [
+      "stackoverflow",
+      "devdocs",
+      "mdn"
+    ],
+    "total_time_ms": 3528,
+    "response_time_ms": 3528,
+    "search_time_ms": 3526,
+    "fetch_time_ms": 0,
+    "query_understanding": {
+      "intent": "code",
+      "entities": [
+        "python"
+      ],
+      "date_hint": null,
+      "language": "en",
+      "is_brand_collision_prone": false,
+      "rewrites": [],
+      "compound_terms": []
+    },
+    "queries_executed": [
+      "python asyncio gather vs wait"
+    ],
+    "engine_telemetry": [
+      {
+        "name": "stackoverflow",
+        "latency_ms": 421,
+        "result_count": 1,
+        "outcome": "ok",
+        "dedup_kept": 1
+      },
+      {
+        "name": "devdocs",
+        "latency_ms": 4,
+        "result_count": 1,
+        "outcome": "ok",
+        "dedup_kept": 1
+      },
+      {
+        "name": "duckduckgo",
+        "latency_ms": 3502,
+        "result_count": 0,
+        "outcome": "error",
+        "dedup_kept": 0,
+        "error": "soft-deadline timeout: engine did not respond within the pool budget"
+      },
+      {
+        "name": "mdn",
+        "latency_ms": 537,
+        "result_count": 10,
+        "outcome": "ok",
+        "dedup_kept": 8
+      },
+      {
+        "name": "crates-io",
+        "latency_ms": 918,
+        "result_count": 2,
+        "outcome": "ok",
+        "dedup_kept": 0
+      }
+    ],
+    "engine_warnings": [
+      {
+        "engine": "duckduckgo",
+        "code": "timeout",
+        "message": "soft-deadline timeout: engine did not respond within the pool budget"
+      }
+    ],
+    "engine_pool": {
+      "healthy": 4,
+      "total": 5,
+      "degraded": true
+    }
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-03T14:39:46.517Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n{\"ts\":\"2026-12-03T14:39:46.527Z\",\"level\":\"info\",\"msg\":\"search provider selected\",\"module\":\"providers\",\"data\":{\"provider\":\"core\"}}\n{\"ts\":\"2026-12-03T14:39:46.531Z\",\"level\":\"info\",\"msg\":\"orchestrator dispatching engines\",\"module\":\"search\",\"data\":{\"vertical\":\"code\",\"engineCount\":5,\"hasDateBound\":false}}\n"
+}

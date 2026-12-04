@@ -1,0 +1,195 @@
+# webferret
+
+A Rust rewrite of [wigolo](https://github.com/KnockOutEZ/wigolo) — local-first web
+intelligence for AI agents. **Goal: feature parity first.** The reference
+implementation is wigolo 0.3.5 (TypeScript, AGPL-3.0-only); this project is
+licensed the same way, so translating its source is permitted.
+
+Status: **M-1 (baseline) complete. `establish-contracts` implemented.** The
+contract is captured, derived, encoded as Rust types, and enforced by an offline
+check that fails the build on drift.
+
+---
+
+## Why this directory exists before any code
+
+"Feature parity" is only meaningful if it is measurable. So the first artifact is
+not a design document, it is a **capture of what the reference actually does** —
+41 queries (34 fast-tier, 7 full-tier) and 30 URLs run through the real wigolo binary, with the exact wire
+output recorded.
+
+Two things fall out of that capture:
+
+1. **The response contract, derived mechanically.** Every field that appeared in
+   real output is listed in `contracts/fields.md` with its presence rate and
+   type. Anything at 100% presence is a contract obligation; anything below is
+   conditional and must be `Option<T>` in Rust. Nothing here was inferred by
+   reading source — it is all observed.
+2. **The closed value sets.** `contracts/enums.md` lists the 13 fields that are
+   genuinely enums rather than strings, with their observed values. These become
+   `#[serde(rename_all = "snake_case")]` enums, not `String`.
+
+---
+
+## Layout
+
+```
+webferret/
+├── Cargo.toml                       workspace
+├── rust-toolchain.toml
+├── contracts/                       GENERATED — never hand-edited
+│   ├── fields.json                    field inventory, per-tool types + presence
+│   ├── fields.md                       human-readable contract table
+│   ├── enums.md                        the 10 closed value sets
+│   └── report.md                       capture statistics + findings
+├── parity/
+│   ├── fixtures/{queries,urls}.json
+│   ├── golden/{search,fetch}/*.json   the raw captures (71 files)
+│   ├── capture.mjs                    run the reference over the fixtures
+│   └── derive-contract.mjs            golden -> contracts/, with --check
+├── crates/
+│   ├── ferret-core/                 the wire contract
+│   │   ├── src/types/{search,fetch}.rs    generated, then reviewed
+│   │   ├── src/types/handwritten.rs       shapes the capture never triggered
+│   │   ├── src/{enums,error,tristate,divergences}.rs
+│   │   ├── migrations/                    copied verbatim + DIGESTS.txt
+│   │   └── tests/{contract,migrations}.rs
+│   └── ferret-parity/               the offline shape check
+├── xtask/                           codegen + guards (no ferret-core dep)
+└── openspec/
+```
+
+Two structural decisions worth knowing:
+
+- **`xtask` deliberately does not depend on `ferret-core`.** Otherwise a generated
+  file with a compile error would block the generator that fixes it — the
+  bootstrap deadlock that appeared on the first run. Codegen and the check live in
+  separate packages for that reason.
+- **`search` and `fetch` types are not merged.** The capture proved `images[]` is
+  a `Vec<String>` in fetch and an object array in search. One shared type would be
+  wrong for one of them.
+
+## Running it
+
+```bash
+# Full verification — runs offline, no network, no browser, no model
+cargo test --workspace                 # 31 tests
+cargo run -q -p ferret-parity -- check # shape parity over all 71 captures
+node parity/derive-contract.mjs --check # contracts/ is reproducible
+
+# Regenerate the type skeleton after a contract change
+node parity/derive-contract.mjs        # golden -> contracts/
+cargo run -q -p xtask --bin gen-types  # contracts/ -> crates/ferret-core/src/types/
+
+# Re-capture the reference (needs network + the pinned browser)
+node parity/capture.mjs --tool all --fresh
+```
+
+**`contracts/` is never hand-edited.** The derivation script owns it, and
+`--check` fails the build when a file stops matching what a fresh derivation
+produces. Corrections that belong in the types go into the generator's
+`TYPE_OVERRIDES` / `FORCE_OPTIONAL` / `EXACT_TYPES` tables instead, so that
+regenerating does not discard them.
+
+### Prerequisites that cost time if missed
+
+- **Playwright chromium 1223.** wigolo 0.3.5 pins that exact revision. A newer
+  host browser makes the browser tier silently unavailable and full-tier
+  searches hang trying to auto-install mid-call. Install it with:
+  `node <wigolo>/node_modules/playwright-core/cli.js install chromium`
+- **`better-sqlite3` native binding.** A stale npx cache ships without it; run
+  `npm rebuild` in that package directory.
+- **Node ≥ 22** (the reference is ESM + top-level native modules).
+
+---
+
+## What the baseline already told us
+
+Full detail in `contracts/report.md`; the six that change how the port is built:
+
+| # | Finding | Consequence for the Rust port |
+|---|---|---|
+| 1 | CLI emits `warning`; MCP renames it to `notice`; `format=stream_answer` reshapes to `{stream, ...}` | Three projections of one payload. Model them explicitly; do not treat "the JSON" as one thing |
+| 2 | `evidence_score.components.cross_encoder` exists only on the `full` tier | `Option<f32>` with an exact presence condition, or fast-tier output fails to deserialise |
+| 3 | `--force-refresh` on a cold cache pushes fast-tier latency from ~2s to ~11.5s | Systematic engine pacing/breaker behaviour, not noise. Decide: copy or fix |
+| 4 | Page bodies are never cached on `search` in the one-shot CLI (`Database not initialized`) | A reference bug. Do not port; record as a deliberate divergence |
+| 5 | The browser tier is revision-pinned; it auto-installs mid-request when missing | Pin the revision; fail fast with `browser_unavailable` instead of installing during a call |
+| 6 | DuckDuckGo: 0 successes in 36 attempts from this host; Bing carries the pool | Engine health and pacing are load-bearing, not decorative |
+
+### Caveat on this capture
+
+41% of search runs returned zero results because this host egresses from a
+datacenter IP and DuckDuckGo serves a captcha. This is **accepted as the
+standing baseline** — no clean-egress host is available, so the capture is not
+going to be repeated under better conditions anytime soon.
+
+That does not block the port, because parity decomposes into three layers:
+
+| layer | needs network | judge | status |
+|---|---|---|---|
+| **Shape parity** | no | Rust output satisfies every field/type/presence rule in `contracts/fields.md`; error codes fall in the same enum | available now |
+| **Degradation parity** | yes | both runtimes, same moment, same egress: do they report the same `status` / `reason` / `engine_warnings` / empty-set behaviour? | available now |
+| **Ranking parity** | yes | top-N URL overlap | measurable only under degraded conditions until a clean egress exists |
+
+Degradation parity is the more honest of the two network-dependent layers: on a
+captcha'd IP both implementations face the same wall, so "does the port degrade
+the same way" is a fair comparison. "Does it rank the same on a healthy SERP" is
+the one question this environment cannot answer, and it is deferred rather than
+faked.
+
+A note on scope: only the **CLI** surface has been captured. The MCP projection
+(`warning` → `notice`) is documented from source in finding 1 but is not
+yet verified against a live MCP session. That verification is deferred; the
+Rust MCP layer will initially be built from the documented projection and
+tightened once it can be compared against a real client.
+
+---
+
+## The OpenSpec layer
+
+The plan is `openspec` change-by-change, not one upfront specification.
+`openspec init` has been run and the first change, `establish-contracts`, has its
+four planning artifacts complete and validated (`openspec status --change
+establish-contracts` → 4/4, 22 tasks).
+
+```
+openspec/
+├── config.yaml                  project constitution (read this first)
+├── specs/                       standing contract — grows as changes archive
+└── changes/establish-contracts/
+    ├── proposal.md              why, and what is out of scope
+    ├── design.md                8 decisions, 3 recorded divergences, risks
+    ├── divergences.md           D-1..D-3, each with evidence and reasoning
+    ├── tasks.md                 22 tracked tasks in 7 groups
+    └── specs/
+        ├── core/response-contract/spec.md   envelope, projections, provenance
+        ├── core/cache-semantics/spec.md     keys, settled reads, ledger
+        └── core/parity/spec.md              the three layers, deferral rules
+```
+
+The change is **implemented**: 22/22 tasks, 31 tests, shape parity green over all
+71 captures. Next change is `m0-workspace-mcp-cli`.
+
+### What `establish-contracts` decides
+
+| decision | consequence |
+|---|---|
+| D2 conditional fields are `Option<T>` + `skip_serializing_if`, never `null` | the wire has absent keys, so `null` would itself be a format change |
+| D3 two failure shapes: `ErrorCode` + `StageEnvelope` for MCP, the payload itself with prose `error` for the CLI | the wire has no wrapper type, so modelling one would invent a distinction callers cannot see |
+| D4 strict deserialization, no catch-all | an unknown field must break the build, not slip through |
+| D5 round-trip against golden + presence assertions | catches a renamed field with the same type, which a schema comparison would miss |
+| D6 numeric types follow the observed domain | `u16` for `http_status`, `u64` for `*_ms`, `f64` wherever the capture saw both `1` and `0.83` |
+| D8 divergences are data, not comments | the check reports "known divergence" instead of failing silently |
+| D9 a three-state field gets `TriState`, not `Option<Option<T>>` | serde maps `null` to the outer `None`, so `Option<Option<_>>` cannot tell absent from null — which is exactly the distinction `solve_method` carries |
+
+### The change sequence
+
+| # | change | scope |
+|---|---|---|
+| 1 | `establish-contracts` | **written** — types, error projections, shape-parity harness |
+| 2 | `m0-workspace-mcp-cli` | workspace, `ferret mcp`, `ferret search` over one engine |
+| 3 | `m1-fetch-extract-cache` | three-tier fetch, extraction, SQLite |
+| 4 | `m2-search-core` | intent router, verticals, RRF, evidence scoring |
+| 5 | `m3-crawl-extract-struct-find-similar` | |
+| 6 | `m4-research-agent` | |
+| 7 | `m5-serve-diff-watch` | REST, SSRF, scheduler |

@@ -1,0 +1,311 @@
+{
+  "meta": {
+    "id": "g07",
+    "tool": "search",
+    "args": [
+      "search",
+      "apple mint",
+      "--json",
+      "--search-depth=fast",
+      "--force-refresh"
+    ],
+    "fixture": {
+      "id": "g07",
+      "tier": "fast",
+      "query": "apple mint",
+      "why": "short brand collision (lexical)"
+    },
+    "captured_at": "2026-12-03T14:37:52.051Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "duration_ms": 2421,
+    "exit_code": 0,
+    "timed_out": false,
+    "spawn_error": null,
+    "parse_error": null,
+    "stdout_bytes": 8769,
+    "wigolo_version": "0.3.5"
+  },
+  "result": {
+    "status": "partial",
+    "reason": "some_engines_failed",
+    "results": [
+      {
+        "title": "Apple",
+        "url": "https://www.apple.com/",
+        "snippet": "Discover the innovative world of Apple and shop everything iPhone, iPad, Apple Watch, Mac, and Apple TV, plus explore accessories, …",
+        "relevance_score": 1,
+        "evidence_score": {
+          "final": 1,
+          "components": {
+            "base_rrf": 0.19147540983606556,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.5,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.191, domain=1.00, lex=0.50, engines=1"
+        }
+      },
+      {
+        "title": "Apple Store Online",
+        "url": "https://www.apple.com/store",
+        "snippet": "Lease a new Apple product with low monthly payments and terms that work for you with Apple Upgrade. Learn more",
+        "relevance_score": 0.9838709677419354,
+        "evidence_score": {
+          "final": 0.999033362792753,
+          "components": {
+            "base_rrf": 0.19129032258064516,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.5,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.191, domain=1.00, lex=0.50, engines=1"
+        }
+      },
+      {
+        "title": "Manage your Apple Account",
+        "url": "https://account.apple.com/",
+        "snippet": "Your Apple Account is the account you use for all Apple services.",
+        "relevance_score": 0.9682539682539681,
+        "evidence_score": {
+          "final": 0.9971907106164384,
+          "components": {
+            "base_rrf": 0.19093749999999998,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.5,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.191, domain=1.00, lex=0.50, engines=1"
+        }
+      },
+      {
+        "title": "Sign In - Apple",
+        "url": "https://asw.apple.com/home",
+        "snippet": "Your Apple Account information is used to allow you to sign in securely and access your data. Apple records certain data for security, …",
+        "relevance_score": 0.953125,
+        "evidence_score": {
+          "final": 0.9963119072708114,
+          "components": {
+            "base_rrf": 0.19076923076923077,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.5,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.191, domain=1.00, lex=0.50, engines=1"
+        }
+      },
+      {
+        "title": "account.apple.com",
+        "url": "https://account.apple.com/sign-in",
+        "snippet": "account.apple.com",
+        "relevance_score": 0.9384615384615385,
+        "evidence_score": {
+          "final": 0.9954597343295973,
+          "components": {
+            "base_rrf": 0.1906060606060606,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.5,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.191, domain=1.00, lex=0.50, engines=1"
+        }
+      },
+      {
+        "title": "Official Apple Support",
+        "url": "https://support.apple.com/",
+        "snippet": "Handled with AppleCare Every AppleCare plan provides one-stop service for your Apple products, with quick and easy repairs for …",
+        "relevance_score": 0.9242424242424242,
+        "evidence_score": {
+          "final": 0.9946329993866285,
+          "components": {
+            "base_rrf": 0.19044776119402984,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.5,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.190, domain=1.00, lex=0.50, engines=1"
+        }
+      },
+      {
+        "title": "Browse Apple TV Shows and Movies",
+        "url": "https://tv.apple.com/",
+        "snippet": "Browse all movies, TV shows, and more from Apple TV. Watch all Apple Originals here and on the Apple TV app across your devices.",
+        "relevance_score": 0.9104477611940298,
+        "evidence_score": {
+          "final": 0.9938305801772763,
+          "components": {
+            "base_rrf": 0.1902941176470588,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.5,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.190, domain=1.00, lex=0.50, engines=1"
+        }
+      },
+      {
+        "title": "‎Apple Music - Web Player",
+        "url": "https://music.apple.com/us/new",
+        "snippet": "Listen to millions of songs, watch music videos, and experience live performances all on Apple Music. Play on web, in app, or on Android …",
+        "relevance_score": 0.8970588235294117,
+        "evidence_score": {
+          "final": 0.9922945205479454,
+          "components": {
+            "base_rrf": 0.19,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.5,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.190, domain=1.00, lex=0.50, engines=1"
+        }
+      },
+      {
+        "title": "Apple Inc. - Wikipedia",
+        "url": "https://en.wikipedia.org/wiki/Apple_Inc.",
+        "snippet": "Apple is one of the Big Tech companies. The company was founded to market Wozniak's Apple I computer. Its successor, the Apple II, …",
+        "relevance_score": 0.8714285714285713,
+        "evidence_score": {
+          "final": 0.18944448180240417,
+          "components": {
+            "base_rrf": 0.0362739597942964,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.5,
+            "recency_boost": 1,
+            "engine_consensus": 2,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.036, domain=1.00, lex=0.50, engines=2"
+        }
+      },
+      {
+        "title": "Apple mint",
+        "url": "https://en.wikipedia.org/wiki/Apple_mint",
+        "snippet": "",
+        "relevance_score": 0.44202898550724634,
+        "evidence_score": {
+          "final": 0.5497716894977168,
+          "components": {
+            "base_rrf": 0.05639344262295082,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 1,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1.4
+          },
+          "explanation": "base=0.056, domain=1.00, lex=1.00, engines=1"
+        }
+      },
+      {
+        "title": "Apple (中国大陆) - 官方网站",
+        "url": "https://www.apple.com.cn/",
+        "snippet": "探索 Apple 充满创新的世界，选购各式 iPhone、iPad、Apple Watch 和 Mac，浏览各种配件、娱乐产品，并获得相关产品的专家支持服务。",
+        "relevance_score": 0.44202898550724634,
+        "evidence_score": {
+          "final": 0.18859398782343986,
+          "components": {
+            "base_rrf": 0.03611111111111111,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.3333333333333333,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.036, domain=1.00, lex=0.33, engines=1"
+        }
+      }
+    ],
+    "query": "apple mint",
+    "engines_used": [
+      "bing",
+      "wikipedia"
+    ],
+    "total_time_ms": 1270,
+    "response_time_ms": 1270,
+    "search_time_ms": 1267,
+    "fetch_time_ms": 0,
+    "query_understanding": {
+      "intent": "general",
+      "entities": [
+        "apple"
+      ],
+      "date_hint": null,
+      "language": "en",
+      "is_brand_collision_prone": true,
+      "rewrites": [
+        "apple mint framework"
+      ],
+      "compound_terms": []
+    },
+    "queries_executed": [
+      "apple mint",
+      "apple mint framework"
+    ],
+    "engine_telemetry": [
+      {
+        "name": "bing",
+        "latency_ms": 817,
+        "result_count": 20,
+        "outcome": "ok",
+        "dedup_kept": 20
+      },
+      {
+        "name": "duckduckgo",
+        "latency_ms": 1924,
+        "result_count": 0,
+        "outcome": "error",
+        "dedup_kept": 0,
+        "error": "DDG returned 202 captcha challenge"
+      },
+      {
+        "name": "wikipedia",
+        "latency_ms": 1352,
+        "result_count": 10,
+        "outcome": "ok",
+        "dedup_kept": 2
+      }
+    ],
+    "engine_warnings": [
+      {
+        "engine": "duckduckgo",
+        "code": "error",
+        "message": "DDG returned 202 captcha challenge"
+      }
+    ],
+    "engine_pool": {
+      "healthy": 2,
+      "total": 3,
+      "degraded": true,
+      "reasons": [
+        "thin_pool",
+        "pool_collapsed"
+      ]
+    }
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-03T14:37:50.726Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n{\"ts\":\"2026-12-03T14:37:50.736Z\",\"level\":\"info\",\"msg\":\"search provider selected\",\"module\":\"providers\",\"data\":{\"provider\":\"core\"}}\n{\"ts\":\"2026-12-03T14:37:50.740Z\",\"level\":\"info\",\"msg\":\"orchestrator dispatching engines\",\"module\":\"search\",\"data\":{\"vertical\":\"general\",\"engineCount\":3,\"hasDateBound\":false}}\n{\"ts\":\"2026-12-03T14:37:50.755Z\",\"level\":\"info\",\"msg\":\"orchestrator dispatching engines\",\"module\":\"search\",\"data\":{\"vertical\":\"general\",\"engineCount\":3,\"hasDateBound\":false}}\n"
+}

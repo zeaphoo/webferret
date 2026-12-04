@@ -1,0 +1,69 @@
+{
+  "meta": {
+    "id": "j04",
+    "tool": "fetch",
+    "args": [
+      "fetch",
+      "https://tailwindcss.com/docs/installation",
+      "--json",
+      "--force-refresh"
+    ],
+    "fixture": {
+      "id": "j04",
+      "url": "https://tailwindcss.com/docs/installation",
+      "tier_hint": "browser",
+      "kind": "SPA docs"
+    },
+    "captured_at": "2026-12-03T14:47:18.832Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "duration_ms": 2535,
+    "exit_code": 0,
+    "timed_out": false,
+    "spawn_error": null,
+    "parse_error": null,
+    "stdout_bytes": 4344,
+    "wigolo_version": "0.3.5"
+  },
+  "result": {
+    "url": "https://tailwindcss.com/docs/installation/using-vite",
+    "title": "Installing with Vite - Installation",
+    "markdown": "Tailwind CSS works by scanning all of your HTML files, JavaScript components, and any other templates for class names, generating the corresponding styles and then writing them to a static CSS file.\n\nIt's fast, flexible, and reliable — with zero-runtime.\n\n*   ## [Using Vite](https://tailwindcss.com/docs/installation/using-vite)\n    \n*   ## [Using PostCSS](https://tailwindcss.com/docs/installation/using-postcss)\n    \n*   ## [Tailwind CLI](https://tailwindcss.com/docs/installation/tailwind-cli)\n    \n*   ## [Framework Guides](https://tailwindcss.com/docs/installation/framework-guides)\n    \n*   ## [Play CDN](https://tailwindcss.com/docs/installation/play-cdn)\n    \n\n### Installing Tailwind CSS as a Vite plugin\n\nInstalling Tailwind CSS as a Vite plugin is the most seamless way to integrate it with frameworks like Laravel, SvelteKit, React Router, Nuxt, and SolidJS.\n\n01\n\n#### Create your project\n\nStart by creating a new Vite project if you don’t have one set up already. The most common approach is to use [Create Vite](https://vite.dev/guide/#scaffolding-your-first-vite-project).\n\nTerminal\n\n```\nnpm create vite@latest my-projectcd my-project\n```\n\n02\n\n#### Install Tailwind CSS\n\nInstall `tailwindcss` and `@tailwindcss/vite` via npm.\n\nTerminal\n\n```\nnpm install tailwindcss @tailwindcss/vite\n```\n\n03\n\n#### Configure the Vite plugin\n\nAdd the `@tailwindcss/vite` plugin to your Vite configuration.\n\nvite.config.ts\n\n```\nimport { defineConfig } from 'vite'import tailwindcss from '@tailwindcss/vite'export default defineConfig({  plugins: [    tailwindcss(),  ],})\n```\n\n04\n\n#### Import Tailwind CSS\n\nAdd an `@import` to your CSS file that imports Tailwind CSS.\n\nCSS\n\n```\n@import \"tailwindcss\";\n```\n\n05\n\n#### Start your build process\n\nRun your build process with `npm run dev` or whatever command is configured in your `package.json` file.\n\nTerminal\n\n```\nnpm run dev\n```\n\n06\n\n#### Start using Tailwind in your HTML\n\nMake sure your compiled CSS is included in the `<head>` _(your framework might handle this for you)_, then start using Tailwind’s utility classes to style your content.\n\nHTML\n\n```\n<!doctype html><html><head>  <meta charset=\"UTF-8\">  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">  <link href=\"/src/style.css\" rel=\"stylesheet\"></head><body>  <h1 class=\"text-3xl font-bold underline\">    Hello world!  </h1></body></html>\n```\n\n**Are you stuck?** Setting up Tailwind with Vite can be a bit different across different build tools. Check our framework guides to see if we have more specific instructions for your particular setup.",
+    "metadata": {
+      "title": "Installing Tailwind CSS with Vite - Tailwind CSS",
+      "description": "Installing Tailwind CSS as a Vite plugin is the most seamless way to integrate it with frameworks like Laravel, SvelteKit, React Router, Nuxt, and SolidJS.",
+      "og_image": "https://tailwindcss.com/api/og?path=/docs/installation/using-vite",
+      "og_type": "article",
+      "language": "en"
+    },
+    "links": [
+      "https://tailwindcss.com/docs/installation/using-vite",
+      "https://tailwindcss.com/docs/installation/using-postcss",
+      "https://tailwindcss.com/docs/installation/tailwind-cli",
+      "https://tailwindcss.com/docs/installation/framework-guides",
+      "https://tailwindcss.com/docs/installation/play-cdn",
+      "https://vite.dev/guide/#scaffolding-your-first-vite-project"
+    ],
+    "images": [],
+    "cached": false,
+    "fetch_method": "http",
+    "http_status": 200,
+    "content_hash": "e8ff1c692fac59f45045a0a7d1010d161a6550a64b19628d59ad1679f7016cba",
+    "evidence": [
+      {
+        "title": "Installing with Vite - Installation",
+        "url": "https://tailwindcss.com/docs/installation/using-vite",
+        "section_heading": "Installing Tailwind CSS as a Vite plugin",
+        "excerpt": "Installing Tailwind CSS as a Vite plugin is the most seamless way to integrate it with frameworks like Laravel, SvelteKit, React Router, Nuxt, and SolidJS.",
+        "score": 5.494329929351807,
+        "citation_id": "01e649de35c0",
+        "source_span": {
+          "start": 716,
+          "end": 871
+        }
+      }
+    ],
+    "response_time_ms": 1276
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-03T14:47:17.371Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n{\"ts\":\"2026-12-03T14:47:17.954Z\",\"level\":\"info\",\"msg\":\"extract provider ready\",\"module\":\"providers\",\"data\":{\"provider\":\"extract\",\"impl\":\"v1\"}}\n{\"ts\":\"2026-12-03T14:47:18.220Z\",\"level\":\"info\",\"msg\":\"Loading rerank model\",\"module\":\"reranker\",\"data\":{\"modelId\":\"Xenova/ms-marco-MiniLM-L-6-v2\"}}\ndtype not specified for \"model\". Using the default dtype (fp32) for this device (cpu).\n{\"ts\":\"2026-12-03T14:47:18.461Z\",\"level\":\"info\",\"msg\":\"rerank provider ready\",\"module\":\"providers\",\"data\":{\"provider\":\"rerank\",\"impl\":\"transformers\",\"modelId\":\"Xenova/ms-marco-MiniLM-L-6-v2\"}}\n{\"ts\":\"2026-12-03T14:47:18.671Z\",\"level\":\"info\",\"msg\":\"EmbeddingService shut down\",\"module\":\"embedding\"}\n"
+}

@@ -1,0 +1,109 @@
+{
+  "meta": {
+    "id": "h02",
+    "tool": "search",
+    "args": [
+      "search",
+      "sqlite WAL mode concurrency",
+      "--json",
+      "--search-depth=balanced",
+      "--max-results=10",
+      "--include-full-markdown",
+      "--force-refresh"
+    ],
+    "fixture": {
+      "id": "h02",
+      "tier": "full",
+      "query": "sqlite WAL mode concurrency",
+      "args": [
+        "--max-results=10",
+        "--include-full-markdown"
+      ],
+      "why": "include_full_markdown shape"
+    },
+    "captured_at": "2026-12-03T14:44:54.333Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "duration_ms": 11485,
+    "exit_code": 1,
+    "timed_out": false,
+    "spawn_error": null,
+    "parse_error": null,
+    "stdout_bytes": 1643,
+    "wigolo_version": "0.3.5"
+  },
+  "result": {
+    "status": "failed",
+    "reason": "off_query",
+    "results": [],
+    "query": "sqlite WAL mode concurrency",
+    "engines_used": [],
+    "total_time_ms": 3532,
+    "response_time_ms": 3532,
+    "search_time_ms": 3531,
+    "fetch_time_ms": 0,
+    "query_understanding": {
+      "intent": "general",
+      "entities": [
+        "sqlite",
+        "WAL"
+      ],
+      "date_hint": null,
+      "language": "en",
+      "is_brand_collision_prone": false,
+      "rewrites": [],
+      "compound_terms": []
+    },
+    "queries_executed": [
+      "sqlite WAL mode concurrency"
+    ],
+    "engine_telemetry": [
+      {
+        "name": "bing",
+        "latency_ms": 563,
+        "result_count": 0,
+        "outcome": "error",
+        "dedup_kept": 0,
+        "error": "off_query: 10 results share too little with the query"
+      },
+      {
+        "name": "duckduckgo",
+        "latency_ms": 3503,
+        "result_count": 0,
+        "outcome": "error",
+        "dedup_kept": 0,
+        "error": "soft-deadline timeout: engine did not respond within the pool budget"
+      },
+      {
+        "name": "wikipedia",
+        "latency_ms": 318,
+        "result_count": 0,
+        "outcome": "ok",
+        "dedup_kept": 0
+      }
+    ],
+    "engine_warnings": [
+      {
+        "engine": "bing",
+        "code": "off_query",
+        "message": "off_query: 10 results share too little with the query"
+      },
+      {
+        "engine": "duckduckgo",
+        "code": "timeout",
+        "message": "soft-deadline timeout: engine did not respond within the pool budget"
+      }
+    ],
+    "engine_pool": {
+      "healthy": 0,
+      "total": 3,
+      "degraded": true,
+      "reasons": [
+        "pool_collapsed",
+        "off_query"
+      ]
+    },
+    "warning": "all engines failed or no results"
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-03T14:44:43.944Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n{\"ts\":\"2026-12-03T14:44:43.955Z\",\"level\":\"info\",\"msg\":\"search provider selected\",\"module\":\"providers\",\"data\":{\"provider\":\"core\"}}\n{\"ts\":\"2026-12-03T14:44:43.962Z\",\"level\":\"info\",\"msg\":\"orchestrator dispatching engines\",\"module\":\"search\",\"data\":{\"vertical\":\"general\",\"engineCount\":3,\"hasDateBound\":false}}\n{\"ts\":\"2026-12-03T14:44:47.487Z\",\"level\":\"warn\",\"msg\":\"orchestrator returning degraded result\",\"module\":\"search\",\"data\":{\"vertical\":\"general\",\"attempted\":3,\"ok\":1,\"resultCount\":0}}\n"
+}

@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "captured_with": "wigolo 0.3.5",
+  "notes": [
+    "tier=fast  -> --search-depth=fast (engines only, no content fetch, no rerank)",
+    "tier=full  -> --search-depth=balanced (full pipeline: rerank + content fetch + evidence)",
+    "Every query is unique so the search cache never short-circuits a capture.",
+    "Categories are chosen to exercise every vertical router branch."
+  ],
+  "queries": [
+    { "id": "g01", "tier": "fast", "query": "rust async runtime tokio", "why": "general baseline" },
+    { "id": "g02", "tier": "fast", "query": "postgres logical replication", "why": "general, docs-heavy SERP" },
+    { "id": "g03", "tier": "fast", "query": "zig comptime", "why": "general, niche language" },
+    { "id": "g04", "tier": "fast", "query": "how does TLS 1.3 handshake work", "why": "general long-tail question" },
+    { "id": "g05", "tier": "fast", "query": "kubernetes pod eviction memory pressure", "why": "general ops query" },
+
+    { "id": "g06", "tier": "fast", "query": "next", "why": "short token, brand collision guard path" },
+    { "id": "g07", "tier": "fast", "query": "apple mint", "why": "short brand collision (lexical)" },
+    { "id": "g08", "tier": "fast", "query": "Phoenix framework deployment", "why": "entity collision: proper noun + generic tail" },
+
+    { "id": "e01", "tier": "fast", "query": "ERR_MODULE_NOT_FOUND node esm", "why": "error intent: underscore ALL-CAPS token" },
+    { "id": "e02", "tier": "fast", "query": "error[E0499] cannot borrow as mutable", "why": "error intent: rust compiler code" },
+    { "id": "e03", "tier": "fast", "query": "SQLSTATE 23505 duplicate key", "why": "error intent: CODE + numeric form" },
+    { "id": "e04", "tier": "full", "query": "TypeError cannot read properties of undefined", "why": "error intent: PascalCase *Error" },
+
+    { "id": "r01", "tier": "fast", "query": "sqlite-vec kNN", "why": "rare term: compound token, quoted variant path" },
+    { "id": "r02", "tier": "fast", "query": "rrf_k reciprocal rank fusion", "why": "rare term: snake_case token" },
+
+    { "id": "c01", "tier": "fast", "query": "rust borrow checker explained", "args": ["--category=code"], "why": "code vertical" },
+    { "id": "c02", "tier": "fast", "query": "python asyncio gather vs wait", "args": ["--category=code"], "why": "code vertical" },
+    { "id": "c03", "tier": "full", "query": "how to parse json in rust serde", "args": ["--category=code"], "why": "code vertical, full pipeline" },
+
+    { "id": "d01", "tier": "fast", "query": "tokio select macro", "args": ["--category=docs"], "why": "docs vertical" },
+    { "id": "d02", "tier": "fast", "query": "MDN fetch abort controller", "args": ["--category=docs"], "why": "docs vertical, MDN engine" },
+    { "id": "d03", "tier": "full", "query": "react useEffect cleanup function", "args": ["--category=docs"], "why": "docs vertical, SPA-heavy source" },
+
+    { "id": "n01", "tier": "fast", "query": "rust 1.90 release", "args": ["--category=news"], "why": "news vertical" },
+    { "id": "n02", "tier": "fast", "query": "AI chip export controls", "args": ["--category=news", "--time-range=month"], "why": "news + time range filter" },
+    { "id": "n03", "tier": "fast", "query": "open source license change", "args": ["--category=news"], "why": "news vertical" },
+
+    { "id": "p01", "tier": "fast", "query": "retrieval augmented generation survey", "args": ["--category=papers"], "why": "papers vertical" },
+    { "id": "p02", "tier": "fast", "query": "attention is all you need", "args": ["--category=papers"], "why": "papers vertical, exact title" },
+    { "id": "p03", "tier": "fast", "query": "sparse attention long context", "args": ["--category=papers", "--from-date=2023-01-01"], "why": "papers + date filter" },
+
+    { "id": "i01", "tier": "fast", "query": "rust logo", "args": ["--category=images"], "why": "images vertical (DDG image + Brave image)" },
+    { "id": "i02", "tier": "fast", "query": "mechanical keyboard", "args": ["--category=images"], "why": "images vertical" },
+
+    { "id": "t01", "tier": "fast", "query": "latest rust release notes", "why": "temporal intent, recency boost path" },
+    { "id": "t02", "tier": "full", "query": "new in postgres 18", "why": "temporal + full pipeline" },
+
+    { "id": "f01", "tier": "fast", "query": "sqlite fts5 external content table", "args": ["--exact-match"], "why": "exact-match phrase path" },
+    { "id": "f02", "tier": "fast", "query": "async", "args": ["--include-domains=doc.rust-lang.org"], "why": "include_domains scoping" },
+    { "id": "f03", "tier": "fast", "query": "python", "args": ["--exclude-domains=python.org"], "why": "exclude_domains filter" },
+
+    { "id": "m01", "tier": "fast", "query": ["rust error handling", "rust anyhow vs thiserror"], "why": "array query fan-out + RRF across dispatches" },
+    { "id": "m02", "tier": "fast", "query": ["tokio spawn blocking", "tokio spawn_blocking deadlock"], "why": "array query, near-duplicate phrasings" },
+
+    { "id": "z01", "tier": "fast", "query": "Rust 所有权 借用检查", "why": "Chinese query, language filter path" },
+    { "id": "z02", "tier": "full", "query": "PostgreSQL 逻辑复制 原理", "why": "Chinese query, full pipeline" },
+
+    { "id": "u01", "tier": "fast", "query": "aaaaaaaaaaaaaaaaaaaaaaa", "why": "nonsense query: low recall / no results path" },
+    { "id": "u02", "tier": "fast", "query": "site:nonexistent-domain-xyz.example rust", "why": "operator passthrough, empty SERP" },
+
+    { "id": "h01", "tier": "full", "query": "kubernetes resource requests limits best practices", "args": ["--max-results=10"], "why": "larger result set, full evidence + citations" },
+    { "id": "h02", "tier": "full", "query": "sqlite WAL mode concurrency", "args": ["--max-results=10", "--include-full-markdown"], "why": "include_full_markdown shape" }
+  ]
+}

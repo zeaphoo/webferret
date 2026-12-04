@@ -1,0 +1,42 @@
+{
+  "meta": {
+    "id": "z01",
+    "tool": "fetch",
+    "args": [
+      "fetch",
+      "https://www.zhihu.com/question/12345678",
+      "--json",
+      "--force-refresh"
+    ],
+    "fixture": {
+      "id": "z01",
+      "url": "https://www.zhihu.com/question/12345678",
+      "tier_hint": "browser",
+      "kind": "Chinese Q&A, anti-bot"
+    },
+    "captured_at": "2026-12-03T14:49:03.569Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "duration_ms": 1965,
+    "exit_code": 0,
+    "timed_out": false,
+    "spawn_error": null,
+    "parse_error": null,
+    "stdout_bytes": 418,
+    "wigolo_version": "0.3.5"
+  },
+  "result": {
+    "url": "https://www.zhihu.com/question/12345678",
+    "title": "",
+    "markdown": "知乎，让每一次点击都充满意义 —— 欢迎来到知乎，发现问题背后的世界。",
+    "metadata": {},
+    "links": [],
+    "images": [],
+    "cached": false,
+    "fetch_method": "http",
+    "http_status": 403,
+    "content_hash": "115f2149f4c26b7917ee326f4dfadfc5de04f6c3f86f1cf8ff36c28f7d293579",
+    "response_time_ms": 825
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-03T14:49:02.692Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n{\"ts\":\"2026-12-03T14:49:03.410Z\",\"level\":\"info\",\"msg\":\"extract provider ready\",\"module\":\"providers\",\"data\":{\"provider\":\"extract\",\"impl\":\"v1\"}}\n{\"ts\":\"2026-12-03T14:49:03.527Z\",\"level\":\"info\",\"msg\":\"EmbeddingService shut down\",\"module\":\"embedding\"}\n"
+}

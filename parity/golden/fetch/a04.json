@@ -1,0 +1,66 @@
+{
+  "meta": {
+    "id": "a04",
+    "tool": "fetch",
+    "args": [
+      "fetch",
+      "https://medium.com/@foo/bar-1234567890",
+      "--json",
+      "--force-refresh"
+    ],
+    "fixture": {
+      "id": "a04",
+      "url": "https://medium.com/@foo/bar-1234567890",
+      "tier_hint": "http",
+      "kind": "medium (soft paywall)"
+    },
+    "captured_at": "2026-12-03T14:48:38.668Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "duration_ms": 3129,
+    "exit_code": 0,
+    "timed_out": false,
+    "spawn_error": null,
+    "parse_error": null,
+    "stdout_bytes": 3145,
+    "wigolo_version": "0.3.5"
+  },
+  "result": {
+    "url": "https://medium.com/@foo/bar-1234567890",
+    "title": "Medium",
+    "markdown": "[Open in app](https://play.google.com/store/apps/details?id=com.medium.reader&referrer=utm_source%3DmobileNavBar&source=---top_nav_layout_nav--------------------------------------------)\n\n[Sign in](https://medium.com/m/signin?operation=login&redirect=https%3A%2F%2Fmedium.com%2F%40foo%2Fbar-1234567890&source=post_page---top_nav_layout_nav-----------------------global_nav---------------------)\n\n[Medium Logo](https://medium.com/?source=---top_nav_layout_nav--------------------------------------------)\n\n[](https://medium.com/m/signin?operation=register&redirect=https%3A%2F%2Fmedium.com%2Fnew-story&source=---top_nav_layout_nav-----------------------new_post_topnav---------------------)\n\n[Write](https://medium.com/m/signin?operation=register&redirect=https%3A%2F%2Fmedium.com%2Fnew-story&source=---top_nav_layout_nav-----------------------new_post_topnav---------------------)\n\n[](https://medium.com/search?source=---top_nav_layout_nav--------------------------------------------)\n\n[Search](https://medium.com/search?source=---top_nav_layout_nav--------------------------------------------)\n\n[Sign in](https://medium.com/m/signin?operation=login&redirect=https%3A%2F%2Fmedium.com%2F%40foo%2Fbar-1234567890&source=post_page---top_nav_layout_nav-----------------------global_nav---------------------)\n\nPAGE NOT FOUND\n\n## 404\n\n## Out of nothing, something.\n\nYou can find (just about) anything on Medium — apparently even a page that doesn’t exist. Maybe these stories will take you somewhere new?\n\n[Home](https://medium.com/)",
+    "metadata": {
+      "title": "Medium",
+      "language": "en"
+    },
+    "links": [
+      "https://play.google.com/store/apps/details?id=com.medium.reader&referrer=utm_source%3DmobileNavBar&source=---top_nav_layout_nav--------------------------------------------",
+      "https://medium.com/m/signin?operation=login&redirect=https%3A%2F%2Fmedium.com%2F%40foo%2Fbar-1234567890&source=post_page---top_nav_layout_nav-----------------------global_nav---------------------",
+      "https://medium.com/?source=---top_nav_layout_nav--------------------------------------------",
+      "https://medium.com/m/signin?operation=register&redirect=https%3A%2F%2Fmedium.com%2Fnew-story&source=---top_nav_layout_nav-----------------------new_post_topnav---------------------",
+      "https://medium.com/search?source=---top_nav_layout_nav--------------------------------------------",
+      "https://medium.com/"
+    ],
+    "images": [],
+    "cached": false,
+    "fetch_method": "http",
+    "http_status": 200,
+    "content_hash": "0729d32192b81cc8ad270ce924edfac7a3dd013318de4498133279d4e1b55c2e",
+    "evidence": [
+      {
+        "title": "Medium",
+        "url": "https://medium.com/@foo/bar-1234567890",
+        "section_heading": null,
+        "excerpt": "[Medium Logo](https://medium.com/?source=---top_nav_layout_nav--------------------------------------------)",
+        "score": 1.8343799114227295,
+        "citation_id": "c85f608c9ae7",
+        "source_span": {
+          "start": 396,
+          "end": 503
+        }
+      }
+    ],
+    "response_time_ms": 1842
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-03T14:48:36.647Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n{\"ts\":\"2026-12-03T14:48:37.838Z\",\"level\":\"info\",\"msg\":\"extract provider ready\",\"module\":\"providers\",\"data\":{\"provider\":\"extract\",\"impl\":\"v1\"}}\n{\"ts\":\"2026-12-03T14:48:38.168Z\",\"level\":\"info\",\"msg\":\"Loading rerank model\",\"module\":\"reranker\",\"data\":{\"modelId\":\"Xenova/ms-marco-MiniLM-L-6-v2\"}}\ndtype not specified for \"model\". Using the default dtype (fp32) for this device (cpu).\n{\"ts\":\"2026-12-03T14:48:38.389Z\",\"level\":\"info\",\"msg\":\"rerank provider ready\",\"module\":\"providers\",\"data\":{\"provider\":\"rerank\",\"impl\":\"transformers\",\"modelId\":\"Xenova/ms-marco-MiniLM-L-6-v2\"}}\n{\"ts\":\"2026-12-03T14:48:38.513Z\",\"level\":\"info\",\"msg\":\"EmbeddingService shut down\",\"module\":\"embedding\"}\n"
+}

@@ -1,0 +1,147 @@
+{
+  "meta": {
+    "id": "n02",
+    "tool": "search",
+    "args": [
+      "search",
+      "AI chip export controls",
+      "--json",
+      "--search-depth=fast",
+      "--category=news",
+      "--time-range=month",
+      "--force-refresh"
+    ],
+    "fixture": {
+      "id": "n02",
+      "tier": "fast",
+      "query": "AI chip export controls",
+      "args": [
+        "--category=news",
+        "--time-range=month"
+      ],
+      "why": "news + time range filter"
+    },
+    "captured_at": "2026-12-03T14:41:08.678Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "duration_ms": 11583,
+    "exit_code": 0,
+    "timed_out": false,
+    "spawn_error": null,
+    "parse_error": null,
+    "stdout_bytes": 2960,
+    "wigolo_version": "0.3.5"
+  },
+  "result": {
+    "status": "partial",
+    "reason": "some_engines_failed",
+    "results": [
+      {
+        "title": "US tightens AI chip export controls to stop Chinese labs from remote GPU access",
+        "url": "https://techcrunch.com/2026/11/16/us-tightens-ai-chip-export-controls-to-deter-chinese-companies-from-accessing-compute-remotely/",
+        "snippet": "2 points · 0 comments",
+        "relevance_score": 0.024928624122363567,
+        "published_date": "2026-11-17T02:53:33.000Z",
+        "freshness_signal": {
+          "published_date": "2026-11-17T02:53:33.000Z",
+          "inferred": false,
+          "confidence": "extracted"
+        },
+        "evidence_score": {
+          "final": 0.024928624122363567,
+          "components": {
+            "base_rrf": 0.01780616008740255,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 1,
+            "recency_boost": 1.5771170358674906,
+            "engine_consensus": 1,
+            "rare_terms": 1.4
+          },
+          "explanation": "base=0.018, domain=1.00, lex=1.00, recency=1.58, engines=1"
+        }
+      }
+    ],
+    "query": "AI chip export controls",
+    "engines_used": [
+      "hn-algolia"
+    ],
+    "total_time_ms": 3530,
+    "response_time_ms": 3530,
+    "search_time_ms": 3527,
+    "fetch_time_ms": 0,
+    "query_understanding": {
+      "intent": "news",
+      "entities": [
+        "AI"
+      ],
+      "date_hint": null,
+      "language": "en",
+      "is_brand_collision_prone": false,
+      "rewrites": [],
+      "compound_terms": []
+    },
+    "queries_executed": [
+      "AI chip export controls"
+    ],
+    "engine_telemetry": [
+      {
+        "name": "hn-algolia",
+        "latency_ms": 614,
+        "result_count": 4,
+        "outcome": "ok",
+        "dedup_kept": 4
+      },
+      {
+        "name": "lobsters",
+        "latency_ms": 3502,
+        "result_count": 0,
+        "outcome": "error",
+        "dedup_kept": 0,
+        "error": "soft-deadline timeout: engine did not respond within the pool budget"
+      },
+      {
+        "name": "bing_news",
+        "latency_ms": 417,
+        "result_count": 0,
+        "outcome": "error",
+        "dedup_kept": 0,
+        "error": "off_query: 10 results share too little with the query"
+      },
+      {
+        "name": "duckduckgo",
+        "latency_ms": 3501,
+        "result_count": 0,
+        "outcome": "error",
+        "dedup_kept": 0,
+        "error": "soft-deadline timeout: engine did not respond within the pool budget"
+      }
+    ],
+    "engine_warnings": [
+      {
+        "engine": "lobsters",
+        "code": "timeout",
+        "message": "soft-deadline timeout: engine did not respond within the pool budget"
+      },
+      {
+        "engine": "bing_news",
+        "code": "off_query",
+        "message": "off_query: 10 results share too little with the query"
+      },
+      {
+        "engine": "duckduckgo",
+        "code": "timeout",
+        "message": "soft-deadline timeout: engine did not respond within the pool budget"
+      }
+    ],
+    "engine_pool": {
+      "healthy": 1,
+      "total": 4,
+      "degraded": true,
+      "reasons": [
+        "pool_collapsed"
+      ]
+    }
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-03T14:40:58.297Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n{\"ts\":\"2026-12-03T14:40:58.306Z\",\"level\":\"info\",\"msg\":\"search provider selected\",\"module\":\"providers\",\"data\":{\"provider\":\"core\"}}\n{\"ts\":\"2026-12-03T14:40:58.310Z\",\"level\":\"info\",\"msg\":\"orchestrator dispatching engines\",\"module\":\"search\",\"data\":{\"vertical\":\"news\",\"engineCount\":4,\"hasDateBound\":true}}\n"
+}

@@ -1,0 +1,295 @@
+{
+  "meta": {
+    "id": "e03",
+    "tool": "search",
+    "args": [
+      "search",
+      "SQLSTATE 23505 duplicate key",
+      "--json",
+      "--search-depth=fast",
+      "--force-refresh"
+    ],
+    "fixture": {
+      "id": "e03",
+      "tier": "fast",
+      "query": "SQLSTATE 23505 duplicate key",
+      "why": "error intent: CODE + numeric form"
+    },
+    "captured_at": "2026-12-03T14:38:02.329Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "duration_ms": 2318,
+    "exit_code": 0,
+    "timed_out": false,
+    "spawn_error": null,
+    "parse_error": null,
+    "stdout_bytes": 7305,
+    "wigolo_version": "0.3.5"
+  },
+  "result": {
+    "status": "partial",
+    "reason": "some_engines_failed",
+    "results": [
+      {
+        "title": "SQLSTATE",
+        "url": "https://en.wikipedia.org/wiki/SQLSTATE",
+        "snippet": "",
+        "relevance_score": 1,
+        "evidence_score": {
+          "final": 1,
+          "components": {
+            "base_rrf": 0.05639344262295082,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 1,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.056, domain=1.00, lex=1.00, engines=1"
+        }
+      },
+      {
+        "title": "Salm (state)",
+        "url": "https://en.wikipedia.org/wiki/Salm_(state)",
+        "snippet": "",
+        "relevance_score": 0.1475806451612903,
+        "evidence_score": {
+          "final": 0.49765566391597904,
+          "components": {
+            "base_rrf": 0.056129032258064517,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.056, domain=1.00, lex=0.00, engines=1"
+        }
+      },
+      {
+        "title": "Sea state",
+        "url": "https://en.wikipedia.org/wiki/Sea_state",
+        "snippet": "",
+        "relevance_score": 0.14523809523809522,
+        "evidence_score": {
+          "final": 0.4953857511997047,
+          "components": {
+            "base_rrf": 0.05587301587301587,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.056, domain=1.00, lex=0.00, engines=1"
+        }
+      },
+      {
+        "title": "SS Statendam (1924)",
+        "url": "https://en.wikipedia.org/wiki/SS_Statendam_(1924)",
+        "snippet": "",
+        "relevance_score": 0.14296875,
+        "evidence_score": {
+          "final": 0.493186773255814,
+          "components": {
+            "base_rrf": 0.055625,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.056, domain=1.00, lex=0.00, engines=1"
+        }
+      },
+      {
+        "title": "Sun State Roller Derby",
+        "url": "https://en.wikipedia.org/wiki/Sun_State_Roller_Derby",
+        "snippet": "",
+        "relevance_score": 0.14076923076923076,
+        "evidence_score": {
+          "final": 0.4910554561717353,
+          "components": {
+            "base_rrf": 0.055384615384615386,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.055, domain=1.00, lex=0.00, engines=1"
+        }
+      },
+      {
+        "title": "Sunstate Airlines",
+        "url": "https://en.wikipedia.org/wiki/Sunstate_Airlines",
+        "snippet": "",
+        "relevance_score": 0.1386363636363636,
+        "evidence_score": {
+          "final": 0.4889887244538408,
+          "components": {
+            "base_rrf": 0.05515151515151515,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.055, domain=1.00, lex=0.00, engines=1"
+        }
+      },
+      {
+        "title": "SM Estates",
+        "url": "https://en.wikipedia.org/wiki/SM_Estates",
+        "snippet": "",
+        "relevance_score": 0.13656716417910447,
+        "evidence_score": {
+          "final": 0.4869836862200625,
+          "components": {
+            "base_rrf": 0.05492537313432836,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.055, domain=1.00, lex=0.00, engines=1"
+        }
+      },
+      {
+        "title": "Salsa Tequila",
+        "url": "https://en.wikipedia.org/wiki/Salsa_Tequila",
+        "snippet": "",
+        "relevance_score": 0.13455882352941176,
+        "evidence_score": {
+          "final": 0.4850376196990424,
+          "components": {
+            "base_rrf": 0.054705882352941174,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.055, domain=1.00, lex=0.00, engines=1"
+        }
+      },
+      {
+        "title": "SS Statendam (1898)",
+        "url": "https://en.wikipedia.org/wiki/SS_Statendam_(1898)",
+        "snippet": "",
+        "relevance_score": 0.1326086956521739,
+        "evidence_score": {
+          "final": 0.48314796090326934,
+          "components": {
+            "base_rrf": 0.05449275362318841,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.054, domain=1.00, lex=0.00, engines=1"
+        }
+      },
+      {
+        "title": "Six-state protocol",
+        "url": "https://en.wikipedia.org/wiki/Six-state_protocol",
+        "snippet": "",
+        "relevance_score": 0.1307142857142857,
+        "evidence_score": {
+          "final": 0.481312292358804,
+          "components": {
+            "base_rrf": 0.054285714285714284,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.054, domain=1.00, lex=0.00, engines=1"
+        }
+      }
+    ],
+    "query": "SQLSTATE 23505 duplicate key",
+    "engines_used": [
+      "wikipedia"
+    ],
+    "total_time_ms": 1118,
+    "response_time_ms": 1118,
+    "search_time_ms": 1116,
+    "fetch_time_ms": 0,
+    "query_understanding": {
+      "intent": "general",
+      "entities": [],
+      "date_hint": null,
+      "language": "en",
+      "is_brand_collision_prone": false,
+      "rewrites": [
+        "SQLSTATE"
+      ],
+      "compound_terms": []
+    },
+    "queries_executed": [
+      "SQLSTATE 23505 duplicate key",
+      "SQLSTATE"
+    ],
+    "engine_telemetry": [
+      {
+        "name": "bing",
+        "latency_ms": 869,
+        "result_count": 0,
+        "outcome": "error",
+        "dedup_kept": 0,
+        "error": "off_query: 10 results share too little with the query"
+      },
+      {
+        "name": "duckduckgo",
+        "latency_ms": 1461,
+        "result_count": 0,
+        "outcome": "error",
+        "dedup_kept": 0,
+        "error": "DDG returned 202 captcha challenge"
+      },
+      {
+        "name": "wikipedia",
+        "latency_ms": 1368,
+        "result_count": 10,
+        "outcome": "ok",
+        "dedup_kept": 10
+      }
+    ],
+    "engine_warnings": [
+      {
+        "engine": "bing",
+        "code": "off_query",
+        "message": "off_query: 10 results share too little with the query"
+      },
+      {
+        "engine": "duckduckgo",
+        "code": "error",
+        "message": "DDG returned 202 captcha challenge"
+      }
+    ],
+    "engine_pool": {
+      "healthy": 1,
+      "total": 3,
+      "degraded": true,
+      "reasons": [
+        "pool_collapsed",
+        "off_query"
+      ]
+    }
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-03T14:38:01.138Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n{\"ts\":\"2026-12-03T14:38:01.152Z\",\"level\":\"info\",\"msg\":\"search provider selected\",\"module\":\"providers\",\"data\":{\"provider\":\"core\"}}\n{\"ts\":\"2026-12-03T14:38:01.155Z\",\"level\":\"info\",\"msg\":\"orchestrator dispatching engines\",\"module\":\"search\",\"data\":{\"vertical\":\"general\",\"engineCount\":3,\"hasDateBound\":false}}\n{\"ts\":\"2026-12-03T14:38:01.171Z\",\"level\":\"info\",\"msg\":\"orchestrator dispatching engines\",\"module\":\"search\",\"data\":{\"vertical\":\"general\",\"engineCount\":3,\"hasDateBound\":false}}\n{\"ts\":\"2026-12-03T14:38:02.268Z\",\"level\":\"warn\",\"msg\":\"orchestrator returning degraded result\",\"module\":\"search\",\"data\":{\"vertical\":\"general\",\"attempted\":3,\"ok\":1,\"resultCount\":0}}\n"
+}

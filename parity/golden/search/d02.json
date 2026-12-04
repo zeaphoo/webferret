@@ -1,0 +1,133 @@
+{
+  "meta": {
+    "id": "d02",
+    "tool": "search",
+    "args": [
+      "search",
+      "MDN fetch abort controller",
+      "--json",
+      "--search-depth=fast",
+      "--category=docs",
+      "--force-refresh"
+    ],
+    "fixture": {
+      "id": "d02",
+      "tier": "fast",
+      "query": "MDN fetch abort controller",
+      "args": [
+        "--category=docs"
+      ],
+      "why": "docs vertical, MDN engine"
+    },
+    "captured_at": "2026-12-03T14:40:32.082Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "duration_ms": 11612,
+    "exit_code": 0,
+    "timed_out": false,
+    "spawn_error": null,
+    "parse_error": null,
+    "stdout_bytes": 2443,
+    "wigolo_version": "0.3.5"
+  },
+  "result": {
+    "status": "partial",
+    "reason": "some_engines_failed",
+    "results": [
+      {
+        "title": "AbortController",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/AbortController",
+        "snippet": "The AbortController interface represents a controller object that allows you to abort one or more Web requests as and when desired.",
+        "relevance_score": 0.045846774193548386,
+        "evidence_score": {
+          "final": 0.045846774193548386,
+          "components": {
+            "base_rrf": 0.061129032258064514,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.5,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.061, domain=1.00, lex=0.50, engines=1"
+        }
+      }
+    ],
+    "query": "MDN fetch abort controller",
+    "engines_used": [
+      "mdn"
+    ],
+    "total_time_ms": 3532,
+    "response_time_ms": 3532,
+    "search_time_ms": 3530,
+    "fetch_time_ms": 0,
+    "query_understanding": {
+      "intent": "docs",
+      "entities": [
+        "MDN"
+      ],
+      "date_hint": null,
+      "language": "en",
+      "is_brand_collision_prone": false,
+      "rewrites": [],
+      "compound_terms": []
+    },
+    "queries_executed": [
+      "MDN fetch abort controller"
+    ],
+    "engine_telemetry": [
+      {
+        "name": "mdn",
+        "latency_ms": 227,
+        "result_count": 10,
+        "outcome": "ok",
+        "dedup_kept": 10
+      },
+      {
+        "name": "devdocs",
+        "latency_ms": 4,
+        "result_count": 0,
+        "outcome": "ok",
+        "dedup_kept": 0
+      },
+      {
+        "name": "bing",
+        "latency_ms": 455,
+        "result_count": 0,
+        "outcome": "error",
+        "dedup_kept": 0,
+        "error": "off_query: 10 results share too little with the query"
+      },
+      {
+        "name": "duckduckgo",
+        "latency_ms": 3501,
+        "result_count": 0,
+        "outcome": "error",
+        "dedup_kept": 0,
+        "error": "soft-deadline timeout: engine did not respond within the pool budget"
+      }
+    ],
+    "engine_warnings": [
+      {
+        "engine": "bing",
+        "code": "off_query",
+        "message": "off_query: 10 results share too little with the query"
+      },
+      {
+        "engine": "duckduckgo",
+        "code": "timeout",
+        "message": "soft-deadline timeout: engine did not respond within the pool budget"
+      }
+    ],
+    "engine_pool": {
+      "healthy": 1,
+      "total": 4,
+      "degraded": true,
+      "reasons": [
+        "pool_collapsed"
+      ]
+    }
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-03T14:40:21.693Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n{\"ts\":\"2026-12-03T14:40:21.708Z\",\"level\":\"info\",\"msg\":\"search provider selected\",\"module\":\"providers\",\"data\":{\"provider\":\"core\"}}\n{\"ts\":\"2026-12-03T14:40:21.712Z\",\"level\":\"info\",\"msg\":\"orchestrator dispatching engines\",\"module\":\"search\",\"data\":{\"vertical\":\"docs\",\"engineCount\":4,\"hasDateBound\":false}}\n"
+}

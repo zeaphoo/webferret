@@ -1,0 +1,111 @@
+{
+  "meta": {
+    "id": "e02",
+    "tool": "search",
+    "args": [
+      "search",
+      "error[E0499] cannot borrow as mutable",
+      "--json",
+      "--search-depth=fast",
+      "--force-refresh"
+    ],
+    "fixture": {
+      "id": "e02",
+      "tier": "fast",
+      "query": "error[E0499] cannot borrow as mutable",
+      "why": "error intent: rust compiler code"
+    },
+    "captured_at": "2026-12-03T14:38:00.010Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "duration_ms": 2057,
+    "exit_code": 1,
+    "timed_out": false,
+    "spawn_error": null,
+    "parse_error": null,
+    "stdout_bytes": 1825,
+    "wigolo_version": "0.3.5"
+  },
+  "result": {
+    "status": "failed",
+    "reason": "off_query",
+    "results": [],
+    "query": "error[E0499] cannot borrow as mutable",
+    "engines_used": [],
+    "total_time_ms": 754,
+    "response_time_ms": 754,
+    "search_time_ms": 753,
+    "fetch_time_ms": 0,
+    "query_understanding": {
+      "intent": "general",
+      "entities": [
+        "E0499"
+      ],
+      "date_hint": null,
+      "language": "en",
+      "is_brand_collision_prone": false,
+      "rewrites": [
+        "E0499"
+      ],
+      "compound_terms": []
+    },
+    "queries_executed": [
+      "error[E0499] cannot borrow as mutable",
+      "E0499"
+    ],
+    "engine_telemetry": [
+      {
+        "name": "bing",
+        "latency_ms": 841,
+        "result_count": 0,
+        "outcome": "error",
+        "dedup_kept": 0,
+        "error": "off_query: 10 results share too little with the query"
+      },
+      {
+        "name": "duckduckgo",
+        "latency_ms": 1428,
+        "result_count": 0,
+        "outcome": "error",
+        "dedup_kept": 0,
+        "error": "DDG returned 202 captcha challenge"
+      },
+      {
+        "name": "wikipedia",
+        "latency_ms": 654,
+        "result_count": 0,
+        "outcome": "error",
+        "dedup_kept": 0,
+        "error": "off_query: 10 results share too little with the query"
+      }
+    ],
+    "engine_warnings": [
+      {
+        "engine": "bing",
+        "code": "off_query",
+        "message": "off_query: 10 results share too little with the query"
+      },
+      {
+        "engine": "duckduckgo",
+        "code": "error",
+        "message": "DDG returned 202 captcha challenge"
+      },
+      {
+        "engine": "wikipedia",
+        "code": "off_query",
+        "message": "off_query: 10 results share too little with the query"
+      }
+    ],
+    "engine_pool": {
+      "healthy": 0,
+      "total": 3,
+      "degraded": true,
+      "reasons": [
+        "pool_collapsed",
+        "off_query"
+      ]
+    },
+    "warning": "all engines failed or no results"
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-03T14:37:59.202Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n{\"ts\":\"2026-12-03T14:37:59.212Z\",\"level\":\"info\",\"msg\":\"search provider selected\",\"module\":\"providers\",\"data\":{\"provider\":\"core\"}}\n{\"ts\":\"2026-12-03T14:37:59.216Z\",\"level\":\"info\",\"msg\":\"orchestrator dispatching engines\",\"module\":\"search\",\"data\":{\"vertical\":\"general\",\"engineCount\":3,\"hasDateBound\":false}}\n{\"ts\":\"2026-12-03T14:37:59.231Z\",\"level\":\"info\",\"msg\":\"orchestrator dispatching engines\",\"module\":\"search\",\"data\":{\"vertical\":\"general\",\"engineCount\":3,\"hasDateBound\":false}}\n{\"ts\":\"2026-12-03T14:37:59.931Z\",\"level\":\"warn\",\"msg\":\"orchestrator returning degraded result\",\"module\":\"search\",\"data\":{\"vertical\":\"general\",\"attempted\":3,\"ok\":1,\"resultCount\":0}}\n{\"ts\":\"2026-12-03T14:37:59.965Z\",\"level\":\"warn\",\"msg\":\"orchestrator returning degraded result\",\"module\":\"search\",\"data\":{\"vertical\":\"general\",\"attempted\":3,\"ok\":0,\"resultCount\":0}}\n"
+}

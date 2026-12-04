@@ -1,0 +1,345 @@
+{
+  "meta": {
+    "id": "n03",
+    "tool": "search",
+    "args": [
+      "search",
+      "open source license change",
+      "--json",
+      "--search-depth=fast",
+      "--category=news",
+      "--force-refresh"
+    ],
+    "fixture": {
+      "id": "n03",
+      "tier": "fast",
+      "query": "open source license change",
+      "args": [
+        "--category=news"
+      ],
+      "why": "news vertical"
+    },
+    "captured_at": "2026-12-03T14:41:20.221Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "duration_ms": 11543,
+    "exit_code": 0,
+    "timed_out": false,
+    "spawn_error": null,
+    "parse_error": null,
+    "stdout_bytes": 10598,
+    "wigolo_version": "0.3.5"
+  },
+  "result": {
+    "status": "partial",
+    "reason": "some_engines_failed",
+    "results": [
+      {
+        "title": "Snowplow makes big changes to its open-source licenses",
+        "url": "https://snowplow.io/blog/introducing-snowplow-limited-use-license/",
+        "snippet": "9 points · 2 comments",
+        "relevance_score": 1,
+        "published_date": "2024-01-08T10:23:05.000Z",
+        "freshness_signal": {
+          "published_date": "2024-01-08T10:23:05.000Z",
+          "inferred": false,
+          "confidence": "extracted"
+        },
+        "evidence_score": {
+          "final": 1,
+          "components": {
+            "base_rrf": 0.05029411764705883,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.5,
+            "recency_boost": 1.0000000000000004,
+            "engine_consensus": 1,
+            "rare_terms": 1.1333333333333333
+          },
+          "explanation": "base=0.050, domain=1.00, lex=0.50, recency=1.00, engines=1"
+        }
+      },
+      {
+        "title": "Online Learning Courses and Adult Education - The Open University",
+        "url": "https://www.open.ac.uk/",
+        "snippet": "The Open University offers flexible full-time and part-time study, supported distance and open learning for undergraduate and …",
+        "relevance_score": 0.5279402209226769,
+        "evidence_score": {
+          "final": 0.5279402209226769,
+          "components": {
+            "base_rrf": 0.03611111111111111,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.25,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.036, domain=1.00, lex=0.25, engines=1"
+        }
+      },
+      {
+        "title": "The home of free learning from The Open University",
+        "url": "https://www.open.edu/openlearn/",
+        "snippet": "Everything on the multi-award winning OpenLearn is free to everyone! With hundreds of courses, articles, videos and interactives, …",
+        "relevance_score": 0.5229419703103914,
+        "evidence_score": {
+          "final": 0.5229419703103914,
+          "components": {
+            "base_rrf": 0.03576923076923077,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.25,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.036, domain=1.00, lex=0.25, engines=1"
+        }
+      },
+      {
+        "title": "Ask HN: Using code after open source license change",
+        "url": "https://news.ycombinator.com/item?id=24798252",
+        "snippet": "Hey,<p>I have been developing on a fork of an open-source code which had Apache MIT dual license at the time of fork.<p>Recently they changed their licensing to exclude commercial uses:\n 1. personal u",
+        "relevance_score": 0.3697415581965666,
+        "published_date": "2020-10-16T06:54:11.000Z",
+        "freshness_signal": {
+          "published_date": "2020-10-16T06:54:11.000Z",
+          "inferred": false,
+          "confidence": "extracted"
+        },
+        "evidence_score": {
+          "final": 0.3697415581965666,
+          "components": {
+            "base_rrf": 0.01129032258064516,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 1,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1.4
+          },
+          "explanation": "base=0.011, domain=1.00, lex=1.00, engines=1"
+        }
+      },
+      {
+        "title": "OpenAI - Wikipedia",
+        "url": "https://en.wikipedia.org/wiki/OpenAI",
+        "snippet": "In late 2026, OpenAI published hundreds of claimed solutions to open mathematics problems, including Navier–Stokes existence …",
+        "relevance_score": 0.2966976264189886,
+        "evidence_score": {
+          "final": 0.2966976264189886,
+          "components": {
+            "base_rrf": 0.020294117647058824,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.25,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.020, domain=1.00, lex=0.25, engines=1"
+        }
+      },
+      {
+        "title": "Ask HN: Open Source project changed license: Apache2 to AGPL, forked it before",
+        "url": "https://news.ycombinator.com/item?id=3036442",
+        "snippet": "Is my fork, which I developed further, affected from the license change? Can I keep the original license?",
+        "relevance_score": 0.29456356941737055,
+        "published_date": "2011-09-25T18:51:54.000Z",
+        "freshness_signal": {
+          "published_date": "2011-09-25T18:51:54.000Z",
+          "inferred": false,
+          "confidence": "extracted"
+        },
+        "evidence_score": {
+          "final": 0.29456356941737055,
+          "components": {
+            "base_rrf": 0.01111111111111111,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 1,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1.1333333333333333
+          },
+          "explanation": "base=0.011, domain=1.00, lex=1.00, engines=1"
+        }
+      },
+      {
+        "title": "Elastic changes open-source license to monetize cloud-service use",
+        "url": "https://www.zdnet.com/article/elastic-changes-open-source-license-to-monetize-cloud-service-use/",
+        "snippet": "3 points · 0 comments",
+        "relevance_score": 0.28356481481481477,
+        "published_date": "2021-01-20T16:33:56.000Z",
+        "freshness_signal": {
+          "published_date": "2021-01-20T16:33:56.000Z",
+          "inferred": false,
+          "confidence": "extracted"
+        },
+        "evidence_score": {
+          "final": 0.28356481481481477,
+          "components": {
+            "base_rrf": 0.0109375,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.75,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1.2666666666666666
+          },
+          "explanation": "base=0.011, domain=1.00, lex=0.75, engines=1"
+        }
+      },
+      {
+        "title": "The Dark Side of Open Source: SSPL, BSL, and the License-Change Problem",
+        "url": "https://linuxidx.com/posts/the-dark-side-of-open-source-real-problems-no-hype.html",
+        "snippet": "3 points · 1 comments",
+        "relevance_score": 0.2829739873663232,
+        "published_date": "2026-07-05T01:42:00.000Z",
+        "freshness_signal": {
+          "published_date": "2026-07-05T01:42:00.000Z",
+          "inferred": false,
+          "confidence": "extracted"
+        },
+        "evidence_score": {
+          "final": 0.2829739873663232,
+          "components": {
+            "base_rrf": 0.010673945258744398,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 1,
+            "recency_boost": 1.0064005529574518,
+            "engine_consensus": 1,
+            "rare_terms": 1.1333333333333333
+          },
+          "explanation": "base=0.011, domain=1.00, lex=1.00, recency=1.01, engines=1"
+        }
+      },
+      {
+        "title": "Redis Labs Changes Its Open-Source License Again",
+        "url": "https://techcrunch.com/2019/02/21/redis-labs-changes-its-open-source-license-again/",
+        "snippet": "180 points · 131 comments",
+        "relevance_score": 0.2792022792022792,
+        "published_date": "2019-02-21T23:44:09.000Z",
+        "freshness_signal": {
+          "published_date": "2019-02-21T23:44:09.000Z",
+          "inferred": false,
+          "confidence": "extracted"
+        },
+        "evidence_score": {
+          "final": 0.2792022792022792,
+          "components": {
+            "base_rrf": 0.010769230769230769,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.75,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1.2666666666666666
+          },
+          "explanation": "base=0.011, domain=1.00, lex=0.75, engines=1"
+        }
+      },
+      {
+        "title": "Ask HN: Fully Open Source SaaS?",
+        "url": "https://news.ycombinator.com/item?id=23418262",
+        "snippet": "Anyone have experience with making a fully open source SaaS company? What are the pros and cons? I know some companies had started as open source via a copyleft or even permissive license but it seems",
+        "relevance_score": 0.23533067774105143,
+        "published_date": "2020-06-04T15:55:31.000Z",
+        "freshness_signal": {
+          "published_date": "2020-06-04T15:55:31.000Z",
+          "inferred": false,
+          "confidence": "extracted"
+        },
+        "evidence_score": {
+          "final": 0.23533067774105143,
+          "components": {
+            "base_rrf": 0.010144927536231883,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.75,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1.1333333333333333
+          },
+          "explanation": "base=0.010, domain=1.00, lex=0.75, engines=1"
+        }
+      }
+    ],
+    "query": "open source license change",
+    "engines_used": [
+      "hn-algolia",
+      "bing_news"
+    ],
+    "total_time_ms": 3533,
+    "response_time_ms": 3533,
+    "search_time_ms": 3531,
+    "fetch_time_ms": 0,
+    "query_understanding": {
+      "intent": "news",
+      "entities": [],
+      "date_hint": null,
+      "language": "en",
+      "is_brand_collision_prone": false,
+      "rewrites": [],
+      "compound_terms": []
+    },
+    "queries_executed": [
+      "open source license change"
+    ],
+    "engine_telemetry": [
+      {
+        "name": "hn-algolia",
+        "latency_ms": 516,
+        "result_count": 9,
+        "outcome": "ok",
+        "dedup_kept": 7
+      },
+      {
+        "name": "lobsters",
+        "latency_ms": 3503,
+        "result_count": 0,
+        "outcome": "error",
+        "dedup_kept": 0,
+        "error": "soft-deadline timeout: engine did not respond within the pool budget"
+      },
+      {
+        "name": "bing_news",
+        "latency_ms": 425,
+        "result_count": 10,
+        "outcome": "ok",
+        "dedup_kept": 3
+      },
+      {
+        "name": "duckduckgo",
+        "latency_ms": 3501,
+        "result_count": 0,
+        "outcome": "error",
+        "dedup_kept": 0,
+        "error": "soft-deadline timeout: engine did not respond within the pool budget"
+      }
+    ],
+    "engine_warnings": [
+      {
+        "engine": "lobsters",
+        "code": "timeout",
+        "message": "soft-deadline timeout: engine did not respond within the pool budget"
+      },
+      {
+        "engine": "duckduckgo",
+        "code": "timeout",
+        "message": "soft-deadline timeout: engine did not respond within the pool budget"
+      }
+    ],
+    "engine_pool": {
+      "healthy": 2,
+      "total": 4,
+      "degraded": true,
+      "reasons": [
+        "thin_pool"
+      ]
+    }
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-03T14:41:09.813Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n{\"ts\":\"2026-12-03T14:41:09.824Z\",\"level\":\"info\",\"msg\":\"search provider selected\",\"module\":\"providers\",\"data\":{\"provider\":\"core\"}}\n{\"ts\":\"2026-12-03T14:41:09.828Z\",\"level\":\"info\",\"msg\":\"orchestrator dispatching engines\",\"module\":\"search\",\"data\":{\"vertical\":\"news\",\"engineCount\":4,\"hasDateBound\":false}}\n"
+}

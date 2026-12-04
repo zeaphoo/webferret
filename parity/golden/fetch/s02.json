@@ -1,0 +1,66 @@
+{
+  "meta": {
+    "id": "s02",
+    "tool": "fetch",
+    "args": [
+      "fetch",
+      "https://www.postgresql.org/docs/current/logical-replication.html",
+      "--json",
+      "--force-refresh"
+    ],
+    "fixture": {
+      "id": "s02",
+      "url": "https://www.postgresql.org/docs/current/logical-replication.html",
+      "tier_hint": "http",
+      "kind": "static docs"
+    },
+    "captured_at": "2026-12-03T14:45:18.204Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "duration_ms": 5250,
+    "exit_code": 0,
+    "timed_out": false,
+    "spawn_error": null,
+    "parse_error": null,
+    "stdout_bytes": 4385,
+    "wigolo_version": "0.3.5"
+  },
+  "result": {
+    "url": "https://www.postgresql.org/docs/current/logical-replication.html",
+    "title": "Chapter 29. Logical Replication",
+    "markdown": "Logical replication is a method of replicating data objects and their changes, based upon their replication identity (usually a primary key). We use the term logical replication in contrast to physical replication, which uses exact block addresses and byte-by-byte replication. PostgreSQL supports both mechanisms concurrently, see [Chapter 26](https://www.postgresql.org/docs/current/high-availability.html \"Chapter 26. High Availability, Load Balancing, and Replication\"). Logical replication allows fine-grained control over both data replication and security.\n\nLogical replication uses a _publish_ and _subscribe_ model with one or more _subscribers_ subscribing to one or more _publications_ on a _publisher_ node. Subscribers pull data from the publications they subscribe to and may subsequently re-publish data to allow cascading replication or more complex configurations.\n\nWhen logical replication of a table typically starts, PostgreSQL takes a snapshot of the table's data on the publisher database and copies it to the subscriber. Once complete, changes on the publisher since the initial copy are sent continually to the subscriber. The subscriber applies the data in the same order as the publisher so that transactional consistency is guaranteed for publications within a single subscription. This method of data replication is sometimes referred to as transactional replication.\n\nThe typical use-cases for logical replication are:\n\n*   Sending incremental changes in a single database or a subset of a database to subscribers as they occur.\n    \n*   Sending a subset of the database to multiple databases (i.e., broadcast).\n    \n*   Consolidating multiple databases into a single one (e.g., for analytics).\n    \n*   Replicating between different major versions of PostgreSQL.\n    \n*   Replicating between PostgreSQL instances on different platforms (for example Linux to Windows).\n    \n*   Giving access to replicated data to different groups of users.\n    \n*   Firing triggers for individual changes as they arrive on the subscriber.\n    \n\nThe subscriber database behaves in the same way as any other PostgreSQL instance and can be used as a publisher for other databases by defining its own publications. When the subscriber is treated as read-only by an application, there will be no conflicts from a single subscription. On the other hand, if there are other writes done either by an application or by other subscribers to the same set of tables, conflicts can arise.",
+    "metadata": {
+      "title": "PostgreSQL: Documentation: 19: Chapter 29. Logical Replication",
+      "description": "Chapter&nbsp;29.&nbsp;Logical Replication Table of Contents 29.1. Publication 29.1.1. Replica Identity 29.2. Subscription 29.2.1. Logical Replication Slot Management 29.2.2. Examples: Set …",
+      "date": "2026-11-19T14:06:20.852311",
+      "og_image": "https://www.postgresql.org/media/img/about/press/elephant.png",
+      "og_type": "article",
+      "canonical_url": "https://www.postgresql.org/docs/current/logical-replication.html",
+      "language": "en"
+    },
+    "links": [
+      "https://www.postgresql.org/docs/current/high-availability.html"
+    ],
+    "images": [],
+    "cached": false,
+    "fetch_method": "http",
+    "http_status": 200,
+    "content_hash": "bd085d1a78086ff0d64797dbe155d81284274df41444a389fc67780acb371aef",
+    "evidence": [
+      {
+        "title": "Chapter 29. Logical Replication",
+        "url": "https://www.postgresql.org/docs/current/logical-replication.html",
+        "section_heading": null,
+        "excerpt": "Logical replication is a method of replicating data objects and their changes, based upon their replication identity (usually a primary key). We use the term logical replication in contrast to physical replication, which uses exact block addresses and byte-by-byte replication. PostgreSQL supports both mechanisms concurrently, see [Chapter 26](https://www.postgresql.org/docs/current/high-availability.html \"Chapter 26. High Availability, Load Balancing, and Replication\"). Logical replication allow",
+        "score": 6.728483200073242,
+        "citation_id": "fe8764b18998",
+        "source_span": {
+          "start": 0,
+          "end": 500
+        }
+      }
+    ],
+    "response_time_ms": 3863
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-03T14:45:14.145Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n{\"ts\":\"2026-12-03T14:45:17.580Z\",\"level\":\"info\",\"msg\":\"extract provider ready\",\"module\":\"providers\",\"data\":{\"provider\":\"extract\",\"impl\":\"v1\"}}\n{\"ts\":\"2026-12-03T14:45:17.715Z\",\"level\":\"info\",\"msg\":\"Loading rerank model\",\"module\":\"reranker\",\"data\":{\"modelId\":\"Xenova/ms-marco-MiniLM-L-6-v2\"}}\ndtype not specified for \"model\". Using the default dtype (fp32) for this device (cpu).\n{\"ts\":\"2026-12-03T14:45:17.947Z\",\"level\":\"info\",\"msg\":\"rerank provider ready\",\"module\":\"providers\",\"data\":{\"provider\":\"rerank\",\"impl\":\"transformers\",\"modelId\":\"Xenova/ms-marco-MiniLM-L-6-v2\"}}\n{\"ts\":\"2026-12-03T14:45:18.032Z\",\"level\":\"info\",\"msg\":\"EmbeddingService shut down\",\"module\":\"embedding\"}\n"
+}

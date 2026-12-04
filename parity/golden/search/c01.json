@@ -1,0 +1,357 @@
+{
+  "meta": {
+    "id": "c01",
+    "tool": "search",
+    "args": [
+      "search",
+      "rust borrow checker explained",
+      "--json",
+      "--search-depth=fast",
+      "--category=code",
+      "--force-refresh"
+    ],
+    "fixture": {
+      "id": "c01",
+      "tier": "fast",
+      "query": "rust borrow checker explained",
+      "args": [
+        "--category=code"
+      ],
+      "why": "code vertical"
+    },
+    "captured_at": "2026-12-03T14:39:45.365Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "duration_ms": 2266,
+    "exit_code": 0,
+    "timed_out": false,
+    "spawn_error": null,
+    "parse_error": null,
+    "stdout_bytes": 12250,
+    "wigolo_version": "0.3.5"
+  },
+  "result": {
+    "status": "partial",
+    "reason": "some_engines_failed",
+    "results": [
+      {
+        "title": "cargo-explain-error",
+        "url": "https://crates.io/crates/cargo-explain-error",
+        "snippet": "Compile votre crate, attrape l'erreur du borrow checker et demande à une IA (OpenAI, Gemini, Anthropic ou un modèle local Ollama) de l'expliquer dans le contexte exact de votre code. (v0.1.2, 68 downloads)",
+        "relevance_score": 1,
+        "evidence_score": {
+          "final": 1,
+          "components": {
+            "base_rrf": 0.054705882352941174,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.5,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1.1333333333333333
+          },
+          "explanation": "base=0.055, domain=1.00, lex=0.50, engines=1"
+        }
+      },
+      {
+        "title": "Rust Borrow Checker Issues",
+        "url": "https://stackoverflow.com/questions/78569605/rust-borrow-checker-issues",
+        "snippet": "I need some help figuring out the Rust borrow checker. The following is a minimal example of the problem I'm facing: struct VecMutRef&lt;'a&gt; { vec: &amp;'a mut Vec&lt;usize&gt;, } trait Length { fn",
+        "relevance_score": 0.390739761443093,
+        "published_date": "2024-06-03T10:04:50.000Z",
+        "freshness_signal": {
+          "published_date": "2024-06-03T10:04:50.000Z",
+          "inferred": false,
+          "confidence": "extracted"
+        },
+        "evidence_score": {
+          "final": 0.390739761443093,
+          "components": {
+            "base_rrf": 0.01639344262295082,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.75,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1.2666666666666666
+          },
+          "explanation": "base=0.016, domain=1.00, lex=0.75, engines=1"
+        }
+      },
+      {
+        "title": "Verbose and/or Debug Output from Rust Borrow Checker",
+        "url": "https://stackoverflow.com/questions/63350207/verbose-and-or-debug-output-from-rust-borrow-checker",
+        "snippet": "Is there some way to get verbose output from the Rust borrow checker to see its logic for each source file? When there's some kind of problem with lifetimes and/or borrows, it sometimes produces some ",
+        "relevance_score": 0.3783353245718837,
+        "published_date": "2020-08-11T01:26:31.000Z",
+        "freshness_signal": {
+          "published_date": "2020-08-11T01:26:31.000Z",
+          "inferred": false,
+          "confidence": "extracted"
+        },
+        "evidence_score": {
+          "final": 0.3783353245718837,
+          "components": {
+            "base_rrf": 0.015873015873015872,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.75,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1.2666666666666666
+          },
+          "explanation": "base=0.016, domain=1.00, lex=0.75, engines=1"
+        }
+      },
+      {
+        "title": "Can you explain why this solution to rust&#39;s borrow checker error?",
+        "url": "https://stackoverflow.com/questions/77397609/can-you-explain-why-this-solution-to-rusts-borrow-checker-error",
+        "snippet": "This might not be the right place to ask this, but I'm working on interview questions in Rust. The problem is to define an in-memory FileSystem and I'm using a recursive FileSystem type plus Node enum",
+        "relevance_score": 0.34397040120245115,
+        "published_date": "2023-10-31T16:23:01.000Z",
+        "freshness_signal": {
+          "published_date": "2023-10-31T16:23:01.000Z",
+          "inferred": false,
+          "confidence": "extracted"
+        },
+        "evidence_score": {
+          "final": 0.34397040120245115,
+          "components": {
+            "base_rrf": 0.016129032258064516,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.75,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1.1333333333333333
+          },
+          "explanation": "base=0.016, domain=1.00, lex=0.75, engines=1"
+        }
+      },
+      {
+        "title": "How does the borrow checker deal with a reference returned from a function?",
+        "url": "https://stackoverflow.com/questions/57204201/how-does-the-borrow-checker-deal-with-a-reference-returned-from-a-function",
+        "snippet": "I'm new to Rust and I'm reading the The Rust Programming Language online book. I'm now stuck on a problem about the Rust's borrow check, the code example is shown below: fn first_word(s: &amp;String) ",
+        "relevance_score": 0.33322132616487454,
+        "published_date": "2019-07-25T14:19:45.000Z",
+        "freshness_signal": {
+          "published_date": "2019-07-25T14:19:45.000Z",
+          "inferred": false,
+          "confidence": "extracted"
+        },
+        "evidence_score": {
+          "final": 0.33322132616487454,
+          "components": {
+            "base_rrf": 0.015625,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.75,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1.1333333333333333
+          },
+          "explanation": "base=0.016, domain=1.00, lex=0.75, engines=1"
+        }
+      },
+      {
+        "title": "Borrow checker complains for closure inside loop if type not provided explicitly",
+        "url": "https://stackoverflow.com/questions/63856055/borrow-checker-complains-for-closure-inside-loop-if-type-not-provided-explicitly",
+        "snippet": "I have this code, for which borrow checker shows error: https://play.rust-lang.org/?version=stable&amp;mode=debug&amp;edition=2018&amp;gist=55d050b6f25410ce0e17ef9e844b048d fn f1(v: &amp;str) { } fn m",
+        "relevance_score": 0.3231237102204844,
+        "published_date": "2020-09-12T01:31:29.000Z",
+        "freshness_signal": {
+          "published_date": "2020-09-12T01:31:29.000Z",
+          "inferred": false,
+          "confidence": "extracted"
+        },
+        "evidence_score": {
+          "final": 0.3231237102204844,
+          "components": {
+            "base_rrf": 0.015151515151515152,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.75,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1.1333333333333333
+          },
+          "explanation": "base=0.015, domain=1.00, lex=0.75, engines=1"
+        }
+      },
+      {
+        "title": "rust lifetimes and borrow checker",
+        "url": "https://stackoverflow.com/questions/67140745/rust-lifetimes-and-borrow-checker",
+        "snippet": "I'm reading through the &quot;Learn rust&quot; tutorial, and I'm trying to understand lifetimes. Chapter 10-3 has the following non-working example: fn longest(x: &amp;str, y: &amp;str) -&gt; &amp;str",
+        "relevance_score": 0.3183009682768951,
+        "published_date": "2021-04-17T16:58:08.000Z",
+        "freshness_signal": {
+          "published_date": "2021-04-17T16:58:08.000Z",
+          "inferred": false,
+          "confidence": "extracted"
+        },
+        "evidence_score": {
+          "final": 0.3183009682768951,
+          "components": {
+            "base_rrf": 0.014925373134328358,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.75,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1.1333333333333333
+          },
+          "explanation": "base=0.015, domain=1.00, lex=0.75, engines=1"
+        }
+      },
+      {
+        "title": "How to resolve mutable borrow followed by immutable borrow within a loop in Rust?",
+        "url": "https://stackoverflow.com/questions/77854984/how-to-resolve-mutable-borrow-followed-by-immutable-borrow-within-a-loop-in-rust",
+        "snippet": "I'm encountering a borrow checker issue in Rust where I am attempting to modify a Vec&lt;u8&gt; within a loop using splice , and then obtain a reference to the same Vec immediately afterwards. The err",
+        "relevance_score": 0.3136200716845878,
+        "published_date": "2024-01-21T13:24:39.000Z",
+        "freshness_signal": {
+          "published_date": "2024-01-21T13:24:39.000Z",
+          "inferred": false,
+          "confidence": "extracted"
+        },
+        "evidence_score": {
+          "final": 0.3136200716845878,
+          "components": {
+            "base_rrf": 0.014705882352941176,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.75,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1.1333333333333333
+          },
+          "explanation": "base=0.015, domain=1.00, lex=0.75, engines=1"
+        }
+      },
+      {
+        "title": "Difficulty implementing a simplified borrow-checker in JavaScript",
+        "url": "https://stackoverflow.com/questions/66407890/difficulty-implementing-a-simplified-borrow-checker-in-javascript",
+        "snippet": "For all intents and purposes, I have a bunch of functions and function calls with this sort of AST structure. It's an array of functions. const ast = [ { type: 'function', name: 'doX', inputs: [ { nam",
+        "relevance_score": 0.26492130278946546,
+        "published_date": "2021-02-28T10:09:49.000Z",
+        "freshness_signal": {
+          "published_date": "2021-02-28T10:09:49.000Z",
+          "inferred": false,
+          "confidence": "extracted"
+        },
+        "evidence_score": {
+          "final": 0.26492130278946546,
+          "components": {
+            "base_rrf": 0.014492753623188406,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.5,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1.1333333333333333
+          },
+          "explanation": "base=0.014, domain=1.00, lex=0.50, engines=1"
+        }
+      },
+      {
+        "title": "Rust: Mutable borrow returns non-mutable borrow",
+        "url": "https://stackoverflow.com/questions/66501707/rust-mutable-borrow-returns-non-mutable-borrow",
+        "snippet": "Apologies if this is asked somewhere else before, but I'm not sure how to search for an answer to this one. I have a piece of simplified code that demonstrates an issue I'm having in a larger piece of",
+        "relevance_score": 0.24813895781637718,
+        "published_date": "2021-03-06T02:08:38.000Z",
+        "freshness_signal": {
+          "published_date": "2021-03-06T02:08:38.000Z",
+          "inferred": false,
+          "confidence": "extracted"
+        },
+        "evidence_score": {
+          "final": 0.24813895781637718,
+          "components": {
+            "base_rrf": 0.015384615384615385,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.5,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.015, domain=1.00, lex=0.50, engines=1"
+        }
+      }
+    ],
+    "query": "rust borrow checker explained",
+    "engines_used": [
+      "stackoverflow",
+      "crates-io"
+    ],
+    "total_time_ms": 873,
+    "response_time_ms": 873,
+    "search_time_ms": 870,
+    "fetch_time_ms": 0,
+    "query_understanding": {
+      "intent": "code",
+      "entities": [
+        "rust"
+      ],
+      "date_hint": null,
+      "language": "en",
+      "is_brand_collision_prone": false,
+      "rewrites": [],
+      "compound_terms": []
+    },
+    "queries_executed": [
+      "rust borrow checker explained"
+    ],
+    "engine_telemetry": [
+      {
+        "name": "stackoverflow",
+        "latency_ms": 537,
+        "result_count": 10,
+        "outcome": "ok",
+        "dedup_kept": 9
+      },
+      {
+        "name": "devdocs",
+        "latency_ms": 8,
+        "result_count": 1,
+        "outcome": "ok",
+        "dedup_kept": 0
+      },
+      {
+        "name": "duckduckgo",
+        "latency_ms": 835,
+        "result_count": 0,
+        "outcome": "error",
+        "dedup_kept": 0,
+        "error": "DDG returned 202 captcha challenge"
+      },
+      {
+        "name": "mdn",
+        "latency_ms": 717,
+        "result_count": 10,
+        "outcome": "ok",
+        "dedup_kept": 0
+      },
+      {
+        "name": "crates-io",
+        "latency_ms": 808,
+        "result_count": 10,
+        "outcome": "ok",
+        "dedup_kept": 1
+      }
+    ],
+    "engine_warnings": [
+      {
+        "engine": "duckduckgo",
+        "code": "error",
+        "message": "DDG returned 202 captcha challenge"
+      }
+    ],
+    "engine_pool": {
+      "healthy": 4,
+      "total": 5,
+      "degraded": true
+    }
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-03T14:39:44.422Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n{\"ts\":\"2026-12-03T14:39:44.443Z\",\"level\":\"info\",\"msg\":\"search provider selected\",\"module\":\"providers\",\"data\":{\"provider\":\"core\"}}\n{\"ts\":\"2026-12-03T14:39:44.449Z\",\"level\":\"info\",\"msg\":\"orchestrator dispatching engines\",\"module\":\"search\",\"data\":{\"vertical\":\"code\",\"engineCount\":5,\"hasDateBound\":false}}\n"
+}

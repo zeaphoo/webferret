@@ -1,0 +1,211 @@
+{
+  "meta": {
+    "id": "g01",
+    "tool": "search",
+    "args": [
+      "search",
+      "rust async runtime tokio",
+      "--json",
+      "--search-depth=fast",
+      "--force-refresh"
+    ],
+    "fixture": {
+      "id": "g01",
+      "tier": "fast",
+      "query": "rust async runtime tokio",
+      "why": "general baseline"
+    },
+    "captured_at": "2026-12-03T14:37:36.249Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "duration_ms": 3745,
+    "exit_code": 0,
+    "timed_out": false,
+    "spawn_error": null,
+    "parse_error": null,
+    "stdout_bytes": 5678,
+    "wigolo_version": "0.3.5"
+  },
+  "result": {
+    "status": "partial",
+    "reason": "some_engines_failed",
+    "results": [
+      {
+        "title": "Rust Programming Language",
+        "url": "https://rust-lang.org/",
+        "snippet": "Rust is blazingly fast and memory-efficient: with no runtime or garbage collector, it can power performance-critical services, run on …Read more",
+        "relevance_score": 1,
+        "evidence_score": {
+          "final": 1,
+          "components": {
+            "base_rrf": 0.21147540983606558,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.5,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.211, domain=1.00, lex=0.50, engines=1"
+        }
+      },
+      {
+        "title": "Rust 程序设计语言",
+        "url": "https://rust-lang.org/zh-CN/",
+        "snippet": "生产环境中的 Rust 全世界已有数百家公司在生产环境中使用 Rust，以达到快速、跨平台、低资源占用的目的。 很多著名且受欢迎的 …Read more",
+        "relevance_score": 0.8326039843294158,
+        "evidence_score": {
+          "final": 0.8326039843294158,
+          "components": {
+            "base_rrf": 0.21129032258064517,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.25,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.211, domain=1.00, lex=0.25, engines=1"
+        }
+      },
+      {
+        "title": "Rust - Explore, Build and Survive",
+        "url": "https://rust.facepunch.com/",
+        "snippet": "The only aim in Rust is to survive. Everything wants you to die - the island’s wildlife and other inhabitants, the environment, other …Read more",
+        "relevance_score": 0.1409511031604055,
+        "evidence_score": {
+          "final": 0.1409511031604055,
+          "components": {
+            "base_rrf": 0.03576923076923077,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.25,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.036, domain=1.00, lex=0.25, engines=1"
+        }
+      },
+      {
+        "title": "Rust - Play - Rust",
+        "url": "https://rust.facepunch.com/play",
+        "snippet": "The only aim in Rust is to survive. Everything wants you to die - the island’s wildlife and other inhabitants, the environment, other …Read more",
+        "relevance_score": 0.13968433028655172,
+        "evidence_score": {
+          "final": 0.13968433028655172,
+          "components": {
+            "base_rrf": 0.03544776119402985,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.25,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.035, domain=1.00, lex=0.25, engines=1"
+        }
+      },
+      {
+        "title": "Rust (programming language) - Wikipedia",
+        "url": "https://en.wikipedia.org/wiki/Rust_(programming_language)",
+        "snippet": "Software developer Graydon Hoare created Rust in 2006 while working at Mozilla, which officially sponsored the project in 2009. The …Read more",
+        "relevance_score": 0.08250565245478035,
+        "evidence_score": {
+          "final": 0.08250565245478035,
+          "components": {
+            "base_rrf": 0.020937499999999998,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.25,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.021, domain=1.00, lex=0.25, engines=1"
+        }
+      },
+      {
+        "title": "Rust - Wikipedia",
+        "url": "https://en.wikipedia.org/wiki/Rust",
+        "snippet": "Rust is permeable to air and water, therefore the interior metallic iron beneath a rust layer continues to corrode. Rust prevention thus …Read more",
+        "relevance_score": 0.07938246638954426,
+        "evidence_score": {
+          "final": 0.07938246638954426,
+          "components": {
+            "base_rrf": 0.020144927536231885,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.25,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.020, domain=1.00, lex=0.25, engines=1"
+        }
+      }
+    ],
+    "query": "rust async runtime tokio",
+    "engines_used": [
+      "bing"
+    ],
+    "total_time_ms": 2574,
+    "response_time_ms": 2574,
+    "search_time_ms": 2573,
+    "fetch_time_ms": 0,
+    "query_understanding": {
+      "intent": "general",
+      "entities": [
+        "rust"
+      ],
+      "date_hint": null,
+      "language": "en",
+      "is_brand_collision_prone": false,
+      "rewrites": [],
+      "compound_terms": []
+    },
+    "queries_executed": [
+      "rust async runtime tokio"
+    ],
+    "engine_telemetry": [
+      {
+        "name": "bing",
+        "latency_ms": 486,
+        "result_count": 10,
+        "outcome": "ok",
+        "dedup_kept": 10
+      },
+      {
+        "name": "duckduckgo",
+        "latency_ms": 2551,
+        "result_count": 0,
+        "outcome": "error",
+        "dedup_kept": 0,
+        "error": "DDG returned 202 captcha challenge"
+      },
+      {
+        "name": "wikipedia",
+        "latency_ms": 346,
+        "result_count": 0,
+        "outcome": "ok",
+        "dedup_kept": 0
+      }
+    ],
+    "engine_warnings": [
+      {
+        "engine": "duckduckgo",
+        "code": "error",
+        "message": "DDG returned 202 captcha challenge"
+      }
+    ],
+    "engine_pool": {
+      "healthy": 1,
+      "total": 3,
+      "degraded": true,
+      "reasons": [
+        "pool_collapsed"
+      ]
+    }
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-03T14:37:33.613Z\",\"level\":\"info\",\"msg\":\"migration applied\",\"module\":\"cache\",\"data\":{\"name\":\"001-sqlite-vec\"}}\n{\"ts\":\"2026-12-03T14:37:33.614Z\",\"level\":\"info\",\"msg\":\"migration applied\",\"module\":\"cache\",\"data\":{\"name\":\"002-feed-items\"}}\n{\"ts\":\"2026-12-03T14:37:33.615Z\",\"level\":\"info\",\"msg\":\"migration applied\",\"module\":\"cache\",\"data\":{\"name\":\"003-crawl-etags\"}}\n{\"ts\":\"2026-12-03T14:37:33.615Z\",\"level\":\"info\",\"msg\":\"migration applied\",\"module\":\"cache\",\"data\":{\"name\":\"004-watch-jobs\"}}\n{\"ts\":\"2026-12-03T14:37:33.615Z\",\"level\":\"info\",\"msg\":\"migration applied\",\"module\":\"cache\",\"data\":{\"name\":\"005-tls-routing\"}}\n{\"ts\":\"2026-12-03T14:37:33.616Z\",\"level\":\"info\",\"msg\":\"migration applied\",\"module\":\"cache\",\"data\":{\"name\":\"006-url-cache-http-status\"}}\n{\"ts\":\"2026-12-03T14:37:33.616Z\",\"level\":\"info\",\"msg\":\"migration applied\",\"module\":\"cache\",\"data\":{\"name\":\"007-drop-lp-routing\"}}\n{\"ts\":\"2026-12-03T14:37:33.617Z\",\"level\":\"info\",\"msg\":\"migration applied\",\"module\":\"cache\",\"data\":{\"name\":\"008-antibot-clearance\"}}\n{\"ts\":\"2026-12-03T14:37:33.618Z\",\"level\":\"info\",\"msg\":\"migration applied\",\"module\":\"cache\",\"data\":{\"name\":\"009-content-completeness\"}}\n{\"ts\":\"2026-12-03T14:37:33.618Z\",\"level\":\"info\",\"msg\":\"migration applied\",\"module\":\"cache\",\"data\":{\"name\":\"010-clearance-route\"}}\n{\"ts\":\"2026-12-03T14:37:33.619Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n{\"ts\":\"2026-12-03T14:37:33.628Z\",\"level\":\"info\",\"msg\":\"search provider selected\",\"module\":\"providers\",\"data\":{\"provider\":\"core\"}}\n{\"ts\":\"2026-12-03T14:37:33.632Z\",\"level\":\"info\",\"msg\":\"orchestrator dispatching engines\",\"module\":\"search\",\"data\":{\"vertical\":\"general\",\"engineCount\":3,\"hasDateBound\":false}}\n"
+}

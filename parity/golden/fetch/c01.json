@@ -1,0 +1,40 @@
+{
+  "meta": {
+    "id": "c01",
+    "tool": "fetch",
+    "args": [
+      "fetch",
+      "https://crates.io/crates/serde",
+      "--json",
+      "--force-refresh"
+    ],
+    "fixture": {
+      "id": "c01",
+      "url": "https://crates.io/crates/serde",
+      "tier_hint": "http",
+      "kind": "crates.io (SPA-ish)"
+    },
+    "captured_at": "2026-12-03T14:48:40.815Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "duration_ms": 2146,
+    "exit_code": 1,
+    "timed_out": false,
+    "spawn_error": null,
+    "parse_error": null,
+    "stdout_bytes": 210,
+    "wigolo_version": "0.3.5"
+  },
+  "result": {
+    "url": "https://crates.io/crates/serde",
+    "title": "",
+    "markdown": "",
+    "metadata": {},
+    "links": [],
+    "images": [],
+    "cached": false,
+    "error": "Upstream returned HTTP 404",
+    "http_status": 404
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-03T14:48:39.724Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n"
+}

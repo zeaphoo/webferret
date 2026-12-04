@@ -1,0 +1,586 @@
+{
+  "meta": {
+    "id": "e04",
+    "tool": "search",
+    "args": [
+      "search",
+      "TypeError cannot read properties of undefined",
+      "--json",
+      "--search-depth=balanced",
+      "--force-refresh"
+    ],
+    "fixture": {
+      "id": "e04",
+      "tier": "full",
+      "query": "TypeError cannot read properties of undefined",
+      "why": "error intent: PascalCase *Error"
+    },
+    "captured_at": "2026-12-03T14:39:38.024Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "duration_ms": 95694,
+    "exit_code": 0,
+    "timed_out": false,
+    "spawn_error": null,
+    "parse_error": null,
+    "stdout_bytes": 25476,
+    "wigolo_version": "0.3.5"
+  },
+  "result": {
+    "status": "partial",
+    "reason": "some_engines_failed",
+    "results": [
+      {
+        "title": "TypeError: null/undefined has no properties",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Errors/No_properties",
+        "snippet": "The JavaScript exception \"null (or undefined) has no properties\" occurs when you\nattempt to access properties of null and undefined. They\ndon't have any.",
+        "relevance_score": 0.9054009969024908,
+        "evidence_score": {
+          "final": 0.9054009969024908,
+          "components": {
+            "base_rrf": 0.06139344262295082,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.6,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1,
+            "cross_encoder": 0.621603987609963
+          },
+          "explanation": "base=0.061, domain=1.00, lex=0.60, engines=1, xenc=0.62"
+        },
+        "fetch_failed": "total_timeout",
+        "content_from_snippet": true
+      },
+      {
+        "title": "TypeError: Cannot read properties of undefined (reading &#39;id&#39;)",
+        "url": "https://stackoverflow.com/questions/68959632/typeerror-cannot-read-properties-of-undefined-reading-id",
+        "snippet": "I have this error in my terminal: TypeError: Cannot read properties of undefined (reading 'id') I'm trying to test the call to an API, but the error appears. My function: itemToForm = () =&gt; { this.",
+        "relevance_score": 0.7796803325303178,
+        "published_date": "2021-08-27T21:43:39.000Z",
+        "freshness_signal": {
+          "published_date": "2021-08-27T21:43:39.000Z",
+          "inferred": false,
+          "confidence": "extracted"
+        },
+        "evidence_score": {
+          "final": 0.7796803325303178,
+          "components": {
+            "base_rrf": 0.015873015873015872,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 1,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1.3,
+            "cross_encoder": 0.9883048873640929
+          },
+          "explanation": "base=0.016, domain=1.00, lex=1.00, engines=1, xenc=0.99"
+        },
+        "fetch_failed": "total_timeout",
+        "content_from_snippet": true
+      },
+      {
+        "title": "Uncaught TypeError: Cannot read properties of undefined (reading &#39;remove&#39;)",
+        "url": "https://stackoverflow.com/questions/70719360/uncaught-typeerror-cannot-read-properties-of-undefined-reading-remove",
+        "snippet": "What's the problem in my code? Uncaught TypeError: Cannot read properties of undefined (reading 'remove') and Uncaught TypeError: Cannot read properties of undefined (reading 'add') document.querySele",
+        "relevance_score": 0.766852800457642,
+        "published_date": "2022-01-15T06:35:00.000Z",
+        "freshness_signal": {
+          "published_date": "2022-01-15T06:35:00.000Z",
+          "inferred": false,
+          "confidence": "extracted"
+        },
+        "evidence_score": {
+          "final": 0.766852800457642,
+          "components": {
+            "base_rrf": 0.014285714285714285,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 1,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1.3,
+            "cross_encoder": 1
+          },
+          "explanation": "base=0.014, domain=1.00, lex=1.00, engines=1, xenc=1.00"
+        },
+        "fetch_failed": "total_timeout",
+        "content_from_snippet": true
+      },
+      {
+        "title": "ERROR Cannot read properties of undefined (reading &#39;configurations&#39;). TypeError: Cannot read properties of undefined (reading &#39;configurations&#39;)",
+        "url": "https://stackoverflow.com/questions/72479193/error-cannot-read-properties-of-undefined-reading-configurations-typeerror",
+        "snippet": "I installed @react-native-community/cli-platform-android in my react-native project, now I am getting &quot;error Cannot read properties of undefined (reading 'configurations'). TypeError: Cannot read",
+        "relevance_score": 0.7553767659416242,
+        "published_date": "2022-06-02T16:08:42.000Z",
+        "freshness_signal": {
+          "published_date": "2022-06-02T16:08:42.000Z",
+          "inferred": false,
+          "confidence": "extracted"
+        },
+        "evidence_score": {
+          "final": 0.7553767659416242,
+          "components": {
+            "base_rrf": 0.015384615384615385,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 1,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1.3,
+            "cross_encoder": 0.9104768489867368
+          },
+          "explanation": "base=0.015, domain=1.00, lex=1.00, engines=1, xenc=0.91"
+        },
+        "fetch_failed": "total_timeout",
+        "content_from_snippet": true
+      },
+      {
+        "title": "&#215; TypeError: Cannot read properties of undefined (reading &#39;map&#39;)",
+        "url": "https://stackoverflow.com/questions/69080597/%c3%97-typeerror-cannot-read-properties-of-undefined-reading-map",
+        "snippet": "When I try to run this code it gives me this error: × TypeError: Cannot read properties of undefined (reading 'map') Why does it happen? How can I make it work? import React from 'react'; import Grid ",
+        "relevance_score": 0.7525492500411339,
+        "published_date": "2021-09-06T21:56:50.000Z",
+        "freshness_signal": {
+          "published_date": "2021-09-06T21:56:50.000Z",
+          "inferred": false,
+          "confidence": "extracted"
+        },
+        "evidence_score": {
+          "final": 0.7525492500411339,
+          "components": {
+            "base_rrf": 0.016129032258064516,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 1,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1.3,
+            "cross_encoder": 0.8696184217740333
+          },
+          "explanation": "base=0.016, domain=1.00, lex=1.00, engines=1, xenc=0.87"
+        },
+        "fetch_failed": "total_timeout",
+        "content_from_snippet": true
+      },
+      {
+        "title": "TypeError: Cannot read properties of undefined (reading &#39;tree&#39;)",
+        "url": "https://stackoverflow.com/questions/74860263/typeerror-cannot-read-properties-of-undefined-reading-tree",
+        "snippet": "my schema file is here import * as mongoose from &quot;mongoose&quot;; export const memberAddressSchema = new mongoose.Schema({ mumber_id: { type: String, required: true }, city_id: { type: String, re",
+        "relevance_score": 0.7312881606995063,
+        "published_date": "2022-12-20T08:26:18.000Z",
+        "freshness_signal": {
+          "published_date": "2022-12-20T08:26:18.000Z",
+          "inferred": false,
+          "confidence": "extracted"
+        },
+        "evidence_score": {
+          "final": 0.7312881606995063,
+          "components": {
+            "base_rrf": 0.014705882352941176,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 1,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1.3,
+            "cross_encoder": 0.8410635830751191
+          },
+          "explanation": "base=0.015, domain=1.00, lex=1.00, engines=1, xenc=0.84"
+        },
+        "fetch_failed": "total_timeout",
+        "content_from_snippet": true
+      },
+      {
+        "title": "TypeError: Cannot read properties of undefined (reading &#39;clientModules&#39;)",
+        "url": "https://stackoverflow.com/questions/77803300/typeerror-cannot-read-properties-of-undefined-reading-clientmodules",
+        "snippet": "The project's pages work fine with npm run dev and I do not get these errors with the pages with vercel --prod. The problems show up when I generate a production build and run the app with next start.",
+        "relevance_score": 0.7264631313376638,
+        "published_date": "2024-01-11T22:06:07.000Z",
+        "freshness_signal": {
+          "published_date": "2024-01-11T22:06:07.000Z",
+          "inferred": false,
+          "confidence": "extracted"
+        },
+        "evidence_score": {
+          "final": 0.7264631313376638,
+          "components": {
+            "base_rrf": 0.014492753623188406,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 1,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1.3,
+            "cross_encoder": 0.830223248616616
+          },
+          "explanation": "base=0.014, domain=1.00, lex=1.00, engines=1, xenc=0.83"
+        },
+        "fetch_failed": "total_timeout",
+        "content_from_snippet": true
+      },
+      {
+        "title": "React - uncaught TypeError: Cannot read property &#39;setState&#39; of undefined",
+        "url": "https://stackoverflow.com/questions/32317154/react-uncaught-typeerror-cannot-read-property-setstate-of-undefined",
+        "snippet": "I am getting the following error Uncaught TypeError: Cannot read property 'setState' of undefined even after binding delta in the constructor. class Counter extends React.Component { constructor(props",
+        "relevance_score": 0.7261314883480344,
+        "published_date": "2015-08-31T18:00:06.000Z",
+        "freshness_signal": {
+          "published_date": "2015-08-31T18:00:06.000Z",
+          "inferred": false,
+          "confidence": "extracted"
+        },
+        "evidence_score": {
+          "final": 0.7261314883480344,
+          "components": {
+            "base_rrf": 0.01639344262295082,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.8,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1.2,
+            "cross_encoder": 0.863572185645505
+          },
+          "explanation": "base=0.016, domain=1.00, lex=0.80, engines=1, xenc=0.86"
+        },
+        "fetch_failed": "total_timeout",
+        "content_from_snippet": true
+      },
+      {
+        "title": "Uncaught TypeError: Cannot read property &#39;linear&#39; of undefined",
+        "url": "https://stackoverflow.com/questions/38450349/uncaught-typeerror-cannot-read-property-linear-of-undefined",
+        "snippet": "I'm new to D3 and getting the following error in my demo script - FirstD3.jsp:31 Uncaught TypeError: Cannot read property 'linear' of undefined My demo code is as follow &lt;!DOCTYPE html&gt; &lt;html",
+        "relevance_score": 0.7118713727190022,
+        "published_date": "2016-07-19T05:42:13.000Z",
+        "freshness_signal": {
+          "published_date": "2016-07-19T05:42:13.000Z",
+          "inferred": false,
+          "confidence": "extracted"
+        },
+        "evidence_score": {
+          "final": 0.7118713727190022,
+          "components": {
+            "base_rrf": 0.015151515151515152,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.8,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1.2,
+            "cross_encoder": 0.8474854908760089
+          },
+          "explanation": "base=0.015, domain=1.00, lex=0.80, engines=1, xenc=0.85"
+        },
+        "fetch_failed": "total_timeout",
+        "content_from_snippet": true
+      },
+      {
+        "title": "Copy text to clipboard: Cannot read properties of undefined reading &#39;writeText&#39;",
+        "url": "https://stackoverflow.com/questions/71873824/copy-text-to-clipboard-cannot-read-properties-of-undefined-reading-writetext",
+        "snippet": "I have a button When I clicked on COPY copyImageLinkText({ mouseenter, mouseleave }, e) { this.showCopiedText = !this.showCopiedText navigator.clipboard.writeText(this.imageLink) clearTimeout(this._ti",
+        "relevance_score": 0.5039034059883509,
+        "published_date": "2022-04-14T15:10:10.000Z",
+        "freshness_signal": {
+          "published_date": "2022-04-14T15:10:10.000Z",
+          "inferred": false,
+          "confidence": "extracted"
+        },
+        "evidence_score": {
+          "final": 0.5039034059883509,
+          "components": {
+            "base_rrf": 0.015625,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.8,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1.2,
+            "cross_encoder": 0
+          },
+          "explanation": "base=0.016, domain=1.00, lex=0.80, engines=1, xenc=0.00"
+        },
+        "fetch_failed": "total_timeout",
+        "content_from_snippet": true
+      }
+    ],
+    "query": "TypeError cannot read properties of undefined",
+    "engines_used": [
+      "stackoverflow",
+      "mdn"
+    ],
+    "total_time_ms": 94132,
+    "response_time_ms": 94132,
+    "search_time_ms": 94022,
+    "fetch_time_ms": 107,
+    "query_understanding": {
+      "intent": "code",
+      "entities": [
+        "TypeError"
+      ],
+      "date_hint": null,
+      "language": "en",
+      "is_brand_collision_prone": false,
+      "rewrites": [],
+      "compound_terms": []
+    },
+    "queries_executed": [
+      "TypeError cannot read properties of undefined"
+    ],
+    "engine_telemetry": [
+      {
+        "name": "stackoverflow",
+        "latency_ms": 491,
+        "result_count": 10,
+        "outcome": "ok",
+        "dedup_kept": 9
+      },
+      {
+        "name": "devdocs",
+        "latency_ms": 5,
+        "result_count": 0,
+        "outcome": "ok",
+        "dedup_kept": 0
+      },
+      {
+        "name": "duckduckgo",
+        "latency_ms": 707,
+        "result_count": 0,
+        "outcome": "error",
+        "dedup_kept": 0,
+        "error": "DDG returned 202 captcha challenge"
+      },
+      {
+        "name": "mdn",
+        "latency_ms": 199,
+        "result_count": 10,
+        "outcome": "ok",
+        "dedup_kept": 1
+      },
+      {
+        "name": "crates-io",
+        "latency_ms": 937,
+        "result_count": 0,
+        "outcome": "error",
+        "dedup_kept": 0,
+        "error": "off_query: 10 results share too little with the query"
+      }
+    ],
+    "engine_warnings": [
+      {
+        "engine": "duckduckgo",
+        "code": "error",
+        "message": "DDG returned 202 captcha challenge"
+      },
+      {
+        "engine": "crates-io",
+        "code": "off_query",
+        "message": "off_query: 10 results share too little with the query"
+      }
+    ],
+    "engine_pool": {
+      "healthy": 2,
+      "total": 5,
+      "degraded": true,
+      "reasons": [
+        "pool_collapsed"
+      ]
+    },
+    "evidence": [
+      {
+        "title": "Uncaught TypeError: Cannot read properties of undefined (reading &#39;remove&#39;)",
+        "url": "https://stackoverflow.com/questions/70719360/uncaught-typeerror-cannot-read-properties-of-undefined-reading-remove",
+        "section_heading": null,
+        "excerpt": "What's the problem in my code? Uncaught TypeError: Cannot read properties of undefined (reading 'remove') and Uncaught TypeError: Cannot read properties of undefined (reading 'add') document.querySele",
+        "score": 9.259718894958496,
+        "citation_id": "497767643efc",
+        "source_span": {
+          "start": 0,
+          "end": 200
+        }
+      },
+      {
+        "title": "TypeError: Cannot read properties of undefined (reading &#39;id&#39;)",
+        "url": "https://stackoverflow.com/questions/68959632/typeerror-cannot-read-properties-of-undefined-reading-id",
+        "section_heading": null,
+        "excerpt": "I have this error in my terminal: TypeError: Cannot read properties of undefined (reading 'id') I'm trying to test the call to an API, but the error appears. My function: itemToForm = () =&gt; { this.",
+        "score": 8.886786460876465,
+        "citation_id": "70d5f056cfe0",
+        "source_span": {
+          "start": 0,
+          "end": 200
+        }
+      },
+      {
+        "title": "React - uncaught TypeError: Cannot read property &#39;setState&#39; of undefined",
+        "url": "https://stackoverflow.com/questions/32317154/react-uncaught-typeerror-cannot-read-property-setstate-of-undefined",
+        "section_heading": null,
+        "excerpt": "I am getting the following error Uncaught TypeError: Cannot read property 'setState' of undefined even after binding delta in the constructor. class Counter extends React.Component { constructor(props",
+        "score": 8.607556343078613,
+        "citation_id": "6292191da55e",
+        "source_span": {
+          "start": 0,
+          "end": 200
+        }
+      },
+      {
+        "title": "&#215; TypeError: Cannot read properties of undefined (reading &#39;map&#39;)",
+        "url": "https://stackoverflow.com/questions/69080597/%c3%97-typeerror-cannot-read-properties-of-undefined-reading-map",
+        "section_heading": null,
+        "excerpt": "When I try to run this code it gives me this error: × TypeError: Cannot read properties of undefined (reading 'map') Why does it happen? How can I make it work? import React from 'react'; import Grid",
+        "score": 8.023505210876465,
+        "citation_id": "40e393c94b03",
+        "source_span": {
+          "start": 0,
+          "end": 199
+        }
+      },
+      {
+        "title": "ERROR Cannot read properties of undefined (reading &#39;configurations&#39;). TypeError: Cannot read properties of undefined (reading &#39;configurations&#39;)",
+        "url": "https://stackoverflow.com/questions/72479193/error-cannot-read-properties-of-undefined-reading-configurations-typeerror",
+        "section_heading": null,
+        "excerpt": "I installed @react-native-community/cli-platform-android in my react-native project, now I am getting &quot;error Cannot read properties of undefined (reading 'configurations'). TypeError: Cannot read",
+        "score": 7.7980499267578125,
+        "citation_id": "ff535620016f",
+        "source_span": {
+          "start": 0,
+          "end": 200
+        }
+      },
+      {
+        "title": "Uncaught TypeError: Cannot read property &#39;linear&#39; of undefined",
+        "url": "https://stackoverflow.com/questions/38450349/uncaught-typeerror-cannot-read-property-linear-of-undefined",
+        "section_heading": null,
+        "excerpt": "I'm new to D3 and getting the following error in my demo script - FirstD3.jsp:31 Uncaught TypeError: Cannot read property 'linear' of undefined My demo code is as follow &lt;!DOCTYPE html&gt; &lt;html",
+        "score": 7.526847839355469,
+        "citation_id": "4cc9adb1d2c5",
+        "source_span": {
+          "start": 0,
+          "end": 200
+        }
+      },
+      {
+        "title": "TypeError: null/undefined has no properties",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Errors/No_properties",
+        "section_heading": null,
+        "excerpt": "The JavaScript exception \"null (or undefined) has no properties\" occurs when you\nattempt to access properties of null and undefined. They\ndon't have any.",
+        "score": -0.15723781287670135,
+        "citation_id": "644ae6d978c4",
+        "source_span": {
+          "start": 0,
+          "end": 153
+        }
+      },
+      {
+        "title": "TypeError: Cannot read properties of undefined (reading &#39;clientModules&#39;)",
+        "url": "https://stackoverflow.com/questions/77803300/typeerror-cannot-read-properties-of-undefined-reading-clientmodules",
+        "section_heading": null,
+        "excerpt": "The project's pages work fine with npm run dev and I do not get these errors with the pages with vercel --prod. The problems show up when I generate a production build and run the app with next start.",
+        "score": -11.411916732788086,
+        "citation_id": "dd3726c31824",
+        "source_span": {
+          "start": 0,
+          "end": 200
+        }
+      },
+      {
+        "title": "Copy text to clipboard: Cannot read properties of undefined reading &#39;writeText&#39;",
+        "url": "https://stackoverflow.com/questions/71873824/copy-text-to-clipboard-cannot-read-properties-of-undefined-reading-writetext",
+        "section_heading": null,
+        "excerpt": "I have a button When I clicked on COPY copyImageLinkText({ mouseenter, mouseleave }, e) { this.showCopiedText = !this.showCopiedText navigator.clipboard.writeText(this.imageLink) clearTimeout(this._ti",
+        "score": -11.460884094238281,
+        "citation_id": "20da0d7c1b9b",
+        "source_span": {
+          "start": 0,
+          "end": 200
+        }
+      },
+      {
+        "title": "TypeError: Cannot read properties of undefined (reading &#39;tree&#39;)",
+        "url": "https://stackoverflow.com/questions/74860263/typeerror-cannot-read-properties-of-undefined-reading-tree",
+        "section_heading": null,
+        "excerpt": "my schema file is here import * as mongoose from &quot;mongoose&quot;; export const memberAddressSchema = new mongoose.Schema({ mumber_id: { type: String, required: true }, city_id: { type: String, re",
+        "score": -11.474187850952148,
+        "citation_id": "02a5479040b3",
+        "source_span": {
+          "start": 0,
+          "end": 200
+        }
+      }
+    ],
+    "citations": [
+      {
+        "index": 1,
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Errors/No_properties",
+        "title": "TypeError: null/undefined has no properties",
+        "snippet": "The JavaScript exception \"null (or undefined) has no properties\" occurs when you\nattempt to access properties of null and undefined. They\ndon't have any.",
+        "citation_id": "644ae6d978c4"
+      },
+      {
+        "index": 2,
+        "url": "https://stackoverflow.com/questions/68959632/typeerror-cannot-read-properties-of-undefined-reading-id",
+        "title": "TypeError: Cannot read properties of undefined (reading &#39;id&#39;)",
+        "snippet": "I have this error in my terminal: TypeError: Cannot read properties of undefined (reading 'id') I'm trying to test the call to an API, but the error appears. My function: itemToForm = () =&gt; { this.",
+        "citation_id": "70d5f056cfe0"
+      },
+      {
+        "index": 3,
+        "url": "https://stackoverflow.com/questions/70719360/uncaught-typeerror-cannot-read-properties-of-undefined-reading-remove",
+        "title": "Uncaught TypeError: Cannot read properties of undefined (reading &#39;remove&#39;)",
+        "snippet": "What's the problem in my code? Uncaught TypeError: Cannot read properties of undefined (reading 'remove') and Uncaught TypeError: Cannot read properties of undefined (reading 'add') document.querySele",
+        "citation_id": "497767643efc"
+      },
+      {
+        "index": 4,
+        "url": "https://stackoverflow.com/questions/72479193/error-cannot-read-properties-of-undefined-reading-configurations-typeerror",
+        "title": "ERROR Cannot read properties of undefined (reading &#39;configurations&#39;). TypeError: Cannot read properties of undefined (reading &#39;configurations&#39;)",
+        "snippet": "I installed @react-native-community/cli-platform-android in my react-native project, now I am getting &quot;error Cannot read properties of undefined (reading 'configurations'). TypeError: Cannot read",
+        "citation_id": "ff535620016f"
+      },
+      {
+        "index": 5,
+        "url": "https://stackoverflow.com/questions/69080597/%c3%97-typeerror-cannot-read-properties-of-undefined-reading-map",
+        "title": "&#215; TypeError: Cannot read properties of undefined (reading &#39;map&#39;)",
+        "snippet": "When I try to run this code it gives me this error: × TypeError: Cannot read properties of undefined (reading 'map') Why does it happen? How can I make it work? import React from 'react'; import Grid ",
+        "citation_id": "40e393c94b03"
+      },
+      {
+        "index": 6,
+        "url": "https://stackoverflow.com/questions/74860263/typeerror-cannot-read-properties-of-undefined-reading-tree",
+        "title": "TypeError: Cannot read properties of undefined (reading &#39;tree&#39;)",
+        "snippet": "my schema file is here import * as mongoose from &quot;mongoose&quot;; export const memberAddressSchema = new mongoose.Schema({ mumber_id: { type: String, required: true }, city_id: { type: String, re",
+        "citation_id": "02a5479040b3"
+      },
+      {
+        "index": 7,
+        "url": "https://stackoverflow.com/questions/77803300/typeerror-cannot-read-properties-of-undefined-reading-clientmodules",
+        "title": "TypeError: Cannot read properties of undefined (reading &#39;clientModules&#39;)",
+        "snippet": "The project's pages work fine with npm run dev and I do not get these errors with the pages with vercel --prod. The problems show up when I generate a production build and run the app with next start.",
+        "citation_id": "dd3726c31824"
+      },
+      {
+        "index": 8,
+        "url": "https://stackoverflow.com/questions/32317154/react-uncaught-typeerror-cannot-read-property-setstate-of-undefined",
+        "title": "React - uncaught TypeError: Cannot read property &#39;setState&#39; of undefined",
+        "snippet": "I am getting the following error Uncaught TypeError: Cannot read property 'setState' of undefined even after binding delta in the constructor. class Counter extends React.Component { constructor(props",
+        "citation_id": "6292191da55e"
+      },
+      {
+        "index": 9,
+        "url": "https://stackoverflow.com/questions/38450349/uncaught-typeerror-cannot-read-property-linear-of-undefined",
+        "title": "Uncaught TypeError: Cannot read property &#39;linear&#39; of undefined",
+        "snippet": "I'm new to D3 and getting the following error in my demo script - FirstD3.jsp:31 Uncaught TypeError: Cannot read property 'linear' of undefined My demo code is as follow &lt;!DOCTYPE html&gt; &lt;html",
+        "citation_id": "4cc9adb1d2c5"
+      },
+      {
+        "index": 10,
+        "url": "https://stackoverflow.com/questions/71873824/copy-text-to-clipboard-cannot-read-properties-of-undefined-reading-writetext",
+        "title": "Copy text to clipboard: Cannot read properties of undefined reading &#39;writeText&#39;",
+        "snippet": "I have a button When I clicked on COPY copyImageLinkText({ mouseenter, mouseleave }, e) { this.showCopiedText = !this.showCopiedText navigator.clipboard.writeText(this.imageLink) clearTimeout(this._ti",
+        "citation_id": "20da0d7c1b9b"
+      }
+    ]
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-03T14:38:03.599Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n{\"ts\":\"2026-12-03T14:38:03.609Z\",\"level\":\"info\",\"msg\":\"search provider selected\",\"module\":\"providers\",\"data\":{\"provider\":\"core\"}}\n{\"ts\":\"2026-12-03T14:38:03.613Z\",\"level\":\"info\",\"msg\":\"orchestrator dispatching engines\",\"module\":\"search\",\"data\":{\"vertical\":\"code\",\"engineCount\":5,\"hasDateBound\":false}}\n{\"ts\":\"2026-12-03T14:38:04.623Z\",\"level\":\"info\",\"msg\":\"Loading rerank model\",\"module\":\"reranker\",\"data\":{\"modelId\":\"Xenova/ms-marco-MiniLM-L-6-v2\"}}\ndtype not specified for \"model\". Using the default dtype (fp32) for this device (cpu).\n{\"ts\":\"2026-12-03T14:39:37.532Z\",\"level\":\"info\",\"msg\":\"rerank provider ready\",\"module\":\"providers\",\"data\":{\"provider\":\"rerank\",\"impl\":\"transformers\",\"modelId\":\"Xenova/ms-marco-MiniLM-L-6-v2\"}}\n"
+}

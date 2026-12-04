@@ -1,0 +1,70 @@
+{
+  "meta": {
+    "id": "p01",
+    "tool": "fetch",
+    "args": [
+      "fetch",
+      "https://arxiv.org/abs/1706.03762",
+      "--json",
+      "--force-refresh"
+    ],
+    "fixture": {
+      "id": "p01",
+      "url": "https://arxiv.org/abs/1706.03762",
+      "tier_hint": "http",
+      "kind": "arxiv abstract"
+    },
+    "captured_at": "2026-12-03T14:47:59.795Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "duration_ms": 2226,
+    "exit_code": 0,
+    "timed_out": false,
+    "spawn_error": null,
+    "parse_error": null,
+    "stdout_bytes": 4350,
+    "wigolo_version": "0.3.5"
+  },
+  "result": {
+    "url": "https://arxiv.org/abs/1706.03762",
+    "title": "Attention Is All You Need",
+    "markdown": "## Title:Attention Is All You Need\n\n[View PDF](https://arxiv.org/pdf/1706.03762) [HTML (experimental)](https://arxiv.org/html/1706.03762v7)\n\n> Abstract:The dominant sequence transduction models are based on complex recurrent or convolutional neural networks in an encoder-decoder configuration. The best performing models also connect the encoder and decoder through an attention mechanism. We propose a new simple network architecture, the Transformer, based solely on attention mechanisms, dispensing with recurrence and convolutions entirely. Experiments on two machine translation tasks show these models to be superior in quality while being more parallelizable and requiring significantly less time to train. Our model achieves 28.4 BLEU on the WMT 2014 English-to-German translation task, improving over the existing best results, including ensembles by over 2 BLEU. On the WMT 2014 English-to-French translation task, our model establishes a new single-model state-of-the-art BLEU score of 41.8 after training for 3.5 days on eight GPUs, a small fraction of the training costs of the best models from the literature. We show that the Transformer generalizes well to other tasks by applying it successfully to English constituency parsing both with large and limited training data.\n\n| Comments: |\n| --- |\n| Subjects: | Computation and Language (cs.CL); Machine Learning (cs.LG) |\n| Cite as: | arXiv:1706.03762 [cs.CL] |\n|  | (or arXiv:1706.03762v7 [cs.CL] for this version) |\n|  | https://doi.org/10.48550/arXiv.1706.03762 |\n\n## Submission history\n\nFrom: Llion Jones \\[[view email](https://arxiv.org/show-email/f53b7360/1706.03762)\\]  \n**[\\[v1\\]](https://arxiv.org/abs/1706.03762v1)** Mon, 12 Jun 2017 17:57:34 UTC (1,102 KB)  \n**[\\[v2\\]](https://arxiv.org/abs/1706.03762v2)** Mon, 19 Jun 2017 16:49:45 UTC (1,125 KB)  \n**[\\[v3\\]](https://arxiv.org/abs/1706.03762v3)** Tue, 20 Jun 2017 05:20:02 UTC (1,125 KB)  \n**[\\[v4\\]](https://arxiv.org/abs/1706.03762v4)** Fri, 30 Jun 2017 17:29:30 UTC (1,124 KB)  \n**[\\[v5\\]](https://arxiv.org/abs/1706.03762v5)** Wed, 6 Dec 2017 03:30:32 UTC (1,124 KB)  \n**[\\[v6\\]](https://arxiv.org/abs/1706.03762v6)** Mon, 24 Jul 2023 00:48:54 UTC (1,124 KB)  \n**\\[v7\\]** Wed, 2 Aug 2023 00:41:18 UTC (1,124 KB)  \n\n[Which authors of this paper are endorsers?](https://arxiv.org/auth/show-endorsers/1706.03762) | Disable MathJax ([What is MathJax?](https://info.arxiv.org/help/mathjax.html))",
+    "metadata": {
+      "title": "[1706.03762] Attention Is All You Need",
+      "description": "Abstract page for arXiv paper 1706.03762: Attention Is All You Need",
+      "og_image": "/static/browse/0.3.4/images/arxiv-logo-fb.png",
+      "og_type": "website",
+      "canonical_url": "https://arxiv.org/abs/1706.03762",
+      "author": "Ashish Vaswani, Noam Shazeer, Niki Parmar, Jakob Uszkoreit, Llion Jones, Aidan N. Gomez, Lukasz Kaiser, Illia Polosukhin",
+      "language": "en"
+    },
+    "links": [
+      "https://arxiv.org/pdf/1706.03762",
+      "https://arxiv.org/html/1706.03762v7",
+      "https://arxiv.org/show-email/f53b7360/1706.03762",
+      "https://arxiv.org/auth/show-endorsers/1706.03762",
+      "https://info.arxiv.org/help/mathjax.html"
+    ],
+    "images": [],
+    "cached": false,
+    "fetch_method": "http",
+    "http_status": 200,
+    "content_hash": "06ff58bdf780ed0d1ce0792211141d114aad5f682b1649293f00ed64eb03f2d5",
+    "evidence": [
+      {
+        "title": "Attention Is All You Need",
+        "url": "https://arxiv.org/abs/1706.03762",
+        "section_heading": "Title:Attention Is All You Need",
+        "excerpt": "> Abstract:The dominant sequence transduction models are based on complex recurrent or convolutional neural networks in an encoder-decoder configuration. The best performing models also connect the encoder and decoder through an attention mechanism. We propose a new simple network architecture, the Transformer, based solely on attention mechanisms, dispensing with recurrence and convolutions entirely. Experiments on two machine translation tasks show these models to be superior in quality while ",
+        "score": -9.492255210876465,
+        "citation_id": "786813b98ba7",
+        "source_span": {
+          "start": 141,
+          "end": 641
+        }
+      }
+    ],
+    "response_time_ms": 1000
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-03T14:47:58.619Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n{\"ts\":\"2026-12-03T14:47:58.979Z\",\"level\":\"info\",\"msg\":\"extract provider ready\",\"module\":\"providers\",\"data\":{\"provider\":\"extract\",\"impl\":\"v1\"}}\n{\"ts\":\"2026-12-03T14:47:59.250Z\",\"level\":\"info\",\"msg\":\"Loading rerank model\",\"module\":\"reranker\",\"data\":{\"modelId\":\"Xenova/ms-marco-MiniLM-L-6-v2\"}}\ndtype not specified for \"model\". Using the default dtype (fp32) for this device (cpu).\n{\"ts\":\"2026-12-03T14:47:59.475Z\",\"level\":\"info\",\"msg\":\"rerank provider ready\",\"module\":\"providers\",\"data\":{\"provider\":\"rerank\",\"impl\":\"transformers\",\"modelId\":\"Xenova/ms-marco-MiniLM-L-6-v2\"}}\n{\"ts\":\"2026-12-03T14:47:59.643Z\",\"level\":\"info\",\"msg\":\"EmbeddingService shut down\",\"module\":\"embedding\"}\n"
+}

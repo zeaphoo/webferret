@@ -1,0 +1,305 @@
+{
+  "meta": {
+    "id": "g06",
+    "tool": "search",
+    "args": [
+      "search",
+      "next",
+      "--json",
+      "--search-depth=fast",
+      "--force-refresh"
+    ],
+    "fixture": {
+      "id": "g06",
+      "tier": "fast",
+      "query": "next",
+      "why": "short token, brand collision guard path"
+    },
+    "captured_at": "2026-12-03T14:37:49.629Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "duration_ms": 4668,
+    "exit_code": 0,
+    "timed_out": false,
+    "spawn_error": null,
+    "parse_error": null,
+    "stdout_bytes": 7814,
+    "wigolo_version": "0.3.5"
+  },
+  "result": {
+    "status": "partial",
+    "reason": "some_engines_failed",
+    "results": [
+      {
+        "title": "Next",
+        "url": "https://en.wikipedia.org/wiki/Next",
+        "snippet": "",
+        "relevance_score": 1,
+        "evidence_score": {
+          "final": 1,
+          "components": {
+            "base_rrf": 0.05639344262295082,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 1,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.056, domain=1.00, lex=1.00, engines=1"
+        }
+      },
+      {
+        "title": "NeXT",
+        "url": "https://en.wikipedia.org/wiki/NeXT",
+        "snippet": "",
+        "relevance_score": 0.9838709677419354,
+        "evidence_score": {
+          "final": 0.9953113278319581,
+          "components": {
+            "base_rrf": 0.056129032258064517,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 1,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.056, domain=1.00, lex=1.00, engines=1"
+        }
+      },
+      {
+        "title": "Next Australian federal election",
+        "url": "https://en.wikipedia.org/wiki/Next_Australian_federal_election",
+        "snippet": "",
+        "relevance_score": 0.9682539682539681,
+        "evidence_score": {
+          "final": 0.9907715023994094,
+          "components": {
+            "base_rrf": 0.05587301587301587,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 1,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.056, domain=1.00, lex=1.00, engines=1"
+        }
+      },
+      {
+        "title": "Next Libyan presidential election",
+        "url": "https://en.wikipedia.org/wiki/Next_Libyan_presidential_election",
+        "snippet": "",
+        "relevance_score": 0.953125,
+        "evidence_score": {
+          "final": 0.986373546511628,
+          "components": {
+            "base_rrf": 0.055625,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 1,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.056, domain=1.00, lex=1.00, engines=1"
+        }
+      },
+      {
+        "title": "Next to Normal",
+        "url": "https://en.wikipedia.org/wiki/Next_to_Normal",
+        "snippet": "",
+        "relevance_score": 0.9384615384615385,
+        "evidence_score": {
+          "final": 0.9821109123434706,
+          "components": {
+            "base_rrf": 0.055384615384615386,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 1,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.055, domain=1.00, lex=1.00, engines=1"
+        }
+      },
+      {
+        "title": "Next United Kingdom general election",
+        "url": "https://en.wikipedia.org/wiki/Next_United_Kingdom_general_election",
+        "snippet": "",
+        "relevance_score": 0.9242424242424242,
+        "evidence_score": {
+          "final": 0.9779774489076816,
+          "components": {
+            "base_rrf": 0.05515151515151515,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 1,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.055, domain=1.00, lex=1.00, engines=1"
+        }
+      },
+      {
+        "title": "Next Indian general election",
+        "url": "https://en.wikipedia.org/wiki/Next_Indian_general_election",
+        "snippet": "",
+        "relevance_score": 0.9104477611940298,
+        "evidence_score": {
+          "final": 0.973967372440125,
+          "components": {
+            "base_rrf": 0.05492537313432836,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 1,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.055, domain=1.00, lex=1.00, engines=1"
+        }
+      },
+      {
+        "title": "Next Northern Ireland Assembly election",
+        "url": "https://en.wikipedia.org/wiki/Next_Northern_Ireland_Assembly_election",
+        "snippet": "",
+        "relevance_score": 0.8970588235294117,
+        "evidence_score": {
+          "final": 0.9700752393980848,
+          "components": {
+            "base_rrf": 0.054705882352941174,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 1,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.055, domain=1.00, lex=1.00, engines=1"
+        }
+      },
+      {
+        "title": "Next Unit of Computing",
+        "url": "https://en.wikipedia.org/wiki/Next_Unit_of_Computing",
+        "snippet": "",
+        "relevance_score": 0.8840579710144927,
+        "evidence_score": {
+          "final": 0.9662959218065387,
+          "components": {
+            "base_rrf": 0.05449275362318841,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 1,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.054, domain=1.00, lex=1.00, engines=1"
+        }
+      },
+      {
+        "title": "The Next Step (Canadian TV series)",
+        "url": "https://en.wikipedia.org/wiki/The_Next_Step_(Canadian_TV_series)",
+        "snippet": "",
+        "relevance_score": 0.8714285714285713,
+        "evidence_score": {
+          "final": 0.962624584717608,
+          "components": {
+            "base_rrf": 0.054285714285714284,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 1,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.054, domain=1.00, lex=1.00, engines=1"
+        }
+      }
+    ],
+    "query": "next",
+    "engines_used": [
+      "wikipedia"
+    ],
+    "total_time_ms": 3494,
+    "response_time_ms": 3494,
+    "search_time_ms": 3492,
+    "fetch_time_ms": 0,
+    "query_understanding": {
+      "intent": "general",
+      "entities": [],
+      "date_hint": null,
+      "language": "en",
+      "is_brand_collision_prone": true,
+      "rewrites": [
+        "Next.js framework"
+      ],
+      "compound_terms": []
+    },
+    "queries_executed": [
+      "next",
+      "Next.js framework"
+    ],
+    "engine_telemetry": [
+      {
+        "name": "bing",
+        "latency_ms": 3865,
+        "result_count": 0,
+        "outcome": "error",
+        "dedup_kept": 0,
+        "error": "off_query: 10 results share too little with the query"
+      },
+      {
+        "name": "duckduckgo",
+        "latency_ms": 2661,
+        "result_count": 0,
+        "outcome": "error",
+        "dedup_kept": 0,
+        "error": "DDG returned 202 captcha challenge"
+      },
+      {
+        "name": "wikipedia",
+        "latency_ms": 559,
+        "result_count": 10,
+        "outcome": "ok",
+        "dedup_kept": 10
+      }
+    ],
+    "engine_warnings": [
+      {
+        "engine": "bing",
+        "code": "off_query",
+        "message": "off_query: 10 results share too little with the query"
+      },
+      {
+        "engine": "duckduckgo",
+        "code": "error",
+        "message": "DDG returned 202 captcha challenge"
+      }
+    ],
+    "engine_pool": {
+      "healthy": 1,
+      "total": 3,
+      "degraded": true,
+      "reasons": [
+        "pool_collapsed",
+        "off_query"
+      ]
+    },
+    "brand_collision_warning": {
+      "detected": true,
+      "reason": "query \"next\" is lexically close to \"next\" — a popular dev term; results may be drawn from the unrelated meaning space",
+      "brand_domains_in_top_3": [],
+      "suggested_rewrites": [
+        "next React hook",
+        "\"next\" documentation",
+        "next api reference"
+      ]
+    }
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-03T14:37:46.079Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n{\"ts\":\"2026-12-03T14:37:46.090Z\",\"level\":\"info\",\"msg\":\"search provider selected\",\"module\":\"providers\",\"data\":{\"provider\":\"core\"}}\n{\"ts\":\"2026-12-03T14:37:46.095Z\",\"level\":\"info\",\"msg\":\"orchestrator dispatching engines\",\"module\":\"search\",\"data\":{\"vertical\":\"general\",\"engineCount\":3,\"hasDateBound\":false}}\n{\"ts\":\"2026-12-03T14:37:46.109Z\",\"level\":\"info\",\"msg\":\"orchestrator dispatching engines\",\"module\":\"search\",\"data\":{\"vertical\":\"general\",\"engineCount\":3,\"hasDateBound\":false}}\n{\"ts\":\"2026-12-03T14:37:47.997Z\",\"level\":\"warn\",\"msg\":\"orchestrator returning degraded result\",\"module\":\"search\",\"data\":{\"vertical\":\"general\",\"attempted\":3,\"ok\":1,\"resultCount\":0}}\n"
+}

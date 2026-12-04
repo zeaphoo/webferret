@@ -1,0 +1,66 @@
+{
+  "meta": {
+    "id": "a03",
+    "tool": "fetch",
+    "args": [
+      "fetch",
+      "https://www.cloudflare.com/",
+      "--json",
+      "--force-refresh"
+    ],
+    "fixture": {
+      "id": "a03",
+      "url": "https://www.cloudflare.com/",
+      "tier_hint": "http",
+      "kind": "cloudflare marketing site"
+    },
+    "captured_at": "2026-12-03T14:48:35.539Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "duration_ms": 5947,
+    "exit_code": 0,
+    "timed_out": false,
+    "spawn_error": null,
+    "parse_error": null,
+    "stdout_bytes": 4711,
+    "wigolo_version": "0.3.5"
+  },
+  "result": {
+    "url": "https://www.cloudflare.com/",
+    "title": "Cloudflare: Build for the agent era",
+    "markdown": "## Everything we learned from powering 20% of the Internet—yours by default\n\nOne platform for your apps, agents, and workforce. Build, secure, and scale without managing infrastructure.\n\n[Start building for free](https://dash.cloudflare.com/sign-up)\n\n## Region: Earth\n\nOne smart network for workloads + security — close to users, close to data.\n\n### Run everywhere\n\nSecurity, connectivity, and code run in 335+ cities around the world, within 50ms of 95% of the world's population.\n\n### Run anywhere\n\nOur network is close to your users, applications, and sites. It optimizes all your traffic from source to destination for low latency.\n\n### Run at massive scale\n\nNo more capacity planning. Ever.\n\n## Cloudflare powers 45% of the Fortune 500\n\nTrusted by the teams you trust.\n\nAnd thousands more...\n\n## Why choose Cloudflare\n\nEverything needed tobuild secure, performant applications\n\n### Fighting infra with “cloud”\n\n### Shipping withCloudflare\n\n## Pay onlywhen your code runs\n\n(Not to keep servers warm.)\n\n### Pay for clean traffic\n\nOne stack of security and performance for every site — same DDoS mitigation, same global CDN, same network at every tier. You only pay for the depth your site needs.\n\nVisitor traffic Your site\n\nCDN\n\nDDoS\n\nSSL\n\nWAF\n\nBot\n\nSame protection at every tier — paid plans add depth\n\n**Free**  \nfor hobby projects\n\n#### $0\n\n/month\n\nUnmetered DDoS Universal SSL Global CDN\n\n[See Free plan](https://www.cloudflare.com/plans#application-services)\n\n**Pro**  \nfor pro websites\n\n#### $20\n\n/mo billed annually\n\nor $25/mo billed monthly\n\nImage optimization Bot protection Ticket support\n\n[See Pro plan](https://www.cloudflare.com/plans#application-services)\n\n**Business**  \nfor small business\n\n#### $200\n\n/mo billed annually\n\nor $250/mo billed monthly\n\nPCI DSS 4.0 100% uptime SLA Chat support\n\n[See Business plan](https://www.cloudflare.com/plans#application-services)\n\n**Contract**  \nfor mission-critical\n\n#### Custom\n\nBilled annually\n\nNetwork priority 24/7 support Custom contracts\n\n[See Contract plan](https://www.cloudflare.com/plans#application-services)\n\n### Tailored to your team\n\nEasy to use for both startups and the world’s largest enterprises.\n\n### Fits into your existing workflows\n\nGit, GitHub Actions, VS Code, and any framework. No proprietary tools or vendor lock-in.\n\n### One network for users, apps, and data\n\nWhether you're shipping code, securing employees, or connecting branches, it all runs on the same global network — managed from one dashboard, billed as one platform.\n\n### Secure by default\n\nDDoS protection, WAF, bot management, and Zero Trust controls are built into the network and run on every request from day one.\n\n### Fast path to AI adoption\n\nBuild, deploy, and govern AI agents on the same network. Secure MCP portals, identity-aware access, and built-in inference make production AI a one-step deploy.\n\nLaunching agents to analyze repository…\n\n3 background agents launched\n\nreview-agent\n\nscanning PRs179.6k tokens\n\ntest-agent\n\nrunning checks8k tokens\n\ndocs-agent\n\nfixed documentation56 tokens\n\nAgents frontend analysis loading\n\n\\>\n\n## Build without boundaries\n\nJoin thousands of developers who've eliminated infrastructure complexity and deployed globally with Cloudflare. Start building for free — no credit card required.",
+    "metadata": {
+      "title": "Cloudflare: Build for the agent era",
+      "description": "Welcome to Cloudflare - Powering the next generation of applications",
+      "og_image": "https://www.cloudflare.com/preview.png",
+      "og_type": "website",
+      "canonical_url": "https://www.cloudflare.com/",
+      "language": "en"
+    },
+    "links": [
+      "https://dash.cloudflare.com/sign-up",
+      "https://www.cloudflare.com/plans#application-services"
+    ],
+    "images": [],
+    "cached": false,
+    "fetch_method": "http",
+    "http_status": 200,
+    "content_hash": "c13b258fdebf47f9e7657a001a5d0942d98ef6d3b32e1667dcfde0b29d21a005",
+    "evidence": [
+      {
+        "title": "Cloudflare: Build for the agent era",
+        "url": "https://www.cloudflare.com/",
+        "section_heading": "Build without boundaries",
+        "excerpt": "Join thousands of developers who've eliminated infrastructure complexity and deployed globally with Cloudflare. Start building for free — no credit card required.",
+        "score": -1.6690888404846191,
+        "citation_id": "eedbbba01d70",
+        "source_span": {
+          "start": 3114,
+          "end": 3276
+        }
+      }
+    ],
+    "response_time_ms": 4636
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-03T14:48:30.688Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n{\"ts\":\"2026-12-03T14:48:34.145Z\",\"level\":\"info\",\"msg\":\"extract provider ready\",\"module\":\"providers\",\"data\":{\"provider\":\"extract\",\"impl\":\"v1\"}}\n{\"ts\":\"2026-12-03T14:48:35.018Z\",\"level\":\"info\",\"msg\":\"Loading rerank model\",\"module\":\"reranker\",\"data\":{\"modelId\":\"Xenova/ms-marco-MiniLM-L-6-v2\"}}\ndtype not specified for \"model\". Using the default dtype (fp32) for this device (cpu).\n{\"ts\":\"2026-12-03T14:48:35.237Z\",\"level\":\"info\",\"msg\":\"rerank provider ready\",\"module\":\"providers\",\"data\":{\"provider\":\"rerank\",\"impl\":\"transformers\",\"modelId\":\"Xenova/ms-marco-MiniLM-L-6-v2\"}}\n{\"ts\":\"2026-12-03T14:48:35.351Z\",\"level\":\"info\",\"msg\":\"EmbeddingService shut down\",\"module\":\"embedding\"}\n"
+}

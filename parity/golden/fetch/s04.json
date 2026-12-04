@@ -1,0 +1,39 @@
+{
+  "meta": {
+    "id": "s04",
+    "tool": "fetch",
+    "args": [
+      "fetch",
+      "https://en.wikipedia.org/wiki/Reciprocal_rank_fusion",
+      "--json",
+      "--force-refresh"
+    ],
+    "fixture": {
+      "id": "s04",
+      "url": "https://en.wikipedia.org/wiki/Reciprocal_rank_fusion",
+      "tier_hint": "http",
+      "kind": "wikipedia"
+    },
+    "captured_at": "2026-12-03T14:45:33.503Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "duration_ms": 5953,
+    "exit_code": 1,
+    "timed_out": false,
+    "spawn_error": null,
+    "parse_error": null,
+    "stdout_bytes": 250,
+    "wigolo_version": "0.3.5"
+  },
+  "result": {
+    "url": "https://en.wikipedia.org/wiki/Reciprocal_rank_fusion",
+    "title": "",
+    "markdown": "",
+    "metadata": {},
+    "links": [],
+    "images": [],
+    "cached": false,
+    "error": "HTTP 429 from https://en.wikipedia.org/wiki/Reciprocal_rank_fusion"
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-03T14:45:28.683Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n{\"ts\":\"2026-12-03T14:45:29.658Z\",\"level\":\"warn\",\"msg\":\"fetch failed, will retry\",\"module\":\"fetch\",\"data\":{\"attempt\":0,\"url\":\"https://en.wikipedia.org/wiki/Reciprocal_rank_fusion\",\"error\":\"HTTP 429 from https://en.wikipedia.org/wiki/Reciprocal_rank_fusion\"}}\n{\"ts\":\"2026-12-03T14:45:30.477Z\",\"level\":\"warn\",\"msg\":\"fetch failed, will retry\",\"module\":\"fetch\",\"data\":{\"attempt\":1,\"url\":\"https://en.wikipedia.org/wiki/Reciprocal_rank_fusion\",\"error\":\"HTTP 429 from https://en.wikipedia.org/wiki/Reciprocal_rank_fusion\"}}\n{\"ts\":\"2026-12-03T14:45:33.460Z\",\"level\":\"warn\",\"msg\":\"http fetch failed\",\"module\":\"fetch\",\"data\":{\"url\":\"https://en.wikipedia.org/wiki/Reciprocal_rank_fusion\",\"domain\":\"en.wikipedia.org\",\"failureCount\":1,\"error\":\"HTTP 429 from https://en.wikipedia.org/wiki/Reciprocal_rank_fusion\"}}\n{\"ts\":\"2026-12-03T14:45:33.460Z\",\"level\":\"error\",\"msg\":\"Fetch failed\",\"module\":\"fetch\",\"data\":{\"url\":\"https://en.wikipedia.org/wiki/Reciprocal_rank_fusion\",\"error\":\"HttpFetchError: HTTP 429 from https://en.wikipedia.org/wiki/Reciprocal_rank_fusion\"}}\n"
+}

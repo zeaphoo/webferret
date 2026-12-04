@@ -1,0 +1,42 @@
+{
+  "meta": {
+    "id": "c02",
+    "tool": "fetch",
+    "args": [
+      "fetch",
+      "https://www.npmjs.com/package/wigolo",
+      "--json",
+      "--force-refresh"
+    ],
+    "fixture": {
+      "id": "c02",
+      "url": "https://www.npmjs.com/package/wigolo",
+      "tier_hint": "http",
+      "kind": "npm registry page"
+    },
+    "captured_at": "2026-12-03T14:48:57.601Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "duration_ms": 16785,
+    "exit_code": 1,
+    "timed_out": false,
+    "spawn_error": null,
+    "parse_error": null,
+    "stdout_bytes": 338,
+    "wigolo_version": "0.3.5"
+  },
+  "result": {
+    "url": "https://www.npmjs.com/package/wigolo",
+    "title": "",
+    "markdown": "",
+    "metadata": {},
+    "links": [],
+    "images": [],
+    "cached": false,
+    "error": "The site's bot protection served a challenge page that could not be cleared automatically",
+    "http_status": 403,
+    "challenge_class": "behavioral",
+    "solve_method": null
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-03T14:48:41.879Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n{\"ts\":\"2026-12-03T14:48:42.123Z\",\"level\":\"info\",\"msg\":\"anti-bot challenge: escalating to browser (tls tier disabled)\",\"module\":\"fetch\",\"data\":{\"url\":\"https://www.npmjs.com/package/wigolo\",\"domain\":\"www.npmjs.com\",\"httpStatus\":403,\"signal\":\"status_403\"}}\n{\"ts\":\"2026-12-03T14:48:42.507Z\",\"level\":\"warn\",\"msg\":\"bot-protection challenge detected, polling to completion\",\"module\":\"fetch\",\"data\":{\"url\":\"https://www.npmjs.com/package/wigolo\",\"statusCode\":403,\"deadlineMs\":15000}}\n{\"ts\":\"2026-12-03T14:48:57.511Z\",\"level\":\"warn\",\"msg\":\"bot-protection challenge did not clear within completion window, fast-failing\",\"module\":\"fetch\",\"data\":{\"url\":\"https://www.npmjs.com/package/wigolo\",\"statusCode\":403}}\n"
+}

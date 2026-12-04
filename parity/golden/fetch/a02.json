@@ -1,0 +1,63 @@
+{
+  "meta": {
+    "id": "a02",
+    "tool": "fetch",
+    "args": [
+      "fetch",
+      "https://www.amazon.com/dp/B08N5WRWNW",
+      "--json",
+      "--force-refresh"
+    ],
+    "fixture": {
+      "id": "a02",
+      "url": "https://www.amazon.com/dp/B08N5WRWNW",
+      "tier_hint": "browser",
+      "kind": "amazon (heavy anti-bot)"
+    },
+    "captured_at": "2026-12-03T14:48:29.592Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "duration_ms": 2292,
+    "exit_code": 0,
+    "timed_out": false,
+    "spawn_error": null,
+    "parse_error": null,
+    "stdout_bytes": 1236,
+    "wigolo_version": "0.3.5"
+  },
+  "result": {
+    "url": "https://www.amazon.com/dp/B08N5WRWNW",
+    "title": "Page Not Found",
+    "markdown": "[](https://www.amazon.com/)\n\n[![Sorry! We couldn't find that page. Try searching or go to Amazon's home page.](https://images-na.ssl-images-amazon.com/images/G/01/error/en_US/title._TTD_.png)](https://www.amazon.com/)",
+    "metadata": {
+      "title": "Page Not Found"
+    },
+    "links": [
+      "https://www.amazon.com/"
+    ],
+    "images": [
+      "https://images-na.ssl-images-amazon.com/images/G/01/error/en_US/title._TTD_.png"
+    ],
+    "cached": false,
+    "fetch_method": "http",
+    "http_status": 404,
+    "content_hash": "fa114c31d535a6066c0539c3827e02b4f15a77e1e6a606a258f30e83eec26840",
+    "fetch_failed": "blocked",
+    "evidence": [
+      {
+        "title": "Page Not Found",
+        "url": "https://www.amazon.com/dp/B08N5WRWNW",
+        "section_heading": null,
+        "excerpt": "[![Sorry! We couldn't find that page. Try searching or go to Amazon's home page.](https://images-na.ssl-images-amazon.com/images/G/01/error/en_US/title._TTD_.png)](https://www.amazon.com/)",
+        "score": -0.47510838508605957,
+        "citation_id": "9af3cd63d6a2",
+        "source_span": {
+          "start": 29,
+          "end": 217
+        }
+      }
+    ],
+    "response_time_ms": 1039
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-03T14:48:28.372Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n{\"ts\":\"2026-12-03T14:48:29.021Z\",\"level\":\"info\",\"msg\":\"extract provider ready\",\"module\":\"providers\",\"data\":{\"provider\":\"extract\",\"impl\":\"v1\"}}\n{\"ts\":\"2026-12-03T14:48:29.171Z\",\"level\":\"info\",\"msg\":\"Loading rerank model\",\"module\":\"reranker\",\"data\":{\"modelId\":\"Xenova/ms-marco-MiniLM-L-6-v2\"}}\ndtype not specified for \"model\". Using the default dtype (fp32) for this device (cpu).\n{\"ts\":\"2026-12-03T14:48:29.389Z\",\"level\":\"info\",\"msg\":\"rerank provider ready\",\"module\":\"providers\",\"data\":{\"provider\":\"rerank\",\"impl\":\"transformers\",\"modelId\":\"Xenova/ms-marco-MiniLM-L-6-v2\"}}\n{\"ts\":\"2026-12-03T14:48:29.433Z\",\"level\":\"info\",\"msg\":\"EmbeddingService shut down\",\"module\":\"embedding\"}\n"
+}

@@ -1,0 +1,70 @@
+{
+  "meta": {
+    "id": "c03",
+    "tool": "fetch",
+    "args": [
+      "fetch",
+      "https://pypi.org/project/wigolo/",
+      "--json",
+      "--force-refresh"
+    ],
+    "fixture": {
+      "id": "c03",
+      "url": "https://pypi.org/project/wigolo/",
+      "tier_hint": "http",
+      "kind": "pypi page"
+    },
+    "captured_at": "2026-12-03T14:49:01.604Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "duration_ms": 4003,
+    "exit_code": 0,
+    "timed_out": false,
+    "spawn_error": null,
+    "parse_error": null,
+    "stdout_bytes": 10782,
+    "wigolo_version": "0.3.5"
+  },
+  "result": {
+    "url": "https://pypi.org/project/wigolo/",
+    "title": "wigolo",
+    "markdown": "## wigolo 0.3.5\n\nThin Python client for the wigolo local-first web intelligence REST API\n\npip install wigolo\n\n## wigolo — Python client\n\n> ```\n> pip install wigolo\n> ```\n\nA thin, dependency-free Python client for the [wigolo](https://github.com/KnockOutEZ/wigolo) local-first web intelligence server. It speaks the wigolo REST API and nothing more — no retries, no re-ranking, no interpretation, no caching. The server does all of that; this client just gets requests there and responses back with typed method signatures.\n\n*   **Zero runtime dependencies** — stdlib only.\n*   **Sync and async** clients with an identical surface.\n*   **Embedded local mode** — `local_client()` probes or spawns a local server for you, no manual setup.\n*   **Fully typed** (`py.typed`, PEP 561).\n\n## Tools\n\nOne method per tool: `search`, `fetch`, `crawl`, `cache`, `extract`, `find_similar`, `research`, `agent`, `diff`, `watch`, plus `health()`, `list_tools()`, and `openapi()`.\n\n## Sync quickstart\n\n```\nfrom wigolo import Client\n\nwith Client(base_url=\"http://127.0.0.1:3333\") as client:\n    res = client.search(query=\"local first web search\", max_results=5)\n    for r in res.get(\"results\", []):\n        print(r.get(\"title\"), r.get(\"url\"))\n\n    page = client.fetch(url=\"https://example.com\")\n    print(page.get(\"markdown\", \"\")[:500])\n\n    tables = client.extract(\n        html=\"<table><tr><th>a</th></tr><tr><td>1</td></tr></table>\",\n        mode=\"tables\",\n    )\n    print(tables[\"data\"])\n```\n\n## Async quickstart\n\n```\nimport asyncio\nfrom wigolo import AsyncClient\n\nasync def main():\n    async with AsyncClient(base_url=\"http://127.0.0.1:3333\") as client:\n        res = await client.search(query=\"local first web search\", max_results=5)\n        print([r.get(\"url\") for r in res.get(\"results\", [])])\n\nasyncio.run(main())\n```\n\nThe async client runs each request on a bounded thread pool (`max_workers`, default 16). Cancelling an awaited call returns promptly but **abandons** the in-flight request — the worker thread runs to completion in the background (a blocking socket read cannot be portably aborted).\n\n## Embedded local mode (zero setup)\n\n```\nfrom wigolo import local_client\n\n# Reuses a healthy local daemon if one is already listening; otherwise spawns\n# one for you and waits for it to become healthy.\nwith local_client() as client:\n    print(client.health())\n    print(client.search(query=\"wigolo\"))\n```\n\n`local_client()` (equivalently `Client(local=True)`, or setting `WIGOLO_LOCAL=1`) resolves a port (`WIGOLO_LOCAL_PORT`, default `3333`), probes `/health`, and either reuses an existing REST-capable daemon or spawns a new one via the `wigolo` CLI on your `PATH` (override with `WIGOLO_CLI`). A daemon this client spawns is stopped on `close()`; a daemon it merely reused is left running. In local mode `base_url` / `WIGOLO_BASE_URL` are ignored.\n\n`AsyncClient(local=True)` accepts the same `port` / `command` overrides, but note the daemon probe-or-spawn runs **synchronously in the constructor** (it may block the calling thread up to ~20s while the daemon becomes healthy).\n\n### Security notes for embedded mode\n\n*   **`WIGOLO_CLI` is an exec-from-env vector.** In embedded mode the SDK spawns the process named by `WIGOLO_CLI` (a JSON argv list, or a single executable path). Anything that can set this env var chooses what binary runs. When you hand the SDK untrusted environments, strip `WIGOLO_CLI` (and `WIGOLO_LOCAL_PORT`) before construction and pass the trusted argv through the explicit `command=` argument — the argument always overrides the env.\n*   **Point `command` at the server binary itself, not a wrapper.** On POSIX, forced-kill escalation signals only the direct child. A wrapper such as `[\"npx\", \"wigolo\"]` makes the launcher the direct child, so a hung `close()` can kill the launcher while the real daemon it spawned is orphaned and keeps holding the port. Resolve to the actual `wigolo` executable so `close()` reaches the process that owns the socket.\n\n## Configuration\n\nResolution order for each option is **explicit argument > environment variable > default**. When an argument is passed explicitly, the corresponding env var is not consulted.\n\n| Option | Argument | Env var | Default |\n| --- | --- | --- | --- |\n| Base URL | base_url | WIGOLO_BASE_URL | http://127.0.0.1:3333 |\n| Bearer token | token | WIGOLO_API_TOKEN | none |\n| Local mode | local | WIGOLO_LOCAL=1 | off |\n| Local port | port | WIGOLO_LOCAL_PORT | 3333 |\n| Spawn command | command | WIGOLO_CLI | wigolo on PATH |\n\nThe bearer token is only sent when set — the server requires it only when it runs with a token configured.\n\n## Timeouts\n\nThe `timeout` option (per client, or per call) is a **per-socket-operation** timeout — the maximum idle time on connect or read inactivity — **not** a total wall-clock deadline. When unset, each method uses its per-tool default, which mirrors the server's **unscaled** per-route deadline. If your server runs with `WIGOLO_SERVE_TIMEOUT_SCALE` set, its effective deadline scales but the client defaults do not — pass an explicit `timeout` to match.\n\n## Notes\n\n*   `stream` on `research` / `agent` is accepted by the schema but has **no effect over this transport** — responses are returned whole.\n*   A degraded call stays HTTP 200 with in-body `warning` / `error` fields; those are returned verbatim and never raise.\n*   A failed search (`status: \"failed\"`) is HTTP 502, so `search()` raises `WigoloAPIError` with `status` 502 and the reason code as `error_reason` (`all_engines_failed`, `some_engines_failed` or `off_query`). The full search body is in `raw_body` (JSON text). `partial` and `empty` stay HTTP 200.\n*   `crawl(strategy=\"map\")` returns `urls` (no `pages`); the other strategies return `pages`.\n*   The `searxng` field in `health()` is the search-aggregator sidecar status.\n\n## Errors\n\n*   `WigoloError` — base class.\n*   `WigoloAPIError` — a non-2xx HTTP response, carrying `status`, `error`, `error_reason`, `stage`, and `retry_after` (parsed from `Retry-After` on 429).\n*   `WigoloConnectionError` — a transport-level failure (e.g. connection refused) with no HTTP response. Its message points at `local_client()` as the zero-setup path.\n\n## License\n\nAGPL-3.0-only. See `LICENSE`.\n\nFor a detailed explanation of source distributions (sdists) and built distributions (wheels), please see the [package formats documentation](https://packaging.python.org/en/latest/discussions/package-formats/#package-formats \"External link\").\n\n### Source distribution (sdist)\n\n| File | Size | Uploaded | Provenance |  |\n| --- | --- | --- | --- | --- |\n| wigolo-0.3.5.tar.gz | 29.5 kB | Nov 30, 2026 | Without provenance | Details |\n\n* * *\n\n### Built distribution (wheel)\n\n| File | Interpreter | ABI | Platform |  |\n| --- | --- | --- | --- | --- |\n| wigolo-0.3.5-py3-none-any.whl | Python 3 | none | any | Details |\n\n* * *\n\n**Total release size:** 63.1 kB\n\n| Download URL | wigolo-0.3.5.tar.gz |\n| --- | --- |\n| Size | 29.5 kB |\n| Tags | Source |\n| SHA-256 checksumHow to use checksums | 955cd87ea54b9afaef7bafbb509bfebc97abedfc090ad4657d12028364cddcb6 Copy SHA-256 checksum |\n| BLAKE2b-256 checksumHow to use checksums | ea3a5884877f1fca950fe9a9bb803c25aa22730415d1d404541e634abd68dd43 Copy BLAKE2b-256 checksum |\n| Upload date | Nov 30, 2026 |\n| Uploaded using Trusted Publishing?What is trusted publishing? | No |\n| Uploaded via | twine/7.0.0 CPython/3.11.18 |\n\n| Download URL | wigolo-0.3.5-py3-none-any.whl |\n| --- | --- |\n| Size | 33.6 kB |\n| Tags | Python 3 |\n| SHA-256 checksumHow to use checksums | 3ea430be129bd24ec0e58719dfbc357c6687bb508592f86ec3305c43803c1066 Copy SHA-256 checksum |\n| BLAKE2b-256 checksumHow to use checksums | 7a0a4f2f529c9ceeadce70a3fbb8ceb72cfa32b1dfc8fe1e88b36ac8b809787b Copy BLAKE2b-256 checksum |\n| Upload date | Nov 30, 2026 |\n| Uploaded using Trusted Publishing?What is trusted publishing? | No |\n| Uploaded via | twine/7.0.0 CPython/3.11.18 |\n\n[Report project as malware](https://pypi.org/project/wigolo/submit-malware-report/)\n\n### Provenance\n\n**Provenance** describes where a file came from. On PyPI, provenance is shared via **attestations**, which provide a verifiable record of the build or publishing details. [View details, limitations and caveats.](https://docs.pypi.org/using-pypi/package-security/provenance/)\n\n#### No provenance found\n\nNone of the files in this release were uploaded with provenance metadata.\n\n### A note on package security\n\nPyPI is a repository for distributing packages, not a service for auditing them. While third-party security researchers and our staff do their best to detect and remove malicious packages, PyPI cannot guarantee the quality, security or suitability of any given package.\n\nTo learn more about protecting yourself from malicious actors, visit our [package security documentation](https://docs.pypi.org/using-pypi/package-security/introduction/).",
+    "metadata": {
+      "title": "wigolo · PyPI",
+      "description": "Thin Python client for the wigolo local-first web intelligence REST API",
+      "og_image": "https://pypi.org/static/images/og-card.00947198.webp",
+      "og_type": "website",
+      "canonical_url": "https://pypi.org/project/wigolo/",
+      "date": "2026-11-30T16:37:03+0000",
+      "language": "en"
+    },
+    "links": [
+      "https://github.com/KnockOutEZ/wigolo",
+      "https://packaging.python.org/en/latest/discussions/package-formats/#package-formats",
+      "https://pypi.org/project/wigolo/submit-malware-report/",
+      "https://docs.pypi.org/using-pypi/package-security/provenance/",
+      "https://docs.pypi.org/using-pypi/package-security/introduction/"
+    ],
+    "images": [],
+    "cached": false,
+    "fetch_method": "http",
+    "http_status": 200,
+    "content_hash": "1376cca94e1ff2fe8b1bfd2f895479c56440fddb8fa9d0cf0249eb28c06cf108",
+    "evidence": [
+      {
+        "title": "wigolo",
+        "url": "https://pypi.org/project/wigolo/",
+        "section_heading": "wigolo — Python client",
+        "excerpt": "A thin, dependency-free Python client for the [wigolo](https://github.com/KnockOutEZ/wigolo) local-first web intelligence server. It speaks the wigolo REST API and nothing more — no retries, no re-ranking, no interpretation, no caching. The server does all of that; this client just gets requests there and responses back with typed method signatures.",
+        "score": 5.964866638183594,
+        "citation_id": "1f9a2aaa5366",
+        "source_span": {
+          "start": 171,
+          "end": 522
+        }
+      }
+    ],
+    "response_time_ms": 2710
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-03T14:48:58.694Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n{\"ts\":\"2026-12-03T14:49:00.352Z\",\"level\":\"info\",\"msg\":\"extract provider ready\",\"module\":\"providers\",\"data\":{\"provider\":\"extract\",\"impl\":\"v1\"}}\n{\"ts\":\"2026-12-03T14:49:00.771Z\",\"level\":\"info\",\"msg\":\"Loading rerank model\",\"module\":\"reranker\",\"data\":{\"modelId\":\"Xenova/ms-marco-MiniLM-L-6-v2\"}}\ndtype not specified for \"model\". Using the default dtype (fp32) for this device (cpu).\n{\"ts\":\"2026-12-03T14:49:00.997Z\",\"level\":\"info\",\"msg\":\"rerank provider ready\",\"module\":\"providers\",\"data\":{\"provider\":\"rerank\",\"impl\":\"transformers\",\"modelId\":\"Xenova/ms-marco-MiniLM-L-6-v2\"}}\n{\"ts\":\"2026-12-03T14:49:01.433Z\",\"level\":\"info\",\"msg\":\"EmbeddingService shut down\",\"module\":\"embedding\"}\n"
+}

@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "captured_with": "wigolo 0.3.5",
+  "notes": [
+    "Every URL is chosen to land on a different fetch tier or extraction branch.",
+    "tier_hint is our expectation, NOT a filter — the capture records what wigolo actually did.",
+    "Anti-bot / blocked URLs are intentional: their honest-failure envelopes are part of the contract."
+  ],
+  "urls": [
+    { "id": "s01", "url": "https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html", "tier_hint": "http", "kind": "static docs" },
+    { "id": "s02", "url": "https://www.postgresql.org/docs/current/logical-replication.html", "tier_hint": "http", "kind": "static docs" },
+    { "id": "s03", "url": "https://developer.mozilla.org/en-US/docs/Web/API/AbortController", "tier_hint": "http", "kind": "MDN docs" },
+    { "id": "s04", "url": "https://en.wikipedia.org/wiki/Reciprocal_rank_fusion", "tier_hint": "http", "kind": "wikipedia" },
+    { "id": "s05", "url": "https://doc.rust-lang.org/std/vec/struct.Vec.html", "tier_hint": "http", "kind": "large API page" },
+
+    { "id": "j01", "url": "https://react.dev/learn/synchronizing-with-effects", "tier_hint": "browser", "kind": "known SPA domain" },
+    { "id": "j02", "url": "https://nextjs.org/docs/app/building-your-application/routing", "tier_hint": "browser", "kind": "known SPA domain" },
+    { "id": "j03", "url": "https://vuejs.org/guide/essentials/reactivity-fundamentals.html", "tier_hint": "browser", "kind": "known SPA domain" },
+    { "id": "j04", "url": "https://tailwindcss.com/docs/installation", "tier_hint": "browser", "kind": "SPA docs" },
+
+    { "id": "g01", "url": "https://github.com/tokio-rs/tokio", "tier_hint": "http", "kind": "github repo (site extractor)" },
+    { "id": "g02", "url": "https://github.com/tokio-rs/tokio/blob/master/tokio/src/runtime/runtime.rs", "tier_hint": "http", "kind": "github blob" },
+    { "id": "g03", "url": "https://github.com/rust-lang/rust/issues/123456", "tier_hint": "http", "kind": "github 404 issue" },
+
+    { "id": "o01", "url": "https://stackoverflow.com/questions/61270696/what-does-the-question-mark-operator-do", "tier_hint": "tls-impersonation", "kind": "anti-bot TLS domain" },
+    { "id": "o02", "url": "https://news.ycombinator.com/item?id=1", "tier_hint": "http", "kind": "HN item" },
+    { "id": "o03", "url": "https://lobste.rs/", "tier_hint": "http", "kind": "lobsters front page" },
+
+    { "id": "p01", "url": "https://arxiv.org/abs/1706.03762", "tier_hint": "http", "kind": "arxiv abstract" },
+    { "id": "p02", "url": "https://arxiv.org/pdf/1706.03762", "tier_hint": "http", "kind": "PDF via pdf-parse" },
+
+    { "id": "a01", "url": "https://www.reddit.com/r/rust/comments/1abcdef/test/", "tier_hint": "reddit-api", "kind": "reddit (API path or blocked)" },
+    { "id": "a02", "url": "https://www.amazon.com/dp/B08N5WRWNW", "tier_hint": "browser", "kind": "amazon (heavy anti-bot)" },
+    { "id": "a03", "url": "https://www.cloudflare.com/", "tier_hint": "http", "kind": "cloudflare marketing site" },
+    { "id": "a04", "url": "https://medium.com/@foo/bar-1234567890", "tier_hint": "http", "kind": "medium (soft paywall)" },
+
+    { "id": "c01", "url": "https://crates.io/crates/serde", "tier_hint": "http", "kind": "crates.io (SPA-ish)" },
+    { "id": "c02", "url": "https://www.npmjs.com/package/wigolo", "tier_hint": "http", "kind": "npm registry page" },
+    { "id": "c03", "url": "https://pypi.org/project/wigolo/", "tier_hint": "http", "kind": "pypi page" },
+
+    { "id": "z01", "url": "https://www.zhihu.com/question/12345678", "tier_hint": "browser", "kind": "Chinese Q&A, anti-bot" },
+    { "id": "z02", "url": "https://www.ruanyifeng.com/blog/2019/09/oauth2.html", "tier_hint": "http", "kind": "Chinese blog, static" },
+
+    { "id": "x01", "url": "https://httpbin.org/status/404", "tier_hint": "http", "kind": "404 error path" },
+    { "id": "x02", "url": "https://httpbin.org/redirect/3", "tier_hint": "http", "kind": "redirect chain, finalUrl differs" },
+    { "id": "x03", "url": "https://httpbin.org/gzip", "tier_hint": "http", "kind": "gzip body" },
+    { "id": "x04", "url": "https://httpbin.org/html", "tier_hint": "http", "kind": "minimal HTML, extraction fallback" }
+  ]
+}

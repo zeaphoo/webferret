@@ -1,0 +1,378 @@
+{
+  "meta": {
+    "id": "p03",
+    "tool": "search",
+    "args": [
+      "search",
+      "sparse attention long context",
+      "--json",
+      "--search-depth=fast",
+      "--category=papers",
+      "--from-date=2023-01-01",
+      "--force-refresh"
+    ],
+    "fixture": {
+      "id": "p03",
+      "tier": "fast",
+      "query": "sparse attention long context",
+      "args": [
+        "--category=papers",
+        "--from-date=2023-01-01"
+      ],
+      "why": "papers + date filter"
+    },
+    "captured_at": "2026-12-03T14:41:30.249Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "duration_ms": 3184,
+    "exit_code": 0,
+    "timed_out": false,
+    "spawn_error": null,
+    "parse_error": null,
+    "stdout_bytes": 12479,
+    "wigolo_version": "0.3.5"
+  },
+  "result": {
+    "status": "partial",
+    "reason": "some_engines_failed",
+    "results": [
+      {
+        "title": "No Critical Key Budget in Query-Axis Top-K Sparse Attention: Long-Context Retention Is Bounded by the Base Model, Not the Compressor",
+        "url": "https://doi.org/10.5281/zenodo.20514228",
+        "snippet": "Top-K sparse attention is widely deployed on the implicit premise that there is a key budget below which long-context ability collapses. Using a training-free, exact-ranking query-axis selector on Lla",
+        "relevance_score": 1,
+        "published_date": "2026-06-02",
+        "freshness_signal": {
+          "published_date": "2026-06-02",
+          "inferred": false,
+          "confidence": "extracted"
+        },
+        "evidence_score": {
+          "final": 1,
+          "components": {
+            "base_rrf": 0.05149980105652318,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 1,
+            "recency_boost": 1.0021255206374167,
+            "engine_consensus": 1,
+            "rare_terms": 1.4
+          },
+          "explanation": "base=0.051, domain=1.00, lex=1.00, recency=1.00, engines=1"
+        }
+      },
+      {
+        "title": "Latent Sparse Attention: Towards Subquadratic Ultra-Long Context Attention",
+        "url": "https://arxiv.org/abs/2610.42147",
+        "snippet": "Agentic workflows are increasingly shifting towards long-horizon tasks, such as open-ended scientific work, where models benefit from long context windows. However, at ultra-long context (above 1M tok",
+        "relevance_score": 0.8480666738642338,
+        "published_date": "2026-10-30",
+        "freshness_signal": {
+          "published_date": "2026-10-30",
+          "inferred": false,
+          "confidence": "extracted"
+        },
+        "evidence_score": {
+          "final": 0.8480666738642338,
+          "components": {
+            "base_rrf": 0.05395179792471663,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 1,
+            "recency_boost": 1.315455232536744,
+            "engine_consensus": 1,
+            "rare_terms": 1.1333333333333333
+          },
+          "explanation": "base=0.054, domain=1.00, lex=1.00, recency=1.32, engines=1"
+        }
+      },
+      {
+        "title": "Gated Sparse Attention: Combining Computational Efficiency with Training Stability for Long-Context Language Models",
+        "url": "http://arxiv.org/abs/2601.15305v1",
+        "snippet": "The computational burden of attention in long-context language models has motivated two largely independent lines of work: sparse attention mechanisms that reduce complexity by attending to selected t",
+        "relevance_score": 0.8091439928609374,
+        "published_date": "2026-01-12T20:33:39.000Z",
+        "freshness_signal": {
+          "published_date": "2026-01-12T20:33:39.000Z",
+          "inferred": false,
+          "confidence": "extracted"
+        },
+        "evidence_score": {
+          "final": 0.8091439928609374,
+          "components": {
+            "base_rrf": 0.05147563810745887,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 1,
+            "recency_boost": 1.0000198922213854,
+            "engine_consensus": 1,
+            "rare_terms": 1.1333333333333333
+          },
+          "explanation": "base=0.051, domain=1.00, lex=1.00, recency=1.00, engines=1"
+        }
+      },
+      {
+        "title": "MInference 1.0: Accelerating Pre-filling for Long-Context LLMs via Dynamic Sparse Attention",
+        "url": "https://doi.org/10.52202/079017-1663",
+        "snippet": "The computational challenges of Large Language Model (LLM) inference remain a significant barrier to their widespread deployment, especially as prompt lengths continue to increase. Due to the quadrati",
+        "relevance_score": 0.803414004070615,
+        "published_date": "2024-01-01",
+        "freshness_signal": {
+          "published_date": "2024-01-01",
+          "inferred": false,
+          "confidence": "extracted"
+        },
+        "evidence_score": {
+          "final": 0.803414004070615,
+          "components": {
+            "base_rrf": 0.051111111111111114,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 1,
+            "recency_boost": 1.0000000000000004,
+            "engine_consensus": 1,
+            "rare_terms": 1.1333333333333333
+          },
+          "explanation": "base=0.051, domain=1.00, lex=1.00, recency=1.00, engines=1"
+        }
+      },
+      {
+        "title": "TTT-Sparse: Test-Time Training of Sparse Attention for Long-Context Understanding",
+        "url": "https://doi.org/10.18653/2026.emnlp-main.1575",
+        "snippet": "Pretrained LLMs excel across diverse tasks, yet standard attention remains a major bottleneck for long-context understanding. Recent test-time training (TTT) methods alleviate this by encoding context",
+        "relevance_score": 0.7929890271872777,
+        "published_date": "2026-01-01",
+        "freshness_signal": {
+          "published_date": "2026-01-01",
+          "inferred": false,
+          "confidence": "extracted"
+        },
+        "evidence_score": {
+          "final": 0.7929890271872777,
+          "components": {
+            "base_rrf": 0.05044790117312727,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 1,
+            "recency_boost": 1.000013397999304,
+            "engine_consensus": 1,
+            "rare_terms": 1.1333333333333333
+          },
+          "explanation": "base=0.050, domain=1.00, lex=1.00, recency=1.00, engines=1"
+        }
+      },
+      {
+        "title": "SampleAttention: Near-Lossless Acceleration of Long Context LLM Inference with Adaptive Structured Sparse Attention",
+        "url": "http://arxiv.org/abs/2406.15486",
+        "snippet": "Large language models (LLMs) now support extremely long context windows, but the quadratic complexity of vanilla attention results in significantly long Time-to-First-Token (TTFT) latency. Existing ap",
+        "relevance_score": 0.7905717086091435,
+        "published_date": "2024-06-17",
+        "freshness_signal": {
+          "published_date": "2024-06-17",
+          "inferred": false,
+          "confidence": "extracted"
+        },
+        "evidence_score": {
+          "final": 0.7905717086091435,
+          "components": {
+            "base_rrf": 0.0502941176470598,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 1,
+            "recency_boost": 1.0000000000000948,
+            "engine_consensus": 1,
+            "rare_terms": 1.1333333333333333
+          },
+          "explanation": "base=0.050, domain=1.00, lex=1.00, recency=1.00, engines=1"
+        }
+      },
+      {
+        "title": "Lag-Relative Sparse Attention in Long Context Training",
+        "url": "https://doi.org/10.1007/978-981-95-8525-0_6",
+        "snippet": "",
+        "relevance_score": 0.7891479611668503,
+        "published_date": "2026-07-02",
+        "freshness_signal": {
+          "published_date": "2026-07-02",
+          "inferred": false,
+          "confidence": "extracted"
+        },
+        "evidence_score": {
+          "final": 0.7891479611668503,
+          "components": {
+            "base_rrf": 0.050203542534666294,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 1,
+            "recency_boost": 1.0057777641224757,
+            "engine_consensus": 1,
+            "rare_terms": 1.1333333333333333
+          },
+          "explanation": "base=0.050, domain=1.00, lex=1.00, recency=1.01, engines=1"
+        }
+      },
+      {
+        "title": "Adamas: Hadamard Sparse Attention for Efficient Long-Context Inference",
+        "url": "https://arxiv.org/abs/2510.18413",
+        "snippet": "Large language models (LLMs) now support context windows of hundreds of thousands to millions of tokens, enabling applications such as long-document summarization, large-scale code synthesis, multi-do",
+        "relevance_score": 0.7859486732974926,
+        "published_date": "2025-10-21",
+        "freshness_signal": {
+          "published_date": "2025-10-21",
+          "inferred": false,
+          "confidence": "extracted"
+        },
+        "evidence_score": {
+          "final": 0.7859486732974926,
+          "components": {
+            "base_rrf": 0.050000012154390774,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 1,
+            "recency_boost": 1.000001215439075,
+            "engine_consensus": 1,
+            "rare_terms": 1.1333333333333333
+          },
+          "explanation": "base=0.050, domain=1.00, lex=1.00, recency=1.00, engines=1"
+        }
+      },
+      {
+        "title": "Do New Attention Mechanisms Actually Fix Attention Sinks at Million-Token Context?",
+        "url": "http://arxiv.org/abs/2609.08574v2",
+        "snippet": "Long context language models now advertise windows of one million tokens, but two habits limit how much of that window is used. Attention heads with nothing useful to read still spend their budget on ",
+        "relevance_score": 0.7142431105707219,
+        "published_date": "2026-09-08T11:10:11.000Z",
+        "freshness_signal": {
+          "published_date": "2026-09-08T11:10:11.000Z",
+          "inferred": false,
+          "confidence": "extracted"
+        },
+        "evidence_score": {
+          "final": 0.7142431105707219,
+          "components": {
+            "base_rrf": 0.05192947496524866,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.75,
+            "recency_boost": 1.0566106396918051,
+            "engine_consensus": 1,
+            "rare_terms": 1.1333333333333333
+          },
+          "explanation": "base=0.052, domain=1.00, lex=0.75, recency=1.06, engines=1"
+        }
+      },
+      {
+        "title": "Highlight-Then-Summarize: Learning to Compress Evidence for Long-Context Understanding",
+        "url": "http://arxiv.org/abs/2609.31382v1",
+        "snippet": "Long-context understanding requires large language models (LLMs) to reason over lengthy documents, conversations, and code, yet task-relevant evidence is often sparse and scattered amid substantial ir",
+        "relevance_score": 0.7106780599341136,
+        "published_date": "2026-09-25T15:16:35.000Z",
+        "freshness_signal": {
+          "published_date": "2026-09-25T15:16:35.000Z",
+          "inferred": false,
+          "confidence": "extracted"
+        },
+        "evidence_score": {
+          "final": 0.7106780599341136,
+          "components": {
+            "base_rrf": 0.05167027581436617,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.75,
+            "recency_boost": 1.1003402909139643,
+            "engine_consensus": 1,
+            "rare_terms": 1.1333333333333333
+          },
+          "explanation": "base=0.052, domain=1.00, lex=0.75, recency=1.10, engines=1"
+        }
+      }
+    ],
+    "query": "sparse attention long context",
+    "engines_used": [
+      "arxiv",
+      "openalex"
+    ],
+    "total_time_ms": 1647,
+    "response_time_ms": 1647,
+    "search_time_ms": 1644,
+    "fetch_time_ms": 0,
+    "query_understanding": {
+      "intent": "papers",
+      "entities": [],
+      "date_hint": null,
+      "language": "en",
+      "is_brand_collision_prone": false,
+      "rewrites": [],
+      "compound_terms": []
+    },
+    "queries_executed": [
+      "sparse attention long context"
+    ],
+    "engine_telemetry": [
+      {
+        "name": "arxiv",
+        "latency_ms": 348,
+        "result_count": 10,
+        "outcome": "ok",
+        "dedup_kept": 3
+      },
+      {
+        "name": "semantic-scholar",
+        "latency_ms": 669,
+        "result_count": 0,
+        "outcome": "error",
+        "dedup_kept": 0,
+        "error": "Semantic Scholar returned 429"
+      },
+      {
+        "name": "openalex",
+        "latency_ms": 1611,
+        "result_count": 10,
+        "outcome": "ok",
+        "dedup_kept": 7
+      },
+      {
+        "name": "dblp",
+        "latency_ms": 1066,
+        "result_count": 0,
+        "outcome": "error",
+        "dedup_kept": 0,
+        "error": "Unexpected token '<', \"<!doctype \"... is not valid JSON"
+      },
+      {
+        "name": "openreview",
+        "latency_ms": 700,
+        "result_count": 0,
+        "outcome": "error",
+        "dedup_kept": 0,
+        "error": "OpenReview returned 400"
+      }
+    ],
+    "engine_warnings": [
+      {
+        "engine": "semantic-scholar",
+        "code": "http_429",
+        "message": "Semantic Scholar returned 429"
+      },
+      {
+        "engine": "dblp",
+        "code": "error",
+        "message": "Unexpected token '<', \"<!doctype \"... is not valid JSON"
+      },
+      {
+        "engine": "openreview",
+        "code": "http_400",
+        "message": "OpenReview returned 400"
+      }
+    ],
+    "engine_pool": {
+      "healthy": 2,
+      "total": 5,
+      "degraded": true,
+      "reasons": [
+        "pool_collapsed"
+      ]
+    }
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-03T14:41:28.536Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n{\"ts\":\"2026-12-03T14:41:28.552Z\",\"level\":\"info\",\"msg\":\"search provider selected\",\"module\":\"providers\",\"data\":{\"provider\":\"core\"}}\n{\"ts\":\"2026-12-03T14:41:28.557Z\",\"level\":\"info\",\"msg\":\"orchestrator dispatching engines\",\"module\":\"search\",\"data\":{\"vertical\":\"papers\",\"engineCount\":5,\"hasDateBound\":true}}\n"
+}

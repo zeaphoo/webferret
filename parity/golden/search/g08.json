@@ -1,0 +1,115 @@
+{
+  "meta": {
+    "id": "g08",
+    "tool": "search",
+    "args": [
+      "search",
+      "Phoenix framework deployment",
+      "--json",
+      "--search-depth=fast",
+      "--force-refresh"
+    ],
+    "fixture": {
+      "id": "g08",
+      "tier": "fast",
+      "query": "Phoenix framework deployment",
+      "why": "entity collision: proper noun + generic tail"
+    },
+    "captured_at": "2026-12-03T14:37:56.039Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "duration_ms": 3988,
+    "exit_code": 1,
+    "timed_out": false,
+    "spawn_error": null,
+    "parse_error": null,
+    "stdout_bytes": 2064,
+    "wigolo_version": "0.3.5"
+  },
+  "result": {
+    "status": "failed",
+    "reason": "off_query",
+    "results": [],
+    "query": "Phoenix framework deployment",
+    "engines_used": [],
+    "total_time_ms": 805,
+    "response_time_ms": 805,
+    "search_time_ms": 805,
+    "fetch_time_ms": 0,
+    "query_understanding": {
+      "intent": "general",
+      "entities": [
+        "Phoenix"
+      ],
+      "date_hint": null,
+      "language": "en",
+      "is_brand_collision_prone": true,
+      "rewrites": [
+        "\"Phoenix\" framework deployment"
+      ],
+      "compound_terms": []
+    },
+    "queries_executed": [
+      "Phoenix framework deployment",
+      "\"Phoenix\" framework deployment"
+    ],
+    "engine_telemetry": [
+      {
+        "name": "bing",
+        "latency_ms": 853,
+        "result_count": 0,
+        "outcome": "error",
+        "dedup_kept": 0,
+        "error": "off_query: 10 results share too little with the query"
+      },
+      {
+        "name": "duckduckgo",
+        "latency_ms": 1420,
+        "result_count": 0,
+        "outcome": "error",
+        "dedup_kept": 0,
+        "error": "DDG returned 202 captcha challenge"
+      },
+      {
+        "name": "wikipedia",
+        "latency_ms": 579,
+        "result_count": 0,
+        "outcome": "ok",
+        "dedup_kept": 0
+      }
+    ],
+    "engine_warnings": [
+      {
+        "engine": "bing",
+        "code": "off_query",
+        "message": "off_query: 10 results share too little with the query"
+      },
+      {
+        "engine": "duckduckgo",
+        "code": "error",
+        "message": "DDG returned 202 captcha challenge"
+      }
+    ],
+    "engine_pool": {
+      "healthy": 0,
+      "total": 3,
+      "degraded": true,
+      "reasons": [
+        "pool_collapsed",
+        "off_query"
+      ]
+    },
+    "brand_collision_warning": {
+      "detected": true,
+      "reason": "query \"Phoenix framework deployment\" pairs the entity \"Phoenix\" with a generic term — the entity name may collide with an unrelated meaning; results may drift off-entity",
+      "brand_domains_in_top_3": [],
+      "suggested_rewrites": [
+        "\"Phoenix\" framework deployment",
+        "Phoenix (software)",
+        "Phoenix official site"
+      ]
+    },
+    "warning": "all engines failed or no results"
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-03T14:37:55.162Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n{\"ts\":\"2026-12-03T14:37:55.190Z\",\"level\":\"info\",\"msg\":\"search provider selected\",\"module\":\"providers\",\"data\":{\"provider\":\"core\"}}\n{\"ts\":\"2026-12-03T14:37:55.200Z\",\"level\":\"info\",\"msg\":\"orchestrator dispatching engines\",\"module\":\"search\",\"data\":{\"vertical\":\"general\",\"engineCount\":3,\"hasDateBound\":false}}\n{\"ts\":\"2026-12-03T14:37:55.283Z\",\"level\":\"info\",\"msg\":\"orchestrator dispatching engines\",\"module\":\"search\",\"data\":{\"vertical\":\"general\",\"engineCount\":3,\"hasDateBound\":false}}\n{\"ts\":\"2026-12-03T14:37:55.993Z\",\"level\":\"warn\",\"msg\":\"orchestrator returning degraded result\",\"module\":\"search\",\"data\":{\"vertical\":\"general\",\"attempted\":3,\"ok\":1,\"resultCount\":0}}\n{\"ts\":\"2026-12-03T14:37:55.996Z\",\"level\":\"warn\",\"msg\":\"orchestrator returning degraded result\",\"module\":\"search\",\"data\":{\"vertical\":\"general\",\"attempted\":3,\"ok\":1,\"resultCount\":0}}\n"
+}

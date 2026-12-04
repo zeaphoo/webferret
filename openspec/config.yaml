@@ -1,0 +1,102 @@
+schema: spec-driven
+
+# Project context — read by every OpenSpec workflow before it plans anything.
+# Only non-inferable constraints belong here. Pointers to code, crate layout and
+# general project description do not: an agent can read those.
+context: |
+  webferret is a Rust rewrite of wigolo (TypeScript), targeting FEATURE PARITY
+  first and improvement second. Progress is measured against a captured baseline,
+  not against intentions.
+
+  Reference implementation
+  ------------------------
+  Source:  ~/workspace/wigolo   (v0.3.5, TypeScript)
+  Runtime: the published 0.3.5 build, resolved by parity/capture.mjs
+  License: AGPL-3.0-only, with a commercial option.
+
+  LICENSE DECISION: webferret is AGPL-3.0-only, the same as wigolo. Reading and
+  translating the reference source is therefore permitted and expected. Do not
+  write clean-room derivations of logic that already exists there; do cite the
+  file it came from in a code comment.
+
+  The baseline
+  ------------
+  webferret/contracts/ is GENERATED from a real capture of the reference binary
+  (`node parity/derive-contract.mjs`). It is the authority on the wire format.
+  Never hand-edit it; change the fixture set or the derivation script instead.
+
+  - contracts/fields.md   every observed field path, its type and presence rate
+  - contracts/enums.md     the 13 fields that are genuine closed sets
+  - contracts/report.md    capture statistics and the findings that shaped design
+  - parity/golden/         the raw captures the above are derived from
+
+  Hard constraints
+  ----------------
+  - Response JSON must stay field-for-field compatible with the captured shapes.
+    Renaming or removing a field is a breaking change and needs an explicit spec
+    delta. Adding an optional field is not.
+  - A field below 100% presence in contracts/fields.md is CONDITIONAL. Model it
+    as Option<T> with the same triggering condition. Never make it required.
+  - Every closed value set in contracts/enums.md becomes a Rust enum with
+    #[serde(rename_all = "snake_case")], not a String.
+  - The error envelope is fixed: { ok, error, error_reason, stage, hint? }.
+    New error codes require a spec delta in core/response-contract.
+  - Distinguish MACHINE failures (no browser installed, no model available) from
+    PAGE failures (404, blocked, timeout). They have different cache semantics:
+    a machine failure must never be cached as a settled read.
+  - stdout is the MCP protocol channel. All logging goes to stderr, always.
+  - Every tool must work with zero API keys. LLM-backed paths degrade to a
+    structured brief, never to an error.
+  - SQLite table and column names are copied verbatim from the reference so a
+    cache directory is interchangeable between the two implementations.
+
+  Parity layers (from contracts/report.md)
+  ----------------------------------------
+  - Shape parity: offline, mandatory, blocking. Rust output must satisfy the
+    derived contract. This is testable with no network and must never regress.
+  - Degradation parity: both runtimes, same moment, same egress. Compares
+    status/reason/engine_warnings/empty-set behaviour. Fair even from a captcha'd
+    datacenter IP, because both face the same wall.
+  - Ranking parity: top-N URL overlap. Only measurable under degraded conditions
+    here. Deferred, not faked. Do not set a ranking threshold that this
+    environment cannot validate.
+
+  Environment facts an agent cannot infer
+  ---------------------------------------
+  - The capture host egresses from a datacenter IP. DuckDuckGo returns HTTP 202
+    captcha and failed 36 of 36 attempts in the baseline. Do not treat a
+    zero-result SERP as a bug in the port.
+  - The reference browser tier pins Playwright chromium 1223. A newer host
+    browser makes the tier silently unavailable and the reference auto-installs
+    mid-request, hanging the call. The port must pin the revision and fail fast
+    with browser_unavailable instead of installing inside a request.
+
+  Out of scope for v0.1
+  ---------------------
+  TUI wizard, searxng sidecar, Docker packaging, plugin system, Python/TS SDKs,
+  and the Firecrawl-compatible REST shim.
+
+rules:
+  proposal:
+    - Name the reference module this change mirrors, with its path
+    - State what is explicitly NOT covered
+    - State which parity layer (shape / degradation / ranking) the change is
+      accountable for
+  specs:
+    - Write observable behaviour only. Crate layout, trait signatures and module
+      boundaries belong in design.md.
+    - Every requirement must be checkable by a command or a test name
+  tasks:
+    - Each task must name the command or test that proves it done
+    - Order tasks so the offline-testable ones come first
+  design:
+    - Record divergences from the reference explicitly, with the reason. Silent
+      divergence is a defect.
+
+operations:
+  apply:
+    guidance:
+      - Run the shape-parity check before claiming a change is complete
+  archive:
+    guidance:
+      - Summarise any divergence from the reference before archiving

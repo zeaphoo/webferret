@@ -1,0 +1,200 @@
+//! Closed value sets, from `contracts/enums.md`.
+//!
+//! Every type here is a value domain the capture observed to be closed. Adding a
+//! variant is a contract change and needs a spec delta in
+//! `core/response-contract`.
+//!
+//! `#[non_exhaustive]` is applied only where the reference source implies values
+//! the 71-call capture never triggered — a `match` on those must keep a wildcard
+//! arm, which is exactly the property we want while coverage is incomplete.
+//! See `design.md` (Risks: unexercised source-derived variants).
+
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+
+/// `status` on a search response.
+///
+/// `ok` — results, no engine failed. `partial` — results, some engine failed.
+/// `empty` — no results and every engine answered cleanly with nothing.
+/// `failed` — no results and at least one engine failed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum SearchStatus {
+    Ok,
+    Partial,
+    Empty,
+    Failed,
+}
+
+/// Why a search ended in the state it did. Only present alongside `status`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum SearchStatusReason {
+    /// Some engines failed but results were returned.
+    SomeEnginesFailed,
+    /// Every engine's results were dropped as off-topic.
+    OffQuery,
+    /// Every engine failed.
+    AllEnginesFailed,
+    /// Engines answered, none had anything.
+    NoResults,
+}
+
+/// Search vertical chosen by the intent router.
+///
+/// Also the value domain of `query_understanding.intent`, which is why it is one
+/// enum rather than two: the intent the router picked is reported verbatim.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum Vertical {
+    General,
+    News,
+    Code,
+    Docs,
+    Papers,
+    Images,
+}
+
+/// Per-engine outcome reported in `engine_telemetry`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum EngineOutcome {
+    Ok,
+    Error,
+    /// The engine was resting after a failure, or paced out of the budget, so no
+    /// request was sent. Present in the reference source; not triggered by the
+    /// capture.
+    Skipped,
+}
+
+/// Machine-readable reason an engine did not contribute.
+///
+/// `http_429` / `http_400` carry the upstream status because callers branch on
+/// rate limiting differently from a generic error.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum EngineWarningCode {
+    Error,
+    Timeout,
+    OffQuery,
+    #[serde(rename = "http_429")]
+    Http429,
+    #[serde(rename = "http_400")]
+    Http400,
+}
+
+/// Why a result's page body is missing from a search response.
+///
+/// All three are timeouts in one sense, but they mean different things: the
+/// per-fetch stage ran out, the single fetch ran out, or the whole call's
+/// deadline ran out. The distinction matters because only the last one is a
+/// property of the caller's budget rather than the page.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum FetchFailedReason {
+    StageTimeout,
+    Timeout,
+    TotalTimeout,
+}
+
+/// Which tier served a successful fetch.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum FetchMethod {
+    Cache,
+    Http,
+    /// TLS/JA3/JA4 fingerprint impersonation. Source-derived: no fixture
+    /// triggered this tier in the capture.
+    TlsImpersonation,
+    Browser,
+    /// The Reddit JSON API path. Source-derived, same caveat.
+    RedditApi,
+}
+
+/// How complete the extracted body was judged to be.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum ContentLevel {
+    /// Some content, but the page looked like an unrendered shell.
+    Partial,
+    Full,
+}
+
+/// Why a completeness level was assigned.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum ContentReason {
+    ThinContent,
+    ContentVerified,
+}
+
+/// What settled the completeness judgement.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum SettledBy {
+    /// The call's budget ran out before a definitive answer.
+    Budget,
+    /// A probe returned a definitive answer.
+    Probe,
+}
+
+/// Coarse class of an anti-bot challenge.
+///
+/// `behavioral` is the only class the capture triggered. The reference
+/// categorises more; a wildcard arm is mandatory until fixtures cover them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum ChallengeClass {
+    Behavioral,
+    /// No challenge was detected at all.
+    None,
+}
+
+/// How a challenge was solved. Always `null` on a block: no rung of the ladder
+/// cleared it. Modelled as an enum rather than a bool so the ladder's identity
+/// travels with the success.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum SolveMethod {
+    None,
+    AutoPass,
+    AiSolve,
+    HumanSolve,
+    CdpDirect,
+}
+
+/// Confidence attached to a freshness signal.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum FreshnessConfidence {
+    /// Date parsed out of the page itself.
+    Extracted,
+    /// Date inferred from surrounding evidence.
+    Inferred,
+    High,
+    Low,
+}
+
+/// The `stage` field of an error envelope.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum Stage {
+    Search,
+    Fetch,
+    Crawl,
+    Cache,
+    Extract,
+    FindSimilar,
+    Research,
+    Agent,
+    Diff,
+    Watch,
+}

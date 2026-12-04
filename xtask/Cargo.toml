@@ -1,0 +1,14 @@
+[package]
+name = "xtask"
+description = "Codegen and regeneration guards. Deliberately does NOT depend on ferret-core: a broken generated file must never be able to block its own regeneration."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+anyhow.workspace = true
+sha2.workspace = true

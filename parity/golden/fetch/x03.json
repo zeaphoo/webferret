@@ -1,0 +1,56 @@
+{
+  "meta": {
+    "id": "x03",
+    "tool": "fetch",
+    "args": [
+      "fetch",
+      "https://httpbin.org/gzip",
+      "--json",
+      "--force-refresh"
+    ],
+    "fixture": {
+      "id": "x03",
+      "url": "https://httpbin.org/gzip",
+      "tier_hint": "http",
+      "kind": "gzip body"
+    },
+    "captured_at": "2026-12-03T14:49:17.085Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "duration_ms": 2429,
+    "exit_code": 0,
+    "timed_out": false,
+    "spawn_error": null,
+    "parse_error": null,
+    "stdout_bytes": 1427,
+    "wigolo_version": "0.3.5"
+  },
+  "result": {
+    "url": "https://httpbin.org/gzip",
+    "title": "",
+    "markdown": "{ \"args\": {}, \"headers\": { \"Accept\": \"\\*/\\*\", \"Accept-Encoding\": \"br, gzip, deflate\", \"Accept-Language\": \"\\*\", \"Host\": \"httpbin.org\", \"Sec-Fetch-Mode\": \"cors\", \"User-Agent\": \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10\\_15\\_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36\" }, \"method\": \"GET\", \"origin\": \"43.161.197.192\", \"url\": \"\", \"gzipped\": true }",
+    "metadata": {},
+    "links": [],
+    "images": [],
+    "cached": false,
+    "fetch_method": "http",
+    "http_status": 200,
+    "content_hash": "072049038c163978e59f05e3fc5d527b240fb8e316c8f8e251ca800160e82534",
+    "evidence": [
+      {
+        "title": "",
+        "url": "https://httpbin.org/gzip",
+        "section_heading": null,
+        "excerpt": "{ \"args\": {}, \"headers\": { \"Accept\": \"\\*/\\*\", \"Accept-Encoding\": \"br, gzip, deflate\", \"Accept-Language\": \"\\*\", \"Host\": \"httpbin.org\", \"Sec-Fetch-Mode\": \"cors\", \"User-Agent\": \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10\\_15\\_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36\" }, \"method\": \"GET\", \"origin\": \"43.161.197.192\", \"url\": \"\", \"gzipped\": true }",
+        "score": 3.074331283569336,
+        "citation_id": "95eb45526534",
+        "source_span": {
+          "start": 0,
+          "end": 372
+        }
+      }
+    ],
+    "response_time_ms": 1192
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-03T14:49:15.728Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n{\"ts\":\"2026-12-03T14:49:16.574Z\",\"level\":\"info\",\"msg\":\"extract provider ready\",\"module\":\"providers\",\"data\":{\"provider\":\"extract\",\"impl\":\"v1\"}}\n{\"ts\":\"2026-12-03T14:49:16.671Z\",\"level\":\"info\",\"msg\":\"Loading rerank model\",\"module\":\"reranker\",\"data\":{\"modelId\":\"Xenova/ms-marco-MiniLM-L-6-v2\"}}\ndtype not specified for \"model\". Using the default dtype (fp32) for this device (cpu).\n{\"ts\":\"2026-12-03T14:49:16.887Z\",\"level\":\"info\",\"msg\":\"rerank provider ready\",\"module\":\"providers\",\"data\":{\"provider\":\"rerank\",\"impl\":\"transformers\",\"modelId\":\"Xenova/ms-marco-MiniLM-L-6-v2\"}}\n{\"ts\":\"2026-12-03T14:49:16.940Z\",\"level\":\"info\",\"msg\":\"EmbeddingService shut down\",\"module\":\"embedding\"}\n"
+}

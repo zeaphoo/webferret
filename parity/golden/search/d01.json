@@ -1,0 +1,131 @@
+{
+  "meta": {
+    "id": "d01",
+    "tool": "search",
+    "args": [
+      "search",
+      "tokio select macro",
+      "--json",
+      "--search-depth=fast",
+      "--category=docs",
+      "--force-refresh"
+    ],
+    "fixture": {
+      "id": "d01",
+      "tier": "fast",
+      "query": "tokio select macro",
+      "args": [
+        "--category=docs"
+      ],
+      "why": "docs vertical"
+    },
+    "captured_at": "2026-12-03T14:40:20.470Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "duration_ms": 11516,
+    "exit_code": 0,
+    "timed_out": false,
+    "spawn_error": null,
+    "parse_error": null,
+    "stdout_bytes": 2394,
+    "wigolo_version": "0.3.5"
+  },
+  "result": {
+    "status": "partial",
+    "reason": "some_engines_failed",
+    "results": [
+      {
+        "title": "<select> HTML select element",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/select",
+        "snippet": "The <select> HTML element represents a control that provides a menu of options.",
+        "relevance_score": 0.04092896174863388,
+        "evidence_score": {
+          "final": 0.04092896174863388,
+          "components": {
+            "base_rrf": 0.06139344262295082,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.3333333333333333,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1
+          },
+          "explanation": "base=0.061, domain=1.00, lex=0.33, engines=1"
+        }
+      }
+    ],
+    "query": "tokio select macro",
+    "engines_used": [
+      "mdn"
+    ],
+    "total_time_ms": 3531,
+    "response_time_ms": 3531,
+    "search_time_ms": 3529,
+    "fetch_time_ms": 0,
+    "query_understanding": {
+      "intent": "docs",
+      "entities": [],
+      "date_hint": null,
+      "language": "en",
+      "is_brand_collision_prone": false,
+      "rewrites": [],
+      "compound_terms": []
+    },
+    "queries_executed": [
+      "tokio select macro"
+    ],
+    "engine_telemetry": [
+      {
+        "name": "mdn",
+        "latency_ms": 231,
+        "result_count": 10,
+        "outcome": "ok",
+        "dedup_kept": 10
+      },
+      {
+        "name": "devdocs",
+        "latency_ms": 4,
+        "result_count": 0,
+        "outcome": "ok",
+        "dedup_kept": 0
+      },
+      {
+        "name": "bing",
+        "latency_ms": 806,
+        "result_count": 0,
+        "outcome": "error",
+        "dedup_kept": 0,
+        "error": "off_query: 10 results share too little with the query"
+      },
+      {
+        "name": "duckduckgo",
+        "latency_ms": 3502,
+        "result_count": 0,
+        "outcome": "error",
+        "dedup_kept": 0,
+        "error": "soft-deadline timeout: engine did not respond within the pool budget"
+      }
+    ],
+    "engine_warnings": [
+      {
+        "engine": "bing",
+        "code": "off_query",
+        "message": "off_query: 10 results share too little with the query"
+      },
+      {
+        "engine": "duckduckgo",
+        "code": "timeout",
+        "message": "soft-deadline timeout: engine did not respond within the pool budget"
+      }
+    ],
+    "engine_pool": {
+      "healthy": 1,
+      "total": 4,
+      "degraded": true,
+      "reasons": [
+        "pool_collapsed"
+      ]
+    }
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-03T14:40:10.045Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n{\"ts\":\"2026-12-03T14:40:10.055Z\",\"level\":\"info\",\"msg\":\"search provider selected\",\"module\":\"providers\",\"data\":{\"provider\":\"core\"}}\n{\"ts\":\"2026-12-03T14:40:10.059Z\",\"level\":\"info\",\"msg\":\"orchestrator dispatching engines\",\"module\":\"search\",\"data\":{\"vertical\":\"docs\",\"engineCount\":4,\"hasDateBound\":false}}\n"
+}

@@ -1,0 +1,619 @@
+{
+  "meta": {
+    "id": "d03",
+    "tool": "search",
+    "args": [
+      "search",
+      "react useEffect cleanup function",
+      "--json",
+      "--search-depth=balanced",
+      "--category=docs",
+      "--force-refresh"
+    ],
+    "fixture": {
+      "id": "d03",
+      "tier": "full",
+      "query": "react useEffect cleanup function",
+      "args": [
+        "--category=docs"
+      ],
+      "why": "docs vertical, SPA-heavy source"
+    },
+    "captured_at": "2026-12-03T14:40:44.544Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "duration_ms": 12462,
+    "exit_code": 0,
+    "timed_out": false,
+    "spawn_error": null,
+    "parse_error": null,
+    "stdout_bytes": 31218,
+    "wigolo_version": "0.3.5"
+  },
+  "result": {
+    "status": "partial",
+    "reason": "some_engines_failed",
+    "results": [
+      {
+        "title": "Accessibility in React",
+        "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Frameworks_libraries/React_accessibility",
+        "snippet": "In our final tutorial article, we'll focus on (pun intended) accessibility, including focus management in React, which can improve usability and reduce confusion for both keyboard-only and screen reader users.",
+        "relevance_score": 0.375,
+        "evidence_score": {
+          "final": 0.375,
+          "components": {
+            "base_rrf": 0.06139344262295082,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.25,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1,
+            "cross_encoder": 0.5
+          },
+          "explanation": "base=0.061, domain=1.00, lex=0.25, engines=1, xenc=0.50"
+        },
+        "fetch_failed": "timeout",
+        "content_from_snippet": true
+      },
+      {
+        "title": "React resources",
+        "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Frameworks_libraries/React_resources",
+        "snippet": "Our final article provides you with a list of React resources that you can use to go further in your learning.",
+        "relevance_score": 0.37026650906395897,
+        "evidence_score": {
+          "final": 0.37026650906395897,
+          "components": {
+            "base_rrf": 0.061129032258064514,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.25,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1,
+            "cross_encoder": 0.5
+          },
+          "explanation": "base=0.061, domain=1.00, lex=0.25, engines=1, xenc=0.50"
+        }
+      },
+      {
+        "title": "Getting started with React",
+        "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Frameworks_libraries/React_getting_started",
+        "snippet": "In this article we will say hello to React. We'll discover a little bit of detail about its background and use cases, set up a basic React toolchain on our local computer, and create and play with a simple starter app — learning a bit about how React works in the process.",
+        "relevance_score": 0.36568328768144276,
+        "evidence_score": {
+          "final": 0.36568328768144276,
+          "components": {
+            "base_rrf": 0.06087301587301587,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.25,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1,
+            "cross_encoder": 0.5
+          },
+          "explanation": "base=0.061, domain=1.00, lex=0.25, engines=1, xenc=0.50"
+        }
+      },
+      {
+        "title": "React interactivity: Events and state",
+        "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Frameworks_libraries/React_interactivity_events_state",
+        "snippet": "With our component plan worked out, it's now time to start updating our app from a completely static UI to one that actually allows us to interact and change things. In this article we'll do this, digging into events and state along the way, and ending up with an app in which we can successfully add and delete tasks, and toggle tasks as completed.",
+        "relevance_score": 0.3527669365125344,
+        "evidence_score": {
+          "final": 0.3527669365125344,
+          "components": {
+            "base_rrf": 0.06015151515151515,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.25,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1,
+            "cross_encoder": 0.5
+          },
+          "explanation": "base=0.060, domain=1.00, lex=0.25, engines=1, xenc=0.50"
+        },
+        "content_truncated": true
+      },
+      {
+        "title": "Componentizing our React app",
+        "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Frameworks_libraries/React_components",
+        "snippet": "At this point, our app is a monolith. Before we can make it do things, we need to break it apart into manageable, descriptive components. React doesn't have any hard rules for what is and isn't a component – that's up to you! In this article we will show you a sensible way to break our app up into components.",
+        "relevance_score": 0.3487185279372047,
+        "evidence_score": {
+          "final": 0.3487185279372047,
+          "components": {
+            "base_rrf": 0.05992537313432836,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.25,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1,
+            "cross_encoder": 0.5
+          },
+          "explanation": "base=0.060, domain=1.00, lex=0.25, engines=1, xenc=0.50"
+        },
+        "content_truncated": true
+      },
+      {
+        "title": "Beginning our React ToDo app",
+        "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Frameworks_libraries/React_todo_list_beginning",
+        "snippet": "Let's say that we've been tasked with creating a proof-of-concept in React – an app that allows users to add, edit, and delete tasks they want to work on, and also mark tasks as complete without deleting them. This article will walk you through the basic structure and styling of such an application, ready for individual component definition and interactivity, which we'll add later.",
+        "relevance_score": 0.344789190202326,
+        "evidence_score": {
+          "final": 0.344789190202326,
+          "components": {
+            "base_rrf": 0.05970588235294118,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0.25,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1,
+            "cross_encoder": 0.5
+          },
+          "explanation": "base=0.060, domain=1.00, lex=0.25, engines=1, xenc=0.50"
+        },
+        "content_truncated": true
+      },
+      {
+        "title": "<use>",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/SVG/Reference/Element/use",
+        "snippet": "The <use> element takes nodes from within an SVG document, and duplicates them somewhere else.\nThe effect is the same as if the nodes were deeply cloned into a non-exposed DOM, then pasted where the <use> element is, much like cloned <template> elements.",
+        "relevance_score": 0.14418078148582925,
+        "evidence_score": {
+          "final": 0.14418078148582925,
+          "components": {
+            "base_rrf": 0.060625,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1,
+            "cross_encoder": 0.5
+          },
+          "explanation": "base=0.061, domain=1.00, lex=0.00, engines=1, xenc=0.50"
+        },
+        "content_truncated": true
+      },
+      {
+        "title": "KeyframeEffect: KeyframeEffect() constructor",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/KeyframeEffect/KeyframeEffect",
+        "snippet": "The KeyframeEffect() constructor of the Web Animations API returns a new KeyframeEffect object instance, and also allows you to clone an existing keyframe effect object instance.",
+        "relevance_score": 0.14073807711657785,
+        "evidence_score": {
+          "final": 0.14073807711657785,
+          "components": {
+            "base_rrf": 0.060384615384615384,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1,
+            "cross_encoder": 0.5
+          },
+          "explanation": "base=0.060, domain=1.00, lex=0.00, engines=1, xenc=0.50"
+        },
+        "content_truncated": true
+      },
+      {
+        "title": "vector-effect",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/SVG/Reference/Attribute/vector-effect",
+        "snippet": "The vector-effect property specifies the vector effect to use when drawing an object. Vector effects are applied before any of the other compositing operations, i.e., filters, masks and clips.",
+        "relevance_score": 0.12796514496399294,
+        "evidence_score": {
+          "final": 0.12796514496399294,
+          "components": {
+            "base_rrf": 0.059492753623188406,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1,
+            "cross_encoder": 0.5
+          },
+          "explanation": "base=0.059, domain=1.00, lex=0.00, engines=1, xenc=0.50"
+        },
+        "content_truncated": true
+      },
+      {
+        "title": "DisposableStack.prototype.use()",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/DisposableStack/use",
+        "snippet": "The use() method of DisposableStack instances registers a value that implements the disposable protocol to the stack.",
+        "relevance_score": 0.125,
+        "evidence_score": {
+          "final": 0.125,
+          "components": {
+            "base_rrf": 0.05928571428571428,
+            "context_cosine": 0,
+            "domain_quality": 1,
+            "lexical_alignment": 0,
+            "recency_boost": 1,
+            "engine_consensus": 1,
+            "rare_terms": 1,
+            "cross_encoder": 0.5
+          },
+          "explanation": "base=0.059, domain=1.00, lex=0.00, engines=1, xenc=0.50"
+        },
+        "content_truncated": true
+      }
+    ],
+    "query": "react useEffect cleanup function",
+    "engines_used": [
+      "mdn"
+    ],
+    "total_time_ms": 6997,
+    "response_time_ms": 6997,
+    "search_time_ms": 3901,
+    "fetch_time_ms": 3094,
+    "query_understanding": {
+      "intent": "docs",
+      "entities": [
+        "react"
+      ],
+      "date_hint": null,
+      "language": "en",
+      "is_brand_collision_prone": false,
+      "rewrites": [],
+      "compound_terms": []
+    },
+    "queries_executed": [
+      "react useEffect cleanup function"
+    ],
+    "engine_telemetry": [
+      {
+        "name": "mdn",
+        "latency_ms": 1079,
+        "result_count": 10,
+        "outcome": "ok",
+        "dedup_kept": 10
+      },
+      {
+        "name": "devdocs",
+        "latency_ms": 3,
+        "result_count": 1,
+        "outcome": "ok",
+        "dedup_kept": 0
+      },
+      {
+        "name": "bing",
+        "latency_ms": 398,
+        "result_count": 0,
+        "outcome": "error",
+        "dedup_kept": 0,
+        "error": "off_query: 10 results share too little with the query"
+      },
+      {
+        "name": "duckduckgo",
+        "latency_ms": 3502,
+        "result_count": 0,
+        "outcome": "error",
+        "dedup_kept": 0,
+        "error": "soft-deadline timeout: engine did not respond within the pool budget"
+      }
+    ],
+    "engine_warnings": [
+      {
+        "engine": "bing",
+        "code": "off_query",
+        "message": "off_query: 10 results share too little with the query"
+      },
+      {
+        "engine": "duckduckgo",
+        "code": "timeout",
+        "message": "soft-deadline timeout: engine did not respond within the pool budget"
+      }
+    ],
+    "engine_pool": {
+      "healthy": 2,
+      "total": 4,
+      "degraded": true,
+      "reasons": [
+        "thin_pool"
+      ]
+    },
+    "evidence": [
+      {
+        "title": "React resources",
+        "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Frameworks_libraries/React_resources",
+        "section_heading": "[React DevTools](https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Frameworks_libraries/React_resources#react_devtools)",
+        "excerpt": "The React DevTools utility allows you to inspect the internals of your React application directly in the browser. It adds a new panel to your browser's developer tools that allows you to inspect the state and props of various components, and even edit state and props to make immediate changes to your application.",
+        "score": -4.312989711761475,
+        "citation_id": "5750d3dd7d36",
+        "source_span": {
+          "start": 2519,
+          "end": 2833
+        }
+      },
+      {
+        "title": "React resources",
+        "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Frameworks_libraries/React_resources",
+        "section_heading": "[The `useReducer()` hook](https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Frameworks_libraries/React_resources#the_usereducer_hook)",
+        "excerpt": "The `useReducer()` hook offers developers a way to consolidate different-but-related state management logic into a single function. It's a bit more complex than `useState()`, but it's a good tool to have in your belt. You can [read more about `useReducer()` in the React docs](https://react.dev/learn/extracting-state-logic-into-a-reducer \"External link (opens in new tab)\").",
+        "score": -4.772243022918701,
+        "citation_id": "cb5b0cc336e3",
+        "source_span": {
+          "start": 4918,
+          "end": 5293
+        }
+      },
+      {
+        "title": "Getting started with React",
+        "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Frameworks_libraries/React_getting_started",
+        "section_heading": "[Hello React](https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Frameworks_libraries/React_getting_started#hello_react)",
+        "excerpt": "React's primary goal is to minimize the bugs that occur when developers are building UIs. It does this through the use of components — self-contained, logical pieces of code that describe a portion of the user interface. These components can be composed together to create a full UI, and React abstracts away much of the rendering work, leaving you to concentrate on the UI design.",
+        "score": -5.269586563110352,
+        "citation_id": "93fb7d01cdaa",
+        "source_span": {
+          "start": 1882,
+          "end": 2263
+        }
+      },
+      {
+        "title": "Getting started with React",
+        "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Frameworks_libraries/React_getting_started",
+        "section_heading": "[Use cases](https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Frameworks_libraries/React_getting_started#use_cases)",
+        "excerpt": "This article is going to focus on the use case of using React to render the entire user interface of an application with the support of [Vite](https://vite.dev/ \"External link (opens in new tab)\"), a modern front-end build tool.",
+        "score": -5.371814250946045,
+        "citation_id": "8b1667380eb2",
+        "source_span": {
+          "start": 3421,
+          "end": 3649
+        }
+      },
+      {
+        "title": "Beginning our React ToDo app",
+        "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Frameworks_libraries/React_todo_list_beginning",
+        "section_heading": null,
+        "excerpt": "Let's say that we've been tasked with creating a proof-of-concept in React – an app that allows users to add, edit, and delete tasks they want to work on, and also mark tasks as complete without deleting them. This article will walk you through the basic structure and styling of such an application, ready for individual component definition and interactivity, which we'll add later.",
+        "score": -7.242108345031738,
+        "citation_id": "6dba0fd98976",
+        "source_span": {
+          "start": 0,
+          "end": 384
+        }
+      },
+      {
+        "title": "Getting started with React",
+        "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Frameworks_libraries/React_getting_started",
+        "section_heading": "[Moving on to `main`](https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Frameworks_libraries/React_getting_started#moving_on_to_main)",
+        "excerpt": "We then call the `createRoot()` function, which defines the root node of our application. This takes as an argument the DOM element inside which we want our React app to be rendered. In this case, that's the DOM element with an ID of `root`. Finally, we chain the `render()` method onto the `createRoot()` call, passing it the JSX expression that we want to render inside our root. By writing `<App />` as this JSX expression, we're telling React to call the `App()` _function_, which renders the `Ap",
+        "score": -7.717779636383057,
+        "citation_id": "c1ba4b14bbe0",
+        "source_span": {
+          "start": 22382,
+          "end": 22882
+        }
+      },
+      {
+        "title": "Getting started with React",
+        "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Frameworks_libraries/React_getting_started",
+        "section_heading": "[Hello React](https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Frameworks_libraries/React_getting_started#hello_react)",
+        "excerpt": "As its official tagline states, [React](https://react.dev/ \"External link (opens in new tab)\") is a library for building user interfaces. React is not a framework – it's not even exclusive to the web. It's used with other libraries to render to certain environments. For instance, [React Native](https://reactnative.dev/ \"External link (opens in new tab)\") can be used to build mobile applications.",
+        "score": -7.778126239776611,
+        "citation_id": "31b220261644",
+        "source_span": {
+          "start": 1099,
+          "end": 1497
+        }
+      },
+      {
+        "title": "React resources",
+        "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Frameworks_libraries/React_resources",
+        "section_heading": "[Routing](https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Frameworks_libraries/React_resources#routing)",
+        "excerpt": "[React Router](https://reactrouter.com/ \"External link (opens in new tab)\") is the most popular and most robust client-side routing library for React. It allows developers to define the routes of their application, and associate components with those routes. It also provides a number of useful hooks and components for managing the browser's location and history.",
+        "score": -7.79666805267334,
+        "citation_id": "8f57a4337adf",
+        "source_span": {
+          "start": 8494,
+          "end": 8858
+        }
+      },
+      {
+        "title": "Getting started with React",
+        "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Frameworks_libraries/React_getting_started",
+        "section_heading": "[Use cases](https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Frameworks_libraries/React_getting_started#use_cases)",
+        "excerpt": "Unlike the other frameworks covered in this module, React does not enforce strict rules around code conventions or file organization. This allows teams to set conventions that work best for them, and to adopt React in any way they would like to. React can handle a single button, a few pieces of an interface, or an app's entire user interface.",
+        "score": -7.875993251800537,
+        "citation_id": "a2e54ce8d85f",
+        "source_span": {
+          "start": 2403,
+          "end": 2747
+        }
+      },
+      {
+        "title": "Getting started with React",
+        "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Frameworks_libraries/React_getting_started",
+        "section_heading": "[Import statements](https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Frameworks_libraries/React_getting_started#import_statements)",
+        "excerpt": "The first statement imports the `useState` hook from the `react` library. Hooks are a way of using React's features inside a component. We'll talk more about hooks later in this tutorial.",
+        "score": -8.001575469970703,
+        "citation_id": "94225e685228",
+        "source_span": {
+          "start": 17929,
+          "end": 18116
+        }
+      },
+      {
+        "title": "Getting started with React",
+        "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Frameworks_libraries/React_getting_started",
+        "section_heading": "[The `App()` function](https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Frameworks_libraries/React_getting_started#the_app_function)",
+        "excerpt": "After the imports, we have a function named `App()`, which defines the structure of the `App` component. Whereas most of the JavaScript community prefers [lower camel case](https://developer.mozilla.org/en-US/docs/Glossary/Camel_case) names like `helloWorld`, React components use Pascal case (or upper camel case) variable names, like `HelloWorld`, to make it clear that a given JSX element is a React component and not a regular HTML tag. If you were to rename the `App()` function to `app()`, your",
+        "score": -8.119791984558105,
+        "citation_id": "3a2cee8be140",
+        "source_span": {
+          "start": 19017,
+          "end": 19517
+        }
+      },
+      {
+        "title": "KeyframeEffect: KeyframeEffect() constructor",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/KeyframeEffect/KeyframeEffect",
+        "section_heading": null,
+        "excerpt": "The KeyframeEffect() constructor of the Web Animations API returns a new KeyframeEffect object instance, and also allows you to clone an existing keyframe effect object instance.",
+        "score": -8.198640823364258,
+        "citation_id": "43ec996360da",
+        "source_span": {
+          "start": 0,
+          "end": 178
+        }
+      },
+      {
+        "title": "Getting started with React",
+        "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Frameworks_libraries/React_getting_started",
+        "section_heading": "[Moving on to `main`](https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Frameworks_libraries/React_getting_started#moving_on_to_main)",
+        "excerpt": "You can read up on these React APIs, if you'd like:",
+        "score": -8.210834503173828,
+        "citation_id": "7c2b1b8c24cf",
+        "source_span": {
+          "start": 23074,
+          "end": 23125
+        }
+      },
+      {
+        "title": "Getting started with React",
+        "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Frameworks_libraries/React_getting_started",
+        "section_heading": "[How does React use JavaScript?](https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Frameworks_libraries/React_getting_started#how_does_react_use_javascript)",
+        "excerpt": "React utilizes features of modern JavaScript for many of its patterns. Its biggest departure from JavaScript comes with the use of [JSX](https://react.dev/learn/writing-markup-with-jsx \"External link (opens in new tab)\") syntax. JSX extends JavaScript's syntax so that HTML-like code can live alongside it. For example:",
+        "score": -8.46674633026123,
+        "citation_id": "d195315ec4bb",
+        "source_span": {
+          "start": 3830,
+          "end": 4149
+        }
+      },
+      {
+        "title": "Getting started with React",
+        "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Frameworks_libraries/React_getting_started",
+        "section_heading": "[Exploring our first React component — `<App />`](https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Frameworks_libraries/React_getting_started#exploring_our_first_react_component_%E2%80%94_app)",
+        "excerpt": "In React, a **component** is a reusable module that renders a part of our overall application. Components can be big or small, but they are usually clearly defined: they serve a single, obvious purpose.",
+        "score": -8.499492645263672,
+        "citation_id": "8ef949e93009",
+        "source_span": {
+          "start": 15841,
+          "end": 16043
+        }
+      },
+      {
+        "title": "Getting started with React",
+        "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Frameworks_libraries/React_getting_started",
+        "section_heading": "[Use cases](https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Frameworks_libraries/React_getting_started#use_cases)",
+        "excerpt": "While React _can_ be used for [small pieces of an interface](https://react.dev/learn/add-react-to-an-existing-project \"External link (opens in new tab)\"), it's not as easy to \"drop into\" an application as a library like jQuery, or even a framework like Vue — it is more approachable when you build your entire app with React.",
+        "score": -8.502049446105957,
+        "citation_id": "a28448fce097",
+        "source_span": {
+          "start": 2749,
+          "end": 3074
+        }
+      },
+      {
+        "title": "Getting started with React",
+        "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Frameworks_libraries/React_getting_started",
+        "section_heading": "[Setting up your first React app](https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Frameworks_libraries/React_getting_started#setting_up_your_first_react_app)",
+        "excerpt": "There are many ways to create a new React application. We're going to use Vite to create a new application via the command line.",
+        "score": -8.575090408325195,
+        "citation_id": "21831cf3067b",
+        "source_span": {
+          "start": 7352,
+          "end": 7480
+        }
+      },
+      {
+        "title": "Getting started with React",
+        "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Frameworks_libraries/React_getting_started",
+        "section_heading": "Getting started with React",
+        "excerpt": "In this article we will say hello to React. We'll discover a little bit of detail about its background and use cases, set up a basic React toolchain on our local computer, and create and play with a simple starter app — learning a bit about how React works in the process.",
+        "score": -8.587478637695312,
+        "citation_id": "0379b8f1782e",
+        "source_span": {
+          "start": 419,
+          "end": 691
+        }
+      },
+      {
+        "title": "Getting started with React",
+        "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Frameworks_libraries/React_getting_started",
+        "section_heading": "[How does React use JavaScript?](https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Frameworks_libraries/React_getting_started#how_does_react_use_javascript)",
+        "excerpt": "This heading constant is known as a **JSX expression**. React can use it to render that [`<h1>`](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/Heading_Elements) tag in our app.",
+        "score": -8.64584732055664,
+        "citation_id": "f4f204fb4eb8",
+        "source_span": {
+          "start": 4217,
+          "end": 4416
+        }
+      }
+    ],
+    "citations": [
+      {
+        "index": 1,
+        "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Frameworks_libraries/React_accessibility",
+        "title": "Accessibility in React",
+        "snippet": "In our final tutorial article, we'll focus on (pun intended) accessibility, including focus management in React, which can improve usability and reduce confusion for both keyboard-only and screen reader users."
+      },
+      {
+        "index": 2,
+        "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Frameworks_libraries/React_resources",
+        "title": "React resources",
+        "snippet": "Our final article provides you with a list of React resources that you can use to go further in your learning.",
+        "citation_id": "5750d3dd7d36"
+      },
+      {
+        "index": 3,
+        "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Frameworks_libraries/React_getting_started",
+        "title": "Getting started with React",
+        "snippet": "In this article we will say hello to React. We'll discover a little bit of detail about its background and use cases, set up a basic React toolchain on our local computer, and create and play with a simple starter app — learning a bit about how React works in the process.",
+        "citation_id": "93fb7d01cdaa"
+      },
+      {
+        "index": 4,
+        "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Frameworks_libraries/React_interactivity_events_state",
+        "title": "React interactivity: Events and state",
+        "snippet": "With our component plan worked out, it's now time to start updating our app from a completely static UI to one that actually allows us to interact and change things. In this article we'll do this, digging into events and state along the way, and ending up with an app in which we can successfully add and delete tasks, and toggle tasks as completed."
+      },
+      {
+        "index": 5,
+        "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Frameworks_libraries/React_components",
+        "title": "Componentizing our React app",
+        "snippet": "At this point, our app is a monolith. Before we can make it do things, we need to break it apart into manageable, descriptive components. React doesn't have any hard rules for what is and isn't a component – that's up to you! In this article we will show you a sensible way to break our app up into components."
+      },
+      {
+        "index": 6,
+        "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Frameworks_libraries/React_todo_list_beginning",
+        "title": "Beginning our React ToDo app",
+        "snippet": "Let's say that we've been tasked with creating a proof-of-concept in React – an app that allows users to add, edit, and delete tasks they want to work on, and also mark tasks as complete without deleting them. This article will walk you through the basic structure and styling of such an application, ready for individual component definition and interactivity, which we'll add later.",
+        "citation_id": "6dba0fd98976"
+      },
+      {
+        "index": 7,
+        "url": "https://developer.mozilla.org/en-US/docs/Web/SVG/Reference/Element/use",
+        "title": "<use>",
+        "snippet": "The <use> element takes nodes from within an SVG document, and duplicates them somewhere else.\nThe effect is the same as if the nodes were deeply cloned into a non-exposed DOM, then pasted where the <use> element is, much like cloned <template> elements."
+      },
+      {
+        "index": 8,
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/KeyframeEffect/KeyframeEffect",
+        "title": "KeyframeEffect: KeyframeEffect() constructor",
+        "snippet": "The KeyframeEffect() constructor of the Web Animations API returns a new KeyframeEffect object instance, and also allows you to clone an existing keyframe effect object instance.",
+        "citation_id": "43ec996360da"
+      },
+      {
+        "index": 9,
+        "url": "https://developer.mozilla.org/en-US/docs/Web/SVG/Reference/Attribute/vector-effect",
+        "title": "vector-effect",
+        "snippet": "The vector-effect property specifies the vector effect to use when drawing an object. Vector effects are applied before any of the other compositing operations, i.e., filters, masks and clips."
+      },
+      {
+        "index": 10,
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/DisposableStack/use",
+        "title": "DisposableStack.prototype.use()",
+        "snippet": "The use() method of DisposableStack instances registers a value that implements the disposable protocol to the stack."
+      }
+    ]
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-03T14:40:33.164Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n{\"ts\":\"2026-12-03T14:40:33.174Z\",\"level\":\"info\",\"msg\":\"search provider selected\",\"module\":\"providers\",\"data\":{\"provider\":\"core\"}}\n{\"ts\":\"2026-12-03T14:40:33.178Z\",\"level\":\"info\",\"msg\":\"orchestrator dispatching engines\",\"module\":\"search\",\"data\":{\"vertical\":\"docs\",\"engineCount\":4,\"hasDateBound\":false}}\n{\"ts\":\"2026-12-03T14:40:36.754Z\",\"level\":\"info\",\"msg\":\"Loading rerank model\",\"module\":\"reranker\",\"data\":{\"modelId\":\"Xenova/ms-marco-MiniLM-L-6-v2\"}}\ndtype not specified for \"model\". Using the default dtype (fp32) for this device (cpu).\n{\"ts\":\"2026-12-03T14:40:36.972Z\",\"level\":\"info\",\"msg\":\"rerank provider ready\",\"module\":\"providers\",\"data\":{\"provider\":\"rerank\",\"impl\":\"transformers\",\"modelId\":\"Xenova/ms-marco-MiniLM-L-6-v2\"}}\n{\"ts\":\"2026-12-03T14:40:37.445Z\",\"level\":\"info\",\"msg\":\"extract provider ready\",\"module\":\"providers\",\"data\":{\"provider\":\"extract\",\"impl\":\"v1\"}}\n{\"ts\":\"2026-12-03T14:40:44.306Z\",\"level\":\"warn\",\"msg\":\"http fetch failed\",\"module\":\"fetch\",\"data\":{\"url\":\"https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Frameworks_libraries/React_accessibility\",\"domain\":\"developer.mozilla.org\",\"failureCount\":1,\"error\":\"timeout\"}}\n{\"ts\":\"2026-12-03T14:40:44.461Z\",\"level\":\"info\",\"msg\":\"EmbeddingService shut down\",\"module\":\"embedding\"}\n"
+}

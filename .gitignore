@@ -1,0 +1,8 @@
+# Baseline cache — 99 MB of SQLite + engine ledger from the capture run
+parity/.wigolo-baseline/
+
+# Captured entrypoint path — machine-specific, re-derived on each run
+parity/wigolo-entry.txt
+
+node_modules/
+target/

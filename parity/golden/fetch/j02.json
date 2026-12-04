@@ -1,0 +1,96 @@
+{
+  "meta": {
+    "id": "j02",
+    "tool": "fetch",
+    "args": [
+      "fetch",
+      "https://nextjs.org/docs/app/building-your-application/routing",
+      "--json",
+      "--force-refresh"
+    ],
+    "fixture": {
+      "id": "j02",
+      "url": "https://nextjs.org/docs/app/building-your-application/routing",
+      "tier_hint": "browser",
+      "kind": "known SPA domain"
+    },
+    "captured_at": "2026-12-03T14:47:08.325Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "duration_ms": 10107,
+    "exit_code": 0,
+    "timed_out": false,
+    "spawn_error": null,
+    "parse_error": null,
+    "stdout_bytes": 12582,
+    "wigolo_version": "0.3.5"
+  },
+  "result": {
+    "url": "https://nextjs.org/docs/app/getting-started/layouts-and-pages",
+    "title": "Layouts and Pages",
+    "markdown": "Next.js uses **file-system based routing**, meaning you can use folders and files to define routes. This page will guide you through how to create layouts and pages, and link between them.\n\n## Creating a page\n\nA **page** is UI that is rendered on a specific route. To create a page, add a [`page` file](https://nextjs.org/docs/app/api-reference/file-conventions/page) inside the `app` directory and default export a React component. For example, to create an index page (`/`):\n\n![page.js special file](https://nextjs.org/_next/image?url=https%3A%2F%2Fh8DxKfmAPhn8O0p3.public.blob.vercel-storage.com%2Fdocs%2Flight%2Fpage-special-file.png&w=3840&q=75)\n\npage.js special file\n\n## Creating a layout\n\nA layout is UI that is **shared** between multiple pages. On navigation, layouts preserve state, remain interactive, and do not rerender.\n\nYou can define a layout by default exporting a React component from a [`layout` file](https://nextjs.org/docs/app/api-reference/file-conventions/layout). The component should accept a `children` prop which can be a page or another [layout](https://nextjs.org/docs/app/getting-started/layouts-and-pages#nesting-layouts).\n\nFor example, to create a layout that accepts your index page as child, add a `layout` file inside the `app` directory:\n\n![layout.js special file](https://nextjs.org/_next/image?url=https%3A%2F%2Fh8DxKfmAPhn8O0p3.public.blob.vercel-storage.com%2Fdocs%2Flight%2Flayout-special-file.png&w=3840&q=75)\n\nlayout.js special file\n\nThe layout above is called a [root layout](https://nextjs.org/docs/app/api-reference/file-conventions/layout#root-layout) because it's defined at the root of the `app` directory. The root layout is **required** and must contain `html` and `body` tags.\n\n## Creating a nested route\n\nA nested route is a route composed of multiple URL segments. For example, the `/blog/[slug]` route is composed of three segments:\n\n*   `/` (Root Segment)\n*   `blog` (Segment)\n*   `[slug]` (Leaf Segment)\n\nIn Next.js:\n\n*   **Folders** are used to define the route segments that map to URL segments.\n*   **Files** (like `page` and `layout`) are used to create UI that is shown for a segment.\n\nTo create nested routes, you can nest folders inside each other. For example, to add a route for `/blog`, create a folder called `blog` in the `app` directory. Then, to make `/blog` publicly accessible, add a `page.tsx` file:\n\n![File hierarchy showing blog folder and a page.js file](https://nextjs.org/_next/image?url=https%3A%2F%2Fh8DxKfmAPhn8O0p3.public.blob.vercel-storage.com%2Fdocs%2Flight%2Fblog-nested-route.png&w=3840&q=75)\n\nFile hierarchy showing blog folder and a page.js file\n\nYou can continue nesting folders to create nested routes. For example, to create a route for a specific blog post, create a new `[slug]` folder inside `blog` and add a `page` file:\n\n![File hierarchy showing blog folder with a nested slug folder and a page.js file](https://nextjs.org/_next/image?url=https%3A%2F%2Fh8DxKfmAPhn8O0p3.public.blob.vercel-storage.com%2Fdocs%2Flight%2Fblog-post-nested-route.png&w=3840&q=75)\n\nFile hierarchy showing blog folder with a nested slug folder and a page.js file\n\nWrapping a folder name in square brackets (e.g. `[slug]`) creates a [dynamic route segment](https://nextjs.org/docs/app/api-reference/file-conventions/dynamic-routes) which is used to generate multiple pages from data. e.g. blog posts, product pages, etc.\n\n## Nesting layouts\n\nBy default, layouts in the folder hierarchy are also nested, which means they wrap child layouts via their `children` prop. You can nest layouts by adding `layout` inside specific route segments (folders).\n\nFor example, to create a layout for the `/blog` route, add a new `layout` file inside the `blog` folder.\n\n![File hierarchy showing root layout wrapping the blog layout](https://nextjs.org/_next/image?url=https%3A%2F%2Fh8DxKfmAPhn8O0p3.public.blob.vercel-storage.com%2Fdocs%2Flight%2Fnested-layouts.png&w=3840&q=75)\n\nFile hierarchy showing root layout wrapping the blog layout\n\nIf you were to combine the two layouts above, the root layout (`app/layout.js`) would wrap the blog layout (`app/blog/layout.js`), which would wrap the blog (`app/blog/page.js`) and blog post page (`app/blog/[slug]/page.js`).\n\n## Creating a dynamic segment\n\n[Dynamic segments](https://nextjs.org/docs/app/api-reference/file-conventions/dynamic-routes) allow you to create routes that are generated from data. For example, instead of manually creating a route for each individual blog post, you can create a dynamic segment to generate the routes based on blog post data.\n\nTo create a dynamic segment, wrap the segment (folder) name in square brackets: `[segmentName]`. For example, in the `app/blog/[slug]/page.tsx` route, the `[slug]` is the dynamic segment.\n\nLearn more about [Dynamic Segments](https://nextjs.org/docs/app/api-reference/file-conventions/dynamic-routes) and the [`params`](https://nextjs.org/docs/app/api-reference/file-conventions/page#params-optional) props.\n\nNested [layouts within Dynamic Segments](https://nextjs.org/docs/app/api-reference/file-conventions/layout#params-optional) can also access the `params` props.\n\n## Rendering with search params\n\nIn a Server Component **page**, you can access search parameters using the [`searchParams`](https://nextjs.org/docs/app/api-reference/file-conventions/page#searchparams-optional) prop:\n\nUsing `searchParams` opts your page into [**dynamic rendering**](https://nextjs.org/docs/app/glossary#dynamic-rendering) because it requires an incoming request to read the search parameters from.\n\nClient Components can read search params using the [`useSearchParams`](https://nextjs.org/docs/app/api-reference/functions/use-search-params) hook.\n\nLearn more about `useSearchParams` in [prerendered](https://nextjs.org/docs/app/api-reference/functions/use-search-params#prerendering) and [dynamically rendered](https://nextjs.org/docs/app/api-reference/functions/use-search-params#dynamic-rendering) routes.\n\n### What to use and when\n\n*   Use the `searchParams` prop when you need search parameters to **load data for the page** (e.g. pagination, filtering from a database).\n*   Use `useSearchParams` when search parameters are used **only on the client** (e.g. filtering a list already loaded via props).\n*   As a small optimization, you can use `new URLSearchParams(window.location.search)` in **callbacks or event handlers** to read search params without triggering re-renders.\n\n## Linking between pages\n\nYou can use the [`<Link>` component](https://nextjs.org/docs/app/api-reference/components/link) to navigate between routes. `<Link>` is a built-in Next.js component that extends the HTML `<a>` tag to provide [prefetching](https://nextjs.org/docs/app/getting-started/linking-and-navigating#prefetching) and [client-side navigation](https://nextjs.org/docs/app/getting-started/linking-and-navigating#client-side-transitions).\n\nFor example, to generate a list of blog posts, import `<Link>` from `next/link` and pass a `href` prop to the component:\n\nGood to know\n\n`<Link>` is the primary way to navigate between routes in Next.js. You can also use the [`useRouter` hook](https://nextjs.org/docs/app/api-reference/functions/use-router) for more advanced navigation.\n\n## Route Props Helpers\n\nNext.js exposes utility types that infer `params` and named slots from your route structure:\n\n*   [**PageProps**](https://nextjs.org/docs/app/api-reference/file-conventions/page#page-props-helper): Props for `page` components, including `params` and `searchParams`.\n*   [**LayoutProps**](https://nextjs.org/docs/app/api-reference/file-conventions/layout#layout-props-helper): Props for `layout` components, including `children` and any named slots (e.g. folders like `@analytics`).\n\nThese are globally available helpers, generated when running either `next dev`, `next build` or [`next typegen`](https://nextjs.org/docs/app/api-reference/cli/next#next-typegen-options).\n\n```\nexport default async function Page(props: PageProps<'/blog/[slug]'>) {\n  const { slug } = await props.params\n  return <h1>Blog post: {slug}</h1>\n}\n```\n\n```\nexport default function Layout(props: LayoutProps<'/dashboard'>) {\n  return (\n    <section>\n      {props.children}\n      {/* If you have app/dashboard/@analytics, it appears as a typed slot: */}\n      {/* {props.analytics} */}\n    </section>\n  )\n}\n```\n\nGood to know\n\n*   Static routes resolve `params` to `{}`.\n*   `PageProps`, `LayoutProps` are global helpers — no imports required.\n*   Types are generated during `next dev`, `next build` or `next typegen`.\n\n## API Reference\n\nLearn more about the features mentioned in this page by reading the API Reference.\n\nLast updated",
+    "metadata": {
+      "title": "Layouts and Pages",
+      "description": "Learn how to create your first pages and layouts, and link between them with the Link component.",
+      "og_image": "https://nextjs.org/api/og?title=Layouts+and+Pages&section=Getting+Started&sig=1436c36661c04761",
+      "og_type": "summary_large_image",
+      "canonical_url": "https://nextjs.org/docs/app/getting-started/layouts-and-pages",
+      "author": "Vercel",
+      "date": "2026-08-25",
+      "language": "en"
+    },
+    "links": [
+      "https://nextjs.org/docs/app/api-reference/file-conventions/page",
+      "https://nextjs.org/docs/app/api-reference/file-conventions/layout",
+      "https://nextjs.org/docs/app/getting-started/layouts-and-pages#nesting-layouts",
+      "https://nextjs.org/docs/app/api-reference/file-conventions/layout#root-layout",
+      "https://nextjs.org/docs/app/api-reference/file-conventions/dynamic-routes",
+      "https://nextjs.org/docs/app/api-reference/file-conventions/page#params-optional",
+      "https://nextjs.org/docs/app/api-reference/file-conventions/layout#params-optional",
+      "https://nextjs.org/docs/app/api-reference/file-conventions/page#searchparams-optional",
+      "https://nextjs.org/docs/app/glossary#dynamic-rendering",
+      "https://nextjs.org/docs/app/api-reference/functions/use-search-params",
+      "https://nextjs.org/docs/app/api-reference/functions/use-search-params#prerendering",
+      "https://nextjs.org/docs/app/api-reference/functions/use-search-params#dynamic-rendering",
+      "https://nextjs.org/docs/app/api-reference/components/link",
+      "https://nextjs.org/docs/app/getting-started/linking-and-navigating#prefetching",
+      "https://nextjs.org/docs/app/getting-started/linking-and-navigating#client-side-transitions",
+      "https://nextjs.org/docs/app/api-reference/functions/use-router",
+      "https://nextjs.org/docs/app/api-reference/file-conventions/page#page-props-helper",
+      "https://nextjs.org/docs/app/api-reference/file-conventions/layout#layout-props-helper",
+      "https://nextjs.org/docs/app/api-reference/cli/next#next-typegen-options"
+    ],
+    "images": [
+      "https://nextjs.org/_next/image?url=https%3A%2F%2Fh8DxKfmAPhn8O0p3.public.blob.vercel-storage.com%2Fdocs%2Flight%2Fpage-special-file.png&w=3840&q=75",
+      "https://nextjs.org/_next/image?url=https%3A%2F%2Fh8DxKfmAPhn8O0p3.public.blob.vercel-storage.com%2Fdocs%2Flight%2Flayout-special-file.png&w=3840&q=75",
+      "https://nextjs.org/_next/image?url=https%3A%2F%2Fh8DxKfmAPhn8O0p3.public.blob.vercel-storage.com%2Fdocs%2Flight%2Fblog-nested-route.png&w=3840&q=75",
+      "https://nextjs.org/_next/image?url=https%3A%2F%2Fh8DxKfmAPhn8O0p3.public.blob.vercel-storage.com%2Fdocs%2Flight%2Fblog-post-nested-route.png&w=3840&q=75",
+      "https://nextjs.org/_next/image?url=https%3A%2F%2Fh8DxKfmAPhn8O0p3.public.blob.vercel-storage.com%2Fdocs%2Flight%2Fnested-layouts.png&w=3840&q=75"
+    ],
+    "cached": false,
+    "fetch_method": "browser",
+    "content_completeness": {
+      "level": "full",
+      "reason": "content_verified",
+      "settled_by": "probe"
+    },
+    "http_status": 200,
+    "content_hash": "45ed95f19123864fdf32439069e2b1d49000628253ce70c7b4609bbf6b2be3a2",
+    "evidence": [
+      {
+        "title": "Layouts and Pages",
+        "url": "https://nextjs.org/docs/app/getting-started/layouts-and-pages",
+        "section_heading": "Creating a layout",
+        "excerpt": "A layout is UI that is **shared** between multiple pages. On navigation, layouts preserve state, remain interactive, and do not rerender.",
+        "score": 5.450862884521484,
+        "citation_id": "0de3f9dd0f8e",
+        "source_span": {
+          "start": 696,
+          "end": 833
+        }
+      }
+    ],
+    "response_time_ms": 8784
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-03T14:46:59.316Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n{\"ts\":\"2026-12-03T14:47:06.521Z\",\"level\":\"info\",\"msg\":\"extract provider ready\",\"module\":\"providers\",\"data\":{\"provider\":\"extract\",\"impl\":\"v1\"}}\n{\"ts\":\"2026-12-03T14:47:07.129Z\",\"level\":\"info\",\"msg\":\"Loading rerank model\",\"module\":\"reranker\",\"data\":{\"modelId\":\"Xenova/ms-marco-MiniLM-L-6-v2\"}}\ndtype not specified for \"model\". Using the default dtype (fp32) for this device (cpu).\n{\"ts\":\"2026-12-03T14:47:07.401Z\",\"level\":\"info\",\"msg\":\"rerank provider ready\",\"module\":\"providers\",\"data\":{\"provider\":\"rerank\",\"impl\":\"transformers\",\"modelId\":\"Xenova/ms-marco-MiniLM-L-6-v2\"}}\n{\"ts\":\"2026-12-03T14:47:08.170Z\",\"level\":\"info\",\"msg\":\"EmbeddingService shut down\",\"module\":\"embedding\"}\n"
+}
