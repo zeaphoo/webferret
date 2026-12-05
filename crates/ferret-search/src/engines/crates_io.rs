@@ -108,6 +108,10 @@ pub fn parse_crates(payload: &Value, max: usize) -> Vec<RawResult> {
             .collect::<Vec<_>>()
             .join(" · ");
         out.push(RawResult {
+            image_url: None,
+            thumbnail_url: None,
+            width: None,
+            height: None,
             title: name.to_string(),
             url: format!("https://crates.io/crates/{name}"),
             snippet: truncate(&snippet, 300),

@@ -15,7 +15,7 @@ number, so the goal is stated in things that can be counted on both sides:
 | MCP tools | 10 | **2** | `search`, `fetch`; `extract`, `crawl`, `cache`, `diff`, `find-similar`, `research`, `agent`, `watch` |
 | CLI commands | 30 | **6** | `mcp search fetch tools config browser`; the one-shot tool verbs and the ops verbs (`doctor status verify tune warmup health init`) |
 | search input | `query: string \| string[]` | **both** | an array fans out and fuses |
-| search engines | 22 across 6 verticals | **15**, five verticals | `images` is empty; `mojeek`/`marginalia`/`mwmbl` (opt-in) and the key-gated `github-code`/`brave` absent |
+| search engines | 22 across 6 verticals | **22**, six verticals | complete; a default install dispatches the reference's default subset |
 | fetch rungs | `http → tls → browser` + `reddit_api`, plus a cache tier | **2 + cache** | the `tls` rung is declared and refuses (`tls_tier_unavailable`); `reddit_api` absent |
 | storage | SQLite, 10 migrations | **live**: schema applied, cache rung serving | `sqlite-vec` (vector search) not loaded |
 
@@ -46,6 +46,7 @@ m2-storage-cache      ✓ SQLite store, migrations, cache rung, `ferret cache`
 m3-intent-verticals   ✓ six pools, the classifier, thirteen engines
 m3a-off-query-set     ✓ an answer is judged as a set, not result by result
 m3b-array-fanout      ✓ `query: string | string[]`, fused fan-out, error-token and quoted variants
+m3c-image-and-longtail ✓ image results, the long-tail three, key-gated engines
 ```
 
 Eleven and a half thousand lines of Rust against the reference's eighty thousand
@@ -160,6 +161,9 @@ exactly one JSON document or protocol frames — never a log line.
 | `FERRET_ENGINES` | all | comma-separated engine allowlist |
 | `FERRET_ENGINE_PROFILE` | `chrome149` | TLS/HTTP2/header profile for the engine lane |
 | `FERRET_ENGINE_PLATFORM` | `macos` | platform the engine lane claims (**not** the host — measured) |
+| `FERRET_BRAVE_API_KEY` | unset | adds `brave` and `brave-image` to their pools |
+| `FERRET_GITHUB_TOKEN` | unset | adds `github-code` to the code pool |
+| `FERRET_MARGINALIA_API_KEY` | unset | your own Marginalia key instead of the shared one |
 | `FERRET_CACHE_ENABLED` | `true` | consult and write the cache at all |
 | `FERRET_CACHE_TTL_SEARCH` | `86400` | how long a stored answer set is believed, seconds |
 | `FERRET_CACHE_TTL_CONTENT` | `604800` | how long a stored page is believed, seconds |
@@ -180,7 +184,14 @@ disagreement with the reference.
 | `code` | stackoverflow 1.0, devdocs 0.6, duckduckgo 0.8, mdn 0.3, crates-io 0.3 |
 | `docs` | mdn 1.2, devdocs 0.8, bing 0.7, duckduckgo 0.7 |
 | `papers` | arxiv 1.1, semantic-scholar 1.0, openalex 0.8, dblp 0.7, openreview 0.6 |
-| `images` | *(empty in this build — the engines return a result shape this payload has no field for)* |
+| `images` | ddg-image 1.2, plus brave-image with a key |
+
+Three general engines are **opt-in** and never run unless named — mojeek, marginalia and
+mwmbl, each measured by the reference as unreliable by default, each running its own index
+so each adds an independent signal when asked. Two more exist only with a credential:
+`brave` (a Brave key) and `github-code` (a GitHub token, because unauthenticated code search
+is rejected rather than limited). Absent is the honest state for a keyless install, and it
+is why the reference's own token-free code pool has five engines.
 
 Two names in that table are worth a second look because they are the kind of detail that
 costs a debugging session: the news engine is **`bing_news`** (underscore, as its adapter
@@ -302,6 +313,25 @@ that a shared directory stays readable in both directions.
 Run offline: the store, the migrations, the URL normalizer and the timestamps all have
 unit tests, and `cargo test -p ferret-fetch --test cache -- --ignored` exercises the
 rung over a real page.
+
+### Images are a second result shape
+
+An image result is not a page. Its `url` is the page the picture was found on,
+`image_url` is the asset, `thumbnail_url` is a preview, and `width`/`height` describe the
+asset — both or neither, because one number cannot drive layout. `images[]` is built from
+the results that carry an asset, and always present for `category: images`, where the image
+data is the payload rather than an extra.
+
+```
+ferret search "red panda" --category images --json
+  images: 10   each { url, source_url, thumbnail_url, width, height, title }
+```
+
+`ddg-image` is the one engine that must go over the **plain** client, and that is a
+measurement rather than an oversight: the vqd bootstrap page and `i.js` answered 4 of 4
+queries on a plain request, while every browser identity tried on an engine session got a
+202 challenge from `i.js`. "What a real browser does" is a property of the pair
+(client, origin), not of the client.
 
 ### One query or many, and one query asked twice
 
@@ -526,8 +556,8 @@ core is cheaper than the reverse.
 | 4 | `m2-storage-cache` | SQLite store, migrations run, cache rung live, `ferret cache` | ✓ |
 | 5 | `m3-intent-verticals` | classifier ported, six pools, thirteen engines | ✓ |
 | 5a | `m3a-off-query-set` | an engine's answer judged as a set | ✓ |
-| 5c | `m3c-image-and-longtail` | `ddg-image`, the opt-in long-tail engines, key-gated engines | |
-| 5c | `m3c-image-and-longtail` | `ddg-image`, the opt-in long-tail engines, key-gated engines | |
+
+
 | 6 | `m4-extract-crawl` | `extract`, `crawl`, schema/selector extraction | |
 | 7 | `m5-diff-watch-find-similar` | `diff`, `watch`, `find-similar` | |
 | 8 | `m6-research-agent` | `research`, `agent` | |

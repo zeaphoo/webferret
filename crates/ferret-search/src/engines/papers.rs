@@ -99,6 +99,10 @@ pub fn parse_semantic_scholar(body: &str, max: usize) -> Vec<RawResult> {
         );
         let published_date = as_u64(paper.get("year").unwrap_or(&Value::Null)).map(year_to_iso);
         out.push(RawResult {
+            image_url: None,
+            thumbnail_url: None,
+            width: None,
+            height: None,
             title: title.to_string(),
             url: url.to_string(),
             snippet,
@@ -178,6 +182,10 @@ pub fn parse_openalex(body: &str, max: usize) -> Vec<RawResult> {
                 as_u64(work.get("publication_year").unwrap_or(&Value::Null)).map(year_to_iso)
             });
         out.push(RawResult {
+            image_url: None,
+            thumbnail_url: None,
+            width: None,
+            height: None,
             title: title.to_string(),
             url: url.to_string(),
             snippet: truncate(&abstract_text, SNIPPET_LIMIT),
@@ -302,6 +310,10 @@ pub fn parse_dblp(body: &str, max: usize) -> Vec<RawResult> {
             .map(year_to_iso);
 
         out.push(RawResult {
+            image_url: None,
+            thumbnail_url: None,
+            width: None,
+            height: None,
             title: title.to_string(),
             url: url.to_string(),
             snippet: truncate(&snippet, SNIPPET_LIMIT),
@@ -389,6 +401,10 @@ pub fn parse_openreview(body: &str, max: usize) -> Vec<RawResult> {
             SNIPPET_LIMIT,
         );
         out.push(RawResult {
+            image_url: None,
+            thumbnail_url: None,
+            width: None,
+            height: None,
             title: title.to_string(),
             url: format!("https://openreview.net/forum?id={forum}"),
             snippet,
@@ -483,6 +499,10 @@ pub fn parse_arxiv(xml: &str, max: usize) -> Vec<RawResult> {
         let published_date = text(&entry, &published_sel)
             .and_then(|p| p.split('T').next().map(|d| format!("{d}T00:00:00.000Z")));
         out.push(RawResult {
+            image_url: None,
+            thumbnail_url: None,
+            width: None,
+            height: None,
             title: title.split_whitespace().collect::<Vec<_>>().join(" "),
             url: id,
             snippet: truncate(&strip_html(&summary), SNIPPET_LIMIT),

@@ -148,6 +148,10 @@ pub fn parse_results(html: &str, max: usize) -> Vec<RawResult> {
             }
         });
         out.push(RawResult {
+            image_url: None,
+            thumbnail_url: None,
+            width: None,
+            height: None,
             title,
             url: decode_tracker_url(href),
             published_date: parse_news_date(date_text.as_deref(), &snippet),

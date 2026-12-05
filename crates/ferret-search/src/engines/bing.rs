@@ -207,6 +207,10 @@ pub fn parse_results(html: &str, max_results: usize) -> Vec<RawResult> {
             .map(|e| e.text().collect::<String>());
 
         out.push(RawResult {
+            image_url: None,
+            thumbnail_url: None,
+            width: None,
+            height: None,
             title,
             url: decode_tracker_url(href),
             published_date: date_text

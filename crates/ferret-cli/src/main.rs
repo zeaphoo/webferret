@@ -466,6 +466,39 @@ fn build_search(config: &Config) -> SearchService {
                 timeout,
             )),
         ),
+        // Long-tail web indexes: opt-in, each with its own index, so they add an
+        // independent signal when a caller names them.
+        (
+            "mojeek",
+            arc(ferret_search::engines::longtail::MojeekEngine::new(
+                EngineClient::new("mojeek", http.clone(), None),
+                timeout,
+            )),
+        ),
+        (
+            "marginalia",
+            arc(ferret_search::engines::longtail::MarginaliaEngine::new(
+                EngineClient::new("marginalia", http.clone(), None),
+                timeout,
+                config.marginalia_api_key.clone(),
+            )),
+        ),
+        (
+            "mwmbl",
+            arc(ferret_search::engines::longtail::MwmblEngine::new(
+                EngineClient::new("mwmbl", http.clone(), None),
+                timeout,
+            )),
+        ),
+        // Images. `ddg-image` is deliberately on the plain client: a browser-shaped
+        // session gets a 202 challenge from `i.js` while a plain request answers.
+        (
+            "ddg-image",
+            arc(ferret_search::engines::images::DdgImageEngine::new(
+                EngineClient::new("ddg-image", http.clone(), None),
+                timeout,
+            )),
+        ),
         // Papers.
         (
             "arxiv",
@@ -503,6 +536,28 @@ fn build_search(config: &Config) -> SearchService {
             )),
         ),
     ];
+
+    // Key-gated engines exist only when their credential does, which is why they are
+    // appended here rather than declared in a pool that would dispatch them regardless.
+    let mut adapters = adapters;
+    if let Some(key) = config.brave_api_key.clone() {
+        adapters.push((
+            "brave",
+            arc(ferret_search::engines::longtail::BraveEngine::new(
+                EngineClient::new("brave", http.clone(), None),
+                timeout,
+                key.clone(),
+            )),
+        ));
+        adapters.push((
+            "brave-image",
+            arc(ferret_search::engines::images::BraveImageEngine::new(
+                EngineClient::new("brave-image", http.clone(), None),
+                timeout,
+                key,
+            )),
+        ));
+    }
 
     SearchService::from_pools(adapters, config)
 }
@@ -727,7 +782,10 @@ mod pool_tests {
             ferret_core::Vertical::Docs,
             ferret_core::Vertical::Papers,
         ] {
-            for entry in ferret_search::verticals::pool(vertical) {
+            for entry in ferret_search::verticals::pool(vertical)
+                .iter()
+                .chain(ferret_search::verticals::keyed_for(vertical, |_| false).iter())
+            {
                 assert!(
                     built.contains(&entry.name),
                     "{} names {:?}, which has no adapter in this build",

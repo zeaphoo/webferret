@@ -435,6 +435,42 @@ const EXTRA_FIELDS: &[(&str, &str, &str, &str, &str)] = &[
     (
         "search",
         "results[]",
+        "image_url",
+        "String",
+        "source-derived, never captured: the binary asset URL on an image result. Its \
+         presence is what makes a result an image result",
+    ),
+    (
+        "search",
+        "results[]",
+        "image_alt",
+        "String",
+        "source-derived, never captured: alt text for the asset, when the engine gives one",
+    ),
+    (
+        "search",
+        "results[]",
+        "thumbnail_url",
+        "String",
+        "source-derived, never captured: a preview-sized copy of an image result's asset",
+    ),
+    (
+        "search",
+        "results[]",
+        "width",
+        "u32",
+        "source-derived, never captured: pixel width, present only together with `height`",
+    ),
+    (
+        "search",
+        "results[]",
+        "height",
+        "u32",
+        "source-derived, never captured: pixel height, present only together with `width`",
+    ),
+    (
+        "search",
+        "results[]",
         "cached_at",
         "String",
         "source-derived, never captured: the time the stored answer was captured. \

@@ -49,37 +49,27 @@ const fn secondary(name: &'static str, weight: f64, quality: Quality) -> PoolEnt
     }
 }
 
+/// An engine that runs only when the caller names it.
+const fn opt_in(name: &'static str, weight: f64, quality: Quality) -> PoolEntry {
+    PoolEntry {
+        name,
+        weight,
+        quality,
+        opt_in: true,
+        secondary: true,
+    }
+}
+
 /// Named in the reference's pools but **not built here**, with the reason.
 ///
 /// Kept as data rather than as a comment so a reader can see the whole gap in one place,
 /// and so a test can assert none of them is silently listed in a pool that would then
 /// dispatch nothing. Each one is `optIn` in the reference (or key-gated), so a default
 /// query is unaffected by their absence.
-pub const DECLARED_NOT_BUILT: &[(&str, &str)] = &[
-    (
-        "mojeek",
-        "opt-in long-tail index; answers most keyless callers with a challenge page",
-    ),
-    (
-        "marginalia",
-        "opt-in; rate-limits its shared public key aggressively",
-    ),
-    (
-        "mwmbl",
-        "opt-in; on topic for 16 of 20 probe queries, short of the bar for a default",
-    ),
-    (
-        "github-code",
-        "token-gated; GitHub's code-search API rejects unauthenticated requests",
-    ),
-    ("brave", "key-gated"),
-    ("brave-image", "key-gated"),
-    (
-        "ddg-image",
-        "returns the image result shape this payload has no field for yet",
-    ),
-    ("rss", "only exists when the caller configured feeds"),
-];
+pub const DECLARED_NOT_BUILT: &[(&str, &str)] = &[(
+    "rss",
+    "only exists when the caller configured feeds, a surface this port does not have",
+)];
 
 /// The general web: what the reference dispatches by default.
 ///
@@ -89,6 +79,9 @@ pub const GENERAL: &[PoolEntry] = &[
     entry("bing", 1.0, Quality::Medium),
     entry("duckduckgo", 1.0, Quality::Medium),
     entry("wikipedia", 0.6, Quality::High),
+    opt_in("mojeek", 0.8, Quality::Low),
+    opt_in("marginalia", 0.6, Quality::Low),
+    opt_in("mwmbl", 0.6, Quality::Low),
 ];
 
 /// Recent, dated, discussed. Three of its own engines, then the general fallback.
@@ -100,6 +93,7 @@ pub const NEWS: &[PoolEntry] = &[
     entry("lobsters", 1.0, Quality::Low),
     entry("bing_news", 0.9, Quality::Medium),
     secondary("duckduckgo", 0.9, Quality::Medium),
+    opt_in("mojeek", 0.7, Quality::Low),
 ];
 
 /// Somebody else's bug. Issue trackers and question sites first.
@@ -139,7 +133,74 @@ pub const PAPERS: &[PoolEntry] = &[
 /// a separate `images[]` for, and porting them without that shape work would produce
 /// results no caller can use. Declared so `category: images` reports an empty pool
 /// rather than silently falling back to the web.
-pub const IMAGES: &[PoolEntry] = &[];
+pub const IMAGES: &[PoolEntry] = &[entry("ddg-image", 1.2, Quality::Medium)];
+
+/// Entries that exist only when a credential does.
+///
+/// The reference builds its pools conditionally for the same reason: an engine that cannot
+/// authenticate would spend one request per query learning that, and report a failure for a
+/// configuration choice. Absent is the honest state.
+pub enum Key {
+    Brave,
+    GitHub,
+}
+
+pub struct KeyedEntry {
+    pub entry: PoolEntry,
+    pub key: Key,
+}
+
+pub const KEYED: &[(&str, KeyedEntry)] = &[
+    (
+        "general",
+        KeyedEntry {
+            entry: entry("brave", 1.1, Quality::Medium),
+            key: Key::Brave,
+        },
+    ),
+    (
+        "code",
+        KeyedEntry {
+            entry: entry("github-code", 1.2, Quality::Medium),
+            key: Key::GitHub,
+        },
+    ),
+    (
+        "code",
+        KeyedEntry {
+            entry: entry("brave", 1.0, Quality::Medium),
+            key: Key::Brave,
+        },
+    ),
+    (
+        "images",
+        KeyedEntry {
+            entry: entry("brave-image", 1.2, Quality::Medium),
+            key: Key::Brave,
+        },
+    ),
+];
+
+fn vertical_name(vertical: Vertical) -> &'static str {
+    match vertical {
+        Vertical::General => "general",
+        Vertical::News => "news",
+        Vertical::Code => "code",
+        Vertical::Docs => "docs",
+        Vertical::Papers => "papers",
+        Vertical::Images => "images",
+    }
+}
+
+/// The key-gated entries for a vertical that the configured credentials allow.
+pub fn keyed_for(vertical: Vertical, has: impl Fn(&Key) -> bool) -> Vec<PoolEntry> {
+    KEYED
+        .iter()
+        .filter(|(name, _)| *name == vertical_name(vertical))
+        .filter(|(_, keyed)| has(&keyed.key))
+        .map(|(_, keyed)| keyed.entry)
+        .collect()
+}
 
 pub fn pool(vertical: Vertical) -> &'static [PoolEntry] {
     match vertical {
@@ -270,8 +331,42 @@ mod tests {
     }
 
     #[test]
-    fn the_images_pool_is_declared_and_empty() {
-        assert!(pool(Vertical::Images).is_empty());
+    fn the_images_pool_has_its_zero_key_engine() {
+        assert_eq!(pool(Vertical::Images).len(), 1);
+        assert!(includes(Vertical::Images, "ddg-image"));
+    }
+
+    #[test]
+    fn the_long_tail_is_opt_in_and_reachable() {
+        for name in ["mojeek", "marginalia", "mwmbl"] {
+            assert!(
+                includes(Vertical::General, name),
+                "{name} must be in the pool"
+            );
+            assert!(
+                GENERAL
+                    .iter()
+                    .find(|e| e.name == name)
+                    .is_some_and(|e| e.opt_in),
+                "{name} must stay opt-in: the reference measured each as unreliable by default"
+            );
+        }
+    }
+
+    #[test]
+    fn a_key_gated_engine_appears_only_with_its_key() {
+        let without = keyed_for(Vertical::General, |_| false);
+        assert!(without.is_empty(), "no key, no engine");
+
+        let with_brave = keyed_for(Vertical::General, |k| matches!(k, Key::Brave));
+        assert_eq!(with_brave.len(), 1);
+        assert_eq!(with_brave[0].name, "brave");
+
+        let code_without = keyed_for(Vertical::Code, |_| false);
+        assert!(code_without.is_empty());
+        let code_with_github = keyed_for(Vertical::Code, |k| matches!(k, Key::GitHub));
+        assert_eq!(code_with_github.len(), 1);
+        assert_eq!(code_with_github[0].name, "github-code");
     }
 
     #[test]

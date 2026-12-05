@@ -140,6 +140,11 @@ pub fn fuse(lists: &[EngineList<'_>], query: &str) -> Vec<Fused> {
                     fetch_failed: None,
                     // Fresh from the engines; a cache replay fills these in.
                     cached_at: None,
+                    image_url: a.representative.image_url.clone(),
+                    image_alt: None,
+                    thumbnail_url: a.representative.thumbnail_url.clone(),
+                    width: a.representative.width,
+                    height: a.representative.height,
                 },
             }
         })
@@ -182,6 +187,10 @@ mod tests {
 
     fn raw(title: &str, url: &str, rank: u32) -> RawResult {
         RawResult {
+            image_url: None,
+            thumbnail_url: None,
+            width: None,
+            height: None,
             title: title.to_string(),
             url: url.to_string(),
             snippet: format!("about {title}"),

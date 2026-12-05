@@ -121,6 +121,10 @@ pub fn parse_hits(payload: &Value, max: usize) -> Vec<RawResult> {
             .and_then(|s| epoch_seconds_to_iso(s as i64));
 
         out.push(RawResult {
+            image_url: None,
+            thumbnail_url: None,
+            width: None,
+            height: None,
             title: title.to_string(),
             url,
             snippet,
@@ -227,6 +231,10 @@ pub fn parse_stories(payload: &Value, query: &EngineQuery) -> Vec<RawResult> {
             as_str(story.get("created_at").unwrap_or(&Value::Null)).and_then(iso_from_rfc3339);
 
         out.push(RawResult {
+            image_url: None,
+            thumbnail_url: None,
+            width: None,
+            height: None,
             title: title.to_string(),
             url: url.to_string(),
             snippet,

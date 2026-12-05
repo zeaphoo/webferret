@@ -15,6 +15,24 @@ use std::sync::Arc;
 pub type EngineFuture<'a> = Pin<Box<dyn Future<Output = EngineResult> + Send + 'a>>;
 pub type EngineResult = Result<Vec<RawResult>, EngineFailure>;
 
+impl RawResult {
+    /// A result with every optional field absent, for tests and for adapters that have
+    /// nothing to say about assets or dates.
+    pub fn empty() -> Self {
+        Self {
+            image_url: None,
+            thumbnail_url: None,
+            width: None,
+            height: None,
+            title: String::new(),
+            url: String::new(),
+            snippet: String::new(),
+            published_date: None,
+            rank: 1,
+        }
+    }
+}
+
 /// An `Engine` handed over behind an `Arc`, so a service can hold one adapter and build
 /// entries from it per request without cloning the adapter.
 #[derive(Debug)]
@@ -40,6 +58,15 @@ pub type PrepareFuture<'a> = Pin<Box<dyn Future<Output = ()> + Send + 'a>>;
 /// One search result as an adapter produces it, before fusion.
 #[derive(Debug, Clone, PartialEq)]
 pub struct RawResult {
+    /// The asset URL, for a result produced by an image engine. Its presence is what
+    /// makes the result an image result and what the payload's `images[]` is built from.
+    pub image_url: Option<String>,
+    /// A preview-sized copy, when the engine supplies one.
+    pub thumbnail_url: Option<String>,
+    /// Pixel dimensions, present only as a pair: one number cannot drive layout and half
+    /// a pair is more confusing than none.
+    pub width: Option<u32>,
+    pub height: Option<u32>,
     pub title: String,
     pub url: String,
     pub snippet: String,

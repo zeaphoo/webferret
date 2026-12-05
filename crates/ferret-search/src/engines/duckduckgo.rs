@@ -147,6 +147,10 @@ pub fn parse_results(html: &str, max_results: usize) -> Vec<RawResult> {
         }
         let snippet = snippets.get(i).cloned().unwrap_or_default();
         out.push(RawResult {
+            image_url: None,
+            thumbnail_url: None,
+            width: None,
+            height: None,
             title,
             url: normalise_result_url(href),
             published_date: parse_date_from_snippet(&snippet),

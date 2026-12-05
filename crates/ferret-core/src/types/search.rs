@@ -134,6 +134,21 @@ pub struct FreshnessSignal {
 /// `results[]`
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 pub struct SearchResultItem {
+    /// source-derived, never captured: the binary asset URL on an image result. Its presence is what makes a result an image result
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub image_url: Option<String>,
+    /// source-derived, never captured: alt text for the asset, when the engine gives one
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub image_alt: Option<String>,
+    /// source-derived, never captured: a preview-sized copy of an image result's asset
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub thumbnail_url: Option<String>,
+    /// source-derived, never captured: pixel width, present only together with `height`
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub width: Option<u32>,
+    /// source-derived, never captured: pixel height, present only together with `width`
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub height: Option<u32>,
     /// source-derived, never captured: the time the stored answer was captured. Absent unless this result came from storage
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cached_at: Option<String>,

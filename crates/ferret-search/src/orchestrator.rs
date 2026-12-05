@@ -122,6 +122,9 @@ pub struct SearchService {
     engine_timeout: Duration,
     pool_soft_deadline: Duration,
     chronic_deadline: Duration,
+    /// Whether a credential is configured, which decides whether its engine exists at all.
+    has_brave_key: bool,
+    has_github_token: bool,
 }
 
 impl std::fmt::Debug for SearchService {
@@ -174,6 +177,8 @@ impl SearchService {
             } else {
                 None
             },
+            has_brave_key: cfg.brave_api_key.is_some(),
+            has_github_token: cfg.github_token.is_some(),
             engine_timeout: Duration::from_millis(cfg.engine_timeout_ms),
             pool_soft_deadline: Duration::from_millis(cfg.pool_soft_deadline_ms),
             chronic_deadline: Duration::from_millis(cfg.chronic_deadline_ms),
@@ -193,8 +198,17 @@ impl SearchService {
                 .map(|(_, engine)| Arc::new(EngineEntry::new(Shared(Arc::clone(engine)))))
                 .collect();
         }
+        // The plain pool, then whatever credentials the caller configured. An engine whose
+        // key is absent is not in the pool at all — the reference builds its pools this
+        // way, and a keyless install has no Brave there either.
+        let keyed = verticals::keyed_for(vertical, |key| match key {
+            verticals::Key::Brave => self.has_brave_key,
+            verticals::Key::GitHub => self.has_github_token,
+        });
         verticals::pool(vertical)
             .iter()
+            .copied()
+            .chain(keyed)
             .filter_map(|pool_entry| {
                 let engine = self
                     .adapters
@@ -582,6 +596,33 @@ impl SearchService {
         fused.truncate(request.max_results);
         let results: Vec<SearchResultItem> = fused.into_iter().map(|f| f.item).collect();
 
+        // `images[]` is built from the results that carry an asset, which is what makes an
+        // image result an image result. Always present for an images-category call: there,
+        // the image data is the payload rather than an extra.
+        let images: Option<Vec<ferret_core::types::handwritten::ImageItem>> =
+            if vertical == Vertical::Images {
+                Some(
+                    results
+                        .iter()
+                        .filter_map(|item| {
+                            let url = item.image_url.clone()?;
+                            Some(ferret_core::types::handwritten::ImageItem {
+                                url,
+                                alt: item.image_alt.clone(),
+                                source_url: item.url.clone(),
+                                thumbnail_url: item.thumbnail_url.clone(),
+                                width: item.width,
+                                height: item.height,
+                                engine: None,
+                                title: Some(item.title.clone()).filter(|t| !t.is_empty()),
+                            })
+                        })
+                        .collect(),
+                )
+            } else {
+                None
+            };
+
         SearchOutput {
             status,
             reason,
@@ -612,7 +653,7 @@ impl SearchService {
             engine_pool: pool,
             evidence: None,
             citations: None,
-            images: None,
+            images,
             brand_collision_warning: None,
             warning: None,
         }
@@ -857,6 +898,10 @@ mod tests {
                 match behaviour {
                     Behaviour::Results(n) => Ok((0..n)
                         .map(|i| RawResult {
+                            image_url: None,
+                            thumbnail_url: None,
+                            width: None,
+                            height: None,
                             title: format!("Result {i} on topic"),
                             url: format!("https://example.com/{}/{i}", self.name),
                             snippet: "on topic content".to_string(),
@@ -1258,5 +1303,102 @@ mod cache_tests {
             1,
             "the second run still dispatched"
         );
+    }
+}
+
+#[cfg(test)]
+mod image_tests {
+    use super::*;
+    use crate::engine::{Engine, EngineFuture, EngineQuery, RawResult};
+    use ferret_config::Config;
+
+    /// An image result's two shapes: `url` is the source page, `image_url` is the asset.
+    /// Proving that offline matters because the one zero-key image engine cannot be
+    /// reached from this host at all.
+    #[derive(Debug)]
+    struct ImageStub;
+
+    impl Engine for ImageStub {
+        fn name(&self) -> &'static str {
+            "ddg-image"
+        }
+        fn search<'a>(&'a self, _q: &'a EngineQuery) -> EngineFuture<'a> {
+            Box::pin(async move {
+                Ok(vec![RawResult {
+                    image_url: Some("https://img.example/panda.jpg".to_string()),
+                    thumbnail_url: Some("https://img.example/panda-t.jpg".to_string()),
+                    width: Some(1200),
+                    height: Some(800),
+                    title: "Red panda".to_string(),
+                    url: "https://blog.example/red-pandas".to_string(),
+                    snippet: "A blog".to_string(),
+                    published_date: None,
+                    rank: 1,
+                }])
+            })
+        }
+    }
+
+    fn service() -> SearchService {
+        let cfg = Config {
+            data_dir: std::env::temp_dir().join(format!(
+                "ferret-image-test-{}-{}",
+                std::process::id(),
+                std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .unwrap()
+                    .as_nanos()
+            )),
+            cache_enabled: false,
+            pool_soft_deadline_ms: 500,
+            engine_timeout_ms: 500,
+            ..Config::default()
+        };
+        SearchService::new(vec![EngineEntry::new(ImageStub)], &cfg)
+    }
+
+    #[tokio::test]
+    async fn an_images_call_builds_the_array_from_the_asset_url() {
+        let mut request = SearchRequest::new("red panda");
+        request.vertical = Some(ferret_core::Vertical::Images);
+        let output = service().search(request).await;
+
+        let images = output
+            .images
+            .expect("an images call always carries the array");
+        assert_eq!(images.len(), 1);
+        assert_eq!(images[0].url, "https://img.example/panda.jpg");
+        assert_eq!(
+            images[0].source_url, "https://blog.example/red-pandas",
+            "the source page is the result's url, the asset is the image's"
+        );
+        assert_eq!(images[0].width, Some(1200));
+        assert_eq!(images[0].height, Some(800));
+        assert_eq!(
+            images[0].thumbnail_url.as_deref(),
+            Some("https://img.example/panda-t.jpg")
+        );
+    }
+
+    #[tokio::test]
+    async fn a_general_call_does_not_carry_images_it_was_not_asked_for() {
+        let output = service().search(SearchRequest::new("red panda")).await;
+        assert!(
+            output.images.is_none(),
+            "a result carrying an image is not a request for images"
+        );
+    }
+
+    #[tokio::test]
+    async fn the_result_keeps_its_own_image_fields() {
+        let mut request = SearchRequest::new("red panda");
+        request.vertical = Some(ferret_core::Vertical::Images);
+        let output = service().search(request).await;
+        assert_eq!(output.results.len(), 1);
+        assert_eq!(
+            output.results[0].image_url.as_deref(),
+            Some("https://img.example/panda.jpg")
+        );
+        assert_eq!(output.results[0].url, "https://blog.example/red-pandas");
     }
 }

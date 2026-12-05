@@ -132,6 +132,10 @@ pub fn parse_results(body: &Value, max_results: usize) -> Vec<RawResult> {
             .unwrap_or_default()
             .to_string();
         out.push(RawResult {
+            image_url: None,
+            thumbnail_url: None,
+            width: None,
+            height: None,
             title: title.to_string(),
             url: url.to_string(),
             snippet,

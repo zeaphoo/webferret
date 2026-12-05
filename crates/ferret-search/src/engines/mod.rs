@@ -10,7 +10,9 @@ pub mod code;
 pub mod crates_io;
 mod duckduckgo;
 pub mod feeds;
+pub mod images;
 pub mod json;
+pub mod longtail;
 pub mod papers;
 pub mod refs;
 mod wikipedia;
@@ -92,6 +94,10 @@ mod tests {
 
     fn result(title: &str, snippet: &str) -> RawResult {
         RawResult {
+            image_url: None,
+            thumbnail_url: None,
+            width: None,
+            height: None,
             title: title.to_string(),
             url: "https://example.com/x".to_string(),
             snippet: snippet.to_string(),

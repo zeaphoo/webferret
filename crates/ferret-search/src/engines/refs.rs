@@ -96,6 +96,10 @@ pub fn parse_documents(payload: &Value, max: usize) -> Vec<RawResult> {
             format!("{MDN_HOST}{path}")
         };
         out.push(RawResult {
+            image_url: None,
+            thumbnail_url: None,
+            width: None,
+            height: None,
             title: title.to_string(),
             url,
             snippet: as_str(doc.get("summary").unwrap_or(&Value::Null))

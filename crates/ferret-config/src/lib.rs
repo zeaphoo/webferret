@@ -40,6 +40,14 @@ pub struct Config {
     /// Platform the engine lane claims. `None` means "match the host", which keeps
     /// the header set coherent with the transport underneath it.
     pub engine_platform: Option<String>,
+    /// Brave Search API subscription key. An engine that needs it is absent until it is
+    /// set, which is how the reference builds its pools: a keyless install has no Brave.
+    pub brave_api_key: Option<String>,
+    /// GitHub token, for the code-search engine. Same rule: absent until configured.
+    pub github_token: Option<String>,
+    /// Marginalia's own key. The public one is shared and rate-limited, so this is an
+    /// upgrade rather than a requirement — the engine works without it, badly.
+    pub marginalia_api_key: Option<String>,
     /// Whether the cache is consulted and written. On by default: a cache that has to
     /// be switched on is a cache nobody has.
     pub cache_enabled: bool,
@@ -78,6 +86,9 @@ struct PartialConfig {
     browser_settle_ms: Option<u64>,
     engine_profile: Option<String>,
     engine_platform: Option<String>,
+    brave_api_key: Option<String>,
+    github_token: Option<String>,
+    marginalia_api_key: Option<String>,
     cache_enabled: Option<bool>,
     cache_ttl_search: Option<u64>,
     cache_ttl_content: Option<u64>,
@@ -132,6 +143,15 @@ impl PartialConfig {
         if let Some(v) = self.engine_platform {
             base.engine_platform = Some(v);
         }
+        if let Some(v) = self.brave_api_key {
+            base.brave_api_key = Some(v);
+        }
+        if let Some(v) = self.github_token {
+            base.github_token = Some(v);
+        }
+        if let Some(v) = self.marginalia_api_key {
+            base.marginalia_api_key = Some(v);
+        }
         if let Some(v) = self.cache_enabled {
             base.cache_enabled = v;
         }
@@ -170,6 +190,9 @@ impl Default for Config {
             browser_settle_ms: 8_000,
             engine_profile: None,
             engine_platform: None,
+            brave_api_key: None,
+            github_token: None,
+            marginalia_api_key: None,
             cache_enabled: true,
             // The reference's `cacheTtlSearch` / `cacheTtlContent`: a day for a set of
             // answers, a week for a page. A page changes when its author changes it; a
@@ -371,6 +394,9 @@ fn env_layer(env: &BTreeMap<String, String>) -> Result<PartialConfig, ConfigErro
         browser_settle_ms: number(env, "BROWSER_SETTLE_MS", "browser_settle_ms")?,
         engine_profile: get(env, "ENGINE_PROFILE").map(str::to_string),
         engine_platform: get(env, "ENGINE_PLATFORM").map(str::to_string),
+        brave_api_key: get(env, "BRAVE_API_KEY").map(str::to_string),
+        github_token: get(env, "GITHUB_TOKEN").map(str::to_string),
+        marginalia_api_key: get(env, "MARGINALIA_API_KEY").map(str::to_string),
         cache_enabled: match get(env, "CACHE_ENABLED") {
             None => None,
             Some(raw) => Some(match raw.trim().to_ascii_lowercase().as_str() {

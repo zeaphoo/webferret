@@ -106,6 +106,10 @@ pub fn parse_items(payload: &Value, max: usize) -> Vec<RawResult> {
         let published_date = as_u64(item.get("creation_date").unwrap_or(&Value::Null))
             .and_then(|s| epoch_seconds_to_iso(s as i64));
         out.push(RawResult {
+            image_url: None,
+            thumbnail_url: None,
+            width: None,
+            height: None,
             title: title.to_string(),
             url: link.to_string(),
             snippet: truncate(&snippet, SNIPPET_LIMIT),
@@ -215,6 +219,10 @@ pub fn parse_code_items(payload: &Value, max: usize) -> Vec<RawResult> {
             None => path.to_string(),
         };
         out.push(RawResult {
+            image_url: None,
+            thumbnail_url: None,
+            width: None,
+            height: None,
             title: format!("{repo} — {path}"),
             url: html_url.to_string(),
             snippet,
@@ -329,6 +337,10 @@ pub fn lookup(query: &str, max: usize) -> Vec<RawResult> {
             continue;
         }
         out.push(RawResult {
+            image_url: None,
+            thumbnail_url: None,
+            width: None,
+            height: None,
             title: (*title).to_string(),
             // The slug may carry a version (`python~3.12`); the URL does not.
             url: format!(
