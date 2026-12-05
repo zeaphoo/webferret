@@ -1,7 +1,7 @@
 # watch/jobs Specification
 
 ## Purpose
-TBD - created by archiving change m6a-watch. Update Purpose after archive.
+Watching a URL for changes: an identity two implementations can share, a guard applied before a URL is persisted, a check that treats "the page went away" as the change it is, and no daemon.
 
 ## Requirements
 
