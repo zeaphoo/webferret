@@ -22,6 +22,7 @@
 //! in its server struct, which is the same lifetime without the magic.
 
 pub mod content;
+pub mod diff;
 pub mod migrations;
 pub mod search;
 pub mod sqlite;

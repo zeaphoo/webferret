@@ -48,7 +48,7 @@ const CONTRACTS = join(ROOT, 'contracts');
 const CHECK = process.argv.includes('--check');
 const OUT = CHECK ? mkdtempSync(join(tmpdir(), 'ferret-contract-')) : CONTRACTS;
 
-const TOOLS = ['search', 'fetch', 'extract', 'crawl'];
+const TOOLS = ['search', 'fetch', 'extract', 'crawl', 'diff'];
 
 // ---------------------------------------------------------------- walk
 

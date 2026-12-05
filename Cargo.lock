@@ -1025,6 +1025,7 @@ dependencies = [
  "ferret-core",
  "ferret-fetch",
  "ferret-search",
+ "ferret-store",
  "rmcp",
  "schemars",
  "serde",

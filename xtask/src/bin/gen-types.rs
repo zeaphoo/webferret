@@ -69,7 +69,7 @@ fn main() -> Result<()> {
     let out_dir = root_dir.join("crates/ferret-core/src/types");
     fs::create_dir_all(&out_dir)?;
 
-    for tool in ["search", "fetch", "extract", "crawl"] {
+    for tool in ["search", "fetch", "extract", "crawl", "diff"] {
         let code = generate(&inventory, tool)?;
         let file = out_dir.join(format!("{tool}.rs"));
         fs::write(&file, code)?;
@@ -317,6 +317,7 @@ fn struct_name(path: &str, tool: &str) -> Result<String> {
                 "fetch" => "FetchOutput",
                 "extract" => "ExtractOutput",
                 "crawl" => "CrawlOutput",
+                "diff" => "DiffOutput",
                 other => other,
             },
         ),
@@ -334,6 +335,7 @@ fn struct_name(path: &str, tool: &str) -> Result<String> {
         ("pages[].evidence[]", "CrawlEvidence"),
         ("pages[].evidence[].source_span", "CrawlEvidenceSpan"),
         ("links[]", "CrawlLink"),
+        ("hunks[]", "DiffHunk"),
         ("query_understanding", "QueryUnderstanding"),
         ("query_understanding.date_hint", "DateHint"),
         ("brand_collision_warning", "BrandCollisionWarning"),
@@ -359,6 +361,7 @@ fn struct_name(path: &str, tool: &str) -> Result<String> {
         "fetch" => "Fetch",
         "extract" => "Extract",
         "crawl" => "Crawl",
+        "diff" => "Diff",
         other => other,
     };
     let mut out = String::from(prefix);
@@ -394,6 +397,7 @@ const TYPE_OVERRIDES: &[(&str, &str, &str)] = &[
     // are maps with dynamic keys, so even the one struct-shaped member is not a struct.
     ("extract", "data", "serde_json::Value"),
     ("extract", "mode", "ExtractMode"),
+    ("diff", "hunks[].change_type", "DiffChangeType"),
     // Closed value sets (contracts/enums.md).
     ("search", "status", "SearchStatus"),
     ("search", "reason", "SearchStatusReason"),

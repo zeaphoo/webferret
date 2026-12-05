@@ -138,6 +138,19 @@ pub enum ExtractMode {
     Brand,
 }
 
+/// What a diff hunk did.
+///
+/// A closed set in `contracts/enums.md`, so it is an enum rather than a string: a caller
+/// switching on it should get a compile error when the set grows, not a silent branch miss.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum DiffChangeType {
+    Added,
+    Removed,
+    Modified,
+}
+
 /// How complete the extracted body was judged to be.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]

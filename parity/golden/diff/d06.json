@@ -1,0 +1,44 @@
+{
+  "meta": {
+    "id": "d06",
+    "tool": "diff",
+    "args": [
+      "diff",
+      "--json",
+      "--old",
+      "keep\nremove me\nkeep too",
+      "--new",
+      "keep\nkeep too",
+      "--output=summary"
+    ],
+    "fixture": {
+      "id": "d06",
+      "old": "keep\nremove me\nkeep too",
+      "new": "keep\nkeep too",
+      "args": [
+        "--output=summary"
+      ],
+      "kind": "removal-only"
+    },
+    "captured_at": "2026-12-05T09:46:01.409Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "wigolo_version": "0.3.5",
+    "duration_ms": 1164,
+    "exit_code": 0,
+    "timed_out": false,
+    "spawn_error": null,
+    "parse_error": null,
+    "stdout_bytes": 142
+  },
+  "result": {
+    "changed": true,
+    "summary": {
+      "added_lines": 0,
+      "removed_lines": 1,
+      "modified_lines": 0,
+      "total_changed_chars": 9
+    }
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-05T09:46:01.341Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n"
+}

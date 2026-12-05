@@ -1,0 +1,45 @@
+{
+  "meta": {
+    "id": "d05",
+    "tool": "diff",
+    "args": [
+      "diff",
+      "--json",
+      "--old",
+      "The quick brown fox jumps over the lazy dog.",
+      "--new",
+      "The quick red fox leaps over the lazy dog.",
+      "--granularity=word"
+    ],
+    "fixture": {
+      "id": "d05",
+      "old": "The quick brown fox jumps over the lazy dog.",
+      "new": "The quick red fox leaps over the lazy dog.",
+      "args": [
+        "--granularity=word"
+      ],
+      "kind": "word-level"
+    },
+    "captured_at": "2026-12-05T09:46:00.245Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "wigolo_version": "0.3.5",
+    "duration_ms": 1156,
+    "exit_code": 0,
+    "timed_out": false,
+    "spawn_error": null,
+    "parse_error": null,
+    "stdout_bytes": 290
+  },
+  "result": {
+    "changed": true,
+    "summary": {
+      "added_lines": 0,
+      "removed_lines": 0,
+      "modified_lines": 1,
+      "total_changed_chars": 86
+    },
+    "unified_diff": "--- old\n+++ new\n@@ -1,1 +1,1 @@\n-The quick brown fox jumps over the lazy dog.\n+The quick red fox leaps over the lazy dog."
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-05T09:46:00.172Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n"
+}

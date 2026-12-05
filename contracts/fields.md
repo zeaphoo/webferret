@@ -214,3 +214,22 @@ top of this file.
 | `pages[].url` | string | 100% | https://example.com |
 | `response_time_ms` | integer | 100% | 873 |
 | `total_found` | integer | 100% | 1 |
+### diff
+
+Captured runs: 6. Presence is measured against the
+parent's instance count, not against the run count — see the model note at the
+top of this file.
+
+| path | type | presence | sample |
+|---|---|---|---|
+| `changed` | boolean | 100% | true |
+| `hunks` | array \| object | 17% |  |
+| `hunks[].after` | string | 100% | Intro paragraph changed. |
+| `hunks[].before` | string | 100% | Intro paragraph. |
+| `hunks[].change_type` | string | 100% | modified |
+| `summary` | object | 100% |  |
+| `summary.added_lines` | integer | 100% | 1 |
+| `summary.modified_lines` | integer | 100% | 1 |
+| `summary.removed_lines` | integer | 100% | 0 |
+| `summary.total_changed_chars` | integer | 100% | 25 |
+| `unified_diff` | string | 50% | --- old +++ new @@ -1,3 +1,4 @@ line one -line two +line TWO line three +line four |

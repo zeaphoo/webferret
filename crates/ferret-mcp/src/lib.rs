@@ -172,6 +172,29 @@ pub struct CrawlParams {
     pub force_refresh: Option<bool>,
 }
 
+/// One side of a comparison: the text itself, or a URL to read from the cache.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+pub struct DiffSide {
+    /// The text. Wins over `url` when both are given.
+    #[serde(default)]
+    pub markdown: Option<String>,
+    /// A URL whose cached capture is the side. Requires a prior `fetch`.
+    #[serde(default)]
+    pub url: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+pub struct DiffParams {
+    pub old: Option<DiffSide>,
+    pub new: Option<DiffSide>,
+    /// `unified` (default), `hunks` or `summary`.
+    #[serde(default)]
+    pub output: Option<String>,
+    /// `line` (default) or `word`. `section` is not implemented and says so.
+    #[serde(default)]
+    pub granularity: Option<String>,
+}
+
 #[tool_router]
 impl WebferretServer {
     #[tool(
@@ -387,6 +410,91 @@ impl WebferretServer {
         Ok(CallToolResult::success(vec![ContentBlock::text(
             serde_json::to_string_pretty(&value).unwrap_or_else(|_| "{}".into()),
         )]))
+    }
+
+    #[tool(
+        description = "Compare two texts and report what changed: a unified diff, the \
+                       changed runs as hunks, or a summary. Each side is markdown or a \
+                       URL already in the cache. Runs offline — this is a pure function of \
+                       the two inputs."
+    )]
+    async fn diff(
+        &self,
+        Parameters(params): Parameters<DiffParams>,
+    ) -> Result<CallToolResult, ErrorData> {
+        let granularity = match params.granularity.as_deref() {
+            None => ferret_store::diff::Granularity::Line,
+            Some(raw) => match ferret_store::diff::Granularity::parse(raw) {
+                Some(g) => g,
+                None => {
+                    return Err(ErrorData::invalid_params(
+                        format!("unknown granularity {raw:?}; expected line or word"),
+                        None,
+                    ));
+                }
+            },
+        };
+        let shape = match params.output.as_deref() {
+            None => ferret_store::diff::Shape::Unified,
+            Some(raw) => match ferret_store::diff::Shape::parse(raw) {
+                Some(s) => s,
+                None => {
+                    return Err(ErrorData::invalid_params(
+                        format!("unknown output {raw:?}; expected unified, hunks or summary"),
+                        None,
+                    ));
+                }
+            },
+        };
+
+        let mut notice = granularity.unimplemented();
+        let (Some(old_side), Some(new_side)) = (params.old, params.new) else {
+            return Err(ErrorData::invalid_params(
+                "both old and new are required, each with markdown or url",
+                None,
+            ));
+        };
+        let old = match resolve_side(&self.fetcher, &old_side, "old") {
+            Ok(text) => text,
+            Err(message) => return Err(ErrorData::invalid_params(message, None)),
+        };
+        let new = match resolve_side(&self.fetcher, &new_side, "new") {
+            Ok(text) => text,
+            Err(message) => return Err(ErrorData::invalid_params(message, None)),
+        };
+
+        let diff = ferret_store::diff::compute_diff(shape, granularity, &old, &new);
+        let mut value = serde_json::to_value(ferret_store::diff::to_output(&diff))
+            .map_err(|e| ErrorData::internal_error(e.to_string(), None))?;
+        if notice.is_none() && shape == ferret_store::diff::Shape::Hunks {
+            notice = None;
+        }
+        if let Some(notice) = notice.take() {
+            value["notice"] = serde_json::Value::String(notice.to_string());
+        }
+        Ok(CallToolResult::success(vec![ContentBlock::text(
+            serde_json::to_string_pretty(&value).unwrap_or_else(|_| "{}".into()),
+        )]))
+    }
+}
+
+/// A side of a diff: the inline text, or a URL's cached capture.
+fn resolve_side(fetcher: &Fetcher, side: &DiffSide, label: &str) -> Result<String, String> {
+    if let Some(markdown) = &side.markdown {
+        return Ok(markdown.clone());
+    }
+    let Some(url) = &side.url else {
+        return Err(format!("{label}.markdown or {label}.url is required"));
+    };
+    let store = fetcher
+        .store()
+        .ok_or_else(|| "the cache is disabled, so a diff by URL has nothing to read".to_string())?;
+    match store.get_content(url) {
+        Ok(Some(row)) => Ok(row.markdown.unwrap_or_default()),
+        Ok(None) => Err(format!(
+            "no cached content for {url}. Run `fetch` or `crawl` first, or pass the markdown directly"
+        )),
+        Err(e) => Err(format!("could not read the cache: {e}")),
     }
 }
 

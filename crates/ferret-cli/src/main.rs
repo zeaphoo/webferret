@@ -128,6 +128,30 @@ enum Command {
         #[arg(long)]
         json: bool,
     },
+    /// Compare two texts and report what changed
+    Diff {
+        /// The old text
+        #[arg(long)]
+        old: Option<String>,
+        /// The new text
+        #[arg(long)]
+        new: Option<String>,
+        /// Read the old side from a cached URL instead
+        #[arg(long)]
+        old_url: Option<String>,
+        /// Read the new side from a cached URL instead
+        #[arg(long)]
+        new_url: Option<String>,
+        /// unified (default), hunks or summary
+        #[arg(long, default_value = "unified")]
+        output: String,
+        /// line (default) or word; section is not implemented
+        #[arg(long, default_value = "line")]
+        granularity: String,
+        /// Emit one JSON document on stdout
+        #[arg(long)]
+        json: bool,
+    },
     /// Print the tool catalogue and its derived schemas
     Tools {
         /// Emit one JSON document on stdout
@@ -419,6 +443,53 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
             let mut value = serde_json::to_value(&result.output)?;
             if let Some(notice) = result.notice {
                 value["notice"] = serde_json::Value::String(notice);
+            }
+            print_json(&value)?;
+            Ok(ExitCode::SUCCESS)
+        }
+
+        Command::Diff {
+            old,
+            new,
+            old_url,
+            new_url,
+            output,
+            granularity,
+            json: _,
+        } => {
+            let Some(shape) = ferret_store::diff::Shape::parse(&output) else {
+                eprintln!("ferret: unknown output {output:?}; expected unified, hunks or summary");
+                return Ok(ExitCode::from(EXIT_USAGE));
+            };
+            let Some(granularity) = ferret_store::diff::Granularity::parse(&granularity) else {
+                eprintln!("ferret: unknown granularity {granularity:?}; expected line or word");
+                return Ok(ExitCode::from(EXIT_USAGE));
+            };
+            let resolve = |inline: Option<String>,
+                           url: Option<String>,
+                           label: &str|
+             -> anyhow::Result<String> {
+                if let Some(text) = inline {
+                    return Ok(text);
+                }
+                let Some(url) = url else {
+                    anyhow::bail!("{label} is required, as --{label} text or --{label}-url");
+                };
+                let store = ferret_store::Store::open_with(&config.cache_path(), ttl(&config))?;
+                match store.get_content(&url)? {
+                    Some(row) => Ok(row.markdown.unwrap_or_default()),
+                    None => anyhow::bail!(
+                        "no cached content for {url}; run `ferret fetch` or `ferret crawl` first"
+                    ),
+                }
+            };
+            let old_text = resolve(old, old_url, "old")?;
+            let new_text = resolve(new, new_url, "new")?;
+            let computed =
+                ferret_store::diff::compute_diff(shape, granularity, &old_text, &new_text);
+            let mut value = serde_json::to_value(ferret_store::diff::to_output(&computed))?;
+            if let Some(notice) = granularity.unimplemented() {
+                value["notice"] = serde_json::Value::String(notice.to_string());
             }
             print_json(&value)?;
             Ok(ExitCode::SUCCESS)

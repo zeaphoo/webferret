@@ -12,8 +12,8 @@ number, so the goal is stated in things that can be counted on both sides:
 
 | surface | reference | here | what is missing |
 |---|---|---|---|
-| MCP tools | 10 | **4** | `search`, `fetch`, `extract`, `crawl`; `cache`, `diff`, `find-similar`, `research`, `agent`, `watch` absent |
-| CLI commands | 30 | **8** | `mcp search fetch extract crawl tools config browser cache`; the one-shot tool verbs and the ops verbs (`doctor status verify tune warmup health init`) |
+| MCP tools | 10 | **5** | `search`, `fetch`, `extract`, `crawl`, `diff`; `cache`, `find-similar`, `research`, `agent`, `watch` absent |
+| CLI commands | 30 | **9** | `mcp search fetch extract crawl diff tools config browser cache`; the one-shot tool verbs and the ops verbs (`doctor status verify tune warmup health init`) |
 | search input | `query: string \| string[]` | **both** | an array fans out and fuses |
 | search engines | 22 across 6 verticals | **22**, six verticals | complete; a default install dispatches the reference's default subset |
 | fetch rungs | `http → tls → browser` + `reddit_api`, plus a cache tier | **2 + cache** | the `tls` rung is declared and refuses (`tls_tier_unavailable`); `reddit_api` absent |
@@ -23,7 +23,7 @@ And parity has three layers, only two of which this egress can measure:
 
 | layer | judge | now |
 |---|---|---|
-| **shape** | Rust output satisfies every field/type/presence rule in `contracts/fields.md` | **84/84 captures** |
+| **shape** | Rust output satisfies every field/type/presence rule in `contracts/fields.md` | **90/90 captures** |
 | **degradation** | both binaries, same moment, same egress: same `status` / `reason` / empty-set behaviour | **13 of 19 fixtures agree**, 6 differ |
 | **ranking** | top-N URL overlap on a healthy SERP | deferred — no clean egress exists, not claimed |
 
@@ -49,6 +49,7 @@ m3b-array-fanout      ✓ `query: string | string[]`, fused fan-out, error-token
 m3c-image-and-longtail ✓ image results, the long-tail three, key-gated engines
 m4-extract            ✓ `extract` (metadata/selector/tables), captured before written
 m4a-crawl             ✓ `crawl`: BFS/DFS, bounds, robots.txt, link edges
+m5-diff               ✓ `diff`: LCS engine, unified/hunks/summary, all 6 captures exact
 ```
 
 Eleven and a half thousand lines of Rust against the reference's eighty thousand
@@ -128,6 +129,7 @@ ferret fetch https://example.com --json            # HTTP tier
 ferret extract https://example.com --mode metadata # structured data, not prose
 ferret extract https://example.com --mode tables   # every data table on the page
 ferret crawl https://example.com --max-pages 5      # walk one origin, politely
+ferret diff --old "a\nb" --new "a\nc" --json         # what changed, patch-shaped
 ferret fetch https://app.example/ --render-js      # straight to the browser
 ferret tools --json                                # tool catalogue + derived schemas
 ferret config                                      # the effective configuration
@@ -318,6 +320,26 @@ that a shared directory stays readable in both directions.
 Run offline: the store, the migrations, the URL normalizer and the timestamps all have
 unit tests, and `cargo test -p ferret-fetch --test cache -- --ignored` exercises the
 rung over a real page.
+
+### `diff` is a format, not a summary
+
+`@@ -1,3 +1,4 @@` with two lines of context is what `patch` consumes; "roughly what
+changed" is not something anyone can apply. So the engine is the reference's, function for
+function, and **all six captures reproduce byte for byte** — the only parity comparison in
+this project that needs no network, because the fixtures carry their own inputs.
+
+```
+ferret diff --old $'line one\nline two' --new $'line one\nline TWO' --json
+  unified_diff: "--- old\n+++ new\n@@ -1,2 +1,2 @@\n line one\n-line two\n+line TWO"
+  summary:      {added_lines: 0, removed_lines: 0, modified_lines: 1, total_changed_chars: 16}
+```
+
+Three behaviours look like inconsistencies and are the reference's, kept on purpose:
+`granularity` changes how hunks are computed but not how the unified diff is rendered;
+`total_changed_chars` counts both sides of a change; and an identical pair answers
+`changed: false` with **no diff key at all** rather than an empty string.
+
+`granularity: section` and the 5000-line cap are not implemented and say so.
 
 ### `crawl` walks one origin, and asks first
 
@@ -604,7 +626,8 @@ core is cheaper than the reverse.
 
 | 6 | `m4-extract` | `extract` with three modes, contract captured first | ✓ |
 | 6a | `m4a-crawl` | `crawl`: BFS/DFS, bounds, robots.txt, link edges | ✓ |
-| 7 | `m5-diff-watch-find-similar` | `diff`, `watch`, `find-similar` | |
+| 7 | `m5-diff` | the diff engine, captured and compared offline | ✓ |
+| 7a | `m5a-find-similar` | `find-similar`, over cached documents | |
 | 8 | `m6-research-agent` | `research`, `agent` | |
 | 9 | `m7-serve-ops` | REST `serve`, SSRF policy, scheduler, `doctor`/`status`/`verify`/`tune` | |
 

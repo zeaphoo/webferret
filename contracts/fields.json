@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-05T09:40:16.581Z",
+  "generated_at": "2026-12-05T09:47:30.636Z",
   "source": "reference capture (0.3.5)",
   "presence_model": "instance-based: presence = instances where the key exists / instances of the parent. A zero denominator yields 1.0 (always present).",
   "tools": {
@@ -18,6 +18,10 @@
     "crawl": {
       "runs": 5,
       "parsed": 5
+    },
+    "diff": {
+      "runs": 6,
+      "parsed": 6
     }
   },
   "fields": [
@@ -140,6 +144,24 @@
       },
       "samples": [
         "behavioral"
+      ]
+    },
+    {
+      "path": "changed",
+      "types": [
+        "boolean"
+      ],
+      "types_by_tool": {
+        "diff": [
+          "boolean"
+        ]
+      },
+      "presence": {
+        "diff": 1
+      },
+      "samples": [
+        "true",
+        "false"
       ]
     },
     {
@@ -1268,6 +1290,77 @@
         "404",
         "403",
         "419"
+      ]
+    },
+    {
+      "path": "hunks",
+      "types": [
+        "array",
+        "object"
+      ],
+      "types_by_tool": {
+        "diff": [
+          "array",
+          "object"
+        ]
+      },
+      "presence": {
+        "diff": 0.16666666666666666
+      },
+      "samples": []
+    },
+    {
+      "path": "hunks[].after",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "diff": [
+          "string"
+        ]
+      },
+      "presence": {
+        "diff": 1
+      },
+      "samples": [
+        "Intro paragraph changed.",
+        "A new closing paragraph."
+      ]
+    },
+    {
+      "path": "hunks[].before",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "diff": [
+          "string"
+        ]
+      },
+      "presence": {
+        "diff": 1
+      },
+      "samples": [
+        "Intro paragraph.",
+        ""
+      ]
+    },
+    {
+      "path": "hunks[].change_type",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "diff": [
+          "string"
+        ]
+      },
+      "presence": {
+        "diff": 1
+      },
+      "samples": [
+        "modified",
+        "added"
       ]
     },
     {
@@ -2719,6 +2812,96 @@
       ]
     },
     {
+      "path": "summary",
+      "types": [
+        "object"
+      ],
+      "types_by_tool": {
+        "diff": [
+          "object"
+        ]
+      },
+      "presence": {
+        "diff": 1
+      },
+      "samples": []
+    },
+    {
+      "path": "summary.added_lines",
+      "types": [
+        "integer"
+      ],
+      "types_by_tool": {
+        "diff": [
+          "integer"
+        ]
+      },
+      "presence": {
+        "diff": 1
+      },
+      "samples": [
+        "1",
+        "0",
+        "2"
+      ]
+    },
+    {
+      "path": "summary.modified_lines",
+      "types": [
+        "integer"
+      ],
+      "types_by_tool": {
+        "diff": [
+          "integer"
+        ]
+      },
+      "presence": {
+        "diff": 1
+      },
+      "samples": [
+        "1",
+        "0"
+      ]
+    },
+    {
+      "path": "summary.removed_lines",
+      "types": [
+        "integer"
+      ],
+      "types_by_tool": {
+        "diff": [
+          "integer"
+        ]
+      },
+      "presence": {
+        "diff": 1
+      },
+      "samples": [
+        "0",
+        "1"
+      ]
+    },
+    {
+      "path": "summary.total_changed_chars",
+      "types": [
+        "integer"
+      ],
+      "types_by_tool": {
+        "diff": [
+          "integer"
+        ]
+      },
+      "presence": {
+        "diff": 1
+      },
+      "samples": [
+        "25",
+        "0",
+        "21",
+        "64"
+      ]
+    },
+    {
       "path": "title",
       "types": [
         "string"
@@ -2774,6 +2957,25 @@
         "3528",
         "8466",
         "3531"
+      ]
+    },
+    {
+      "path": "unified_diff",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "diff": [
+          "string"
+        ]
+      },
+      "presence": {
+        "diff": 0.5
+      },
+      "samples": [
+        "--- old +++ new @@ -1,3 +1,4 @@ line one -line two +line TWO line three +line four",
+        "--- old +++ new @@ -1,0 +1,2 @@ +first line +second line",
+        "--- old +++ new @@ -1,1 +1,1 @@ -The quick brown fox jumps over the lazy dog. +The quick …"
       ]
     },
     {

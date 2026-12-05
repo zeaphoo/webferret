@@ -1,45 +1,53 @@
 {
-  "captured_at": "2026-12-05T09:32:15.620Z",
+  "captured_at": "2026-12-05T09:46:01.409Z",
   "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
   "wigolo_version": "0.3.5",
   "runs": [
     {
-      "tool": "crawl",
-      "id": "k01",
+      "tool": "diff",
+      "id": "d01",
       "ok": true,
-      "ms": 4033,
+      "ms": 1741,
       "timedOut": false,
       "exitCode": 0
     },
     {
-      "tool": "crawl",
-      "id": "k02",
+      "tool": "diff",
+      "id": "d02",
       "ok": true,
-      "ms": 2752,
+      "ms": 2175,
       "timedOut": false,
       "exitCode": 0
     },
     {
-      "tool": "crawl",
-      "id": "k03",
+      "tool": "diff",
+      "id": "d03",
       "ok": true,
-      "ms": 3864,
+      "ms": 1199,
       "timedOut": false,
       "exitCode": 0
     },
     {
-      "tool": "crawl",
-      "id": "k04",
+      "tool": "diff",
+      "id": "d04",
       "ok": true,
-      "ms": 2690,
+      "ms": 1143,
       "timedOut": false,
       "exitCode": 0
     },
     {
-      "tool": "crawl",
-      "id": "k05",
+      "tool": "diff",
+      "id": "d05",
       "ok": true,
-      "ms": 1872,
+      "ms": 1156,
+      "timedOut": false,
+      "exitCode": 0
+    },
+    {
+      "tool": "diff",
+      "id": "d06",
+      "ok": true,
+      "ms": 1164,
       "timedOut": false,
       "exitCode": 0
     }

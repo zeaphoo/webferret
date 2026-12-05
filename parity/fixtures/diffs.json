@@ -1,0 +1,47 @@
+{
+  "$comment": "Fixtures for the `diff` tool. Inline markdown rather than cached URLs: the diff engine is a pure function of two texts, so a capture that depends on a page's contents would test the page rather than the engine.",
+  "diffs": [
+    {
+      "id": "d01",
+      "old": "line one\nline two\nline three",
+      "new": "line one\nline TWO\nline three\nline four",
+      "args": [],
+      "kind": "modified-line-plus-addition"
+    },
+    {
+      "id": "d02",
+      "old": "alpha\nbeta",
+      "new": "alpha\nbeta",
+      "args": [],
+      "kind": "identical"
+    },
+    {
+      "id": "d03",
+      "old": "",
+      "new": "first line\nsecond line",
+      "args": [],
+      "kind": "from-empty"
+    },
+    {
+      "id": "d04",
+      "old": "# Title\n\nIntro paragraph.\n\n## Section\n\nBody text here.",
+      "new": "# Title\n\nIntro paragraph changed.\n\n## Section\n\nBody text here.\n\nA new closing paragraph.",
+      "args": ["--output=hunks"],
+      "kind": "sections-changed"
+    },
+    {
+      "id": "d05",
+      "old": "The quick brown fox jumps over the lazy dog.",
+      "new": "The quick red fox leaps over the lazy dog.",
+      "args": ["--granularity=word"],
+      "kind": "word-level"
+    },
+    {
+      "id": "d06",
+      "old": "keep\nremove me\nkeep too",
+      "new": "keep\nkeep too",
+      "args": ["--output=summary"],
+      "kind": "removal-only"
+    }
+  ]
+}
