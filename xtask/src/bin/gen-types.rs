@@ -69,7 +69,7 @@ fn main() -> Result<()> {
     let out_dir = root_dir.join("crates/ferret-core/src/types");
     fs::create_dir_all(&out_dir)?;
 
-    for tool in ["search", "fetch"] {
+    for tool in ["search", "fetch", "extract"] {
         let code = generate(&inventory, tool)?;
         let file = out_dir.join(format!("{tool}.rs"));
         fs::write(&file, code)?;
@@ -170,6 +170,20 @@ fn insert(node: &mut Node, path: &str, presence: f64, types: &[String]) {
 }
 
 fn emit_structs(out: &mut String, node: &Node, tool: &str) -> Result<()> {
+    // A subtree behind a union-typed field is not a struct. Checked before recursing,
+    // because children are emitted first and would otherwise be written before the
+    // parent is pruned: emitting them invents field names from JSON keys
+    // (`Chapter 29: Logical Replication` became a Rust identifier) and declares the same
+    // struct twice for two different shapes.
+    // A path and everything under it: `data[]` is a sibling of `data` in the walker,
+    // not a child, so matching the bare path would leave the element structs behind as
+    // orphans.
+    if PRUNED_SUBTREES
+        .iter()
+        .any(|(t, p)| *t == tool && (node.path == *p || node.path.starts_with(&format!("{p}["))))
+    {
+        return Ok(());
+    }
     for child in node.children.values() {
         emit_structs(out, child, tool)?;
     }
@@ -298,10 +312,11 @@ fn struct_name(path: &str, tool: &str) -> Result<String> {
     let overrides: &[(&str, &str)] = &[
         (
             "",
-            if tool == "search" {
-                "SearchOutput"
-            } else {
-                "FetchOutput"
+            match tool {
+                "search" => "SearchOutput",
+                "fetch" => "FetchOutput",
+                "extract" => "ExtractOutput",
+                other => other,
             },
         ),
         ("results[]", "SearchResultItem"),
@@ -329,7 +344,12 @@ fn struct_name(path: &str, tool: &str) -> Result<String> {
     if path.is_empty() {
         bail!("root path for tool {tool} has no override");
     }
-    let prefix = if tool == "search" { "Search" } else { "Fetch" };
+    let prefix = match tool {
+        "search" => "Search",
+        "fetch" => "Fetch",
+        "extract" => "Extract",
+        other => other,
+    };
     let mut out = String::from(prefix);
     for seg in path.split('.') {
         let seg = seg.trim_end_matches("[]");
@@ -356,6 +376,13 @@ fn struct_name(path: &str, tool: &str) -> Result<String> {
 ///
 /// Paths absent from this table fall back to `base_type`'s inference.
 const TYPE_OVERRIDES: &[(&str, &str, &str)] = &[
+    // `extract.data` is a union of five shapes chosen by the sibling `mode` field:
+    // a string, an array of strings, an array of tables, a metadata object, or a
+    // structured object. There is no discriminator inside it, so a Rust enum would
+    // have to guess and a struct would be wrong for four of the five. The table rows
+    // are maps with dynamic keys, so even the one struct-shaped member is not a struct.
+    ("extract", "data", "serde_json::Value"),
+    ("extract", "mode", "ExtractMode"),
     // Closed value sets (contracts/enums.md).
     ("search", "status", "SearchStatus"),
     ("search", "reason", "SearchStatusReason"),
@@ -412,6 +439,9 @@ const COMMENT_OVERRIDES: &[(&str, &str, &str)] = &[(
     "tri-state — see [`TriState`]: key absent when the failure was not a challenge, \
      `null` when a challenge blocked the page, a method when one cleared it",
 )];
+
+/// Paths whose subtree must not become structs, because the field is a union.
+const PRUNED_SUBTREES: &[(&str, &str)] = &[("extract", "data")];
 
 /// Fields the capture never saw, but the reference's source emits.
 ///

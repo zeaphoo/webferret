@@ -1,0 +1,37 @@
+{
+  "meta": {
+    "id": "x07",
+    "tool": "extract",
+    "args": [
+      "extract",
+      "https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html",
+      "--json",
+      "--mode=selector",
+      "--css-selector=h1"
+    ],
+    "fixture": {
+      "id": "x07",
+      "url": "https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html",
+      "mode": "selector",
+      "css_selector": "h1",
+      "kind": "single-element"
+    },
+    "captured_at": "2026-12-05T04:04:31.834Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "wigolo_version": "0.3.5",
+    "duration_ms": 1228,
+    "exit_code": 0,
+    "timed_out": false,
+    "spawn_error": null,
+    "parse_error": null,
+    "stdout_bytes": 175
+  },
+  "result": {
+    "data": "The Rust Programming Language",
+    "source_url": "https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html",
+    "mode": "selector",
+    "response_time_ms": 19
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-05T04:04:31.742Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n{\"ts\":\"2026-12-05T04:04:31.745Z\",\"level\":\"info\",\"msg\":\"Using cached HTML\",\"module\":\"extract\",\"data\":{\"url\":\"https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html\"}}\n"
+}

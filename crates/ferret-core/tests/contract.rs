@@ -236,6 +236,9 @@ mod enums {
             "content_completeness.settled_by" => parse::<SettledBy>(wire_value).map(|v| {
                 let _ = round_trip!(SettledBy, v);
             }),
+            "mode" => parse::<ExtractMode>(wire_value).map(|v| {
+                let _ = round_trip!(ExtractMode, v);
+            }),
             other => Err(format!("no Rust enum is mapped to contract path `{other}`")),
         }
     }

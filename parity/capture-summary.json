@@ -1,6 +1,71 @@
 {
-  "captured_at": "2026-12-03T14:54:03.596Z",
+  "captured_at": "2026-12-05T04:04:33.166Z",
   "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
   "wigolo_version": "0.3.5",
-  "runs": []
+  "runs": [
+    {
+      "tool": "extract",
+      "id": "x01",
+      "ok": true,
+      "ms": 2286,
+      "timedOut": false,
+      "exitCode": 0
+    },
+    {
+      "tool": "extract",
+      "id": "x02",
+      "ok": true,
+      "ms": 1355,
+      "timedOut": false,
+      "exitCode": 0
+    },
+    {
+      "tool": "extract",
+      "id": "x03",
+      "ok": true,
+      "ms": 1282,
+      "timedOut": false,
+      "exitCode": 0
+    },
+    {
+      "tool": "extract",
+      "id": "x04",
+      "ok": true,
+      "ms": 1705,
+      "timedOut": false,
+      "exitCode": 1
+    },
+    {
+      "tool": "extract",
+      "id": "x05",
+      "ok": true,
+      "ms": 1157,
+      "timedOut": false,
+      "exitCode": 0
+    },
+    {
+      "tool": "extract",
+      "id": "x06",
+      "ok": true,
+      "ms": 2242,
+      "timedOut": false,
+      "exitCode": 1
+    },
+    {
+      "tool": "extract",
+      "id": "x07",
+      "ok": true,
+      "ms": 1228,
+      "timedOut": false,
+      "exitCode": 0
+    },
+    {
+      "tool": "extract",
+      "id": "x08",
+      "ok": true,
+      "ms": 1331,
+      "timedOut": false,
+      "exitCode": 0
+    }
+  ]
 }

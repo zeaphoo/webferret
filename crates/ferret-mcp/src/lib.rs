@@ -126,6 +126,25 @@ impl WebferretServer {
     }
 }
 
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+pub struct ExtractParams {
+    /// Absolute URL to read. The page is fetched (and cached) before extraction.
+    pub url: String,
+    /// Which extraction to run. `metadata`, `selector` and `tables` are implemented;
+    /// `schema`, `structured` and `brand` answer with a notice naming themselves.
+    #[serde(default)]
+    pub mode: Option<ferret_core::ExtractMode>,
+    /// CSS selector, required by `mode: selector`.
+    #[serde(default)]
+    pub css_selector: Option<String>,
+    /// Return every match of the selector instead of the first.
+    #[serde(default)]
+    pub multiple: Option<bool>,
+    /// Read the page again instead of using a stored capture.
+    #[serde(default)]
+    pub force_refresh: Option<bool>,
+}
+
 #[tool_router]
 impl WebferretServer {
     #[tool(
@@ -223,6 +242,78 @@ impl WebferretServer {
         {
             let clipped: String = md.chars().take(max).collect();
             payload["markdown"] = serde_json::Value::String(clipped);
+        }
+
+        Ok(CallToolResult::success(vec![ContentBlock::text(
+            serde_json::to_string_pretty(&payload).unwrap_or_else(|_| "{}".into()),
+        )]))
+    }
+
+    #[tool(
+        description = "Extract structured data from one page: metadata (title, description, \
+                       author, date, OpenGraph, JSON-LD), one CSS selector's text, or every \
+                       table on the page. `schema`, `structured` and `brand` modes are not \
+                       implemented and say so instead of returning a different shape."
+    )]
+    async fn extract(
+        &self,
+        Parameters(params): Parameters<ExtractParams>,
+    ) -> Result<CallToolResult, ErrorData> {
+        let request = ferret_fetch::extract_tool::ExtractRequest {
+            url: params.url.clone(),
+            mode: params.mode.unwrap_or_default(),
+            css_selector: params.css_selector,
+            multiple: params.multiple.unwrap_or(false),
+        };
+        let started = std::time::Instant::now();
+
+        // The page is read through the same fetch path as the `fetch` tool, so the
+        // cache, the tiers and the failure vocabulary are shared rather than reinvented.
+        let fetch = self
+            .fetcher
+            .fetch(
+                &params.url,
+                &FetchRequest {
+                    render: false,
+                    force_refresh: params.force_refresh.unwrap_or(false),
+                    headers: Vec::new(),
+                },
+            )
+            .await;
+        if let Some(failure) = &fetch.failure {
+            return Ok(CallToolResult::error(vec![ContentBlock::text(
+                serde_json::to_string_pretty(&failure_for_mcp(failure))
+                    .unwrap_or_else(|_| "{}".into()),
+            )]));
+        }
+
+        // Extraction reads the page's own markup: `metadata` reads `<head>`, which
+        // markdown has none of. A rung that cannot produce HTML (a cached row written
+        // before raw markup was stored) falls back to the extracted text and is honest
+        // about the loss rather than returning an empty metadata object.
+        let html = match fetch.raw_html.clone() {
+            Some(html) => html,
+            None => fetch.payload.markdown.clone(),
+        };
+        let elapsed_ms = started.elapsed().as_millis() as u64;
+        let (extracted, notice) = ferret_fetch::extract_tool::run(&request, &html);
+        let mut payload = ferret_fetch::extract_tool::output_for(
+            &request,
+            extracted,
+            elapsed_ms,
+            &fetch.payload.url,
+        );
+        if let Some(notice) = notice {
+            // `notice` is in the contract as advisory text; an unimplemented mode is
+            // the case it exists for.
+            payload.error = None;
+            payload.mode = request.mode;
+            let mut value = serde_json::to_value(&payload)
+                .map_err(|e| ErrorData::internal_error(e.to_string(), None))?;
+            value["notice"] = serde_json::Value::String(notice);
+            return Ok(CallToolResult::success(vec![ContentBlock::text(
+                serde_json::to_string_pretty(&value).unwrap_or_else(|_| "{}".into()),
+            )]));
         }
 
         Ok(CallToolResult::success(vec![ContentBlock::text(

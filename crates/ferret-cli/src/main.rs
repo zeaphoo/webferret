@@ -85,6 +85,26 @@ enum Command {
         #[arg(long)]
         json: bool,
     },
+    /// Extract structured data from one page
+    Extract {
+        /// Absolute URL
+        url: String,
+        /// metadata, selector, tables (schema/structured/brand are not implemented)
+        #[arg(long, default_value = "metadata")]
+        mode: String,
+        /// CSS selector, required by --mode selector
+        #[arg(long)]
+        css_selector: Option<String>,
+        /// Return every match of the selector
+        #[arg(long)]
+        multiple: bool,
+        /// Read the page again instead of using a stored capture
+        #[arg(long)]
+        force_refresh: bool,
+        /// Emit one JSON document on stdout
+        #[arg(long)]
+        json: bool,
+    },
     /// Print the tool catalogue and its derived schemas
     Tools {
         /// Emit one JSON document on stdout
@@ -282,6 +302,73 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
             } else {
                 ExitCode::from(EXIT_TOOL_FAILURE)
             })
+        }
+
+        Command::Extract {
+            url,
+            mode,
+            css_selector,
+            multiple,
+            force_refresh,
+            json: _,
+        } => {
+            let mode = match mode.as_str() {
+                "metadata" => ferret_core::ExtractMode::Metadata,
+                "selector" => ferret_core::ExtractMode::Selector,
+                "tables" => ferret_core::ExtractMode::Tables,
+                "schema" => ferret_core::ExtractMode::Schema,
+                "structured" => ferret_core::ExtractMode::Structured,
+                "brand" => ferret_core::ExtractMode::Brand,
+                other => {
+                    eprintln!(
+                        "ferret: unknown mode {other:?}; expected metadata, selector, tables"
+                    );
+                    return Ok(ExitCode::from(EXIT_USAGE));
+                }
+            };
+            let request = ferret_fetch::extract_tool::ExtractRequest {
+                url: url.clone(),
+                mode,
+                css_selector,
+                multiple,
+            };
+            let started = std::time::Instant::now();
+            let fetcher = Fetcher::from_config(&config)?;
+            let outcome = fetcher
+                .fetch(
+                    &url,
+                    &FetchRequest {
+                        render: false,
+                        force_refresh,
+                        headers: Vec::new(),
+                    },
+                )
+                .await;
+            if let Some(failure) = &outcome.failure {
+                // The CLI failure shape is the payload with `error` set, not an envelope.
+                let mut payload = outcome.payload.clone();
+                payload.error = Some(failure.to_string());
+                print_json(&serde_json::to_value(&payload)?)?;
+                return Ok(ExitCode::from(EXIT_TOOL_FAILURE));
+            }
+            let html = outcome
+                .raw_html
+                .clone()
+                .unwrap_or_else(|| outcome.payload.markdown.clone());
+            let elapsed_ms = started.elapsed().as_millis() as u64;
+            let (extracted, notice) = ferret_fetch::extract_tool::run(&request, &html);
+            let payload = ferret_fetch::extract_tool::output_for(
+                &request,
+                extracted,
+                elapsed_ms,
+                &outcome.payload.url,
+            );
+            let mut value = serde_json::to_value(&payload)?;
+            if let Some(notice) = notice {
+                value["notice"] = serde_json::Value::String(notice);
+            }
+            print_json(&value)?;
+            Ok(ExitCode::SUCCESS)
         }
 
         Command::Cache { action } => run_cache(&config, action),

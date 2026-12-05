@@ -1,0 +1,65 @@
+{
+  "meta": {
+    "id": "x05",
+    "tool": "extract",
+    "args": [
+      "extract",
+      "https://www.postgresql.org/docs/current/logical-replication.html",
+      "--json",
+      "--mode=tables"
+    ],
+    "fixture": {
+      "id": "x05",
+      "url": "https://www.postgresql.org/docs/current/logical-replication.html",
+      "mode": "tables",
+      "kind": "docs-with-table"
+    },
+    "captured_at": "2026-12-05T04:04:28.363Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "wigolo_version": "0.3.5",
+    "duration_ms": 1157,
+    "exit_code": 0,
+    "timed_out": false,
+    "spawn_error": null,
+    "parse_error": null,
+    "stdout_bytes": 676
+  },
+  "result": {
+    "data": [
+      {
+        "headers": [
+          "Chapter 29. Logical Replication"
+        ],
+        "rows": [
+          {
+            "Chapter 29. Logical Replication": "Prev"
+          }
+        ]
+      },
+      {
+        "headers": [
+          "col_1",
+          "col_2",
+          "col_3"
+        ],
+        "rows": [
+          {
+            "col_1": "Prev",
+            "col_2": "Up",
+            "col_3": "Next"
+          },
+          {
+            "col_1": "28.6. WAL Internals",
+            "col_2": "Home",
+            "col_3": "29.1. Publication"
+          }
+        ]
+      }
+    ],
+    "source_url": "https://www.postgresql.org/docs/current/logical-replication.html",
+    "mode": "tables",
+    "response_time_ms": 31
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-05T04:04:28.261Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n{\"ts\":\"2026-12-05T04:04:28.264Z\",\"level\":\"info\",\"msg\":\"Using cached HTML\",\"module\":\"extract\",\"data\":{\"url\":\"https://www.postgresql.org/docs/current/logical-replication.html\"}}\n"
+}

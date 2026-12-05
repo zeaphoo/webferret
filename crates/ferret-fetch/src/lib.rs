@@ -16,6 +16,7 @@ use ferret_http::{HttpClient, HttpError};
 
 pub mod browser;
 pub mod extract;
+pub mod extract_tool;
 pub mod tier;
 
 use browser::BrowserManager;
@@ -31,6 +32,13 @@ use crate::tier::{Next, Signal, Tier};
 pub struct FetchOutcome {
     pub payload: FetchOutput,
     pub failure: Option<ToolError>,
+    /// The page's own markup, when this rung had it.
+    ///
+    /// Not part of the wire payload — extraction needs it (`metadata` reads `<head>`,
+    /// which markdown has none of) and nothing else does. A rung that cannot produce it
+    /// (a cached row captured before this existed) leaves it `None` rather than
+    /// pretending the markdown is HTML.
+    pub raw_html: Option<String>,
 }
 
 impl FetchOutcome {
@@ -134,14 +142,14 @@ impl Fetcher {
 
         let outcome = self.ladder(url, request, started).await;
         if outcome.failure.is_none() {
-            self.store_outcome(&outcome.payload);
+            self.store_outcome(&outcome.payload, outcome.raw_html.as_deref());
         }
         outcome
     }
 
     /// Write a successful read. Failures are never written: a machine failure cached
     /// as a settled read would outlive the machine problem that caused it.
-    fn store_outcome(&self, payload: &FetchOutput) {
+    fn store_outcome(&self, payload: &FetchOutput, raw_html: Option<&str>) {
         let Some(store) = &self.store else {
             return;
         };
@@ -149,7 +157,7 @@ impl Fetcher {
             url: payload.url.clone(),
             title: Some(payload.title.clone()),
             markdown: Some(payload.markdown.clone()),
-            raw_html: None,
+            raw_html: raw_html.map(str::to_string),
             metadata: serde_json::to_string(&payload.metadata).ok(),
             links: serde_json::to_string(&payload.links).ok(),
             images: serde_json::to_string(&payload.images).ok(),
@@ -252,6 +260,7 @@ impl Fetcher {
 
         let Some(source) = self.browser.resolve() else {
             return FetchOutcome {
+                raw_html: None,
                 payload: failed_payload(url, elapsed(started)),
                 failure: Some(self.browser.unavailable_error()),
             };
@@ -261,6 +270,7 @@ impl Fetcher {
             Ok(s) => s,
             Err(e) => {
                 return FetchOutcome {
+                    raw_html: None,
                     payload: failed_payload(url, elapsed(started)),
                     failure: Some(e),
                 };
@@ -280,6 +290,7 @@ impl Fetcher {
             Ok(p) => p,
             Err(e) => {
                 return FetchOutcome {
+                    raw_html: None,
                     payload: failed_payload(url, elapsed(started)),
                     failure: Some(ToolError::new(
                         ErrorCode::PlaywrightFetchFailed,
@@ -314,6 +325,7 @@ impl Fetcher {
         }
 
         FetchOutcome {
+            raw_html: None,
             payload,
             failure: None,
         }
@@ -347,6 +359,7 @@ impl Fetcher {
                 FetchOutcome {
                     payload: failed_payload(url, elapsed(started)),
                     failure: Some(ToolError::new(code, stage, err.to_string())),
+                    raw_html: None,
                 }
             }
             Ok(response) => {
@@ -358,7 +371,10 @@ impl Fetcher {
 
                 let body_text = response.text();
                 let mut payload = FetchOutput {
-                    url: url.to_string(),
+                    // The URL after redirects: the reference reports where the page
+                    // actually came from, and `https://example.com` and
+                    // `https://example.com/` are the same page written twice.
+                    url: response.final_url.clone(),
                     fetch_method: Some(FetchMethod::Http),
                     http_status: Some(response.status),
                     response_time_ms: Some(elapsed(started)),
@@ -391,6 +407,7 @@ impl Fetcher {
                     return FetchOutcome {
                         payload,
                         failure: Some(failure),
+                        raw_html: Some(body_text),
                     };
                 }
 
@@ -403,6 +420,7 @@ impl Fetcher {
                     return FetchOutcome {
                         payload,
                         failure: None,
+                        raw_html: Some(body_text),
                     };
                 }
 
@@ -427,6 +445,7 @@ impl Fetcher {
                 FetchOutcome {
                     payload,
                     failure: None,
+                    raw_html: Some(body_text),
                 }
             }
         }
@@ -453,6 +472,7 @@ impl Fetcher {
         };
         let payload = failed_payload(url, started.elapsed().as_millis() as u64);
         FetchOutcome {
+            raw_html: None,
             payload,
             failure: Some(
                 ToolError::new(
@@ -516,6 +536,7 @@ fn truncate(s: &str, max_chars: usize) -> String {
 /// `content_completeness` travels because a served capture that only had a page's frame
 /// still only has its frame, and the caller is entitled to know that.
 fn cached_outcome(row: ferret_store::CachedContent, started: Instant) -> FetchOutcome {
+    let raw_html = row.raw_html.clone();
     let metadata: ferret_core::fetch::PageMetadata = row
         .metadata
         .as_deref()
@@ -552,6 +573,7 @@ fn cached_outcome(row: ferret_store::CachedContent, started: Instant) -> FetchOu
     };
 
     FetchOutcome {
+        raw_html,
         payload: FetchOutput {
             url: row.url,
             title: row.title.unwrap_or_default(),
@@ -585,6 +607,7 @@ mod tests {
 
     fn outcome_with(markdown: &str, title: &str) -> FetchOutcome {
         FetchOutcome {
+            raw_html: None,
             payload: FetchOutput {
                 markdown: markdown.to_string(),
                 title: title.to_string(),

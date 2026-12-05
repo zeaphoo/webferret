@@ -7,15 +7,17 @@
 //! the same shape in both today, but that is a coincidence to be discovered by a
 //! fixture, not an invariant to encode in a shared type.
 //!
-//! Only the two root payloads are re-exported at the top level. Reach into
-//! [`search`] or [`fetch`] for their nested types.
+//! Only the root payloads are re-exported at the top level. Reach into
+//! [`search`], [`fetch`] or [`extract`] for their nested types.
 
 mod defaults;
+pub mod extract;
 pub mod fetch;
 pub mod handwritten;
 pub mod search;
 
 pub use handwritten::*;
 
+pub use extract::ExtractOutput;
 pub use fetch::FetchOutput;
 pub use search::SearchOutput;

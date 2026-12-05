@@ -8,9 +8,11 @@
  * which the response contract is mechanically derived.
  *
  * Usage:
+ *   node parity/capture.mjs --tool extract
  *   node parity/capture.mjs --tool search
  *   node parity/capture.mjs --tool fetch
  *   node parity/capture.mjs --tool all --force
+ *   node parity/capture.mjs --tool extract
  *   node parity/capture.mjs --tool search --only g01,e01
  *
  * Resolution order for the wigolo entrypoint:
@@ -158,6 +160,15 @@ function buildSearchArgs(entry, fresh) {
   return args;
 }
 
+function buildExtractArgs(entry, fresh) {
+  const args = ['extract', entry.url, '--json', `--mode=${entry.mode}`];
+  if (entry.css_selector) args.push(`--css-selector=${entry.css_selector}`);
+  if (entry.multiple) args.push('--multiple');
+  for (const extra of entry.args ?? []) args.push(extra);
+  if (fresh) args.push('--force-refresh');
+  return args;
+}
+
 function buildFetchArgs(entry, fresh) {
   const args = ['fetch', entry.url, '--json'];
   for (const extra of entry.args ?? []) args.push(extra);
@@ -220,13 +231,14 @@ const entry = found.entry;
 console.log(`wigolo entry: ${entry} (v${found.version})`);
 console.log(`data dir    : ${DATA_DIR}`);
 
-const tools = opts.tool === 'all' ? ['search', 'fetch'] : [opts.tool];
+const tools = opts.tool === 'all' ? ['search', 'fetch', 'extract'] : [opts.tool];
 const summary = [];
 
 for (const tool of tools) {
-  const fixturePath = join(HERE, 'fixtures', `${tool === 'search' ? 'queries' : 'urls'}.json`);
+  const fixtureName = { search: 'queries', fetch: 'urls', extract: 'extracts' }[tool];
+  const fixturePath = join(HERE, 'fixtures', `${fixtureName}.json`);
   const fixtures = JSON.parse(readFileSync(fixturePath, 'utf8'));
-  const items = fixtures.queries ?? fixtures.urls;
+  const items = fixtures.queries ?? fixtures.urls ?? fixtures.extracts;
   const outDir = join(HERE, 'golden', tool);
   mkdirSync(outDir, { recursive: true });
 
@@ -242,7 +254,12 @@ for (const tool of tools) {
       continue;
     }
 
-    const args = tool === 'search' ? buildSearchArgs(item, opts.fresh) : buildFetchArgs(item, opts.fresh);
+    const args =
+      tool === 'search'
+        ? buildSearchArgs(item, opts.fresh)
+        : tool === 'extract'
+          ? buildExtractArgs(item, opts.fresh)
+          : buildFetchArgs(item, opts.fresh);
     const capture = runCapture(entry, args, opts.timeout);
 
     const record = {

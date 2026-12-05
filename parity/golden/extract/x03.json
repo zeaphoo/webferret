@@ -1,0 +1,41 @@
+{
+  "meta": {
+    "id": "x03",
+    "tool": "extract",
+    "args": [
+      "extract",
+      "https://developer.mozilla.org/en-US/docs/Web/API/AbortController",
+      "--json",
+      "--mode=metadata"
+    ],
+    "fixture": {
+      "id": "x03",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/AbortController",
+      "mode": "metadata",
+      "kind": "reference-page"
+    },
+    "captured_at": "2026-12-05T04:04:25.500Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "wigolo_version": "0.3.5",
+    "duration_ms": 1282,
+    "exit_code": 0,
+    "timed_out": false,
+    "spawn_error": null,
+    "parse_error": null,
+    "stdout_bytes": 548
+  },
+  "result": {
+    "data": {
+      "title": "AbortController - Web APIs | MDN",
+      "description": "The AbortController interface represents a controller object that allows you to abort one or more Web requests as and when desired.",
+      "og_image": "https://developer.mozilla.org/mdn-social-image.46ac2375.png",
+      "og_type": "summary",
+      "canonical_url": "https://developer.mozilla.org/en-US/docs/Web/API/AbortController"
+    },
+    "source_url": "https://developer.mozilla.org/en-US/docs/Web/API/AbortController",
+    "mode": "metadata",
+    "response_time_ms": 43
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-05T04:04:25.378Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n{\"ts\":\"2026-12-05T04:04:25.381Z\",\"level\":\"info\",\"msg\":\"Using cached HTML\",\"module\":\"extract\",\"data\":{\"url\":\"https://developer.mozilla.org/en-US/docs/Web/API/AbortController\"}}\n"
+}

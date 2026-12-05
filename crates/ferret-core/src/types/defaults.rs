@@ -9,6 +9,7 @@
 //! been observed yet") without inventing a semantic. They are written here rather
 //! than in the generated files so regeneration cannot drop them.
 
+use super::extract::ExtractOutput;
 use super::fetch::{ContentCompleteness, FetchOutput, PageMetadata};
 use crate::tristate::TriState;
 
@@ -73,6 +74,19 @@ impl ContentCompleteness {
             level,
             reason,
             settled_by,
+        }
+    }
+}
+
+impl Default for ExtractOutput {
+    fn default() -> Self {
+        Self {
+            // A union-typed field: absent is `null`, which every mode overwrites.
+            data: serde_json::Value::Null,
+            mode: crate::ExtractMode::default(),
+            source_url: None,
+            error: None,
+            response_time_ms: None,
         }
     }
 }

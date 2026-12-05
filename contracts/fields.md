@@ -156,3 +156,28 @@ top of this file.
 | `solve_method` | null | 7% | null |
 | `title` | string | 100% |  |
 | `url` | string | 100% | https://www.reddit.com/r/rust/comments/1abcdef/test/ |
+### extract
+
+Captured runs: 8. Presence is measured against the
+parent's instance count, not against the run count — see the model note at the
+top of this file.
+
+| path | type | presence | sample |
+|---|---|---|---|
+| `data` | array \| object \| string | 100% | The Rust Programming Language |
+| `data.canonical_url` | string | 40% | https://www.postgresql.org/docs/current/logical-replication.html |
+| `data.date` | string | 20% | 2026-11-19T14:06:20.852311 |
+| `data.description` | string | 40% | Chapter&nbsp;29.&nbsp;Logical Replication Table of Contents 29.1. Publication 29.1.1. Rep… |
+| `data.og_image` | string | 40% | https://www.postgresql.org/media/img/about/press/elephant.png |
+| `data.og_type` | string | 40% | article |
+| `data.title` | string | 60% | Example Domain |
+| `data[].headers` | array \| string | 50% | Chapter 29. Logical Replication |
+| `data[].rows` | array \| object | 50% |  |
+| `data[].rows[].Chapter 29. Logical Replication` | string | 100% | Prev |
+| `data[].rows[].col_1` | string | 67% | Prev |
+| `data[].rows[].col_2` | string | 67% | Up |
+| `data[].rows[].col_3` | string | 67% | Next |
+| `error` | string | 25% | Upstream returned HTTP 404 |
+| `mode` | string | 100% | metadata |
+| `response_time_ms` | integer | 75% | 873 |
+| `source_url` | string | 75% | https://example.com/ |

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-03T23:27:19.170Z",
+  "generated_at": "2026-12-05T04:05:22.091Z",
   "source": "reference capture (0.3.5)",
   "presence_model": "instance-based: presence = instances where the key exists / instances of the parent. A zero denominator yields 1.0 (always present).",
   "tools": {
@@ -10,6 +10,10 @@
     "fetch": {
       "runs": 30,
       "parsed": 30
+    },
+    "extract": {
+      "runs": 8,
+      "parsed": 8
     }
   },
   "fields": [
@@ -338,6 +342,247 @@
         "fa114c31d535a6066c0539c3827e02b4f15a77e1e6a606a258f30e83eec26840",
         "c13b258fdebf47f9e7657a001a5d0942d98ef6d3b32e1667dcfde0b29d21a005",
         "0729d32192b81cc8ad270ce924edfac7a3dd013318de4498133279d4e1b55c2e"
+      ]
+    },
+    {
+      "path": "data",
+      "types": [
+        "array",
+        "object",
+        "string"
+      ],
+      "types_by_tool": {
+        "extract": [
+          "array",
+          "object",
+          "string"
+        ]
+      },
+      "presence": {
+        "extract": 1
+      },
+      "samples": [
+        "The Rust Programming Language",
+        "Keyboard shortcuts",
+        "What Is Ownership?"
+      ]
+    },
+    {
+      "path": "data.canonical_url",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "extract": [
+          "string"
+        ]
+      },
+      "presence": {
+        "extract": 0.4
+      },
+      "samples": [
+        "https://www.postgresql.org/docs/current/logical-replication.html",
+        "https://developer.mozilla.org/en-US/docs/Web/API/AbortController"
+      ]
+    },
+    {
+      "path": "data.date",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "extract": [
+          "string"
+        ]
+      },
+      "presence": {
+        "extract": 0.2
+      },
+      "samples": [
+        "2026-11-19T14:06:20.852311"
+      ]
+    },
+    {
+      "path": "data.description",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "extract": [
+          "string"
+        ]
+      },
+      "presence": {
+        "extract": 0.4
+      },
+      "samples": [
+        "Chapter&nbsp;29.&nbsp;Logical Replication Table of Contents 29.1. Publication 29.1.1. Rep…",
+        "The AbortController interface represents a controller object that allows you to abort one…"
+      ]
+    },
+    {
+      "path": "data.og_image",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "extract": [
+          "string"
+        ]
+      },
+      "presence": {
+        "extract": 0.4
+      },
+      "samples": [
+        "https://www.postgresql.org/media/img/about/press/elephant.png",
+        "https://developer.mozilla.org/mdn-social-image.46ac2375.png"
+      ]
+    },
+    {
+      "path": "data.og_type",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "extract": [
+          "string"
+        ]
+      },
+      "presence": {
+        "extract": 0.4
+      },
+      "samples": [
+        "article",
+        "summary"
+      ]
+    },
+    {
+      "path": "data.title",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "extract": [
+          "string"
+        ]
+      },
+      "presence": {
+        "extract": 0.6
+      },
+      "samples": [
+        "Example Domain",
+        "PostgreSQL: Documentation: 19: Chapter 29. Logical Replication",
+        "AbortController - Web APIs | MDN"
+      ]
+    },
+    {
+      "path": "data[].headers",
+      "types": [
+        "array",
+        "string"
+      ],
+      "types_by_tool": {
+        "extract": [
+          "array",
+          "string"
+        ]
+      },
+      "presence": {
+        "extract": 0.5
+      },
+      "samples": [
+        "Chapter 29. Logical Replication",
+        "col_1",
+        "col_2",
+        "col_3"
+      ]
+    },
+    {
+      "path": "data[].rows",
+      "types": [
+        "array",
+        "object"
+      ],
+      "types_by_tool": {
+        "extract": [
+          "array",
+          "object"
+        ]
+      },
+      "presence": {
+        "extract": 0.5
+      },
+      "samples": []
+    },
+    {
+      "path": "data[].rows[].Chapter 29. Logical Replication",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "extract": [
+          "string"
+        ]
+      },
+      "presence": {
+        "extract": 1
+      },
+      "samples": [
+        "Prev"
+      ]
+    },
+    {
+      "path": "data[].rows[].col_1",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "extract": [
+          "string"
+        ]
+      },
+      "presence": {
+        "extract": 0.6666666666666666
+      },
+      "samples": [
+        "Prev",
+        "28.6. WAL Internals"
+      ]
+    },
+    {
+      "path": "data[].rows[].col_2",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "extract": [
+          "string"
+        ]
+      },
+      "presence": {
+        "extract": 0.6666666666666666
+      },
+      "samples": [
+        "Up",
+        "Home"
+      ]
+    },
+    {
+      "path": "data[].rows[].col_3",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "extract": [
+          "string"
+        ]
+      },
+      "presence": {
+        "extract": 0.6666666666666666
+      },
+      "samples": [
+        "Next",
+        "29.1. Publication"
       ]
     },
     {
@@ -676,10 +921,14 @@
       "types_by_tool": {
         "fetch": [
           "string"
+        ],
+        "extract": [
+          "string"
         ]
       },
       "presence": {
-        "fetch": 0.2
+        "fetch": 0.2,
+        "extract": 0.25
       },
       "samples": [
         "Upstream returned HTTP 404",
@@ -1241,6 +1490,25 @@
       ]
     },
     {
+      "path": "mode",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "extract": [
+          "string"
+        ]
+      },
+      "presence": {
+        "extract": 1
+      },
+      "samples": [
+        "metadata",
+        "tables",
+        "selector"
+      ]
+    },
+    {
       "path": "queries_executed",
       "types": [
         "array",
@@ -1465,11 +1733,15 @@
         ],
         "fetch": [
           "integer"
+        ],
+        "extract": [
+          "integer"
         ]
       },
       "presence": {
         "search": 1,
-        "fetch": 0.8
+        "fetch": 0.8,
+        "extract": 0.75
       },
       "samples": [
         "873",
@@ -1989,6 +2261,26 @@
       ]
     },
     {
+      "path": "source_url",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "extract": [
+          "string"
+        ]
+      },
+      "presence": {
+        "extract": 0.75
+      },
+      "samples": [
+        "https://example.com/",
+        "https://www.postgresql.org/docs/current/logical-replication.html",
+        "https://developer.mozilla.org/en-US/docs/Web/API/AbortController",
+        "https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html"
+      ]
+    },
+    {
       "path": "status",
       "types": [
         "string"
@@ -2141,6 +2433,16 @@
         "http"
       ],
       "count": 24
+    },
+    {
+      "tool": "extract",
+      "path": "mode",
+      "values": [
+        "metadata",
+        "tables",
+        "selector"
+      ],
+      "count": 8
     },
     {
       "tool": "search",

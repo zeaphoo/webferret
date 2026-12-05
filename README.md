@@ -12,8 +12,8 @@ number, so the goal is stated in things that can be counted on both sides:
 
 | surface | reference | here | what is missing |
 |---|---|---|---|
-| MCP tools | 10 | **2** | `search`, `fetch`; `extract`, `crawl`, `cache`, `diff`, `find-similar`, `research`, `agent`, `watch` |
-| CLI commands | 30 | **6** | `mcp search fetch tools config browser`; the one-shot tool verbs and the ops verbs (`doctor status verify tune warmup health init`) |
+| MCP tools | 10 | **3** | `search`, `fetch`, `extract`; `crawl`, `cache`, `diff`, `find-similar`, `research`, `agent`, `watch` absent |
+| CLI commands | 30 | **7** | `mcp search fetch extract tools config browser cache`; the one-shot tool verbs and the ops verbs (`doctor status verify tune warmup health init`) |
 | search input | `query: string \| string[]` | **both** | an array fans out and fuses |
 | search engines | 22 across 6 verticals | **22**, six verticals | complete; a default install dispatches the reference's default subset |
 | fetch rungs | `http → tls → browser` + `reddit_api`, plus a cache tier | **2 + cache** | the `tls` rung is declared and refuses (`tls_tier_unavailable`); `reddit_api` absent |
@@ -23,7 +23,7 @@ And parity has three layers, only two of which this egress can measure:
 
 | layer | judge | now |
 |---|---|---|
-| **shape** | Rust output satisfies every field/type/presence rule in `contracts/fields.md` | **71/71 captures** |
+| **shape** | Rust output satisfies every field/type/presence rule in `contracts/fields.md` | **79/79 captures** |
 | **degradation** | both binaries, same moment, same egress: same `status` / `reason` / empty-set behaviour | **13 of 19 fixtures agree**, 6 differ |
 | **ranking** | top-N URL overlap on a healthy SERP | deferred — no clean egress exists, not claimed |
 
@@ -47,6 +47,7 @@ m3-intent-verticals   ✓ six pools, the classifier, thirteen engines
 m3a-off-query-set     ✓ an answer is judged as a set, not result by result
 m3b-array-fanout      ✓ `query: string | string[]`, fused fan-out, error-token and quoted variants
 m3c-image-and-longtail ✓ image results, the long-tail three, key-gated engines
+m4-extract            ✓ `extract` (metadata/selector/tables), captured before written
 ```
 
 Eleven and a half thousand lines of Rust against the reference's eighty thousand
@@ -91,7 +92,7 @@ webferret/
 │   └── report.md                       capture statistics + findings
 ├── parity/
 │   ├── fixtures/{queries,urls}.json
-│   ├── golden/{search,fetch}/*.json   the raw captures (71 files)
+│   ├── golden/{search,fetch,extract}/*.json   the raw captures (79 files)
 │   ├── capture.mjs                    run the reference over the fixtures
 │   └── derive-contract.mjs            golden -> contracts/, with --check
 ├── crates/
@@ -123,6 +124,8 @@ ferret search "rust async runtime" --json          # engines only, no page reads
 ferret search "sqlite wal" "postgres replication"  # hedge several phrasings in one call
 ferret search "rust async runtime" --force-refresh # ignore a stored answer, ask again
 ferret fetch https://example.com --json            # HTTP tier
+ferret extract https://example.com --mode metadata # structured data, not prose
+ferret extract https://example.com --mode tables   # every data table on the page
 ferret fetch https://app.example/ --render-js      # straight to the browser
 ferret tools --json                                # tool catalogue + derived schemas
 ferret config                                      # the effective configuration
@@ -314,6 +317,31 @@ Run offline: the store, the migrations, the URL normalizer and the timestamps al
 unit tests, and `cargo test -p ferret-fetch --test cache -- --ignored` exercises the
 rung over a real page.
 
+### `extract` reads the page, not the prose
+
+Three modes, and the first tool in this project whose contract was **captured before it was
+written** — 8 real runs of the reference over metadata, tables and selectors, with the
+contract derived from those and the shape check extended to cover them.
+
+```
+ferret extract https://example.com --mode metadata --json
+  {"data": {"title": "Example Domain"}, "mode": "metadata", "source_url": "https://example.com/"}
+```
+
+Seven of the eight captured extractions reproduce byte for byte on a re-read
+(`cargo test -p ferret-fetch --test extract_parity -- --ignored`).
+
+`mode: tables` is where the care is. A `tables` call on Wikipedia used to return the navbox
+("Cite this page | Wikidata item") instead of the article's real tables, so chrome tables
+are filtered by class and role; a table inside a cell is extracted once rather than twice;
+a row that exists only to hold a nested table is dropped; and a single-column table of long
+cells is treated as layout rather than data.
+
+**Three modes of six.** `schema`, `structured` and `brand` answer with a notice naming
+themselves and the modes that do work — a `schema` call answered with metadata would be a
+wrong shape wearing the right name. The table *salvage* heuristics (rank-ordinal listings,
+interleaved records) are also not ported, recorded rather than approximated.
+
 ### Images are a second result shape
 
 An image result is not a page. Its `url` is the page the picture was found on,
@@ -409,8 +437,8 @@ No stealth or anti-detect browser ships with this project. See
 
 ```bash
 # Full verification — runs offline, no network, no browser, no model
-cargo test --workspace                 # 190 tests
-cargo run -q -p ferret-parity -- check # shape parity over all 71 captures
+cargo test --workspace                 # 370 tests
+cargo run -q -p ferret-parity -- check # shape parity over all 79 captures
 node parity/derive-contract.mjs --check # contracts/ is reproducible
 
 # Regenerate the type skeleton after a contract change
@@ -558,7 +586,8 @@ core is cheaper than the reverse.
 | 5a | `m3a-off-query-set` | an engine's answer judged as a set | ✓ |
 
 
-| 6 | `m4-extract-crawl` | `extract`, `crawl`, schema/selector extraction | |
+| 6 | `m4-extract` | `extract` with three modes, contract captured first | ✓ |
+| 6a | `m4a-crawl` | `crawl`, link discovery, depth and limits | |
 | 7 | `m5-diff-watch-find-similar` | `diff`, `watch`, `find-similar` | |
 | 8 | `m6-research-agent` | `research`, `agent` | |
 | 9 | `m7-serve-ops` | REST `serve`, SSRF policy, scheduler, `doctor`/`status`/`verify`/`tune` | |

@@ -11,6 +11,7 @@
 | search | `engine_telemetry[].outcome` | `ok`, `error` | 142 |
 | search | `engine_warnings[].code` | `error`, `timeout`, `off_query`, `http_429`, `http_400` | 78 |
 | fetch | `fetch_method` | `browser`, `http` | 24 |
+| extract | `mode` | `metadata`, `tables`, `selector` | 8 |
 | search | `query_understanding.intent` | `code`, `docs`, `general`, `images`, `news`, `papers` | 41 |
 | search | `reason` | `some_engines_failed`, `off_query`, `all_engines_failed` | 41 |
 | search | `results[].fetch_failed` | `stage_timeout`, `timeout`, `total_timeout` | 24 |

@@ -1,0 +1,42 @@
+{
+  "meta": {
+    "id": "x02",
+    "tool": "extract",
+    "args": [
+      "extract",
+      "https://www.postgresql.org/docs/current/logical-replication.html",
+      "--json",
+      "--mode=metadata"
+    ],
+    "fixture": {
+      "id": "x02",
+      "url": "https://www.postgresql.org/docs/current/logical-replication.html",
+      "mode": "metadata",
+      "kind": "docs-page"
+    },
+    "captured_at": "2026-12-05T04:04:24.218Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "wigolo_version": "0.3.5",
+    "duration_ms": 1355,
+    "exit_code": 0,
+    "timed_out": false,
+    "spawn_error": null,
+    "parse_error": null,
+    "stdout_bytes": 684
+  },
+  "result": {
+    "data": {
+      "title": "PostgreSQL: Documentation: 19: Chapter 29. Logical Replication",
+      "description": "Chapter&nbsp;29.&nbsp;Logical Replication Table of Contents 29.1. Publication 29.1.1. Replica Identity 29.2. Subscription 29.2.1. Logical Replication Slot Management 29.2.2. Examples: Set …",
+      "date": "2026-11-19T14:06:20.852311",
+      "og_image": "https://www.postgresql.org/media/img/about/press/elephant.png",
+      "og_type": "article",
+      "canonical_url": "https://www.postgresql.org/docs/current/logical-replication.html"
+    },
+    "source_url": "https://www.postgresql.org/docs/current/logical-replication.html",
+    "mode": "metadata",
+    "response_time_ms": 26
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-05T04:04:24.113Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n{\"ts\":\"2026-12-05T04:04:24.116Z\",\"level\":\"info\",\"msg\":\"Using cached HTML\",\"module\":\"extract\",\"data\":{\"url\":\"https://www.postgresql.org/docs/current/logical-replication.html\"}}\n"
+}

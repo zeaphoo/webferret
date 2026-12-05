@@ -115,6 +115,29 @@ pub enum FetchMethod {
     RedditApi,
 }
 
+/// Which extraction an `extract` call asked for.
+///
+/// The capture proves `metadata`, `tables` and `selector`. The other three are
+/// source-derived from the reference's input type and are listed so that a caller
+/// naming one gets a typed value rather than a string this port cannot interpret:
+/// they are recognised, and unimplemented ones are reported as such.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum ExtractMode {
+    /// The reference's default when a caller names no mode.
+    #[default]
+    Selector,
+    Tables,
+    Metadata,
+    /// Source-derived: not implemented in this build.
+    Schema,
+    /// Source-derived: not implemented in this build.
+    Structured,
+    /// Source-derived: not implemented in this build.
+    Brand,
+}
+
 /// How complete the extracted body was judged to be.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
