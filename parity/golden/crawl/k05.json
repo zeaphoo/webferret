@@ -1,0 +1,73 @@
+{
+  "meta": {
+    "id": "k05",
+    "tool": "crawl",
+    "args": [
+      "crawl",
+      "https://example.com",
+      "--json",
+      "--max-depth=1",
+      "--max-pages=2",
+      "--extract-links"
+    ],
+    "fixture": {
+      "id": "k05",
+      "url": "https://example.com",
+      "args": [
+        "--max-depth=1",
+        "--max-pages=2",
+        "--extract-links"
+      ],
+      "kind": "link-edges"
+    },
+    "captured_at": "2026-12-05T09:32:15.617Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "wigolo_version": "0.3.5",
+    "duration_ms": 1872,
+    "exit_code": 0,
+    "timed_out": false,
+    "spawn_error": null,
+    "parse_error": null,
+    "stdout_bytes": 2319
+  },
+  "result": {
+    "pages": [
+      {
+        "url": "https://example.com",
+        "title": "Example Domain",
+        "markdown": "该域名仅用于文档示例，无需获得许可。这并非一项服务，请勿将其用于测试和监控目的。\n\nThis domain is for use in documentation examples without needing permission. This is not a service; avoid relying on it for testing and monitoring purposes.\n\nهذا النطاق مُخصص للاستخدام في أمثلة التوثيق دون الحاجة إلى إذن. هذه ليست خدمة، يُرجى تجنب الاعتماد عليها لأغراض الاختبار والمراقبة.\n\nL’usage de ce domaine est réservé à des exemples de documentation, sans autorisation préalable. Il ne s’agit pas d’un service; son utilisation à des fins de test ou de surveillance est à éviter.\n\nДанный домен предназначен для использования в примерах документации без необходимости получения предварительного разрешения. Это не сервис; не рекомендуется его использование для тестирования и мониторинга.\n\nEste dominio está destinado al uso en ejemplos de documentación sin necesidad de permiso. Esto no es un servicio; evitar utilizarlo para realizar pruebas o monitoreos.\n\n[Learn more](https://iana.org/help/example-domains)",
+        "depth": 0,
+        "content_completeness": {
+          "level": "full",
+          "reason": "content_verified",
+          "settled_by": "probe"
+        },
+        "evidence": [
+          {
+            "title": "Example Domain",
+            "url": "https://example.com",
+            "section_heading": null,
+            "excerpt": "This domain is for use in documentation examples without needing permission. This is not a service; avoid relying on it for testing and monitoring purposes.",
+            "score": 4.6216278076171875,
+            "citation_id": "3a599277694d",
+            "source_span": {
+              "start": 42,
+              "end": 198
+            }
+          }
+        ]
+      }
+    ],
+    "total_found": 1,
+    "crawled": 1,
+    "links": [
+      {
+        "from": "https://example.com",
+        "to": "https://iana.org/help/example-domains"
+      }
+    ],
+    "response_time_ms": 675
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-05T09:32:14.801Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n{\"ts\":\"2026-12-05T09:32:14.988Z\",\"level\":\"info\",\"msg\":\"Serving from cache\",\"module\":\"fetch\",\"data\":{\"url\":\"https://example.com\",\"stale\":false,\"shellCached\":false}}\n{\"ts\":\"2026-12-05T09:32:15.037Z\",\"level\":\"info\",\"msg\":\"Loading rerank model\",\"module\":\"reranker\",\"data\":{\"modelId\":\"Xenova/ms-marco-MiniLM-L-6-v2\"}}\ndtype not specified for \"model\". Using the default dtype (fp32) for this device (cpu).\n{\"ts\":\"2026-12-05T09:32:15.250Z\",\"level\":\"info\",\"msg\":\"rerank provider ready\",\"module\":\"providers\",\"data\":{\"provider\":\"rerank\",\"impl\":\"transformers\",\"modelId\":\"Xenova/ms-marco-MiniLM-L-6-v2\"}}\n{\"ts\":\"2026-12-05T09:32:15.373Z\",\"level\":\"info\",\"msg\":\"Crawl complete\",\"module\":\"crawl\",\"data\":{\"url\":\"https://example.com\",\"crawled\":1,\"returned\":1,\"totalChars\":957,\"droppedOverBudget\":0}}\n"
+}

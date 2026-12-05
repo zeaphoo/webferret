@@ -1,0 +1,60 @@
+{
+  "meta": {
+    "id": "k02",
+    "tool": "crawl",
+    "args": [
+      "crawl",
+      "https://doc.rust-lang.org/book/ch04-00-understanding-ownership.html",
+      "--json",
+      "--max-depth=1",
+      "--max-pages=3"
+    ],
+    "fixture": {
+      "id": "k02",
+      "url": "https://doc.rust-lang.org/book/ch04-00-understanding-ownership.html",
+      "args": [
+        "--max-depth=1",
+        "--max-pages=3"
+      ],
+      "kind": "docs-with-links"
+    },
+    "captured_at": "2026-12-05T09:32:07.190Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "wigolo_version": "0.3.5",
+    "duration_ms": 2752,
+    "exit_code": 0,
+    "timed_out": false,
+    "spawn_error": null,
+    "parse_error": null,
+    "stdout_bytes": 1542
+  },
+  "result": {
+    "pages": [
+      {
+        "url": "https://doc.rust-lang.org/book/ch04-00-understanding-ownership.html",
+        "title": "Understanding Ownership - The Rust Programming Language",
+        "markdown": "## Understanding Ownership\n\nOwnership is Rust’s most unique feature and has deep implications for the rest of the language. It enables Rust to make memory safety guarantees without needing a garbage collector, so it’s important to understand how ownership works. In this chapter, we’ll talk about ownership as well as several related features: borrowing, slices, and how Rust lays data out in memory.",
+        "depth": 0,
+        "evidence": [
+          {
+            "title": "Understanding Ownership - The Rust Programming Language",
+            "url": "https://doc.rust-lang.org/book/ch04-00-understanding-ownership.html",
+            "section_heading": "Understanding Ownership",
+            "excerpt": "Ownership is Rust’s most unique feature and has deep implications for the rest of the language. It enables Rust to make memory safety guarantees without needing a garbage collector, so it’s important to understand how ownership works. In this chapter, we’ll talk about ownership as well as several related features: borrowing, slices, and how Rust lays data out in memory.",
+            "score": 6.346591472625732,
+            "citation_id": "f72826ff2899",
+            "source_span": {
+              "start": 28,
+              "end": 400
+            }
+          }
+        ]
+      }
+    ],
+    "total_found": 1,
+    "crawled": 1,
+    "response_time_ms": 1479
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-05T09:32:05.552Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n{\"ts\":\"2026-12-05T09:32:06.589Z\",\"level\":\"info\",\"msg\":\"extract provider ready\",\"module\":\"providers\",\"data\":{\"provider\":\"extract\",\"impl\":\"v1\"}}\n{\"ts\":\"2026-12-05T09:32:06.790Z\",\"level\":\"info\",\"msg\":\"Loading rerank model\",\"module\":\"reranker\",\"data\":{\"modelId\":\"Xenova/ms-marco-MiniLM-L-6-v2\"}}\ndtype not specified for \"model\". Using the default dtype (fp32) for this device (cpu).\n{\"ts\":\"2026-12-05T09:32:06.998Z\",\"level\":\"info\",\"msg\":\"rerank provider ready\",\"module\":\"providers\",\"data\":{\"provider\":\"rerank\",\"impl\":\"transformers\",\"modelId\":\"Xenova/ms-marco-MiniLM-L-6-v2\"}}\n{\"ts\":\"2026-12-05T09:32:07.023Z\",\"level\":\"info\",\"msg\":\"Crawl complete\",\"module\":\"crawl\",\"data\":{\"url\":\"https://doc.rust-lang.org/book/ch04-00-understanding-ownership.html\",\"crawled\":1,\"returned\":1,\"totalChars\":400,\"droppedOverBudget\":0}}\n{\"ts\":\"2026-12-05T09:32:07.042Z\",\"level\":\"info\",\"msg\":\"EmbeddingService shut down\",\"module\":\"embedding\"}\n"
+}

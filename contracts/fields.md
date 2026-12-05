@@ -181,3 +181,36 @@ top of this file.
 | `mode` | string | 100% | metadata |
 | `response_time_ms` | integer | 75% | 873 |
 | `source_url` | string | 75% | https://example.com/ |
+### crawl
+
+Captured runs: 5. Presence is measured against the
+parent's instance count, not against the run count — see the model note at the
+top of this file.
+
+| path | type | presence | sample |
+|---|---|---|---|
+| `crawled` | integer | 100% | 1 |
+| `links` | array \| object | 20% | https://www.reddit.com/login/ |
+| `links[].from` | string | 100% | https://example.com |
+| `links[].to` | string | 100% | https://iana.org/help/example-domains |
+| `pages` | array \| object | 100% |  |
+| `pages[].content_completeness` | object | 67% |  |
+| `pages[].content_completeness.level` | string | 100% | full |
+| `pages[].content_completeness.reason` | string | 100% | content_verified |
+| `pages[].content_completeness.settled_by` | string | 100% | probe |
+| `pages[].depth` | integer | 100% | 0 |
+| `pages[].evidence` | array \| object | 100% |  |
+| `pages[].evidence[].citation_id` | string | 100% | 3a599277694d |
+| `pages[].evidence[].excerpt` | string | 100% | This domain is for use in documentation examples without needing permission. This is not … |
+| `pages[].evidence[].score` | number | 100% | 4.6216278076171875 |
+| `pages[].evidence[].section_heading` | null \| string | 100% | null |
+| `pages[].evidence[].source_span` | object | 100% |  |
+| `pages[].evidence[].source_span.end` | integer | 100% | 198 |
+| `pages[].evidence[].source_span.start` | integer | 100% | 42 |
+| `pages[].evidence[].title` | string | 100% | Example Domain |
+| `pages[].evidence[].url` | string | 100% | https://example.com |
+| `pages[].markdown` | string | 100% | 该域名仅用于文档示例，无需获得许可。这并非一项服务，请勿将其用于测试和监控目的。 This domain is for use in documentation examples… |
+| `pages[].title` | string | 100% | Example Domain |
+| `pages[].url` | string | 100% | https://example.com |
+| `response_time_ms` | integer | 100% | 873 |
+| `total_found` | integer | 100% | 1 |

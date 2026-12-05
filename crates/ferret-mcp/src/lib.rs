@@ -145,6 +145,33 @@ pub struct ExtractParams {
     pub force_refresh: Option<bool>,
 }
 
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+pub struct CrawlParams {
+    /// Seed URL. Only pages on the same origin are followed.
+    pub url: String,
+    /// How many link levels below the seed to follow. Default 2.
+    #[serde(default)]
+    pub max_depth: Option<usize>,
+    /// Upper bound on pages read. Default 20.
+    #[serde(default)]
+    pub max_pages: Option<usize>,
+    /// `bfs` or `dfs`. `sitemap`, `map` and `auto` are not implemented and say so.
+    #[serde(default)]
+    pub strategy: Option<String>,
+    /// Regular expressions a URL must match to be followed.
+    #[serde(default)]
+    pub include_patterns: Option<Vec<String>>,
+    /// Regular expressions a URL must not match to be followed.
+    #[serde(default)]
+    pub exclude_patterns: Option<Vec<String>>,
+    /// Report every discovered edge as `from`/`to`.
+    #[serde(default)]
+    pub extract_links: Option<bool>,
+    /// Read pages again instead of using stored captures.
+    #[serde(default)]
+    pub force_refresh: Option<bool>,
+}
+
 #[tool_router]
 impl WebferretServer {
     #[tool(
@@ -318,6 +345,47 @@ impl WebferretServer {
 
         Ok(CallToolResult::success(vec![ContentBlock::text(
             serde_json::to_string_pretty(&payload).unwrap_or_else(|_| "{}".into()),
+        )]))
+    }
+
+    #[tool(
+        description = "Crawl one origin: breadth- or depth-first from a seed, bounded by \
+                       depth and page count, same-origin only, robots.txt respected. \
+                       Returns each page's markdown plus the link edges when asked."
+    )]
+    async fn crawl(
+        &self,
+        Parameters(params): Parameters<CrawlParams>,
+    ) -> Result<CallToolResult, ErrorData> {
+        let strategy = match params.strategy.as_deref() {
+            None => ferret_fetch::crawl::Strategy::Bfs,
+            Some(raw) => match ferret_fetch::crawl::Strategy::parse(raw) {
+                Some(s) => s,
+                None => {
+                    return Err(ErrorData::invalid_params(
+                        format!("unknown strategy {raw:?}; expected bfs or dfs"),
+                        None,
+                    ));
+                }
+            },
+        };
+        let mut request = ferret_fetch::crawl::CrawlRequest::new(params.url);
+        request.max_depth = params.max_depth.unwrap_or(2);
+        request.max_pages = params.max_pages.unwrap_or(20);
+        request.strategy = strategy;
+        request.include_patterns = params.include_patterns.unwrap_or_default();
+        request.exclude_patterns = params.exclude_patterns.unwrap_or_default();
+        request.extract_links = params.extract_links.unwrap_or(false);
+        request.force_refresh = params.force_refresh.unwrap_or(false);
+
+        let result = ferret_fetch::crawl::run(&self.fetcher, &request).await;
+        let mut value = serde_json::to_value(&result.output)
+            .map_err(|e| ErrorData::internal_error(e.to_string(), None))?;
+        if let Some(notice) = result.notice {
+            value["notice"] = serde_json::Value::String(notice);
+        }
+        Ok(CallToolResult::success(vec![ContentBlock::text(
+            serde_json::to_string_pretty(&value).unwrap_or_else(|_| "{}".into()),
         )]))
     }
 }

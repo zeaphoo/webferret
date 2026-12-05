@@ -69,7 +69,7 @@ fn main() -> Result<()> {
     let out_dir = root_dir.join("crates/ferret-core/src/types");
     fs::create_dir_all(&out_dir)?;
 
-    for tool in ["search", "fetch", "extract"] {
+    for tool in ["search", "fetch", "extract", "crawl"] {
         let code = generate(&inventory, tool)?;
         let file = out_dir.join(format!("{tool}.rs"));
         fs::write(&file, code)?;
@@ -316,6 +316,7 @@ fn struct_name(path: &str, tool: &str) -> Result<String> {
                 "search" => "SearchOutput",
                 "fetch" => "FetchOutput",
                 "extract" => "ExtractOutput",
+                "crawl" => "CrawlOutput",
                 other => other,
             },
         ),
@@ -329,10 +330,19 @@ fn struct_name(path: &str, tool: &str) -> Result<String> {
         ("engine_telemetry[]", "EngineTelemetry"),
         ("engine_warnings[]", "EngineWarning"),
         ("engine_pool", "EnginePool"),
+        ("pages[]", "CrawlPage"),
+        ("pages[].evidence[]", "CrawlEvidence"),
+        ("pages[].evidence[].source_span", "CrawlEvidenceSpan"),
+        ("links[]", "CrawlLink"),
         ("query_understanding", "QueryUnderstanding"),
         ("query_understanding.date_hint", "DateHint"),
         ("brand_collision_warning", "BrandCollisionWarning"),
+        // The same three-field object in `fetch` and `crawl`, proven by the capture: the
+        // enum values are identical. Unlike `images[]`, which is genuinely two types,
+        // naming it the same keeps the module boundary without inventing a synonym.
         ("content_completeness", "ContentCompleteness"),
+        // The same object one level down in a crawl page.
+        ("pages[].content_completeness", "ContentCompleteness"),
         ("metadata", "PageMetadata"),
     ];
     for (p, n) in overrides {
@@ -348,6 +358,7 @@ fn struct_name(path: &str, tool: &str) -> Result<String> {
         "search" => "Search",
         "fetch" => "Fetch",
         "extract" => "Extract",
+        "crawl" => "Crawl",
         other => other,
     };
     let mut out = String::from(prefix);
@@ -397,6 +408,21 @@ const TYPE_OVERRIDES: &[(&str, &str, &str)] = &[
     ),
     ("fetch", "fetch_method", "FetchMethod"),
     ("fetch", "challenge_class", "ChallengeClass"),
+    (
+        "crawl",
+        "pages[].content_completeness.level",
+        "ContentLevel",
+    ),
+    (
+        "crawl",
+        "pages[].content_completeness.reason",
+        "ContentReason",
+    ),
+    (
+        "crawl",
+        "pages[].content_completeness.settled_by",
+        "SettledBy",
+    ),
     ("fetch", "content_completeness.level", "ContentLevel"),
     ("fetch", "content_completeness.reason", "ContentReason"),
     ("fetch", "content_completeness.settled_by", "SettledBy"),
@@ -515,7 +541,13 @@ const EXTRA_FIELDS: &[(&str, &str, &str, &str, &str)] = &[
 /// `empty` or `failed`. Leaving it required would make the port reject a
 /// perfectly valid `ok` response, so the source wins over the capture and the
 /// field is recorded as source-derived.
-const FORCE_OPTIONAL: &[(&str, &str)] = &[("search", "reason")];
+const FORCE_OPTIONAL: &[(&str, &str)] = &[
+    ("search", "reason"),
+    // The reference's `CrawlResultItem` declares `evidence?: EvidenceItem[]`; every
+    // captured run carried it only because the reference always builds it. This port does
+    // not build per-page evidence yet, so the field is absent and says so by being absent.
+    ("crawl", "pages[].evidence"),
+];
 
 fn base_type(node: &Node, tool: &str) -> Result<String> {
     for (t, path, rust) in TYPE_OVERRIDES {

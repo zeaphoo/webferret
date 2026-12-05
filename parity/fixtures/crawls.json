@@ -1,0 +1,10 @@
+{
+  "$comment": "Fixtures for the `crawl` tool. Small page counts on purpose: the contract needs the shape of a multi-page answer, not a large crawl, and every captured page is a request to somebody's server.",
+  "crawls": [
+    { "id": "k01", "url": "https://example.com", "args": ["--max-depth=1", "--max-pages=2"], "kind": "one-page-site" },
+    { "id": "k02", "url": "https://doc.rust-lang.org/book/ch04-00-understanding-ownership.html", "args": ["--max-depth=1", "--max-pages=3"], "kind": "docs-with-links" },
+    { "id": "k03", "url": "https://www.postgresql.org/docs/current/logical-replication.html", "args": ["--max-depth=1", "--max-pages=3"], "kind": "docs-with-links" },
+    { "id": "k04", "url": "https://developer.mozilla.org/en-US/docs/Web/API/AbortController", "args": ["--max-depth=0", "--max-pages=1"], "kind": "seed-only" },
+    { "id": "k05", "url": "https://example.com", "args": ["--max-depth=1", "--max-pages=2", "--extract-links"], "kind": "link-edges" }
+  ]
+}

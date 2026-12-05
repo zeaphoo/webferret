@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-05T04:05:22.091Z",
+  "generated_at": "2026-12-05T09:40:16.581Z",
   "source": "reference capture (0.3.5)",
   "presence_model": "instance-based: presence = instances where the key exists / instances of the parent. A zero denominator yields 1.0 (always present).",
   "tools": {
@@ -14,6 +14,10 @@
     "extract": {
       "runs": 8,
       "parsed": 8
+    },
+    "crawl": {
+      "runs": 5,
+      "parsed": 5
     }
   },
   "fields": [
@@ -342,6 +346,24 @@
         "fa114c31d535a6066c0539c3827e02b4f15a77e1e6a606a258f30e83eec26840",
         "c13b258fdebf47f9e7657a001a5d0942d98ef6d3b32e1667dcfde0b29d21a005",
         "0729d32192b81cc8ad270ce924edfac7a3dd013318de4498133279d4e1b55c2e"
+      ]
+    },
+    {
+      "path": "crawled",
+      "types": [
+        "integer"
+      ],
+      "types_by_tool": {
+        "crawl": [
+          "integer"
+        ]
+      },
+      "presence": {
+        "crawl": 1
+      },
+      "samples": [
+        "1",
+        "2"
       ]
     },
     {
@@ -1278,22 +1300,62 @@
       "path": "links",
       "types": [
         "array",
+        "object",
         "string"
       ],
       "types_by_tool": {
         "fetch": [
           "array",
           "string"
+        ],
+        "crawl": [
+          "array",
+          "object"
         ]
       },
       "presence": {
-        "fetch": 1
+        "fetch": 1,
+        "crawl": 0.2
       },
       "samples": [
         "https://www.reddit.com/login/",
         "https://support.reddithelp.com/hc/en-us/requests/new?ticket_form_id=21879292693140",
         "https://www.amazon.com/",
         "https://dash.cloudflare.com/sign-up"
+      ]
+    },
+    {
+      "path": "links[].from",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "crawl": [
+          "string"
+        ]
+      },
+      "presence": {
+        "crawl": 1
+      },
+      "samples": [
+        "https://example.com"
+      ]
+    },
+    {
+      "path": "links[].to",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "crawl": [
+          "string"
+        ]
+      },
+      "presence": {
+        "crawl": 1
+      },
+      "samples": [
+        "https://iana.org/help/example-domains"
       ]
     },
     {
@@ -1506,6 +1568,360 @@
         "metadata",
         "tables",
         "selector"
+      ]
+    },
+    {
+      "path": "pages",
+      "types": [
+        "array",
+        "object"
+      ],
+      "types_by_tool": {
+        "crawl": [
+          "array",
+          "object"
+        ]
+      },
+      "presence": {
+        "crawl": 1
+      },
+      "samples": []
+    },
+    {
+      "path": "pages[].content_completeness",
+      "types": [
+        "object"
+      ],
+      "types_by_tool": {
+        "crawl": [
+          "object"
+        ]
+      },
+      "presence": {
+        "crawl": 0.6666666666666666
+      },
+      "samples": []
+    },
+    {
+      "path": "pages[].content_completeness.level",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "crawl": [
+          "string"
+        ]
+      },
+      "presence": {
+        "crawl": 1
+      },
+      "samples": [
+        "full"
+      ]
+    },
+    {
+      "path": "pages[].content_completeness.reason",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "crawl": [
+          "string"
+        ]
+      },
+      "presence": {
+        "crawl": 1
+      },
+      "samples": [
+        "content_verified"
+      ]
+    },
+    {
+      "path": "pages[].content_completeness.settled_by",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "crawl": [
+          "string"
+        ]
+      },
+      "presence": {
+        "crawl": 1
+      },
+      "samples": [
+        "probe"
+      ]
+    },
+    {
+      "path": "pages[].depth",
+      "types": [
+        "integer"
+      ],
+      "types_by_tool": {
+        "crawl": [
+          "integer"
+        ]
+      },
+      "presence": {
+        "crawl": 1
+      },
+      "samples": [
+        "0",
+        "1"
+      ]
+    },
+    {
+      "path": "pages[].evidence",
+      "types": [
+        "array",
+        "object"
+      ],
+      "types_by_tool": {
+        "crawl": [
+          "array",
+          "object"
+        ]
+      },
+      "presence": {
+        "crawl": 1
+      },
+      "samples": []
+    },
+    {
+      "path": "pages[].evidence[].citation_id",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "crawl": [
+          "string"
+        ]
+      },
+      "presence": {
+        "crawl": 1
+      },
+      "samples": [
+        "3a599277694d",
+        "f72826ff2899",
+        "fe8764b18998",
+        "5547e2fbcb29"
+      ]
+    },
+    {
+      "path": "pages[].evidence[].excerpt",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "crawl": [
+          "string"
+        ]
+      },
+      "presence": {
+        "crawl": 1
+      },
+      "samples": [
+        "This domain is for use in documentation examples without needing permission. This is not …",
+        "Ownership is Rust’s most unique feature and has deep implications for the rest of the lan…",
+        "Logical replication is a method of replicating data objects and their changes, based upon…",
+        "The remainder of this section outlines various failover, replication, and load balancing …"
+      ]
+    },
+    {
+      "path": "pages[].evidence[].score",
+      "types": [
+        "number"
+      ],
+      "types_by_tool": {
+        "crawl": [
+          "number"
+        ]
+      },
+      "presence": {
+        "crawl": 1
+      },
+      "samples": [
+        "4.6216278076171875",
+        "6.346591472625732",
+        "6.728483200073242",
+        "2.7481555938720703"
+      ]
+    },
+    {
+      "path": "pages[].evidence[].section_heading",
+      "types": [
+        "null",
+        "string"
+      ],
+      "types_by_tool": {
+        "crawl": [
+          "null",
+          "string"
+        ]
+      },
+      "presence": {
+        "crawl": 1
+      },
+      "samples": [
+        "null",
+        "Understanding Ownership",
+        "AbortController"
+      ]
+    },
+    {
+      "path": "pages[].evidence[].source_span",
+      "types": [
+        "object"
+      ],
+      "types_by_tool": {
+        "crawl": [
+          "object"
+        ]
+      },
+      "presence": {
+        "crawl": 1
+      },
+      "samples": []
+    },
+    {
+      "path": "pages[].evidence[].source_span.end",
+      "types": [
+        "integer"
+      ],
+      "types_by_tool": {
+        "crawl": [
+          "integer"
+        ]
+      },
+      "presence": {
+        "crawl": 1
+      },
+      "samples": [
+        "198",
+        "400",
+        "500",
+        "2843"
+      ]
+    },
+    {
+      "path": "pages[].evidence[].source_span.start",
+      "types": [
+        "integer"
+      ],
+      "types_by_tool": {
+        "crawl": [
+          "integer"
+        ]
+      },
+      "presence": {
+        "crawl": 1
+      },
+      "samples": [
+        "42",
+        "28",
+        "0",
+        "2744"
+      ]
+    },
+    {
+      "path": "pages[].evidence[].title",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "crawl": [
+          "string"
+        ]
+      },
+      "presence": {
+        "crawl": 1
+      },
+      "samples": [
+        "Example Domain",
+        "Understanding Ownership - The Rust Programming Language",
+        "Chapter 29. Logical Replication",
+        "Chapter 26. High Availability, Load Balancing, and Replication"
+      ]
+    },
+    {
+      "path": "pages[].evidence[].url",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "crawl": [
+          "string"
+        ]
+      },
+      "presence": {
+        "crawl": 1
+      },
+      "samples": [
+        "https://example.com",
+        "https://doc.rust-lang.org/book/ch04-00-understanding-ownership.html",
+        "https://www.postgresql.org/docs/current/logical-replication.html",
+        "https://www.postgresql.org/docs/current/high-availability.html"
+      ]
+    },
+    {
+      "path": "pages[].markdown",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "crawl": [
+          "string"
+        ]
+      },
+      "presence": {
+        "crawl": 1
+      },
+      "samples": [
+        "该域名仅用于文档示例，无需获得许可。这并非一项服务，请勿将其用于测试和监控目的。 This domain is for use in documentation examples…",
+        "## Understanding Ownership Ownership is Rust’s most unique feature and has deep implicati…",
+        "Logical replication is a method of replicating data objects and their changes, based upon…",
+        "Database servers can work together to allow a second server to take over quickly if the p…"
+      ]
+    },
+    {
+      "path": "pages[].title",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "crawl": [
+          "string"
+        ]
+      },
+      "presence": {
+        "crawl": 1
+      },
+      "samples": [
+        "Example Domain",
+        "Understanding Ownership - The Rust Programming Language",
+        "Chapter 29. Logical Replication",
+        "Chapter 26. High Availability, Load Balancing, and Replication"
+      ]
+    },
+    {
+      "path": "pages[].url",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "crawl": [
+          "string"
+        ]
+      },
+      "presence": {
+        "crawl": 1
+      },
+      "samples": [
+        "https://example.com",
+        "https://doc.rust-lang.org/book/ch04-00-understanding-ownership.html",
+        "https://www.postgresql.org/docs/current/logical-replication.html",
+        "https://www.postgresql.org/docs/current/high-availability.html"
       ]
     },
     {
@@ -1736,12 +2152,16 @@
         ],
         "extract": [
           "integer"
+        ],
+        "crawl": [
+          "integer"
         ]
       },
       "presence": {
         "search": 1,
         "fetch": 0.8,
-        "extract": 0.75
+        "extract": 0.75,
+        "crawl": 1
       },
       "samples": [
         "873",
@@ -2316,6 +2736,24 @@
         "Page Not Found",
         "Cloudflare: Build for the agent era",
         "Medium"
+      ]
+    },
+    {
+      "path": "total_found",
+      "types": [
+        "integer"
+      ],
+      "types_by_tool": {
+        "crawl": [
+          "integer"
+        ]
+      },
+      "presence": {
+        "crawl": 1
+      },
+      "samples": [
+        "1",
+        "2"
       ]
     },
     {

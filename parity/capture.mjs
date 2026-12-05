@@ -160,6 +160,13 @@ function buildSearchArgs(entry, fresh) {
   return args;
 }
 
+function buildCrawlArgs(entry, fresh) {
+  const args = ['crawl', entry.url, '--json'];
+  for (const extra of entry.args ?? []) args.push(extra);
+  if (fresh) args.push('--force-refresh');
+  return args;
+}
+
 function buildExtractArgs(entry, fresh) {
   const args = ['extract', entry.url, '--json', `--mode=${entry.mode}`];
   if (entry.css_selector) args.push(`--css-selector=${entry.css_selector}`);
@@ -231,14 +238,14 @@ const entry = found.entry;
 console.log(`wigolo entry: ${entry} (v${found.version})`);
 console.log(`data dir    : ${DATA_DIR}`);
 
-const tools = opts.tool === 'all' ? ['search', 'fetch', 'extract'] : [opts.tool];
+const tools = opts.tool === 'all' ? ['search', 'fetch', 'extract', 'crawl'] : [opts.tool];
 const summary = [];
 
 for (const tool of tools) {
-  const fixtureName = { search: 'queries', fetch: 'urls', extract: 'extracts' }[tool];
+  const fixtureName = { search: 'queries', fetch: 'urls', extract: 'extracts', crawl: 'crawls' }[tool];
   const fixturePath = join(HERE, 'fixtures', `${fixtureName}.json`);
   const fixtures = JSON.parse(readFileSync(fixturePath, 'utf8'));
-  const items = fixtures.queries ?? fixtures.urls ?? fixtures.extracts;
+  const items = fixtures.queries ?? fixtures.urls ?? fixtures.extracts ?? fixtures.crawls;
   const outDir = join(HERE, 'golden', tool);
   mkdirSync(outDir, { recursive: true });
 
@@ -259,7 +266,9 @@ for (const tool of tools) {
         ? buildSearchArgs(item, opts.fresh)
         : tool === 'extract'
           ? buildExtractArgs(item, opts.fresh)
-          : buildFetchArgs(item, opts.fresh);
+          : tool === 'crawl'
+            ? buildCrawlArgs(item, opts.fresh)
+            : buildFetchArgs(item, opts.fresh);
     const capture = runCapture(entry, args, opts.timeout);
 
     const record = {

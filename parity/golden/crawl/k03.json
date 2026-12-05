@@ -1,0 +1,80 @@
+{
+  "meta": {
+    "id": "k03",
+    "tool": "crawl",
+    "args": [
+      "crawl",
+      "https://www.postgresql.org/docs/current/logical-replication.html",
+      "--json",
+      "--max-depth=1",
+      "--max-pages=3"
+    ],
+    "fixture": {
+      "id": "k03",
+      "url": "https://www.postgresql.org/docs/current/logical-replication.html",
+      "args": [
+        "--max-depth=1",
+        "--max-pages=3"
+      ],
+      "kind": "docs-with-links"
+    },
+    "captured_at": "2026-12-05T09:32:11.054Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "wigolo_version": "0.3.5",
+    "duration_ms": 3864,
+    "exit_code": 0,
+    "timed_out": false,
+    "spawn_error": null,
+    "parse_error": null,
+    "stdout_bytes": 7316
+  },
+  "result": {
+    "pages": [
+      {
+        "url": "https://www.postgresql.org/docs/current/logical-replication.html",
+        "title": "Chapter 29. Logical Replication",
+        "markdown": "Logical replication is a method of replicating data objects and their changes, based upon their replication identity (usually a primary key). We use the term logical replication in contrast to physical replication, which uses exact block addresses and byte-by-byte replication. PostgreSQL supports both mechanisms concurrently, see [Chapter 26](https://www.postgresql.org/docs/current/high-availability.html \"Chapter 26. High Availability, Load Balancing, and Replication\"). Logical replication allows fine-grained control over both data replication and security.\n\nLogical replication uses a _publish_ and _subscribe_ model with one or more _subscribers_ subscribing to one or more _publications_ on a _publisher_ node. Subscribers pull data from the publications they subscribe to and may subsequently re-publish data to allow cascading replication or more complex configurations.\n\nWhen logical replication of a table typically starts, PostgreSQL takes a snapshot of the table's data on the publisher database and copies it to the subscriber. Once complete, changes on the publisher since the initial copy are sent continually to the subscriber. The subscriber applies the data in the same order as the publisher so that transactional consistency is guaranteed for publications within a single subscription. This method of data replication is sometimes referred to as transactional replication.\n\nThe typical use-cases for logical replication are:\n\n*   Sending incremental changes in a single database or a subset of a database to subscribers as they occur.\n    \n*   Sending a subset of the database to multiple databases (i.e., broadcast).\n    \n*   Consolidating multiple databases into a single one (e.g., for analytics).\n    \n*   Replicating between different major versions of PostgreSQL.\n    \n*   Replicating between PostgreSQL instances on different platforms (for example Linux to Windows).\n    \n*   Giving access to replicated data to different groups of users.\n    \n*   Firing triggers for individual changes as they arrive on the subscriber.\n\nThe subscriber database behaves in the same way as any other PostgreSQL instance and can be used as a publisher for other databases by defining its own publications. When the subscriber is treated as read-only by an application, there will be no conflicts from a single subscription. On the other hand, if there are other writes done either by an application or by other subscribers to the same set of tables, conflicts can arise.",
+        "depth": 0,
+        "evidence": [
+          {
+            "title": "Chapter 29. Logical Replication",
+            "url": "https://www.postgresql.org/docs/current/logical-replication.html",
+            "section_heading": null,
+            "excerpt": "Logical replication is a method of replicating data objects and their changes, based upon their replication identity (usually a primary key). We use the term logical replication in contrast to physical replication, which uses exact block addresses and byte-by-byte replication. PostgreSQL supports both mechanisms concurrently, see [Chapter 26](https://www.postgresql.org/docs/current/high-availability.html \"Chapter 26. High Availability, Load Balancing, and Replication\"). Logical replication allow",
+            "score": 6.728483200073242,
+            "citation_id": "fe8764b18998",
+            "source_span": {
+              "start": 0,
+              "end": 500
+            }
+          }
+        ]
+      },
+      {
+        "url": "https://www.postgresql.org/docs/current/high-availability.html",
+        "title": "Chapter 26. High Availability, Load Balancing, and Replication",
+        "markdown": "Database servers can work together to allow a second server to take over quickly if the primary server fails (high availability), or to allow several computers to serve the same data (load balancing). Ideally, database servers could work together seamlessly. Web servers serving static web pages can be combined quite easily by merely load-balancing web requests to multiple machines. In fact, read-only database servers can be combined relatively easily too. Unfortunately, most database servers have a read/write mix of requests, and read/write servers are much harder to combine. This is because though read-only data needs to be placed on each server only once, a write to any server has to be propagated to all servers so that future read requests to those servers return consistent results.\n\nThis synchronization problem is the fundamental difficulty for servers working together. Because there is no single solution that eliminates the impact of the sync problem for all use cases, there are multiple solutions. Each solution addresses this problem in a different way, and minimizes its impact for a specific workload.\n\nSome solutions deal with synchronization by allowing only one server to modify the data. Servers that can modify data are called read/write, _master_ or _primary_ servers. Servers that track changes in the primary are called _standby_ or _secondary_ servers. A standby server that cannot be connected to until it is promoted to a primary server is called a _warm standby_ server, and one that can accept connections and serves read-only queries is called a _hot standby_ server.\n\nSome solutions are synchronous, meaning that a data-modifying transaction is not considered committed until all servers have committed the transaction. This guarantees that a failover will not lose any data and that all load-balanced servers will return consistent results no matter which server is queried. In contrast, asynchronous solutions allow some delay between the time of a commit and its propagation to the other servers, opening the possibility that some transactions might be lost in the switch to a backup server, and that load balanced servers might return slightly stale results. Asynchronous communication is used when synchronous would be too slow.\n\nSolutions can also be categorized by their granularity. Some solutions can deal only with an entire database server, while others allow control at the per-table or per-database level.\n\nPerformance must be considered in any choice. There is usually a trade-off between functionality and performance. For example, a fully synchronous solution over a slow network might cut performance by more than half, while an asynchronous one might have a minimal performance impact.\n\nThe remainder of this section outlines various failover, replication, and load balancing solutions.",
+        "depth": 1,
+        "evidence": [
+          {
+            "title": "Chapter 26. High Availability, Load Balancing, and Replication",
+            "url": "https://www.postgresql.org/docs/current/high-availability.html",
+            "section_heading": null,
+            "excerpt": "The remainder of this section outlines various failover, replication, and load balancing solutions.",
+            "score": 2.7481555938720703,
+            "citation_id": "5547e2fbcb29",
+            "source_span": {
+              "start": 2744,
+              "end": 2843
+            }
+          }
+        ]
+      }
+    ],
+    "total_found": 2,
+    "crawled": 2,
+    "response_time_ms": 2646
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-05T09:32:08.334Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n{\"ts\":\"2026-12-05T09:32:09.120Z\",\"level\":\"info\",\"msg\":\"Serving from cache\",\"module\":\"fetch\",\"data\":{\"url\":\"https://www.postgresql.org/docs/current/logical-replication.html\",\"stale\":false,\"shellCached\":false}}\n{\"ts\":\"2026-12-05T09:32:09.168Z\",\"level\":\"info\",\"msg\":\"Loading rerank model\",\"module\":\"reranker\",\"data\":{\"modelId\":\"Xenova/ms-marco-MiniLM-L-6-v2\"}}\ndtype not specified for \"model\". Using the default dtype (fp32) for this device (cpu).\n{\"ts\":\"2026-12-05T09:32:09.372Z\",\"level\":\"info\",\"msg\":\"rerank provider ready\",\"module\":\"providers\",\"data\":{\"provider\":\"rerank\",\"impl\":\"transformers\",\"modelId\":\"Xenova/ms-marco-MiniLM-L-6-v2\"}}\n{\"ts\":\"2026-12-05T09:32:10.697Z\",\"level\":\"info\",\"msg\":\"extract provider ready\",\"module\":\"providers\",\"data\":{\"provider\":\"extract\",\"impl\":\"v1\"}}\n{\"ts\":\"2026-12-05T09:32:10.841Z\",\"level\":\"info\",\"msg\":\"Crawl complete\",\"module\":\"crawl\",\"data\":{\"url\":\"https://www.postgresql.org/docs/current/logical-replication.html\",\"crawled\":2,\"returned\":2,\"totalChars\":5326,\"droppedOverBudget\":0}}\n{\"ts\":\"2026-12-05T09:32:10.994Z\",\"level\":\"info\",\"msg\":\"EmbeddingService shut down\",\"module\":\"embedding\"}\n"
+}

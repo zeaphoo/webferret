@@ -1,0 +1,60 @@
+{
+  "meta": {
+    "id": "k04",
+    "tool": "crawl",
+    "args": [
+      "crawl",
+      "https://developer.mozilla.org/en-US/docs/Web/API/AbortController",
+      "--json",
+      "--max-depth=0",
+      "--max-pages=1"
+    ],
+    "fixture": {
+      "id": "k04",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/AbortController",
+      "args": [
+        "--max-depth=0",
+        "--max-pages=1"
+      ],
+      "kind": "seed-only"
+    },
+    "captured_at": "2026-12-05T09:32:13.744Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "wigolo_version": "0.3.5",
+    "duration_ms": 2690,
+    "exit_code": 0,
+    "timed_out": false,
+    "spawn_error": null,
+    "parse_error": null,
+    "stdout_bytes": 5325
+  },
+  "result": {
+    "pages": [
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/AbortController",
+        "title": "AbortController",
+        "markdown": "# AbortController\n\nBaseline\n\nWidely available\n\nThis feature is well established and works across many devices and browser versions. It’s been available across browsers since March 2019.\n\n*   [See full compatibility](https://developer.mozilla.org/en-US/docs/Web/API/AbortController#browser_compatibility)\n*   [Learn more](https://developer.mozilla.org/en-US/docs/Glossary/Baseline/Compatibility)\n\n**Note:** This feature is available in [Web Workers](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API).\n\nThe **`AbortController`** interface represents a controller object that allows you to abort one or more Web requests as and when desired.\n\nYou can create a new `AbortController` object using the [`AbortController()`](https://developer.mozilla.org/en-US/docs/Web/API/AbortController/AbortController \"AbortController()\") constructor. Communicating with an asynchronous operation is done using an [`AbortSignal`](https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal) object.\n\n## [Constructor](https://developer.mozilla.org/en-US/docs/Web/API/AbortController#constructor)\n\n[`AbortController()`](https://developer.mozilla.org/en-US/docs/Web/API/AbortController/AbortController \"AbortController()\")\n\nCreates a new `AbortController` object instance.\n\n## [Instance properties](https://developer.mozilla.org/en-US/docs/Web/API/AbortController#instance_properties)\n\n[`AbortController.signal`](https://developer.mozilla.org/en-US/docs/Web/API/AbortController/signal) Read only\n\nReturns an [`AbortSignal`](https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal) object instance, which can be used to communicate with, or to abort, an asynchronous operation.\n\n## [Instance methods](https://developer.mozilla.org/en-US/docs/Web/API/AbortController#instance_methods)\n\n[`AbortController.abort()`](https://developer.mozilla.org/en-US/docs/Web/API/AbortController/abort)\n\nAborts an asynchronous operation before it has completed. This is able to abort [fetch requests](https://developer.mozilla.org/en-US/docs/Web/API/Window/fetch), consumption of any response bodies, and streams.\n\n## [Examples](https://developer.mozilla.org/en-US/docs/Web/API/AbortController#examples)\n\nSee the [`AbortSignal` page](https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal#examples) for usage examples.\n\nYou can find a [full working example on GitHub](https://github.com/mdn/dom-examples/tree/main/abort-api \"External link (opens in new tab)\"); you can also see it [running live](https://mdn.github.io/dom-examples/abort-api/ \"External link (opens in new tab)\").\n\n## [Specifications](https://developer.mozilla.org/en-US/docs/Web/API/AbortController#specifications)\n\n| Specification |\n| --- |\n| DOM# interface-abortcontroller |\n\n## [Browser compatibility](https://developer.mozilla.org/en-US/docs/Web/API/AbortController#browser_compatibility)\n\n## [See also](https://developer.mozilla.org/en-US/docs/Web/API/AbortController#see_also)\n\n*   [Fetch API](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API)\n*   [Abortable Fetch](https://developer.chrome.com/blog/abortable-fetch/ \"External link (opens in new tab)\") by Jake Archibald\n\n## Help improve MDN\n\n[Learn how to contribute](https://developer.mozilla.org/en-US/docs/MDN/Community/Getting_started)\n\nThis page was last modified on Sep 17, 2025 by [MDN contributors](https://developer.mozilla.org/en-US/docs/Web/API/AbortController/contributors.txt).\n\n[View this page on GitHub](https://github.com/mdn/content/blob/main/files/en-us/web/api/abortcontroller/index.md?plain=1 \"Folder: en-us/web/api/abortcontroller (Opens in a new tab)\") • [Report a problem with this content](https://github.com/mdn/content/issues/new?template=page-report.yml&mdn-url=https%3A%2F%2Fdeveloper.mozilla.org%2Fen-US%2Fdocs%2FWeb%2FAPI%2FAbortController&metadata=%3C%21--+Do+not+make+changes+below+this+line+--%3E%0A%3Cdetails%3E%0A%3Csummary%3EPage+report+details%3C%2Fsummary%3E%0A%0A*+Folder%3A+%60en-us%2Fweb%2Fapi%2Fabortcontroller%60%0A*+MDN+URL%3A+https%3A%2F%2Fdeveloper.mozilla.org%2Fen-US%2Fdocs%2FWeb%2FAPI%2FAbortController%0A*+GitHub+URL%3A+https%3A%2F%2Fgithub.com%2Fmdn%2Fcontent%2Fblob%2Fmain%2Ffiles%2Fen-us%2Fweb%2Fapi%2Fabortcontroller%2Findex.md%0A*+Last+commit%3A+https%3A%2F%2Fgithub.com%2Fmdn%2Fcontent%2Fcommit%2Fa4fd602696976d79d8690f9c86a2a1c1f2b9b9eb%0A*+Document+last+modified%3A+2025-09-17T01%3A18%3A50.000Z%0A%0A%3C%2Fdetails%3E \"This will take you to GitHub to file a new issue.\")",
+        "depth": 0,
+        "evidence": [
+          {
+            "title": "AbortController",
+            "url": "https://developer.mozilla.org/en-US/docs/Web/API/AbortController",
+            "section_heading": "AbortController",
+            "excerpt": "The **`AbortController`** interface represents a controller object that allows you to abort one or more Web requests as and when desired.",
+            "score": 8.058586120605469,
+            "citation_id": "7b689e620362",
+            "source_span": {
+              "start": 517,
+              "end": 654
+            }
+          }
+        ]
+      }
+    ],
+    "total_found": 1,
+    "crawled": 1,
+    "response_time_ms": 1488
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-05T09:32:12.099Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n{\"ts\":\"2026-12-05T09:32:12.364Z\",\"level\":\"info\",\"msg\":\"Serving from cache\",\"module\":\"fetch\",\"data\":{\"url\":\"https://developer.mozilla.org/en-US/docs/Web/API/AbortController\",\"stale\":false,\"shellCached\":false}}\n{\"ts\":\"2026-12-05T09:32:12.414Z\",\"level\":\"info\",\"msg\":\"Loading rerank model\",\"module\":\"reranker\",\"data\":{\"modelId\":\"Xenova/ms-marco-MiniLM-L-6-v2\"}}\ndtype not specified for \"model\". Using the default dtype (fp32) for this device (cpu).\n{\"ts\":\"2026-12-05T09:32:12.623Z\",\"level\":\"info\",\"msg\":\"rerank provider ready\",\"module\":\"providers\",\"data\":{\"provider\":\"rerank\",\"impl\":\"transformers\",\"modelId\":\"Xenova/ms-marco-MiniLM-L-6-v2\"}}\n{\"ts\":\"2026-12-05T09:32:13.117Z\",\"level\":\"info\",\"msg\":\"Crawl complete\",\"module\":\"crawl\",\"data\":{\"url\":\"https://developer.mozilla.org/en-US/docs/Web/API/AbortController\",\"crawled\":1,\"returned\":1,\"totalChars\":4447,\"droppedOverBudget\":0}}\n"
+}

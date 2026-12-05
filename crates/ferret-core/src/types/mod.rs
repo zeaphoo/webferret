@@ -10,6 +10,7 @@
 //! Only the root payloads are re-exported at the top level. Reach into
 //! [`search`], [`fetch`] or [`extract`] for their nested types.
 
+pub mod crawl;
 mod defaults;
 pub mod extract;
 pub mod fetch;
@@ -18,6 +19,7 @@ pub mod search;
 
 pub use handwritten::*;
 
+pub use crawl::CrawlOutput;
 pub use extract::ExtractOutput;
 pub use fetch::FetchOutput;
 pub use search::SearchOutput;

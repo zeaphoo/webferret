@@ -15,6 +15,7 @@ ferret-http.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 scraper.workspace = true
+regex.workspace = true
 chromiumoxide.workspace = true
 zip.workspace = true
 futures-util.workspace = true

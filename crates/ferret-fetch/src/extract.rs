@@ -62,8 +62,17 @@ pub fn extract(html: &str, base_url: &str) -> Extracted {
     let text_length = markdown.split_whitespace().map(str::len).sum::<usize>();
     let is_thin = text_length < 200 && has_app_shell_marker(html);
 
-    let mut links = BTreeSet::new();
-    collect_links(&doc, base_url, &mut links);
+    // Links come from the article, not the whole document. The capture is what says so:
+    // the reference reports 11 links for a Rust Book chapter and they begin with
+    // `#listing-4-1`, an anchor inside the prose. Collecting document-wide gave 27 and led
+    // a crawl to `/about` instead of the chapter's own "previous" link.
+    let mut links: Vec<String> = Vec::new();
+    let article_doc = Html::parse_document(&article_html);
+    collect_links(&article_doc, base_url, &mut links);
+    if links.is_empty() {
+        // Readability found no article: the document's links are better than none.
+        collect_links(&doc, base_url, &mut links);
+    }
     let mut images = BTreeSet::new();
     collect_images(&doc, base_url, &mut images);
 
@@ -211,7 +220,15 @@ fn extract_canonical(doc: &Html, base_url: &str) -> Option<String> {
         .filter(|s| !s.is_empty())
 }
 
-fn collect_links(doc: &Html, base_url: &str, out: &mut BTreeSet<String>) {
+/// Every link, in document order.
+///
+/// Two properties matter and both came from the capture. **Order**: these are the order a
+/// reader meets them, and a crawler that visits a sorted list visits a different site — the
+/// reference's crawl of a docs page follows its "previous chapter" link, ours followed
+/// `/about` because alphabetical order put it first. **In-page anchors**: `#listing-4-1`
+/// absolutises to a URL on the same page and is kept, because that is what the reference
+/// reports; dropping it changed the captured link count from 11 to 10.
+fn collect_links(doc: &Html, base_url: &str, out: &mut Vec<String>) {
     let Ok(sel) = Selector::parse("a[href]") else {
         return;
     };
@@ -223,12 +240,14 @@ fn collect_links(doc: &Html, base_url: &str, out: &mut BTreeSet<String>) {
             continue;
         };
         let href = href.trim();
-        if href.is_empty() || href.starts_with('#') || href.starts_with("javascript:") {
+        if href.is_empty() || href.starts_with("javascript:") {
             continue;
         }
         let absolute = absolutise(href, base_url);
-        if absolute.starts_with("http://") || absolute.starts_with("https://") {
-            out.insert(absolute);
+        if (absolute.starts_with("http://") || absolute.starts_with("https://"))
+            && !out.contains(&absolute)
+        {
+            out.push(absolute);
         }
     }
 }
@@ -363,12 +382,21 @@ mod tests {
         assert_eq!(e.text_length, 0);
     }
 
+    /// `javascript:` is not a link. An in-page anchor IS one: it absolutises onto its own
+    /// page, which is what the capture shows the reference reporting (`#listing-4-1`).
     #[test]
-    fn javascript_and_fragment_links_are_skipped() {
+    fn javascript_links_are_skipped_and_anchors_are_kept() {
         let html =
             r##"<a href="#top">top</a><a href="javascript:void(0)">x</a><a href="/real">real</a>"##;
         let e = extract(html, "https://ex.example/p");
-        assert_eq!(e.links, vec!["https://ex.example/real".to_string()]);
+        assert_eq!(
+            e.links,
+            vec![
+                "https://ex.example/p#top".to_string(),
+                "https://ex.example/real".to_string()
+            ],
+            "document order, anchors absolutised, javascript: dropped"
+        );
     }
 
     #[test]

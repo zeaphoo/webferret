@@ -105,6 +105,29 @@ enum Command {
         #[arg(long)]
         json: bool,
     },
+    /// Crawl one origin, bounded by depth and page count
+    Crawl {
+        /// Seed URL
+        url: String,
+        /// Link levels to follow
+        #[arg(long, default_value_t = 2)]
+        max_depth: usize,
+        /// Maximum pages to read
+        #[arg(long, default_value_t = 20)]
+        max_pages: usize,
+        /// bfs (default), dfs; sitemap/map/auto are not implemented
+        #[arg(long, default_value = "bfs")]
+        strategy: String,
+        /// Report link edges
+        #[arg(long)]
+        extract_links: bool,
+        /// Read pages again instead of using stored captures
+        #[arg(long)]
+        force_refresh: bool,
+        /// Emit one JSON document on stdout
+        #[arg(long)]
+        json: bool,
+    },
     /// Print the tool catalogue and its derived schemas
     Tools {
         /// Emit one JSON document on stdout
@@ -365,6 +388,36 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
             );
             let mut value = serde_json::to_value(&payload)?;
             if let Some(notice) = notice {
+                value["notice"] = serde_json::Value::String(notice);
+            }
+            print_json(&value)?;
+            Ok(ExitCode::SUCCESS)
+        }
+
+        Command::Crawl {
+            url,
+            max_depth,
+            max_pages,
+            strategy,
+            extract_links,
+            force_refresh,
+            json: _,
+        } => {
+            let Some(strategy) = ferret_fetch::crawl::Strategy::parse(&strategy) else {
+                eprintln!("ferret: unknown strategy {strategy:?}; expected bfs or dfs");
+                return Ok(ExitCode::from(EXIT_USAGE));
+            };
+            let mut request = ferret_fetch::crawl::CrawlRequest::new(url);
+            request.max_depth = max_depth;
+            request.max_pages = max_pages;
+            request.strategy = strategy;
+            request.extract_links = extract_links;
+            request.force_refresh = force_refresh;
+
+            let fetcher = Fetcher::from_config(&config)?;
+            let result = ferret_fetch::crawl::run(&fetcher, &request).await;
+            let mut value = serde_json::to_value(&result.output)?;
+            if let Some(notice) = result.notice {
                 value["notice"] = serde_json::Value::String(notice);
             }
             print_json(&value)?;

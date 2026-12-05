@@ -988,6 +988,7 @@ dependencies = [
  "ferret-store",
  "futures-util",
  "htmd",
+ "regex",
  "scraper",
  "serde",
  "serde_json",

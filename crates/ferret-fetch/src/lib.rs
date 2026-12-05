@@ -15,8 +15,10 @@ use ferret_core::{ContentReason, SettledBy};
 use ferret_http::{HttpClient, HttpError};
 
 pub mod browser;
+pub mod crawl;
 pub mod extract;
 pub mod extract_tool;
+pub mod robots;
 pub mod tier;
 
 use browser::BrowserManager;
