@@ -23,7 +23,7 @@ And parity has three layers, only two of which this egress can measure:
 | layer | judge | now |
 |---|---|---|
 | **shape** | Rust output satisfies every field/type/presence rule in `contracts/fields.md` | **71/71 captures** |
-| **degradation** | both binaries, same moment, same egress: same `status` / `reason` / empty-set behaviour | **10 of 19 fixtures agree**, 9 differ |
+| **degradation** | both binaries, same moment, same egress: same `status` / `reason` / empty-set behaviour | **12 of 19 fixtures agree**, 7 differ |
 | **ranking** | top-N URL overlap on a healthy SERP | deferred — no clean egress exists, not claimed |
 
 Shape parity is green. Degradation parity is measured and failing on one named
@@ -43,6 +43,7 @@ m1-engine-sessions    ✓  browser-shaped engine transport (negative result, rec
 m1a-engine-query-shape ✓ the transport's real defects, found and fixed
 m2-storage-cache      ✓ SQLite store, migrations, cache rung, `ferret cache`
 m3-intent-verticals   ✓ six pools, the classifier, thirteen engines
+m3a-off-query-set     ✓ an answer is judged as a set, not result by result
 ```
 
 Eleven and a half thousand lines of Rust against the reference's eighty thousand
@@ -236,20 +237,25 @@ Repeated runs tell the truth that single samples cannot: the reference itself
 returned results on two of three identical runs of one query, so `--repeat N` takes
 a modal verdict per side and reports how stable each was.
 
-Current state, `--repeat 3` over all 19 general fixtures: **10 agree, 9 disagree** — up
-from 6 before the verticals existed, and the two rows that drove that change now match
-engine for engine (`t01` news 4/4, `m01` code 5/5). What the nine are:
+Current state, `--repeat 3` over all 19 general fixtures: **12 agree, 7 disagree**.
 
-- **5 are the reference receiving decoys**, and the port getting real results for the same
-  query in the same minute. Its telemetry shows Bing handing it results that its own guard
-  drops as `off_query`, while the port's pool answered.
-- **3 are labelling**, and they are ours: when the off-query guard empties an engine's set
-  the pool reason should be `off_query`, and in some outcomes it is recorded as
-  `some_engines_failed` instead. A bounded fix in one function, queued as the next
-  change's first task rather than folded in here, because mixing it in would make the
-  routing measurement unreadable.
-- **1 is the known inversion** on a nonsense query, where Wikipedia's prefix match returns
-  a result the reference does not.
+The seven are one shape and it is not a rule disagreement: whichever side received a
+usable SERP has results and the other does not. `e02` has the reference `partial` while the
+port is `failed/off_query`; `g03`, `e01` and `r02` are the same story with the sides
+reversed. Both guards fire correctly — they are judging different pages, because the two
+requests did not get the same one.
+
+Three of this project's mistakes are on the record rather than smoothed over, because the
+only reason the numbers here are worth anything is that they were measured repeatedly:
+
+- The first parity run took one sample per fixture and reported "7/19". A repeated run
+  showed the reference itself answering unreliably, so the single sample was measuring
+  noise.
+- `m1-engine-sessions` blamed the transport and was aimed at the wrong layer; it closed as
+  a documented negative result. `m1a` found the real causes.
+- `m3-intent-verticals` closed saying three disagreements were "labelling, and ours". The
+  per-engine telemetry showed the labels agreed; the real defect was judging results one
+  at a time instead of judging an answer. Corrected in `m3a`.
 
 One measured inversion worth knowing: on a nonsense query this port returns a result
 the reference does not, because Wikipedia prefix-matched it. Winning by being less
@@ -287,6 +293,30 @@ that a shared directory stays readable in both directions.
 Run offline: the store, the migrations, the URL normalizer and the timestamps all have
 unit tests, and `cargo test -p ferret-fetch --test cache -- --ignored` exercises the
 rung over a real page.
+
+### An answer is judged as a set
+
+An engine's results are kept or dropped **together**, by asking whether the answer as a
+whole is about the query — not by filtering each result against the query text. The
+reference's rule, ported clause for clause: a set is incoherent when fewer than a fifth of
+its results touch the query and none of the first three do, with fewer than three results
+never judged at all.
+
+The difference is not academic. `error[E0499] cannot borrow as mutable` against ten real
+Stack Overflow pages about a borrow error: none of them repeats the literal query text, so
+a per-result filter discarded all ten and reported "the engines had nothing". Judged as a
+set, the top three touch the query and all ten stay.
+
+Making it usable on real text is most of the work: stopwords in six languages, character
+bigrams for Han/kana/Hangul/Thai (no spaces to split on), numeronyms (`k8s` means
+Kubernetes), one inserted/deleted/transposed letter tolerated but never a substituted one
+(`react`/`reach` are different words), hyphenated compounds matched joined, and the URL
+counted as text because the answer is often in the path.
+
+`is_decoy` — the question the adapter asks before retrying an engine — uses the same set
+test. It did not, and the consequence was a bug worth recording: ten real Stack Overflow
+pages were judged a decoy, the adapter retried, got an empty page, and replaced the good
+answer with it.
 
 ### The browser is managed
 
@@ -457,8 +487,9 @@ core is cheaper than the reverse.
 | 3a | `m1a-engine-query-shape` | the query string, preparation outside the query budget, decoy retry | ✓ |
 | 4 | `m2-storage-cache` | SQLite store, migrations run, cache rung live, `ferret cache` | ✓ |
 | 5 | `m3-intent-verticals` | classifier ported, six pools, thirteen engines | ✓ |
-| 5a | `m3a-image-and-longtail` | `ddg-image`, `mojeek`/`marginalia`/`mwmbl`, key-gated engines | |
-| 5b | `m3b-array-fanout` | `query: string[]`, concurrent rewrites, RRF across dispatches | |
+| 5a | `m3a-off-query-set` | an engine's answer judged as a set | ✓ |
+| 5b | `m3b-image-and-longtail` | `ddg-image`, `mojeek`/`marginalia`/`mwmbl`, key-gated engines | |
+| 5c | `m3c-array-fanout` | `query: string[]`, concurrent rewrites, RRF across dispatches | |
 | 6 | `m4-extract-crawl` | `extract`, `crawl`, schema/selector extraction | |
 | 7 | `m5-diff-watch-find-similar` | `diff`, `watch`, `find-similar` | |
 | 8 | `m6-research-agent` | `research`, `agent` | |

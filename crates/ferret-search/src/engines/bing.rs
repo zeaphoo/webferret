@@ -134,9 +134,15 @@ impl Engine for BingEngine {
                 // An empty SERP is a legitimate answer, not an error — but it is also
                 // what a decoy that failed to parse looks like, so it earns the second
                 // attempt before it is believed.
-                last = parse_results(&html, query.max_results);
-                if !last.is_empty() && !is_decoy(&query.query, &last) {
-                    break;
+                // Keep the better attempt, not the last one: a decoy on the first try
+                // followed by an empty page on the second must not replace ten real
+                // results with nothing.
+                let parsed = parse_results(&html, query.max_results);
+                if !parsed.is_empty() && !is_decoy(&query.query, &parsed) {
+                    return Ok(parsed);
+                }
+                if parsed.len() > last.len() {
+                    last = parsed;
                 }
                 tracing::debug!(
                     attempt,

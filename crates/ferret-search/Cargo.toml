@@ -17,6 +17,7 @@ serde.workspace = true
 serde_json.workspace = true
 scraper.workspace = true
 regex.workspace = true
+unicode-normalization.workspace = true
 tokio.workspace = true
 tokio-util.workspace = true
 futures-util.workspace = true

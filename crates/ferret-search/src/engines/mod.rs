@@ -41,10 +41,25 @@ pub use wikipedia::WikipediaEngine;
 /// from the caller's side, and both warrant asking again. Deliberately not a
 /// challenge: a challenge needs a browser, a decoy only needs a second request.
 pub fn is_decoy(query: &str, results: &[crate::engine::RawResult]) -> bool {
-    !results.is_empty()
-        && !results
-            .iter()
-            .any(|r| !crate::score::is_off_query(query, &r.title, &r.snippet))
+    if results.is_empty() {
+        // Nothing to judge. An engine that answered with no results is reported as such,
+        // not silently re-requested.
+        return false;
+    }
+    // The set test, not the per-result one. "Is any single result about the query" is the
+    // wrong question: a set of ten real Stack Overflow pages about a borrow error shares
+    // little literal text with `error[E0499] cannot borrow as mutable` and is still the
+    // answer. Judging them one by one called that a decoy and retried, and the retry's
+    // empty page replaced it.
+    let judges: Vec<crate::off_query::Judge<'_>> = results
+        .iter()
+        .map(|r| crate::off_query::Judge {
+            title: &r.title,
+            snippet: &r.snippet,
+            url: &r.url,
+        })
+        .collect();
+    crate::off_query::is_off_query_set(query, &judges)
 }
 
 pub fn is_challenge_html(html: &str) -> bool {

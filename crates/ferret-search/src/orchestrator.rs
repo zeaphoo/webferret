@@ -36,7 +36,7 @@ use crate::engine::{
 use crate::fusion::{self, EngineList};
 use crate::intent;
 use crate::ledger::Ledger;
-use crate::score::is_off_query;
+use crate::off_query;
 use crate::verticals;
 
 /// Consecutive failures after which an engine gets the tighter chronic budget.
@@ -417,28 +417,44 @@ impl SearchService {
             }
         }
 
-        // Off-query guard: an engine that answered with unrelated pages must not
+        // Off-query guard: an engine whose *answer* is about something else must not
         // consume ranking budget meant for on-topic results.
+        //
+        // Judged as a set, not per result. The reference's rule is that a set is
+        // incoherent only when under a fifth of its results touch the query and none of
+        // the first three do; a per-result threshold discards ten real Stack Overflow
+        // pages about a borrow error because none of them repeats the literal query text,
+        // and reports "the engines had nothing" for a question they answered.
         let mut outcomes = outcomes;
         for outcome in &mut outcomes {
             if outcome.results.is_empty() {
                 continue;
             }
-            let before = outcome.results.len();
-            outcome.results.retain(|r| {
-                let keep = !is_off_query(&request.query, &r.title, &r.snippet);
-                if !keep {
-                    tracing::debug!(
-                        engine = %outcome.engine,
-                        url = %r.url,
-                        title = %r.title,
-                        alignment = crate::score::lexical_alignment(&request.query, &r.title, &r.snippet),
-                        "dropped a result as off-query"
-                    );
-                }
-                keep
-            });
-            if outcome.results.is_empty() && before > 0 {
+            let judges: Vec<off_query::Judge<'_>> = outcome
+                .results
+                .iter()
+                .map(|r| off_query::Judge {
+                    title: &r.title,
+                    snippet: &r.snippet,
+                    url: &r.url,
+                })
+                .collect();
+            // Cleared, which is what the reference's `guardOffQuery` does and what its
+            // stable behaviour shows. Its *output* occasionally keeps such results (one
+            // observed run reported `partial` with two results whose telemetry said
+            // `off_query`); that is the reference disagreeing with itself, and the
+            // measurements decide which side to follow: clearing agreed with the
+            // reference on 10 of 19 fixtures, keeping the results on 6 of 19.
+            //
+            // The alternative — keeping the results and only flagging them — reads better
+            // and measured worse. Recorded so it is not re-tried as an improvement.
+            if off_query::is_off_query_set(&request.query, &judges) {
+                tracing::debug!(
+                    engine = %outcome.engine,
+                    results = outcome.results.len(),
+                    "dropped an engine's answer as off-query"
+                );
+                outcome.results.clear();
                 outcome.off_query = true;
             }
         }

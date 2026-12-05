@@ -18,6 +18,7 @@ pub mod engines;
 pub mod fusion;
 pub mod intent;
 pub mod ledger;
+pub mod off_query;
 pub mod orchestrator;
 pub mod patterns;
 pub mod score;

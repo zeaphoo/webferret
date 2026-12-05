@@ -44,6 +44,9 @@ scraper = "0.29"
 # The intent router is a set of patterns ported from the reference; a hand-rolled
 # matcher would drift from them the first time a pattern needed `\b`.
 regex = "1"
+# The off-query set test folds text the way the reference does (NFKC, then strip
+# combining marks for scripts whose diacritics are optional).
+unicode-normalization = "0.1"
 
 # The cache directory. `bundled` compiles SQLite in, with FTS5 — verified before
 # the schema was built on it, because the whole migration set depends on FTS5 and
