@@ -1,0 +1,86 @@
+{
+  "meta": {
+    "id": "a07-partial-fail",
+    "tool": "agent",
+    "args": [
+      "agent",
+      "summarise the notes",
+      "--json",
+      "--urls",
+      "http://127.0.0.1:9/nothing",
+      "--max-pages",
+      "1",
+      "--max-time",
+      "30000"
+    ],
+    "fixture": {
+      "id": "a07-partial-fail",
+      "note": "one seed URL that cannot connect and a page budget of one: every candidate fails, so the answer is a counted attempt plus the partial-fail warning (captured with WIGOLO_RERANKER=none — the reference default is onnx, which this build has no subprocess for)",
+      "prompt": "summarise the notes",
+      "args": [
+        "--urls",
+        "http://127.0.0.1:9/nothing",
+        "--max-pages",
+        "1",
+        "--max-time",
+        "30000"
+      ],
+      "env": {
+        "WIGOLO_RERANKER": "none"
+      }
+    },
+    "captured_at": "2026-12-05T14:49:10.048Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "wigolo_version": "0.3.5",
+    "duration_ms": 18978,
+    "exit_code": 0,
+    "timed_out": false,
+    "spawn_error": null,
+    "env": {
+      "WIGOLO_RERANKER": "none"
+    },
+    "parse_error": null,
+    "stdout_bytes": 1054
+  },
+  "result": {
+    "result": "Attempted 1 page(s) but 1 fetch(es) failed (e.g. fetch failed). 0 of 1 pages yielded content — try again with a broader query, different URLs, or check upstream availability.",
+    "sources": [
+      {
+        "url": "http://127.0.0.1:9/nothing",
+        "title": "",
+        "markdown_content": "",
+        "fetched": false,
+        "fetch_error": "fetch failed"
+      }
+    ],
+    "pages_fetched": 0,
+    "steps": [
+      {
+        "action": "plan",
+        "detail": "Generated 1 searches, 1 URLs (keyword extraction)",
+        "time_ms": 2
+      },
+      {
+        "action": "search",
+        "detail": "Searched 1 queries, found 10 results",
+        "time_ms": 608
+      },
+      {
+        "action": "fetch",
+        "detail": "Fetched 0/1 pages",
+        "time_ms": 5
+      },
+      {
+        "action": "synthesize",
+        "detail": "Produced 174 char result (evidence fallback)",
+        "time_ms": 1
+      }
+    ],
+    "total_time_ms": 616,
+    "sampling_supported": false,
+    "warning": "fetch failed for all 1 candidate page(s); no content available for synthesis",
+    "response_time_ms": 616
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-05T14:48:54.383Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n{\"ts\":\"2026-12-05T14:48:54.386Z\",\"level\":\"info\",\"msg\":\"agent request received\",\"module\":\"agent\",\"data\":{\"prompt\":\"summarise the notes\",\"max_pages\":1,\"max_time_ms\":30000,\"urlCount\":1,\"hasSchema\":false}}\n{\"ts\":\"2026-12-05T14:48:54.386Z\",\"level\":\"info\",\"msg\":\"agent pipeline started\",\"module\":\"agent\",\"data\":{\"prompt\":\"summarise the notes\",\"maxPages\":1,\"maxTimeMs\":30000}}\n{\"ts\":\"2026-12-05T14:48:54.388Z\",\"level\":\"info\",\"msg\":\"plan generated\",\"module\":\"agent\",\"data\":{\"searches\":1,\"urls\":1,\"samplingUsed\":false}}\n{\"ts\":\"2026-12-05T14:48:54.987Z\",\"level\":\"warn\",\"msg\":\"agent search query failed\",\"module\":\"agent\",\"data\":{\"engine\":\"duckduckgo\",\"query\":\"summarise notes\",\"error\":\"DDG returned 202 captcha challenge\"}}\n{\"ts\":\"2026-12-05T14:48:55.001Z\",\"level\":\"warn\",\"msg\":\"http fetch failed\",\"module\":\"fetch\",\"data\":{\"url\":\"http://127.0.0.1:9/nothing\",\"domain\":\"127.0.0.1\",\"failureCount\":1,\"error\":\"fetch failed\"}}\n"
+}

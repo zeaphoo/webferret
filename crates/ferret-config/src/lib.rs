@@ -51,6 +51,14 @@ pub struct Config {
     /// Whether the cache is consulted and written. On by default: a cache that has to
     /// be switched on is a cache nobody has.
     pub cache_enabled: bool,
+    /// Whether a private LAN address may be fetched. Off by default, so a home device is a
+    /// deliberate opt-in; loopback and `localhost` are always allowed because the docs promise
+    /// that a local dev server works. Cloud-metadata addresses are blocked in every mode.
+    ///
+    /// Named in `ferret_fetch::ssrf`'s refusal hint long before it existed here — the hint told
+    /// callers to set `FERRET_FETCH_ALLOW_PRIVATE` and nothing read it. `agent` is the first
+    /// caller that needs to pass the policy through, so this is where it became real.
+    pub fetch_allow_private: bool,
     /// How long a stored answer set is believed, in seconds. The reference's default.
     pub cache_ttl_search: u64,
     /// How long a stored page is believed, in seconds. The reference's default.
@@ -90,6 +98,7 @@ struct PartialConfig {
     github_token: Option<String>,
     marginalia_api_key: Option<String>,
     cache_enabled: Option<bool>,
+    fetch_allow_private: Option<bool>,
     cache_ttl_search: Option<u64>,
     cache_ttl_content: Option<u64>,
 }
@@ -155,6 +164,9 @@ impl PartialConfig {
         if let Some(v) = self.cache_enabled {
             base.cache_enabled = v;
         }
+        if let Some(v) = self.fetch_allow_private {
+            base.fetch_allow_private = v;
+        }
         if let Some(v) = self.cache_ttl_search {
             base.cache_ttl_search = v;
         }
@@ -194,6 +206,7 @@ impl Default for Config {
             github_token: None,
             marginalia_api_key: None,
             cache_enabled: true,
+            fetch_allow_private: false,
             // The reference's `cacheTtlSearch` / `cacheTtlContent`: a day for a set of
             // answers, a week for a page. A page changes when its author changes it; a
             // set of results changes when the web notices.
@@ -397,6 +410,19 @@ fn env_layer(env: &BTreeMap<String, String>) -> Result<PartialConfig, ConfigErro
         brave_api_key: get(env, "BRAVE_API_KEY").map(str::to_string),
         github_token: get(env, "GITHUB_TOKEN").map(str::to_string),
         marginalia_api_key: get(env, "MARGINALIA_API_KEY").map(str::to_string),
+        fetch_allow_private: match get(env, "FETCH_ALLOW_PRIVATE") {
+            None => None,
+            Some(raw) => Some(match raw.trim().to_ascii_lowercase().as_str() {
+                "1" | "true" | "yes" | "on" => true,
+                "0" | "false" | "no" | "off" => false,
+                other => {
+                    return Err(ConfigError::NotParsable {
+                        field: "fetch_allow_private",
+                        value: other.to_string(),
+                    });
+                }
+            }),
+        },
         cache_enabled: match get(env, "CACHE_ENABLED") {
             None => None,
             Some(raw) => Some(match raw.trim().to_ascii_lowercase().as_str() {
@@ -557,6 +583,17 @@ mod cache_tests {
     fn a_nonsense_boolean_is_an_error_not_a_silent_default() {
         let err = Config::load_with(&env(&[("FERRET_CACHE_ENABLED", "maybe")]), None).unwrap_err();
         assert!(err.to_string().contains("cache_enabled"), "{err}");
+    }
+
+    #[test]
+    fn a_private_lan_address_is_opt_in() {
+        let cfg = Config::load_with(&env(&[]), None).unwrap();
+        assert!(!cfg.fetch_allow_private);
+        let cfg = Config::load_with(&env(&[("FERRET_FETCH_ALLOW_PRIVATE", "1")]), None).unwrap();
+        assert!(cfg.fetch_allow_private);
+        let err = Config::load_with(&env(&[("FERRET_FETCH_ALLOW_PRIVATE", "sometimes")]), None)
+            .unwrap_err();
+        assert!(err.to_string().contains("fetch_allow_private"), "{err}");
     }
 
     #[test]

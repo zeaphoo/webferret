@@ -15,6 +15,7 @@ ferret-tls.workspace = true
 ferret-store.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+sha1.workspace = true
 scraper.workspace = true
 regex.workspace = true
 unicode-normalization.workspace = true

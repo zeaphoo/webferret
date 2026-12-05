@@ -1,0 +1,48 @@
+{
+  "meta": {
+    "id": "a05-bad-max-time",
+    "tool": "agent",
+    "args": [
+      "agent",
+      "what is rust",
+      "--json",
+      "--max-time",
+      "700000"
+    ],
+    "fixture": {
+      "id": "a05-bad-max-time",
+      "note": "max_time_ms above the cap is refused, naming the cap (captured with WIGOLO_RERANKER=none — the reference default is onnx, which this build has no subprocess for)",
+      "prompt": "what is rust",
+      "args": [
+        "--max-time",
+        "700000"
+      ],
+      "env": {
+        "WIGOLO_RERANKER": "none"
+      }
+    },
+    "captured_at": "2026-12-05T14:35:44.522Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "wigolo_version": "0.3.5",
+    "duration_ms": 1261,
+    "exit_code": 1,
+    "timed_out": false,
+    "spawn_error": null,
+    "env": {
+      "WIGOLO_RERANKER": "none"
+    },
+    "parse_error": null,
+    "stdout_bytes": 175
+  },
+  "result": {
+    "result": "",
+    "sources": [],
+    "pages_fetched": 0,
+    "steps": [],
+    "total_time_ms": 0,
+    "sampling_supported": false,
+    "error": "max_time_ms must be at most 600000"
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-05T14:35:44.451Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n"
+}

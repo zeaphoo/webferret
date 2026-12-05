@@ -1,29 +1,13 @@
 {
-  "captured_at": "2026-12-05T13:42:05.796Z",
+  "captured_at": "2026-12-05T14:49:10.048Z",
   "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
   "wigolo_version": "0.3.5",
   "runs": [
     {
-      "tool": "research",
-      "id": "r03-quick-comparison",
+      "tool": "agent",
+      "id": "a07-partial-fail",
       "ok": true,
-      "ms": 20480,
-      "timedOut": false,
-      "exitCode": 0
-    },
-    {
-      "tool": "research",
-      "id": "r04-quick-domains",
-      "ok": true,
-      "ms": 17005,
-      "timedOut": false,
-      "exitCode": 0
-    },
-    {
-      "tool": "research",
-      "id": "r08-standard",
-      "ok": true,
-      "ms": 39478,
+      "ms": 18978,
       "timedOut": false,
       "exitCode": 0
     }

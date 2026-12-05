@@ -22,6 +22,7 @@ ferret-tls.workspace = true
 url.workspace = true
 ferret-store.workspace = true
 ferret-research.workspace = true
+ferret-agent.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 clap.workspace = true

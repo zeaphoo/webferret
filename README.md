@@ -12,8 +12,8 @@ number, so the goal is stated in things that can be counted on both sides:
 
 | surface | reference | here | what is missing |
 |---|---|---|---|
-| MCP tools | 10 | **9** | `search`, `fetch`, `extract`, `crawl`, `diff`, `find-similar`, `cache`, `watch`, `research`; `agent` absent |
-| CLI commands | 30 | **11** | `mcp search fetch extract crawl diff tools config browser cache watch research`; the one-shot tool verbs and the ops verbs (`doctor status verify tune warmup health init`) |
+| MCP tools | 10 | **10** | complete: `search`, `fetch`, `extract`, `crawl`, `diff`, `find-similar`, `cache`, `watch`, `research`, `agent` |
+| CLI commands | 30 | **12** | `mcp search fetch extract crawl diff tools config browser cache watch research agent`; the ops verbs (`doctor status verify tune warmup health init`) |
 | search input | `query: string \| string[]` | **both** | an array fans out and fuses |
 | search engines | 22 across 6 verticals | **22**, six verticals | complete; a default install dispatches the reference's default subset |
 | fetch rungs | `http → tls → browser` + `reddit_api`, plus a cache tier | **2 + cache** | the `tls` rung is declared and refuses (`tls_tier_unavailable`); `reddit_api` absent |
@@ -23,7 +23,7 @@ And parity has three layers, only two of which this egress can measure:
 
 | layer | judge | now |
 |---|---|---|
-| **shape** | Rust output satisfies every field/type/presence rule in `contracts/fields.md` | **126/126 captures** |
+| **shape** | Rust output satisfies every field/type/presence rule in `contracts/fields.md` | **133/133 captures** |
 | **degradation** | both binaries, same moment, same egress: same `status` / `reason` / empty-set behaviour | **13 of 19 fixtures agree**, 6 differ |
 | **ranking** | top-N URL overlap on a healthy SERP | deferred — no clean egress exists, not claimed |
 
@@ -54,9 +54,10 @@ m5a-find-similar      ✓ `find-similar`: cache + web legs, fused, embeddings de
 m6-cache              ✓ `cache`: four verbs, filtered reads, change detection, token budgets
 m6a-watch             ✓ `watch`: SSRF guard, job store, lazy scheduler, webhook delivery
 m7-research           ✓ `research`: decompose, gate, brief, render — no model claimed
+m8-agent              ✓ `agent`: plan, gather, quote, and say no model was involved
 ```
 
-Eleven and a half thousand lines of Rust against the reference's eighty thousand
+Twelve thousand lines of Rust against the reference's eighty thousand
 TypeScript lines. What is real: the wire contract is derived mechanically and
 cannot drift unnoticed; two tools work end to end; the browser tier is managed and
 revision-pinned; degradation parity is a command you can run. What is absent is
@@ -360,6 +361,37 @@ Two honest consequences:
 - **On this host the sources are junk in both implementations.** Every captured research run
   returned location spam, because the engines answer a datacenter egress that way. Research is
   where that hurts most: there is no off-query set test in this path, in either implementation.
+
+### `agent` gathers, and says who did not write the answer
+
+```
+ferret agent "what is a bloom filter" --max-pages 2
+```
+
+The reference's tenth tool is the one that most needs a language model, and its ladder is: your LLM
+key, then the MCP client's own model, then a local model, then a deterministic listing of what was
+gathered. This build has the fourth rung.
+
+That rung is not a stub — it is the reference's own fallback, the answer it gives any MCP client
+without sampling. What matters is not the absence of a model but not impersonating one, so the
+response says `sampling_supported: false` and the result opens with the reference's own
+`## Results:` heading. You can tell prose a model composed from prose a program assembled.
+
+What it actually does is decide work without a model: content words, the halves of a long question,
+adjacent word pairs, the rare words, plus every URL you typed. Then it searches, merges results **on
+URL**, re-ranks them with the reference's own brand-collision multipliers — `next.co.uk` scoring a
+`next.js` query is a real capture, not a hypothetical — fetches within budget, and quotes one passage
+per source with a citation id derived from the URL and offset.
+
+Three refusals worth knowing, all of them deliberate:
+
+- **`schema`** returns free text plus a `warning` naming `extract --mode schema`. The grid matcher
+  behind structured extraction is not ported, and a typed object that does not match the schema is
+  worse than prose that says so.
+- **`citation_format` other than `numbered`** is refused by name. Rendering numbered citations under
+  `anthropic_tags` would misreport which style you received.
+- **`max_pages` over 100** is refused, not clamped: if you asked for 500 you should learn you got
+  three.
 
 ### `watch` keeps a promise to look again
 
@@ -763,6 +795,7 @@ core is cheaper than the reverse.
 | 7b | `m6-cache` | four verbs, filtered reads, change detection, token budgets | ✓ |
 | 7c | `m6a-watch` | SSRF guard, job store, lazy scheduler, webhook delivery | ✓ |
 | 8a | `m7-research` | decompose, gate, brief, render — no model claimed | ✓ |
+| 9 | `m8-agent` | plan, gather, quote — the ladder's third rung, named | ✓ |
 | 8 | `m6-research-agent` | `research`, `agent` | |
 | 9 | `m7-serve-ops` | REST `serve`, SSRF policy, scheduler, `doctor`/`status`/`verify`/`tune` | |
 

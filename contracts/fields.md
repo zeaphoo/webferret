@@ -128,15 +128,15 @@ top of this file.
 | `content_hash` | string | 80% | f61006e714f7b7254f8ba17cbcecabe3fdcfee081ce1d6651eac5eb6525eaed4 |
 | `error` | string | 20% | Upstream returned HTTP 404 |
 | `evidence` | array \| object | 73% |  |
-| `evidence[].citation_id` | string | 100% | e45760b8112a |
-| `evidence[].excerpt` | string | 100% | I have the JSON data below and I need to parse it using Rust. Using serde, I can access s… |
-| `evidence[].score` | number | 100% | 7.762514114379883 |
+| `evidence[].citation_id` | string | 100% | c6e9d9abbec2 |
+| `evidence[].excerpt` | string | 100% | [Log in](https://www.reddit.com/login/) [File a ticket](https://support.reddithelp.com/hc… |
+| `evidence[].score` | number | 100% | -3.2461702823638916 |
 | `evidence[].section_heading` | null \| string | 100% | null |
 | `evidence[].source_span` | object | 100% |  |
-| `evidence[].source_span.end` | integer | 100% | 200 |
-| `evidence[].source_span.start` | integer | 100% | 0 |
-| `evidence[].title` | string | 100% | How to filter a multidimensional array in Rust? |
-| `evidence[].url` | string | 100% | https://stackoverflow.com/questions/78130637/how-to-filter-a-multidimensional-array-in-ru… |
+| `evidence[].source_span.end` | integer | 100% | 349 |
+| `evidence[].source_span.start` | integer | 100% | 210 |
+| `evidence[].title` | string | 100% |  |
+| `evidence[].url` | string | 100% | https://www.reddit.com/r/rust/comments/1abcdef/test/ |
 | `fetch_failed` | string | 3% | blocked |
 | `fetch_method` | string | 80% | browser |
 | `http_status` | integer | 93% | 200 |
@@ -152,7 +152,7 @@ top of this file.
 | `metadata.og_image` | string | 40% | https://www.cloudflare.com/preview.png |
 | `metadata.og_type` | string | 40% | website |
 | `metadata.title` | string | 57% | Page Not Found |
-| `response_time_ms` | integer | 80% | 873 |
+| `response_time_ms` | integer | 80% | 8683 |
 | `solve_method` | null | 7% | null |
 | `title` | string | 100% |  |
 | `url` | string | 100% | https://www.reddit.com/r/rust/comments/1abcdef/test/ |
@@ -177,9 +177,9 @@ top of this file.
 | `data[].rows[].col_1` | string | 67% | Prev |
 | `data[].rows[].col_2` | string | 67% | Up |
 | `data[].rows[].col_3` | string | 67% | Next |
-| `error` | string | 25% | Upstream returned HTTP 404 |
+| `error` | string | 25% | No tables found on page |
 | `mode` | string | 100% | metadata |
-| `response_time_ms` | integer | 75% | 873 |
+| `response_time_ms` | integer | 75% | 1076 |
 | `source_url` | string | 75% | https://example.com/ |
 ### crawl
 
@@ -212,7 +212,7 @@ top of this file.
 | `pages[].markdown` | string | 100% | 该域名仅用于文档示例，无需获得许可。这并非一项服务，请勿将其用于测试和监控目的。 This domain is for use in documentation examples… |
 | `pages[].title` | string | 100% | Example Domain |
 | `pages[].url` | string | 100% | https://example.com |
-| `response_time_ms` | integer | 100% | 873 |
+| `response_time_ms` | integer | 100% | 2382 |
 | `total_found` | integer | 100% | 1 |
 ### diff
 
@@ -246,28 +246,28 @@ top of this file.
 | `cold_start` | string | 100% | Embeddings unavailable or index empty (cached pages have not been embedded yet). Falling … |
 | `embedding_available` | boolean | 100% | false |
 | `evidence` | array \| object | 83% |  |
-| `evidence[].citation_id` | string | 100% | e45760b8112a |
-| `evidence[].excerpt` | string | 100% | I have the JSON data below and I need to parse it using Rust. Using serde, I can access s… |
-| `evidence[].score` | number | 100% | 7.762514114379883 |
+| `evidence[].citation_id` | string | 100% | fe8764b18998 |
+| `evidence[].excerpt` | string | 100% | Logical replication is a method of replicating data objects and their changes, based upon… |
+| `evidence[].score` | number | 100% | 10.658292770385742 |
 | `evidence[].section_heading` | null \| string | 100% | null |
 | `evidence[].source_span` | object | 100% |  |
-| `evidence[].source_span.end` | integer | 100% | 200 |
+| `evidence[].source_span.end` | integer | 100% | 500 |
 | `evidence[].source_span.start` | integer | 100% | 0 |
-| `evidence[].title` | string | 100% | How to filter a multidimensional array in Rust? |
-| `evidence[].url` | string | 100% | https://stackoverflow.com/questions/78130637/how-to-filter-a-multidimensional-array-in-ru… |
+| `evidence[].title` | string | 100% | Chapter 29. Logical Replication |
+| `evidence[].url` | string | 100% | https://www.postgresql.org/docs/current/logical-replication.html |
 | `method` | string | 100% | fts5 |
-| `response_time_ms` | integer | 100% | 873 |
+| `response_time_ms` | integer | 100% | 555 |
 | `results` | array \| object | 100% |  |
 | `results[].markdown` | string | 100% |  |
 | `results[].match_signals` | object | 100% |  |
 | `results[].match_signals.fts5_rank` | integer | 100% | 1 |
 | `results[].match_signals.fused_score` | number | 100% | 0.01639344262295082 |
-| `results[].relevance_score` | number | 100% | 1 |
+| `results[].relevance_score` | number | 100% | 0.01639344262295082 |
 | `results[].source` | string | 100% | cache |
-| `results[].title` | string | 100% | cargo-explain-error |
-| `results[].url` | string | 100% | https://crates.io/crates/cargo-explain-error |
+| `results[].title` | string | 100% | Chapter 29. Logical Replication |
+| `results[].url` | string | 100% | https://www.postgresql.org/docs/current/logical-replication.html |
 | `search_hits` | integer | 100% | 0 |
-| `total_time_ms` | integer | 100% | 873 |
+| `total_time_ms` | integer | 100% | 9 |
 ### cache
 
 Captured runs: 10. Presence is measured against the
@@ -281,12 +281,12 @@ top of this file.
 | `changes[].current_hash` | string | 100% | bd085d1a78086ff0d64797dbe155d81284274df41444a389fc67780acb371aef |
 | `changes[].error` | string | 100% | no router available for re-fetch |
 | `changes[].url` | string | 100% | https://www.postgresql.org/docs/current/logical-replication.html |
-| `error` | string | 10% | Upstream returned HTTP 404 |
+| `error` | string | 10% | clear requires at least one filter (query, url_pattern, or since) |
 | `results` | array \| object | 70% |  |
 | `results[].fetched_at` | string | 100% | 2026-12-03 14:45:09 |
-| `results[].markdown` | string | 100% |  |
-| `results[].title` | string | 100% | cargo-explain-error |
-| `results[].url` | string | 100% | https://crates.io/crates/cargo-explain-error |
+| `results[].markdown` | string | 100% | ## What Is Ownership? _Ownership_ is a set of rules that govern how a Rust program manage… |
+| `results[].title` | string | 100% | What is Ownership? - The Rust Programming Language |
+| `results[].url` | string | 100% | https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html |
 | `stats` | object | 20% |  |
 | `stats.newest` | string | 100% | 2026-12-05 10:06:11 |
 | `stats.oldest` | string | 100% | 2026-12-03 14:40:04 |
@@ -304,7 +304,7 @@ top of this file.
 | `changes_since_last[].changed` | boolean | 100% | false |
 | `changes_since_last[].current_hash` | string | 100% | 0a080719be9fbb82a86a45b80dc8c2a430fbe17dc93d23758debac092864d00f |
 | `changes_since_last[].url` | string | 100% | https://example.com/watch-check |
-| `error` | string | 38% | Upstream returned HTTP 404 |
+| `error` | string | 38% | interval_seconds must be >= 60 |
 | `job` | object | 46% |  |
 | `job.created_at` | integer | 100% | 1796474117416 |
 | `job.id` | string | 100% | 9fce2747f47064f13010858f83eaa85cc256236df280e9632e9042d3c7b06c83 |
@@ -363,27 +363,27 @@ top of this file.
 | `brief.total_sources_char_cap` | integer | 100% | 40000 |
 | `citations` | array \| object | 100% |  |
 | `citations[].index` | integer | 100% | 1 |
-| `citations[].snippet` | string | 100% | The JSON.parse() static method parses a JSON string, constructing the JavaScript value or… |
-| `citations[].title` | string | 100% | JSON.parse() |
-| `citations[].url` | string | 100% | https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON/par… |
+| `citations[].snippet` | string | 100% | ## Body Sculpting Workout Videos View all [ Back Workout Videos Quick Back Workout 76 Cal… |
+| `citations[].title` | string | 100% | Workout Videos - Free Home Workout Videos for All Fitness Levels and Goals |
+| `citations[].url` | string | 100% | https://justfit.app/videos |
 | `depth` | string | 100% | quick |
-| `error` | string | 29% | Upstream returned HTTP 404 |
+| `error` | string | 29% | --depth: 'deep' is not valid (allowed: quick, standard, comprehensive) |
 | `evidence` | array \| object | 71% |  |
-| `evidence[].citation_id` | string | 100% | e45760b8112a |
-| `evidence[].excerpt` | string | 100% | I have the JSON data below and I need to parse it using Rust. Using serde, I can access s… |
-| `evidence[].score` | number | 100% | 7.762514114379883 |
-| `evidence[].section_heading` | null \| string | 100% | null |
+| `evidence[].citation_id` | string | 100% | d7c3b2b217a4 |
+| `evidence[].excerpt` | string | 100% | ![chevron](https://justfit.app/img/chevron.png)](https://justfit.app/videos/low-intensity) |
+| `evidence[].score` | number | 100% | -11.459182739257812 |
+| `evidence[].section_heading` | null \| string | 100% | Low Intensity Workout Videos |
 | `evidence[].source_span` | object | 100% |  |
-| `evidence[].source_span.end` | integer | 100% | 200 |
-| `evidence[].source_span.start` | integer | 100% | 0 |
-| `evidence[].title` | string | 100% | How to filter a multidimensional array in Rust? |
-| `evidence[].url` | string | 100% | https://stackoverflow.com/questions/78130637/how-to-filter-a-multidimensional-array-in-ru… |
+| `evidence[].source_span.end` | integer | 100% | 2375 |
+| `evidence[].source_span.start` | integer | 100% | 2285 |
+| `evidence[].title` | string | 100% | Workout Videos - Free Home Workout Videos for All Fitness Levels and Goals |
+| `evidence[].url` | string | 100% | https://justfit.app/videos |
 | `rejected_sources` | array \| object | 57% |  |
 | `rejected_sources[].reason` | string | 100% | negative-score |
 | `rejected_sources[].stage` | string | 100% | score-floor |
 | `rejected_sources[].url` | string | 100% | https://pro.portland.gov/ |
 | `report` | string | 100% | ## what is the postgres visibility map — Research Brief **Summary (heuristic):** no subst… |
-| `response_time_ms` | integer | 71% | 873 |
+| `response_time_ms` | integer | 71% | 17013 |
 | `sampling_supported` | boolean | 100% | false |
 | `sources` | array \| object | 100% |  |
 | `sources[].content_completeness` | object | 18% |  |
@@ -397,4 +397,39 @@ top of this file.
 | `sources[].title` | string | 100% | Workout Videos - Free Home Workout Videos for All Fitness Levels and Goals |
 | `sources[].url` | string | 100% | https://justfit.app/videos |
 | `sub_queries` | array \| string | 100% | what is the postgres visibility map |
-| `total_time_ms` | integer | 100% | 873 |
+| `total_time_ms` | integer | 100% | 16778 |
+### agent
+
+Captured runs: 7. Presence is measured against the
+parent's instance count, not against the run count — see the model note at the
+top of this file.
+
+| path | type | presence | sample |
+|---|---|---|---|
+| `error` | string | 29% | max_pages must be at most 100 |
+| `evidence` | array \| object | 43% |  |
+| `evidence[].citation_id` | string | 100% | 7ab753b66670 |
+| `evidence[].excerpt` | string | 100% | [Wikimedia Status](https://www.wikimediastatus.net/) [![Wikimedia Foundation](https://www… |
+| `evidence[].score` | integer | 100% | 1 |
+| `evidence[].section_heading` | null \| string | 100% | Error |
+| `evidence[].source_span` | object | 100% |  |
+| `evidence[].source_span.end` | integer | 100% | 196 |
+| `evidence[].source_span.start` | integer | 100% | 35 |
+| `evidence[].title` | string | 100% | Wikimedia Error |
+| `evidence[].url` | string | 100% | https://en.wikipedia.org/wiki/Map |
+| `pages_fetched` | integer | 100% | 1 |
+| `response_time_ms` | integer | 71% | 19322 |
+| `result` | string | 100% | ## Results: what is a visibility map in postgres Gathered from 1 source(s): ### [1] Wikim… |
+| `sampling_supported` | boolean | 100% | false |
+| `sources` | array \| object | 100% |  |
+| `sources[].fetch_error` | string | 36% | fetch timeout |
+| `sources[].fetched` | boolean | 100% | false |
+| `sources[].markdown_content` | string | 100% |  |
+| `sources[].title` | string | 100% |  |
+| `sources[].url` | string | 100% | https://www.mass.gov/info-details/massmapper-interactive-map |
+| `steps` | array \| object | 100% |  |
+| `steps[].action` | string | 100% | plan |
+| `steps[].detail` | string | 100% | Generated 5 searches, 0 URLs (keyword extraction) |
+| `steps[].time_ms` | integer | 100% | 0 |
+| `total_time_ms` | integer | 100% | 19322 |
+| `warning` | string | 14% | fetch failed for all 1 candidate page(s); no content available for synthesis |

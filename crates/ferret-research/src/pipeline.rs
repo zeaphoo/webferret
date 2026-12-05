@@ -466,34 +466,10 @@ fn current_year() -> i32 {
         .unwrap_or(2026)
 }
 
-/// A stable id for one piece of evidence: sha1 of `url#offset`, first 12 hex characters.
-///
-/// The reference's own scheme, so an evidence item carries the same id in both implementations —
-/// which is what makes "is this the same quote from the same place" answerable across them.
-pub fn stable_citation_id(url: &str, start: usize) -> String {
-    use sha1::{Digest, Sha1};
-    let mut hasher = Sha1::new();
-    hasher.update(format!("{url}#{start}").as_bytes());
-    hasher
-        .finalize()
-        .iter()
-        .take(6)
-        .map(|b| format!("{b:02x}"))
-        .collect()
-}
-
-/// One evidence item: the best quote from one source, with where it came from.
-#[derive(Debug, Clone, PartialEq)]
-pub struct EvidenceItem {
-    pub title: String,
-    pub url: String,
-    pub section_heading: Option<String>,
-    pub excerpt: String,
-    pub score: f64,
-    pub citation_id: String,
-    pub span_start: usize,
-    pub span_end: usize,
-}
+// The evidence shape and its id scheme moved to `ferret-search::evidence` when `agent` needed
+// the same code the reference shares between tools. Re-exported so this crate's surface — and
+// the tests that pin the citation id — keep pointing at one implementation.
+pub use ferret_search::evidence::{EvidenceItem, stable_citation_id};
 
 /// Build one evidence item per fetched source, in source order, then spend a token budget over
 /// them. Past the budget the item is dropped, not emptied: an evidence list with blank entries is
@@ -503,51 +479,23 @@ pub fn build_evidence(
     sources: &[ResearchSource],
     max_tokens_out: Option<usize>,
 ) -> Vec<EvidenceItem> {
-    use ferret_core::tokens::{count_tokens, truncate_by_tokens};
-
-    // One item per source, in source order — the reference builds evidence source by source and
-    // asks each for a single item.
-    let mut highlights = Vec::new();
-    for source in sources
-        .iter()
-        .filter(|s| s.fetched && !s.markdown.is_empty())
-    {
-        let single = Source {
-            url: source.url.clone(),
-            title: source.title.clone(),
-            markdown: source.markdown.clone(),
-            relevance_score: source.relevance_score,
-            fetched: source.fetched,
-            fetch_error: source.fetch_error.clone(),
-            content_level: source.content_level.clone(),
-        };
-        highlights.extend(crate::brief::extract_highlights(question, &[&single], 1));
+    // One item per source, in source order — the reference asks each page for a single quote, so
+    // a ten-source answer is ten quotes rather than ten pages of prose.
+    let mut items = Vec::new();
+    for source in sources.iter() {
+        items.extend(ferret_search::evidence::build_evidence_from_markdown(
+            question,
+            &source.title,
+            &source.url,
+            &source.markdown,
+            1,
+            None,
+        ));
     }
-
-    let mut out = Vec::new();
-    let mut used = 0usize;
-    for highlight in highlights {
-        let mut excerpt = highlight.text.clone();
-        if let Some(budget) = max_tokens_out {
-            let remaining = budget.saturating_sub(used);
-            if remaining == 0 {
-                break;
-            }
-            excerpt = truncate_by_tokens(&excerpt, remaining);
-        }
-        used += count_tokens(&excerpt);
-        out.push(EvidenceItem {
-            citation_id: stable_citation_id(&highlight.source_url, highlight.span_start),
-            title: highlight.source_title,
-            url: highlight.source_url,
-            section_heading: highlight.section_heading,
-            excerpt,
-            score: highlight.relevance_score,
-            span_start: highlight.span_start,
-            span_end: highlight.span_end,
-        });
+    match max_tokens_out {
+        Some(budget) => ferret_search::evidence::apply_token_budget(items, budget),
+        None => items,
     }
-    out
 }
 
 #[cfg(test)]

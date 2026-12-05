@@ -239,6 +239,9 @@ mod enums {
             "hunks[].change_type" => parse::<DiffChangeType>(wire_value).map(|v| {
                 let _ = round_trip!(DiffChangeType, v);
             }),
+            "steps[].action" => parse::<AgentStepAction>(wire_value).map(|v| {
+                let _ = round_trip!(AgentStepAction, v);
+            }),
             "depth" => parse::<ResearchDepth>(wire_value).map(|v| {
                 let _ = round_trip!(ResearchDepth, v);
             }),

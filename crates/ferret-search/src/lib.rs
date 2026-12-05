@@ -13,10 +13,13 @@
 //! it should not.
 
 pub mod client;
+pub mod dedup;
 pub mod engine;
 pub mod engines;
+pub mod evidence;
 pub mod fanout;
 pub mod fusion;
+pub mod highlights;
 pub mod intent;
 pub mod key_terms;
 pub mod ledger;

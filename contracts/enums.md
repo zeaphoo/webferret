@@ -21,3 +21,4 @@
 | research | `rejected_sources[].stage` | `score-floor`, `shell-content`, `content-gate` | 67 |
 | search | `results[].fetch_failed` | `stage_timeout`, `timeout`, `total_timeout` | 24 |
 | search | `status` | `partial`, `failed` | 41 |
+| agent | `steps[].action` | `plan`, `search`, `fetch`, `synthesize` | 20 |

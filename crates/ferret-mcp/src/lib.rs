@@ -337,6 +337,38 @@ pub struct ResearchParams {
     pub include_full_markdown: Option<bool>,
 }
 
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+pub struct AgentParams {
+    /// What to gather. Required.
+    pub prompt: String,
+    /// Seed URLs. Fetched before anything a search finds, so they survive the page budget.
+    #[serde(default)]
+    pub urls: Option<Vec<String>>,
+    /// A JSON Schema to extract into. Accepted and refused by name: structured extraction is not
+    /// implemented in this build, so the response carries a `warning` saying so.
+    #[serde(default)]
+    pub schema: Option<serde_json::Value>,
+    /// Pages to fetch. Default 3, cap 100.
+    #[serde(default)]
+    pub max_pages: Option<usize>,
+    /// Wall clock for the whole run. Default 60000, cap 600000.
+    #[serde(default)]
+    pub max_time_ms: Option<u64>,
+    /// Accepted and ignored: this build sends no MCP progress notifications.
+    #[serde(default)]
+    pub stream: Option<bool>,
+    /// An aggregate budget for the whole response, in cl100k tokens.
+    #[serde(default)]
+    pub max_tokens_out: Option<usize>,
+    /// Keep each source's markdown body. Off by default: the evidence excerpts are the answer's
+    /// supporting quotes.
+    #[serde(default)]
+    pub include_full_markdown: Option<bool>,
+    /// Only `numbered` is implemented; the other two are refused by name.
+    #[serde(default)]
+    pub citation_format: Option<String>,
+}
+
 #[tool_router]
 impl WebferretServer {
     #[tool(
@@ -793,6 +825,42 @@ impl WebferretServer {
             )])),
         }
     }
+
+    #[tool(
+        description = "Gather data across the web for a prompt: plan searches, fetch pages, and \
+                       report what was found with one quotable piece of evidence per source. No \
+                       LLM is involved — the result is a listing of the gathered sources, and \
+                       `sampling_supported` is always false, so a caller can tell prose composed \
+                       by a model from prose assembled by a program. `schema` and `citation_format` \
+                       other than `numbered` are refused by name, not silently ignored."
+    )]
+    async fn agent(
+        &self,
+        Parameters(params): Parameters<AgentParams>,
+    ) -> Result<CallToolResult, ErrorData> {
+        self.sweep_watch();
+        let request = ferret_agent::AgentRequest {
+            prompt: params.prompt,
+            urls: params.urls.unwrap_or_default(),
+            max_pages: params.max_pages,
+            max_time_ms: params.max_time_ms,
+            schema: params.schema,
+            max_tokens_out: params.max_tokens_out,
+            include_full_markdown: params.include_full_markdown.unwrap_or(false),
+            stream: params.stream.unwrap_or(false),
+            citation_format: params.citation_format,
+        };
+        if let Err(refusal) = ferret_agent::validate(&request, &self.config) {
+            return Err(ErrorData::invalid_params(
+                refusal.reason.clone(),
+                refusal.hint.map(serde_json::Value::String),
+            ));
+        }
+        let output = ferret_agent::run(&request, &self.search, &self.fetcher).await;
+        Ok(CallToolResult::success(vec![ContentBlock::text(
+            serde_json::to_string_pretty(&output.to_wire()).unwrap_or_else(|_| "{}".into()),
+        )]))
+    }
 }
 
 /// Actions that change stored state, and therefore carry the scheduler caveat.
@@ -892,23 +960,8 @@ pub fn research_json(output: &ferret_research::ResearchOutput) -> serde_json::Va
         "sampling_supported": output.sampling_supported,
     });
     if !output.evidence.is_empty() {
-        value["evidence"] = serde_json::Value::Array(
-            output
-                .evidence
-                .iter()
-                .map(|item| {
-                    serde_json::json!({
-                        "title": item.title,
-                        "url": item.url,
-                        "section_heading": item.section_heading,
-                        "excerpt": item.excerpt,
-                        "score": item.score,
-                        "citation_id": item.citation_id,
-                        "source_span": { "start": item.span_start, "end": item.span_end },
-                    })
-                })
-                .collect(),
-        );
+        value["evidence"] =
+            serde_json::Value::Array(output.evidence.iter().map(|i| i.to_json()).collect());
     }
     if !output.rejected_sources.is_empty() {
         value["rejected_sources"] = serde_json::Value::Array(
@@ -1081,6 +1134,14 @@ pub fn tool_catalogue() -> Vec<ToolSummary> {
             input_schema: serde_json::to_value(schemars::schema_for!(ResearchParams))
                 .unwrap_or(serde_json::Value::Null),
         },
+        ToolSummary {
+            name: "agent",
+            description: "Plan searches, fetch pages, and report what was found with one \
+                          quotable piece of evidence per source. No LLM: `sampling_supported` is \
+                          false and the result is a listing, not prose.",
+            input_schema: serde_json::to_value(schemars::schema_for!(AgentParams))
+                .unwrap_or(serde_json::Value::Null),
+        },
     ]
 }
 
@@ -1095,11 +1156,10 @@ mod tests {
         let catalogue = tool_catalogue();
         assert_eq!(
             catalogue.len(),
-            9,
-            "the reference ships 10 tools and this build ships {} — everything but `agent`. \
-             The count is asserted so a forgotten catalogue entry cannot look like a finished \
-             surface, and so shipping the last one is a visible change rather than a silent \
-             addition",
+            10,
+            "the reference ships 10 tools and this build ships {} — the whole surface. The count \
+             is asserted so a forgotten catalogue entry cannot look like a finished surface, and \
+             so a tool lost to a refactor is a failing test rather than a quieter catalogue",
             catalogue.len()
         );
         for tool in &catalogue {

@@ -234,6 +234,24 @@ pub enum WatchJobStatus {
     Errored,
 }
 
+/// What the agent was doing in one step.
+///
+/// All five appear in the reference's `AgentStep` union. The capture proves `plan`, `search`,
+/// `fetch` and `synthesize`; `extract` appears only on the `schema` path, which this build does
+/// not implement — it is listed source-derived so a step list written by the reference round-trips
+/// instead of failing to parse.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum AgentStepAction {
+    Plan,
+    Search,
+    Fetch,
+    /// Source-derived: the `schema` extraction step, which this build refuses by name.
+    Extract,
+    Synthesize,
+}
+
 /// Which extraction an `extract` call asked for.
 ///
 /// The capture proves `metadata`, `tables` and `selector`. The other three are

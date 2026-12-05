@@ -1,0 +1,100 @@
+{
+  "agents": [
+    {
+      "id": "a01-keyword-plan",
+      "note": "no model, no sampling: the planner falls back to keyword extraction and the result is the deterministic source listing (captured with WIGOLO_RERANKER=none \u2014 the reference default is onnx, which this build has no subprocess for)",
+      "prompt": "what is a visibility map in postgres",
+      "args": [
+        "--max-pages",
+        "3",
+        "--max-time",
+        "45000"
+      ],
+      "env": {
+        "WIGOLO_RERANKER": "none"
+      }
+    },
+    {
+      "id": "a02-explicit-urls",
+      "note": "seed URLs are queued before search results, so the budget truncates search hits and not these (captured with WIGOLO_RERANKER=none \u2014 the reference default is onnx, which this build has no subprocess for)",
+      "prompt": "summarise this page",
+      "args": [
+        "--urls",
+        "https://en.wikipedia.org/wiki/Bloom_filter",
+        "--max-pages",
+        "2",
+        "--max-time",
+        "45000"
+      ],
+      "env": {
+        "WIGOLO_RERANKER": "none"
+      }
+    },
+    {
+      "id": "a03-url-in-prompt",
+      "note": "a URL inside the prompt is extracted by the planner and removed from the keyword query (captured with WIGOLO_RERANKER=none \u2014 the reference default is onnx, which this build has no subprocess for)",
+      "prompt": "summarise https://en.wikipedia.org/wiki/SQLite and note the journal modes",
+      "args": [
+        "--max-pages",
+        "2",
+        "--max-time",
+        "45000"
+      ],
+      "env": {
+        "WIGOLO_RERANKER": "none"
+      }
+    },
+    {
+      "id": "a04-bad-max-pages",
+      "note": "max_pages above the cap is refused, naming the cap (captured with WIGOLO_RERANKER=none \u2014 the reference default is onnx, which this build has no subprocess for)",
+      "prompt": "what is rust",
+      "args": [
+        "--max-pages",
+        "500"
+      ],
+      "env": {
+        "WIGOLO_RERANKER": "none"
+      }
+    },
+    {
+      "id": "a05-bad-max-time",
+      "note": "max_time_ms above the cap is refused, naming the cap (captured with WIGOLO_RERANKER=none \u2014 the reference default is onnx, which this build has no subprocess for)",
+      "prompt": "what is rust",
+      "args": [
+        "--max-time",
+        "700000"
+      ],
+      "env": {
+        "WIGOLO_RERANKER": "none"
+      }
+    },
+    {
+      "id": "a06-ssrf-blocked-url",
+      "note": "a loopback seed URL is refused before it enters the queue \u2014 the agent fetches through the same permissive-fetch guard as `fetch` (captured with WIGOLO_RERANKER=none \u2014 the reference default is onnx, which this build has no subprocess for)",
+      "prompt": "read this page",
+      "args": [
+        "--urls",
+        "http://127.0.0.1:8080/secret"
+      ],
+      "env": {
+        "WIGOLO_RERANKER": "none"
+      }
+    },
+    {
+      "id": "a07-partial-fail",
+      "note": "one seed URL that cannot connect and a page budget of one: every candidate fails, so the answer is a counted attempt plus the partial-fail warning (captured with WIGOLO_RERANKER=none \u2014 the reference default is onnx, which this build has no subprocess for)",
+      "prompt": "summarise the notes",
+      "args": [
+        "--urls",
+        "http://127.0.0.1:9/nothing",
+        "--max-pages",
+        "1",
+        "--max-time",
+        "30000"
+      ],
+      "env": {
+        "WIGOLO_RERANKER": "none"
+      }
+    }
+  ]
+}

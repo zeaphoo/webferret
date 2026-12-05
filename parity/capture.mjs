@@ -179,6 +179,12 @@ function buildWatchArgs(entry) {
   return ['watch', ...(entry.args ?? []), '--json'];
 }
 
+function buildAgentArgs(entry) {
+  const args = ['agent', entry.prompt, '--json'];
+  for (const extra of entry.args ?? []) args.push(extra);
+  return args;
+}
+
 function buildCacheArgs(entry) {
   return ['cache', ...(entry.args ?? []), '--json'];
 }
@@ -215,7 +221,7 @@ function buildFetchArgs(entry, fresh) {
   return args;
 }
 
-function runCapture(entryPath, args, timeoutMs, dataDir = DATA_DIR) {
+function runCapture(entryPath, args, timeoutMs, dataDir = DATA_DIR, extraEnv = {}) {
   const started = Date.now();
   const r = spawnSync(process.execPath, [entryPath, ...args], {
     encoding: 'utf8',
@@ -228,6 +234,11 @@ function runCapture(entryPath, args, timeoutMs, dataDir = DATA_DIR) {
       FORCE_COLOR: '0',
       // Keep the baseline reproducible: no telemetry, no proxy surprises.
       WIGOLO_TELEMETRY: 'off',
+      // Per-fixture pins. A fixture that depends on a reference feature this
+      // port cannot represent (the ONNX reranker, say) names the setting that
+      // turns it off, so the capture records the configuration it was taken in
+      // instead of an environment variable nobody can see.
+      ...(extraEnv ?? {}),
     },
   });
   const durationMs = Date.now() - started;
@@ -272,7 +283,7 @@ console.log(`data dir    : ${DATA_DIR}`);
 
 const tools =
   opts.tool === 'all'
-    ? ['search', 'fetch', 'extract', 'crawl', 'diff', 'find-similar', 'cache', 'watch', 'research']
+    ? ['search', 'fetch', 'extract', 'crawl', 'diff', 'find-similar', 'cache', 'watch', 'research', 'agent']
     : [opts.tool];
 const summary = [];
 
@@ -287,6 +298,7 @@ for (const tool of tools) {
     cache: 'caches',
     watch: 'watches',
     research: 'researches',
+    agent: 'agents',
   }[tool];
   const fixturePath = join(HERE, 'fixtures', `${fixtureName}.json`);
   const fixtures = JSON.parse(readFileSync(fixturePath, 'utf8'));
@@ -299,7 +311,8 @@ for (const tool of tools) {
     fixtures.similars ??
     fixtures.caches ??
     fixtures.watches ??
-    fixtures.researches;
+    fixtures.researches ??
+    fixtures.agents;
   const outDir = join(HERE, 'golden', tool);
   mkdirSync(outDir, { recursive: true });
 
@@ -332,12 +345,15 @@ for (const tool of tools) {
                     ? buildWatchArgs(item)
                     : tool === 'research'
                       ? buildResearchArgs(item)
-                      : buildFetchArgs(item, opts.fresh);
+                      : tool === 'agent'
+                        ? buildAgentArgs(item)
+                        : buildFetchArgs(item, opts.fresh);
     const capture = runCapture(
       entry,
       args,
       opts.timeout,
       tool === 'watch' ? WATCH_DATA_DIR : DATA_DIR,
+      item.env,
     );
 
     const record = {
@@ -353,6 +369,7 @@ for (const tool of tools) {
         exit_code: capture.exitCode,
         timed_out: capture.timedOut,
         spawn_error: capture.spawnError,
+        env: item.env ?? null,
         parse_error: capture.parseError,
         stdout_bytes: capture.stdoutBytes,
       },

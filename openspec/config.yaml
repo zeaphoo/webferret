@@ -28,7 +28,7 @@ context: |
 
   v0.1 is DONE when:
     1. all 10 MCP tools answer, with shapes matching contracts/fields.md;
-    2. shape parity holds over all 71 captures (it holds now — it must not regress);
+    2. shape parity holds over all 133 captures (it holds now — it must not regress);
     3. degradation parity is measured and its residual is documented per origin;
     4. a cache directory is interchangeable with the reference's.
   Ranking parity stays deferred until a clean egress exists; it is never a
@@ -36,7 +36,7 @@ context: |
 
   Stage ledger (keep this current; it is the first thing a new change reads)
   --------------------------------------------------------------------------
-    ✓ establish-contracts    contract captured, generated, guarded; 126/126 shape
+    ✓ establish-contracts    contract captured, generated, guarded; 133/133 shape
     ✓ m0-search-fetch-surfaces  search + fetch end to end, managed browser, MCP, CLI
     ✓ m1-engine-sessions     engine transport; ACCEPTANCE UNMET — negative result
                              recorded in that change's design.md, not tuned away
@@ -55,9 +55,10 @@ context: |
     ✓ m6-cache               four verbs, filtered reads, change detection, token budgets
     ✓ m6a-watch              SSRF guard, job store, lazy scheduler, webhook delivery
     ✓ m7-research            decompose, gate, brief, render; no model claimed
-    → m8-agent               the last tool: a planner/executor loop. Needs a model, so
-                             the keyless answer has to be "no" said usefully
-      m9-serve-ops           REST serve, SSRF policy, doctor/status/verify
+    ✓ m8-agent               plan, gather, quote; the ladder's third rung, named
+    → m9-serve-ops           REST serve, SSRF policy, doctor/status/verify
+      (v0.1 surface complete at ten tools; the remaining work is the serve
+       surface and the ops verbs)
 
   Ordering principle: the unmeasured thing moves up. Storage precedes more search
   engines not because the gap is larger but because nine remaining behaviours are
@@ -71,6 +72,14 @@ context: |
     receiving decoy SERPs where the port gets real results (its own telemetry shows
     it dropping 7-10 raw results as off_query). Do not "fix" that by reproducing its
     failure, and do not treat the old 15/19 target as live.
+  - `agent` has no LLM either, and its answer is the reference's own last rung: a
+    listing with `sampling_supported: false`. Never describe it as synthesis. Its
+    captures are decoy pages too (justfit.app, a forumnailsgilbert appointment
+    page), so its source lists are compared for shape only.
+  - Two `lexical_alignment` functions coexist on purpose: `ferret_search::score`'s is
+    the off-query guard whose threshold produced 13/19; `ferret_agent::rank`'s is the
+    reference's brand-collision measure. Merging them would move a recorded number
+    without evidence. Recorded in `m8-agent` D3.
   - `research` has no LLM: the report is a deterministic brief and `sampling_supported`
     is false. Do not describe it as synthesis. Its sources on this host are decoys in
     both implementations, so no ranking claim is made for it.

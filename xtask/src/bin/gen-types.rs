@@ -79,6 +79,7 @@ fn main() -> Result<()> {
         "cache",
         "watch",
         "research",
+        "agent",
     ] {
         let code = generate(&inventory, tool)?;
         // A tool name with a hyphen in it is not a Rust module name.
@@ -300,10 +301,14 @@ fn emit_structs(out: &mut String, node: &Node, tool: &str) -> Result<()> {
         }
 
         if let Some((_, _, _, skip)) = exact {
-            writeln!(
-                out,
-                "    #[serde(default, skip_serializing_if = \"{skip}\")]"
-            )?;
+            // An override with no skip predicate is a plain type correction — the field is
+            // always serialised, so defaulting or skipping it would change the wire.
+            if !skip.is_empty() {
+                writeln!(
+                    out,
+                    "    #[serde(default, skip_serializing_if = \"{skip}\")]"
+                )?;
+            }
         } else if conditional {
             writeln!(
                 out,
@@ -366,6 +371,13 @@ const TOOL_STRUCT_NAMES: &[(&str, &str, &str)] = &[
         "brief.sections.comparison.tradeoffs[]",
         "ComparisonTradeoff",
     ),
+    // `agent` reports its own evidence and sources; the shared names would otherwise hand it
+    // search's `SearchResultItem` for `sources[]` and the wrong root struct.
+    ("agent", "", "AgentOutput"),
+    ("agent", "sources[]", "AgentSource"),
+    ("agent", "steps[]", "AgentStep"),
+    ("agent", "evidence[]", "EvidenceItem"),
+    ("agent", "evidence[].source_span", "SourceSpan"),
     ("watch", "", "WatchOutput"),
     ("watch", "jobs[]", "WatchJob"),
     ("watch", "job", "WatchJob"),
@@ -397,6 +409,7 @@ fn struct_name(path: &str, tool: &str) -> Result<String> {
                 "cache" => "CacheOutput",
                 "watch" => "WatchOutput",
                 "research" => "ResearchOutput",
+                "agent" => "AgentOutput",
                 other => other,
             },
         ),
@@ -520,6 +533,7 @@ const TYPE_OVERRIDES: &[(&str, &str, &str)] = &[
         "brief.sections.overview.cross_references[].confidence",
         "ResearchConfidence",
     ),
+    ("agent", "steps[].action", "AgentStepAction"),
     ("fetch", "fetch_method", "FetchMethod"),
     ("watch", "jobs[].status", "WatchJobStatus"),
     ("watch", "job.status", "WatchJobStatus"),
@@ -582,10 +596,29 @@ const EXACT_TYPES: &[(&str, &str, &str, &str)] = &[
         "TriState<crate::types::fetch::ContentCompleteness>",
         "TriState::is_absent",
     ),
+    // The capture cannot prove this one and is actively misleading about it: every agent capture
+    // went through the keyless path, where the score is the source's `relevance_score` of `1.0`,
+    // and `JSON.stringify(1.0)` is `1`. Seven instances of `1` typed the field `integer`. The
+    // reference declares `score: number` and its reranked path emits `7.762514114379883`, so the
+    // honest type is a float and the capture is what is narrow here, not the wire.
+    ("agent", "evidence[].score", "f64", ""),
 ];
 
 /// Doc-comment overrides for fields whose generic wording would be misleading.
 const COMMENT_OVERRIDES: &[(&str, &str, &str)] = &[
+    (
+        "agent",
+        "evidence[].score",
+        "the reference's `number`, typed `integer` by seven keyless captures — every one of them \
+     scored the fallback's `relevance_score` of `1.0`, and `JSON.stringify(1.0)` is `1`. See \
+     EXACT_TYPES: the field is a float, which is what a reranked reference emits",
+    ),
+    (
+        "agent",
+        "warning",
+        "OPTIONAL-BY-SOURCE: a partial failure the caller can act on — every fetch failing, or \
+     a requested `schema` that could not be honoured. Absent when the run went as asked",
+    ),
     (
         "cache",
         "changes[].error",

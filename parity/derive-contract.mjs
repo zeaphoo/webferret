@@ -48,7 +48,7 @@ const CONTRACTS = join(ROOT, 'contracts');
 const CHECK = process.argv.includes('--check');
 const OUT = CHECK ? mkdtempSync(join(tmpdir(), 'ferret-contract-')) : CONTRACTS;
 
-const TOOLS = ['search', 'fetch', 'extract', 'crawl', 'diff', 'find-similar', 'cache', 'watch', 'research'];
+const TOOLS = ['search', 'fetch', 'extract', 'crawl', 'diff', 'find-similar', 'cache', 'watch', 'research', 'agent'];
 
 // ---------------------------------------------------------------- walk
 
@@ -227,6 +227,7 @@ function assertCaptureComplete(tools) {
     cache: 'caches',
     watch: 'watches',
     research: 'researches',
+    agent: 'agents',
   };
   const missing = [];
   for (const tool of tools) {
@@ -279,11 +280,13 @@ const rows = [...allPaths].filter((p) => !p.endsWith('[]')).sort().map((path) =>
   const typesByTool = {};
   const presence = {};
   const samples = new Set();
+  const samplesByTool = {};
   for (const tool of TOOLS) {
     const acc = accs[tool];
     if (!acc.present.has(path) && !acc.types.has(path)) continue;
     typesByTool[tool] = [...(acc.types.get(path) ?? [])].sort();
     presence[tool] = presenceOf(acc, path);
+    samplesByTool[tool] = [...(acc.samples.get(path) ?? [])].slice(0, 4);
     for (const s of acc.samples.get(path) ?? []) samples.add(s);
   }
   return {
@@ -291,6 +294,10 @@ const rows = [...allPaths].filter((p) => !p.endsWith('[]')).sort().map((path) =>
     types: [...new Set(Object.values(typesByTool).flat())].sort(),
     types_by_tool: typesByTool,
     presence,
+    // Per tool as well as unioned. Unioned alone was misleading: `agent`'s `warning` sample was
+    // "all engines failed or no results", which is `search`'s sentence. A sample is evidence for
+    // the type beside it, and evidence from a different tool is not evidence.
+    samples_by_tool: samplesByTool,
     samples: [...samples].slice(0, 4),
   };
 });
@@ -380,7 +387,7 @@ function renderFields(tool) {
   ];
   for (const r of toolRows) {
     const presence = ((r.presence[tool] ?? 0) * 100).toFixed(0);
-    const sample = (r.samples[0] ?? '').replace(/\|/g, '\\|');
+    const sample = (r.samples_by_tool?.[tool]?.[0] ?? r.samples[0] ?? '').replace(/\|/g, '\\|');
     lines.push(`| \`${r.path}\` | ${r.types_by_tool[tool].join(' \\| ')} | ${presence}% | ${sample} |`);
   }
   return lines.join('\n');

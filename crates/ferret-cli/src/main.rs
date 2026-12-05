@@ -210,6 +210,31 @@ enum Command {
         #[arg(long)]
         json: bool,
     },
+    /// Gather data across the web for a prompt (no LLM; the answer is a listing)
+    Agent {
+        prompt: Vec<String>,
+        /// Comma-separated seed URLs, fetched before anything a search finds
+        #[arg(long)]
+        urls: Option<String>,
+        /// Pages to fetch (default 3, cap 100)
+        #[arg(long)]
+        max_pages: Option<usize>,
+        /// Wall clock for the whole run in milliseconds (default 60000, cap 600000)
+        #[arg(long)]
+        max_time: Option<u64>,
+        /// A JSON Schema to extract into. Structurally refused: not implemented in this build
+        #[arg(long)]
+        schema: Option<String>,
+        /// An aggregate budget for the whole response, in tokens
+        #[arg(long)]
+        max_tokens_out: Option<usize>,
+        /// Keep each source's markdown body
+        #[arg(long)]
+        include_full_markdown: bool,
+        /// Emit one JSON document on stdout
+        #[arg(long)]
+        json: bool,
+    },
     /// Watch URLs for changes: add, list, run, pause, resume, rm
     Watch {
         #[command(subcommand)]
@@ -755,6 +780,67 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
                     Ok(ExitCode::from(EXIT_USAGE))
                 }
             }
+        }
+
+        Command::Agent {
+            prompt,
+            urls,
+            max_pages,
+            max_time,
+            schema,
+            max_tokens_out,
+            include_full_markdown,
+            json,
+        } => {
+            let prompt = prompt.join(" ").trim().to_string();
+            let request = ferret_agent::AgentRequest {
+                prompt,
+                urls: urls
+                    .map(|u| {
+                        u.split(',')
+                            .map(|s| s.trim().to_string())
+                            .filter(|s| !s.is_empty())
+                            .collect()
+                    })
+                    .unwrap_or_default(),
+                max_pages,
+                max_time_ms: max_time,
+                schema: match schema {
+                    Some(raw) => serde_json::from_str(&raw).ok(),
+                    None => None,
+                },
+                max_tokens_out,
+                include_full_markdown,
+                stream: false,
+                citation_format: None,
+            };
+            if let Err(refusal) = ferret_agent::validate(&request, &config) {
+                if json {
+                    print_json(&serde_json::json!({
+                        "result": "",
+                        "sources": [],
+                        "pages_fetched": 0,
+                        "steps": [],
+                        "total_time_ms": 0,
+                        "sampling_supported": false,
+                        "error": refusal.reason,
+                    }))?;
+                }
+                eprintln!("ferret: {}", refusal.reason);
+                return Ok(ExitCode::from(EXIT_USAGE));
+            }
+            let fetcher = Fetcher::from_config(&config)?;
+            let search = build_search(&config);
+            let output = ferret_agent::run(&request, &search, &fetcher).await;
+            if json {
+                print_json(&serde_json::to_value(output.to_wire())?)?;
+            } else {
+                println!("{}", output.result);
+                if let Some(warning) = &output.warning {
+                    eprintln!("ferret: {warning}");
+                }
+            }
+            Ok(ExitCode::SUCCESS)
         }
 
         Command::Tools { json } => {

@@ -24,6 +24,7 @@ use std::sync::LazyLock;
 use regex::Regex;
 
 use crate::decompose::QueryType;
+use ferret_search::evidence::collapse_whitespace;
 
 /// How many highlights a brief carries.
 pub const MAX_HIGHLIGHTS: usize = 12;
@@ -33,35 +34,13 @@ const MAX_CROSS_REFS: usize = 10;
 const MIN_PHRASE_LEN: usize = 4;
 const MAX_TRADEOFFS: usize = 8;
 const MAX_TRADEOFF_LEN: usize = 280;
-const MAX_PASSAGE_LENGTH: usize = 500;
-const MIN_PASSAGE_LENGTH: usize = 50;
-
-/// One source as the pipeline knows it, after fetching.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Source {
-    pub url: String,
-    pub title: String,
-    pub markdown: String,
-    pub relevance_score: f64,
-    pub fetched: bool,
-    pub fetch_error: Option<String>,
-    /// A `shell` capture is a page whose frame arrived before its content.
-    pub content_level: Option<String>,
-}
-
-/// A quoted passage with the source it came from.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Highlight {
-    pub text: String,
-    /// 1-based index into the **fetched** view — see the module note.
-    pub source_index: usize,
-    pub relevance_score: f64,
-    pub source_url: String,
-    pub source_title: String,
-    pub section_heading: Option<String>,
-    pub span_start: usize,
-    pub span_end: usize,
-}
+// The highlight machinery moved to `ferret-search::highlights` when `agent` needed the same
+// code the reference shares between three tools. Re-exported so this module's surface — and the
+// tests that pin the reference's 1-based highlight index — keep pointing at one implementation.
+pub use ferret_search::highlights::{
+    Highlight, MAX_PASSAGE_LENGTH, MIN_PASSAGE_LENGTH, Passage, Source, extract_highlights,
+    split_into_passages,
+};
 
 /// Degrees of agreement between sources.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -429,10 +408,6 @@ pub fn strip_research_chrome(text: &str) -> String {
     MULTISPACE.replace_all(&out, " ").trim().to_string()
 }
 
-fn collapse_whitespace(text: &str) -> String {
-    text.split_whitespace().collect::<Vec<_>>().join(" ")
-}
-
 /// Phrases three consecutive words long that two or more sources use.
 ///
 /// Chrome is stripped first, or shared boilerplate (avatar URLs, "view image in full size")
@@ -722,147 +697,6 @@ fn split_sentences(text: &str) -> Vec<String> {
     let trimmed = current.trim().to_string();
     if trimmed.chars().count() >= 20 {
         out.push(trimmed);
-    }
-    out
-}
-
-/// A passage of a source, with the offsets it came from.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Passage {
-    pub text: String,
-    pub char_start: usize,
-    pub char_end: usize,
-}
-
-fn should_keep_passage(trimmed: &str) -> bool {
-    if trimmed.chars().count() < MIN_PASSAGE_LENGTH {
-        return false;
-    }
-    if trimmed.starts_with('#') || trimmed.starts_with('|') || trimmed.starts_with("```") {
-        return false;
-    }
-    if trimmed.starts_with("- ") && trimmed.chars().count() <= 120 {
-        return false;
-    }
-    true
-}
-
-/// Split a markdown body into paragraphs that could be a highlight, keeping char offsets so a
-/// highlight can point back at the original text.
-pub fn split_into_passages(markdown: &str) -> Vec<Passage> {
-    if markdown.is_empty() {
-        return Vec::new();
-    }
-    let bytes = markdown.as_bytes();
-    let mut out = Vec::new();
-    let mut block_start = 0usize;
-
-    let mut consider = |raw_start: usize, raw_end: usize| {
-        if raw_end <= raw_start {
-            return;
-        }
-        let raw = &markdown[raw_start..raw_end];
-        let leading = raw.len() - raw.trim_start().len();
-        let trailing_len = raw.trim_end().len();
-        if trailing_len <= leading {
-            return;
-        }
-        let start = raw_start + leading;
-        let end = raw_start + trailing_len;
-        let trimmed = &markdown[start..end];
-        if !should_keep_passage(trimmed) {
-            return;
-        }
-        let text: String = trimmed.chars().take(MAX_PASSAGE_LENGTH).collect();
-        out.push(Passage {
-            char_end: start + text.len(),
-            text,
-            char_start: start,
-        });
-    };
-
-    let mut i = 0usize;
-    while i < bytes.len() {
-        if bytes[i] == b'\n' {
-            let mut j = i;
-            while j < bytes.len() && bytes[j] == b'\n' {
-                j += 1;
-            }
-            if j - i >= 2 {
-                consider(block_start, i);
-                block_start = j;
-            }
-            i = j;
-            continue;
-        }
-        i += 1;
-    }
-    consider(block_start, markdown.len());
-    out
-}
-
-/// The nearest preceding heading for a passage, or `None` before the first one.
-fn heading_for(markdown: &str, char_start: usize) -> Option<String> {
-    let mut nearest: Option<String> = None;
-    let mut offset = 0usize;
-    for line in markdown.split_inclusive('\n') {
-        if offset > char_start {
-            break;
-        }
-        let trimmed = line.trim_start();
-        if let Some(rest) = trimmed.strip_prefix('#') {
-            let text = rest.trim_start_matches('#').trim().to_string();
-            if !text.is_empty() {
-                nearest = Some(text);
-            }
-        }
-        offset += line.len();
-    }
-    nearest
-}
-
-/// Highlights: the best passages across all fetched sources.
-///
-/// The reference prefers a cross-encoder and falls back to each source's first passage. There is
-/// no reranker here, so the fallback is the whole path — and it is the reference's own fallback,
-/// not an approximation of it.
-pub fn extract_highlights(question: &str, sources: &[&Source], max: usize) -> Vec<Highlight> {
-    let _ = question;
-    let mut out = Vec::new();
-    for (idx, source) in sources.iter().enumerate() {
-        if out.len() >= max {
-            break;
-        }
-        let passages = split_into_passages(&source.markdown);
-        if let Some(first) = passages.first() {
-            let text: String = first.text.chars().take(MAX_PASSAGE_LENGTH).collect();
-            out.push(Highlight {
-                source_index: idx + 1,
-                relevance_score: source.relevance_score,
-                source_url: source.url.clone(),
-                source_title: source.title.clone(),
-                section_heading: heading_for(&source.markdown, first.char_start),
-                span_start: first.char_start,
-                span_end: first.char_start + text.len(),
-                text,
-            });
-            continue;
-        }
-        let snippet = collapse_whitespace(&source.markdown);
-        if snippet.is_empty() {
-            continue;
-        }
-        let text: String = snippet.chars().take(MAX_PASSAGE_LENGTH).collect();
-        out.push(Highlight {
-            source_index: idx + 1,
-            relevance_score: source.relevance_score,
-            source_url: source.url.clone(),
-            source_title: source.title.clone(),
-            section_heading: None,
-            span_start: 0,
-            span_end: text.len(),
-            text,
-        });
     }
     out
 }

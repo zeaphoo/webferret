@@ -935,11 +935,31 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "da7c62ceae207dd37ea5b845da6a0696c799f85e97da1ab5b7910be3c1c80223"
 
 [[package]]
+name = "ferret-agent"
+version = "0.1.0"
+dependencies = [
+ "ferret-config",
+ "ferret-core",
+ "ferret-fetch",
+ "ferret-http",
+ "ferret-search",
+ "ferret-store",
+ "futures-util",
+ "regex",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+ "url",
+]
+
+[[package]]
 name = "ferret-cli"
 version = "0.1.0"
 dependencies = [
  "anyhow",
  "clap",
+ "ferret-agent",
  "ferret-config",
  "ferret-core",
  "ferret-fetch",
@@ -1025,6 +1045,7 @@ name = "ferret-mcp"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "ferret-agent",
  "ferret-config",
  "ferret-core",
  "ferret-fetch",
@@ -1083,6 +1104,7 @@ dependencies = [
  "scraper",
  "serde",
  "serde_json",
+ "sha1 0.10.7",
  "thiserror 2.0.21",
  "tokio",
  "tokio-util",

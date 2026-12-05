@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-05T13:47:33.710Z",
+  "generated_at": "2026-12-05T14:50:31.420Z",
   "source": "reference capture (0.3.5)",
   "presence_model": "instance-based: presence = instances where the key exists / instances of the parent. A zero denominator yields 1.0 (always present).",
   "tools": {
@@ -38,6 +38,10 @@
     "research": {
       "runs": 7,
       "parsed": 7
+    },
+    "agent": {
+      "runs": 7,
+      "parsed": 7
     }
   },
   "fields": [
@@ -54,6 +58,9 @@
       "presence": {
         "search": 0.0975609756097561
       },
+      "samples_by_tool": {
+        "search": []
+      },
       "samples": []
     },
     {
@@ -69,6 +76,9 @@
       "presence": {
         "search": 1
       },
+      "samples_by_tool": {
+        "search": []
+      },
       "samples": []
     },
     {
@@ -83,6 +93,11 @@
       },
       "presence": {
         "search": 1
+      },
+      "samples_by_tool": {
+        "search": [
+          "true"
+        ]
       },
       "samples": [
         "true"
@@ -100,6 +115,12 @@
       },
       "presence": {
         "search": 1
+      },
+      "samples_by_tool": {
+        "search": [
+          "query \"next\" is lexically close to \"next\" — a popular dev term; results may be drawn from…",
+          "query \"Phoenix framework deployment\" pairs the entity \"Phoenix\" with a generic term — the…"
+        ]
       },
       "samples": [
         "query \"next\" is lexically close to \"next\" — a popular dev term; results may be drawn from…",
@@ -121,6 +142,14 @@
       "presence": {
         "search": 1
       },
+      "samples_by_tool": {
+        "search": [
+          "next React hook",
+          "\"next\" documentation",
+          "next api reference",
+          "\"Phoenix\" framework deployment"
+        ]
+      },
       "samples": [
         "next React hook",
         "\"next\" documentation",
@@ -141,6 +170,9 @@
       "presence": {
         "research": 1
       },
+      "samples_by_tool": {
+        "research": []
+      },
       "samples": []
     },
     {
@@ -158,6 +190,9 @@
       "presence": {
         "research": 1
       },
+      "samples_by_tool": {
+        "research": []
+      },
       "samples": []
     },
     {
@@ -172,6 +207,14 @@
       },
       "presence": {
         "research": 1
+      },
+      "samples_by_tool": {
+        "research": [
+          "-11.459182739257812",
+          "-11.47126293182373",
+          "-11.473577499389648",
+          "-11.478137016296387"
+        ]
       },
       "samples": [
         "-11.459182739257812",
@@ -195,6 +238,14 @@
       "presence": {
         "research": 1
       },
+      "samples_by_tool": {
+        "research": [
+          "Low Intensity Workout Videos",
+          "Body Sculpting Workout Videos",
+          "Cardio Workout Videos",
+          "Join Seville"
+        ]
+      },
       "samples": [
         "Low Intensity Workout Videos",
         "Body Sculpting Workout Videos",
@@ -214,6 +265,14 @@
       },
       "presence": {
         "research": 1
+      },
+      "samples_by_tool": {
+        "research": [
+          "1",
+          "3",
+          "4",
+          "2"
+        ]
       },
       "samples": [
         "1",
@@ -235,6 +294,9 @@
       "presence": {
         "research": 1
       },
+      "samples_by_tool": {
+        "research": []
+      },
       "samples": []
     },
     {
@@ -249,6 +311,14 @@
       },
       "presence": {
         "research": 1
+      },
+      "samples_by_tool": {
+        "research": [
+          "2375",
+          "138",
+          "1290",
+          "1575"
+        ]
       },
       "samples": [
         "2375",
@@ -270,6 +340,14 @@
       "presence": {
         "research": 1
       },
+      "samples_by_tool": {
+        "research": [
+          "2285",
+          "47",
+          "1207",
+          "1508"
+        ]
+      },
       "samples": [
         "2285",
         "47",
@@ -289,6 +367,14 @@
       },
       "presence": {
         "research": 1
+      },
+      "samples_by_tool": {
+        "research": [
+          "Workout Videos - Free Home Workout Videos for All Fitness Levels and Goals",
+          "Seville Golf & Country Club | Premier Private Club in Phoenix, AZ",
+          "Domino's Home Page - Domino's Pizza, Order Pizza Online for Delivery",
+          "Fakultet elektrotehnike, Univerzitet u Tuzli"
+        ]
       },
       "samples": [
         "Workout Videos - Free Home Workout Videos for All Fitness Levels and Goals",
@@ -310,6 +396,14 @@
       "presence": {
         "research": 1
       },
+      "samples_by_tool": {
+        "research": [
+          "https://justfit.app/videos",
+          "https://www.invitedclubs.com/clubs/seville-golf-country-club",
+          "https://www.dominos.com/en/pages/order/menu?#!/menu/category/viewall/",
+          "https://groups.google.com/a/fet.ba/g/oglasi"
+        ]
+      },
       "samples": [
         "https://justfit.app/videos",
         "https://www.invitedclubs.com/clubs/seville-golf-country-club",
@@ -329,6 +423,14 @@
       },
       "presence": {
         "research": 1
+      },
+      "samples_by_tool": {
+        "research": [
+          "![chevron](https://justfit.app/img/chevron.png)](https://justfit.app/videos/low-intensity)",
+          "![chevron](https://justfit.app/img/chevron.png)](https://justfit.app/videos/body-sculptin…",
+          "![chevron](https://justfit.app/img/chevron.png)](https://justfit.app/videos/cardio)",
+          "[Energized Euphoria](https://justfit.app/videos/energized-euphoria)"
+        ]
       },
       "samples": [
         "![chevron](https://justfit.app/img/chevron.png)](https://justfit.app/videos/low-intensity)",
@@ -350,6 +452,9 @@
       "presence": {
         "research": 1
       },
+      "samples_by_tool": {
+        "research": []
+      },
       "samples": []
     },
     {
@@ -365,6 +470,9 @@
       "presence": {
         "research": 1
       },
+      "samples_by_tool": {
+        "research": []
+      },
       "samples": []
     },
     {
@@ -379,6 +487,11 @@
       },
       "presence": {
         "research": 1
+      },
+      "samples_by_tool": {
+        "research": [
+          "3000"
+        ]
       },
       "samples": [
         "3000"
@@ -396,6 +509,13 @@
       },
       "presence": {
         "research": 1
+      },
+      "samples_by_tool": {
+        "research": [
+          "concept",
+          "how-to",
+          "comparison"
+        ]
       },
       "samples": [
         "concept",
@@ -416,6 +536,9 @@
       "presence": {
         "research": 1
       },
+      "samples_by_tool": {
+        "research": []
+      },
       "samples": []
     },
     {
@@ -431,6 +554,9 @@
       "presence": {
         "research": 0.4
       },
+      "samples_by_tool": {
+        "research": []
+      },
       "samples": []
     },
     {
@@ -445,6 +571,9 @@
       },
       "presence": {
         "research": 1
+      },
+      "samples_by_tool": {
+        "research": []
       },
       "samples": []
     },
@@ -462,6 +591,12 @@
       },
       "presence": {
         "research": 1
+      },
+      "samples_by_tool": {
+        "research": [
+          "sqlite",
+          "duckdb"
+        ]
       },
       "samples": [
         "sqlite",
@@ -481,6 +616,9 @@
       "presence": {
         "research": 1
       },
+      "samples_by_tool": {
+        "research": []
+      },
       "samples": []
     },
     {
@@ -497,6 +635,14 @@
       },
       "presence": {
         "research": 1
+      },
+      "samples_by_tool": {
+        "research": [
+          "Limited coverage for: \"what is the postgres visibility map\"",
+          "Limited coverage for: \"the postgres visibility map definition overview\"",
+          "Limited coverage for: \"the postgres visibility map how it works architecture\"",
+          "Limited coverage for: \"how to run sqlite in wal mode\""
+        ]
       },
       "samples": [
         "Limited coverage for: \"what is the postgres visibility map\"",
@@ -518,6 +664,9 @@
       "presence": {
         "research": 1
       },
+      "samples_by_tool": {
+        "research": []
+      },
       "samples": []
     },
     {
@@ -535,6 +684,9 @@
       "presence": {
         "research": 1
       },
+      "samples_by_tool": {
+        "research": []
+      },
       "samples": []
     },
     {
@@ -549,6 +701,11 @@
       },
       "presence": {
         "research": 1
+      },
+      "samples_by_tool": {
+        "research": [
+          "medium"
+        ]
       },
       "samples": [
         "medium"
@@ -566,6 +723,14 @@
       },
       "presence": {
         "research": 1
+      },
+      "samples_by_tool": {
+        "research": [
+          "blocked network security",
+          "security continue reddit",
+          "reddit account developer",
+          "developer token think"
+        ]
       },
       "samples": [
         "blocked network security",
@@ -589,6 +754,13 @@
       "presence": {
         "research": 1
       },
+      "samples_by_tool": {
+        "research": [
+          "0",
+          "1",
+          "6"
+        ]
+      },
       "samples": [
         "0",
         "1",
@@ -608,6 +780,9 @@
       "presence": {
         "research": 1
       },
+      "samples_by_tool": {
+        "research": []
+      },
       "samples": []
     },
     {
@@ -624,6 +799,14 @@
       },
       "presence": {
         "research": 1
+      },
+      "samples_by_tool": {
+        "research": [
+          "what is the postgres visibility map",
+          "the postgres visibility map definition overview",
+          "the postgres visibility map how it works architecture",
+          "how to run sqlite in wal mode"
+        ]
       },
       "samples": [
         "what is the postgres visibility map",
@@ -645,6 +828,11 @@
       "presence": {
         "research": 1
       },
+      "samples_by_tool": {
+        "research": [
+          "40000"
+        ]
+      },
       "samples": [
         "40000"
       ]
@@ -661,6 +849,13 @@
       },
       "presence": {
         "find-similar": 1
+      },
+      "samples_by_tool": {
+        "find-similar": [
+          "3",
+          "0",
+          "2"
+        ]
       },
       "samples": [
         "3",
@@ -681,6 +876,11 @@
       "presence": {
         "find-similar": 0.16666666666666666
       },
+      "samples_by_tool": {
+        "find-similar": [
+          "true"
+        ]
+      },
       "samples": [
         "true"
       ]
@@ -697,6 +897,11 @@
       },
       "presence": {
         "fetch": 1
+      },
+      "samples_by_tool": {
+        "fetch": [
+          "false"
+        ]
       },
       "samples": [
         "false"
@@ -715,6 +920,11 @@
       "presence": {
         "fetch": 0.06666666666666667
       },
+      "samples_by_tool": {
+        "fetch": [
+          "behavioral"
+        ]
+      },
       "samples": [
         "behavioral"
       ]
@@ -731,6 +941,12 @@
       },
       "presence": {
         "diff": 1
+      },
+      "samples_by_tool": {
+        "diff": [
+          "true",
+          "false"
+        ]
       },
       "samples": [
         "true",
@@ -752,6 +968,9 @@
       "presence": {
         "cache": 0.1
       },
+      "samples_by_tool": {
+        "cache": []
+      },
       "samples": []
     },
     {
@@ -766,6 +985,11 @@
       },
       "presence": {
         "cache": 1
+      },
+      "samples_by_tool": {
+        "cache": [
+          "false"
+        ]
       },
       "samples": [
         "false"
@@ -783,6 +1007,12 @@
       },
       "presence": {
         "cache": 1
+      },
+      "samples_by_tool": {
+        "cache": [
+          "bd085d1a78086ff0d64797dbe155d81284274df41444a389fc67780acb371aef",
+          "959be13b03d31b4025b694bc7b6fa93c0b502e88e3296d0ab0a3ad620fb96f87"
+        ]
       },
       "samples": [
         "bd085d1a78086ff0d64797dbe155d81284274df41444a389fc67780acb371aef",
@@ -802,6 +1032,11 @@
       "presence": {
         "cache": 1
       },
+      "samples_by_tool": {
+        "cache": [
+          "no router available for re-fetch"
+        ]
+      },
       "samples": [
         "no router available for re-fetch"
       ]
@@ -818,6 +1053,12 @@
       },
       "presence": {
         "cache": 1
+      },
+      "samples_by_tool": {
+        "cache": [
+          "https://www.postgresql.org/docs/current/logical-replication.html",
+          "https://www.postgresql.org/docs/current/high-availability.html"
+        ]
       },
       "samples": [
         "https://www.postgresql.org/docs/current/logical-replication.html",
@@ -839,6 +1080,9 @@
       "presence": {
         "watch": 0.15384615384615385
       },
+      "samples_by_tool": {
+        "watch": []
+      },
       "samples": []
     },
     {
@@ -853,6 +1097,11 @@
       },
       "presence": {
         "watch": 1
+      },
+      "samples_by_tool": {
+        "watch": [
+          "false"
+        ]
       },
       "samples": [
         "false"
@@ -871,6 +1120,11 @@
       "presence": {
         "watch": 1
       },
+      "samples_by_tool": {
+        "watch": [
+          "0a080719be9fbb82a86a45b80dc8c2a430fbe17dc93d23758debac092864d00f"
+        ]
+      },
       "samples": [
         "0a080719be9fbb82a86a45b80dc8c2a430fbe17dc93d23758debac092864d00f"
       ]
@@ -887,6 +1141,11 @@
       },
       "presence": {
         "watch": 1
+      },
+      "samples_by_tool": {
+        "watch": [
+          "https://example.com/watch-check"
+        ]
       },
       "samples": [
         "https://example.com/watch-check"
@@ -912,6 +1171,10 @@
         "search": 0.0975609756097561,
         "research": 1
       },
+      "samples_by_tool": {
+        "search": [],
+        "research": []
+      },
       "samples": []
     },
     {
@@ -926,6 +1189,14 @@
       },
       "presence": {
         "search": 0.675
+      },
+      "samples_by_tool": {
+        "search": [
+          "526615ea1a68",
+          "5fdc6c37507c",
+          "bb9937effd98",
+          "e45760b8112a"
+        ]
       },
       "samples": [
         "526615ea1a68",
@@ -951,6 +1222,20 @@
         "search": 1,
         "research": 1
       },
+      "samples_by_tool": {
+        "search": [
+          "1",
+          "2",
+          "3",
+          "4"
+        ],
+        "research": [
+          "1",
+          "2",
+          "3",
+          "4"
+        ]
+      },
       "samples": [
         "1",
         "2",
@@ -974,6 +1259,20 @@
       "presence": {
         "search": 1,
         "research": 1
+      },
+      "samples_by_tool": {
+        "search": [
+          "The JSON.parse() static method parses a JSON string, constructing the JavaScript value or…",
+          "I am new to Rust. I am trying to parse a JSON file and store the data as objects in rust.…",
+          "How can I force serde to parse a JSON Number as a Rust u16 type? Below I parse a JSON fil…",
+          "I have the JSON data below and I need to parse it using Rust. Using serde, I can access s…"
+        ],
+        "research": [
+          "## Body Sculpting Workout Videos View all [ Back Workout Videos Quick Back Workout 76 Cal…",
+          "You've been blocked by network security. To continue, log in to your Reddit account or us…",
+          "## A New Chapter at Seville The Sports Club transformation is complete, bringing new ener…",
+          "## Discover The World Of Domino's ### North America * Canada * Mexico * United States ###…"
+        ]
       },
       "samples": [
         "The JSON.parse() static method parses a JSON string, constructing the JavaScript value or…",
@@ -999,6 +1298,20 @@
         "search": 1,
         "research": 1
       },
+      "samples_by_tool": {
+        "search": [
+          "JSON.parse()",
+          "How to parse this JSON file in Rust using serde?",
+          "Force Rust serde to deserialize JSON Number to u16",
+          "How to filter a multidimensional array in Rust?"
+        ],
+        "research": [
+          "Workout Videos - Free Home Workout Videos for All Fitness Levels and Goals",
+          "BingQuizAnswers - Reddit",
+          "BingHomepageQuiz - Reddit",
+          "Seville Golf & Country Club | Premier Private Club in Phoenix, AZ"
+        ]
+      },
       "samples": [
         "JSON.parse()",
         "How to parse this JSON file in Rust using serde?",
@@ -1023,6 +1336,20 @@
         "search": 1,
         "research": 1
       },
+      "samples_by_tool": {
+        "search": [
+          "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON/par…",
+          "https://stackoverflow.com/questions/75553500/how-to-parse-this-json-file-in-rust-using-se…",
+          "https://stackoverflow.com/questions/79509762/force-rust-serde-to-deserialize-json-number-…",
+          "https://stackoverflow.com/questions/78130637/how-to-filter-a-multidimensional-array-in-ru…"
+        ],
+        "research": [
+          "https://justfit.app/videos",
+          "https://www.reddit.com/r/BingQuizAnswers/hot/",
+          "https://www.reddit.com/r/BingHomepageQuiz/about/",
+          "https://www.invitedclubs.com/clubs/seville-golf-country-club"
+        ]
+      },
       "samples": [
         "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON/par…",
         "https://stackoverflow.com/questions/75553500/how-to-parse-this-json-file-in-rust-using-se…",
@@ -1043,6 +1370,12 @@
       "presence": {
         "find-similar": 1
       },
+      "samples_by_tool": {
+        "find-similar": [
+          "Embeddings unavailable or index empty (cached pages have not been embedded yet). Falling …",
+          "Only 2 cache matches for this concept query (cache has 51 pages overall). The result is a…"
+        ]
+      },
       "samples": [
         "Embeddings unavailable or index empty (cached pages have not been embedded yet). Falling …",
         "Only 2 cache matches for this concept query (cache has 51 pages overall). The result is a…"
@@ -1061,6 +1394,9 @@
       "presence": {
         "fetch": 0.26666666666666666
       },
+      "samples_by_tool": {
+        "fetch": []
+      },
       "samples": []
     },
     {
@@ -1075,6 +1411,12 @@
       },
       "presence": {
         "fetch": 1
+      },
+      "samples_by_tool": {
+        "fetch": [
+          "partial",
+          "full"
+        ]
       },
       "samples": [
         "partial",
@@ -1094,6 +1436,12 @@
       "presence": {
         "fetch": 1
       },
+      "samples_by_tool": {
+        "fetch": [
+          "thin_content",
+          "content_verified"
+        ]
+      },
       "samples": [
         "thin_content",
         "content_verified"
@@ -1112,6 +1460,12 @@
       "presence": {
         "fetch": 1
       },
+      "samples_by_tool": {
+        "fetch": [
+          "budget",
+          "probe"
+        ]
+      },
       "samples": [
         "budget",
         "probe"
@@ -1129,6 +1483,14 @@
       },
       "presence": {
         "fetch": 0.8
+      },
+      "samples_by_tool": {
+        "fetch": [
+          "f61006e714f7b7254f8ba17cbcecabe3fdcfee081ce1d6651eac5eb6525eaed4",
+          "fa114c31d535a6066c0539c3827e02b4f15a77e1e6a606a258f30e83eec26840",
+          "c13b258fdebf47f9e7657a001a5d0942d98ef6d3b32e1667dcfde0b29d21a005",
+          "0729d32192b81cc8ad270ce924edfac7a3dd013318de4498133279d4e1b55c2e"
+        ]
       },
       "samples": [
         "f61006e714f7b7254f8ba17cbcecabe3fdcfee081ce1d6651eac5eb6525eaed4",
@@ -1149,6 +1511,12 @@
       },
       "presence": {
         "crawl": 1
+      },
+      "samples_by_tool": {
+        "crawl": [
+          "1",
+          "2"
+        ]
       },
       "samples": [
         "1",
@@ -1172,6 +1540,13 @@
       "presence": {
         "extract": 1
       },
+      "samples_by_tool": {
+        "extract": [
+          "The Rust Programming Language",
+          "Keyboard shortcuts",
+          "What Is Ownership?"
+        ]
+      },
       "samples": [
         "The Rust Programming Language",
         "Keyboard shortcuts",
@@ -1191,6 +1566,12 @@
       "presence": {
         "extract": 0.4
       },
+      "samples_by_tool": {
+        "extract": [
+          "https://www.postgresql.org/docs/current/logical-replication.html",
+          "https://developer.mozilla.org/en-US/docs/Web/API/AbortController"
+        ]
+      },
       "samples": [
         "https://www.postgresql.org/docs/current/logical-replication.html",
         "https://developer.mozilla.org/en-US/docs/Web/API/AbortController"
@@ -1209,6 +1590,11 @@
       "presence": {
         "extract": 0.2
       },
+      "samples_by_tool": {
+        "extract": [
+          "2026-11-19T14:06:20.852311"
+        ]
+      },
       "samples": [
         "2026-11-19T14:06:20.852311"
       ]
@@ -1225,6 +1611,12 @@
       },
       "presence": {
         "extract": 0.4
+      },
+      "samples_by_tool": {
+        "extract": [
+          "Chapter&nbsp;29.&nbsp;Logical Replication Table of Contents 29.1. Publication 29.1.1. Rep…",
+          "The AbortController interface represents a controller object that allows you to abort one…"
+        ]
       },
       "samples": [
         "Chapter&nbsp;29.&nbsp;Logical Replication Table of Contents 29.1. Publication 29.1.1. Rep…",
@@ -1244,6 +1636,12 @@
       "presence": {
         "extract": 0.4
       },
+      "samples_by_tool": {
+        "extract": [
+          "https://www.postgresql.org/media/img/about/press/elephant.png",
+          "https://developer.mozilla.org/mdn-social-image.46ac2375.png"
+        ]
+      },
       "samples": [
         "https://www.postgresql.org/media/img/about/press/elephant.png",
         "https://developer.mozilla.org/mdn-social-image.46ac2375.png"
@@ -1262,6 +1660,12 @@
       "presence": {
         "extract": 0.4
       },
+      "samples_by_tool": {
+        "extract": [
+          "article",
+          "summary"
+        ]
+      },
       "samples": [
         "article",
         "summary"
@@ -1279,6 +1683,13 @@
       },
       "presence": {
         "extract": 0.6
+      },
+      "samples_by_tool": {
+        "extract": [
+          "Example Domain",
+          "PostgreSQL: Documentation: 19: Chapter 29. Logical Replication",
+          "AbortController - Web APIs | MDN"
+        ]
       },
       "samples": [
         "Example Domain",
@@ -1300,6 +1711,14 @@
       },
       "presence": {
         "extract": 0.5
+      },
+      "samples_by_tool": {
+        "extract": [
+          "Chapter 29. Logical Replication",
+          "col_1",
+          "col_2",
+          "col_3"
+        ]
       },
       "samples": [
         "Chapter 29. Logical Replication",
@@ -1323,6 +1742,9 @@
       "presence": {
         "extract": 0.5
       },
+      "samples_by_tool": {
+        "extract": []
+      },
       "samples": []
     },
     {
@@ -1337,6 +1759,11 @@
       },
       "presence": {
         "extract": 1
+      },
+      "samples_by_tool": {
+        "extract": [
+          "Prev"
+        ]
       },
       "samples": [
         "Prev"
@@ -1354,6 +1781,12 @@
       },
       "presence": {
         "extract": 0.6666666666666666
+      },
+      "samples_by_tool": {
+        "extract": [
+          "Prev",
+          "28.6. WAL Internals"
+        ]
       },
       "samples": [
         "Prev",
@@ -1373,6 +1806,12 @@
       "presence": {
         "extract": 0.6666666666666666
       },
+      "samples_by_tool": {
+        "extract": [
+          "Up",
+          "Home"
+        ]
+      },
       "samples": [
         "Up",
         "Home"
@@ -1390,6 +1829,12 @@
       },
       "presence": {
         "extract": 0.6666666666666666
+      },
+      "samples_by_tool": {
+        "extract": [
+          "Next",
+          "29.1. Publication"
+        ]
       },
       "samples": [
         "Next",
@@ -1409,6 +1854,12 @@
       "presence": {
         "research": 1
       },
+      "samples_by_tool": {
+        "research": [
+          "quick",
+          "standard"
+        ]
+      },
       "samples": [
         "quick",
         "standard"
@@ -1427,6 +1878,11 @@
       "presence": {
         "find-similar": 1
       },
+      "samples_by_tool": {
+        "find-similar": [
+          "false"
+        ]
+      },
       "samples": [
         "false"
       ]
@@ -1444,6 +1900,9 @@
       "presence": {
         "search": 1
       },
+      "samples_by_tool": {
+        "search": []
+      },
       "samples": []
     },
     {
@@ -1458,6 +1917,11 @@
       },
       "presence": {
         "search": 1
+      },
+      "samples_by_tool": {
+        "search": [
+          "true"
+        ]
       },
       "samples": [
         "true"
@@ -1475,6 +1939,14 @@
       },
       "presence": {
         "search": 1
+      },
+      "samples_by_tool": {
+        "search": [
+          "4",
+          "1",
+          "2",
+          "0"
+        ]
       },
       "samples": [
         "4",
@@ -1498,6 +1970,14 @@
       "presence": {
         "search": 0.9024390243902439
       },
+      "samples_by_tool": {
+        "search": [
+          "pool_collapsed",
+          "thin_pool",
+          "off_query",
+          "no_lexical_match"
+        ]
+      },
       "samples": [
         "pool_collapsed",
         "thin_pool",
@@ -1517,6 +1997,14 @@
       },
       "presence": {
         "search": 1
+      },
+      "samples_by_tool": {
+        "search": [
+          "5",
+          "4",
+          "3",
+          "1"
+        ]
       },
       "samples": [
         "5",
@@ -1540,6 +2028,9 @@
       "presence": {
         "search": 1
       },
+      "samples_by_tool": {
+        "search": []
+      },
       "samples": []
     },
     {
@@ -1554,6 +2045,14 @@
       },
       "presence": {
         "search": 1
+      },
+      "samples_by_tool": {
+        "search": [
+          "9",
+          "0",
+          "1",
+          "8"
+        ]
       },
       "samples": [
         "9",
@@ -1575,6 +2074,14 @@
       "presence": {
         "search": 0.5492957746478874
       },
+      "samples_by_tool": {
+        "search": [
+          "DDG returned 202 captcha challenge",
+          "soft-deadline timeout: engine did not respond within the pool budget",
+          "off_query: 10 results share too little with the query",
+          "off_query: 9 results share too little with the query"
+        ]
+      },
       "samples": [
         "DDG returned 202 captcha challenge",
         "soft-deadline timeout: engine did not respond within the pool budget",
@@ -1594,6 +2101,14 @@
       },
       "presence": {
         "search": 1
+      },
+      "samples_by_tool": {
+        "search": [
+          "537",
+          "8",
+          "835",
+          "717"
+        ]
       },
       "samples": [
         "537",
@@ -1615,6 +2130,14 @@
       "presence": {
         "search": 1
       },
+      "samples_by_tool": {
+        "search": [
+          "stackoverflow",
+          "devdocs",
+          "duckduckgo",
+          "mdn"
+        ]
+      },
       "samples": [
         "stackoverflow",
         "devdocs",
@@ -1635,6 +2158,12 @@
       "presence": {
         "search": 1
       },
+      "samples_by_tool": {
+        "search": [
+          "ok",
+          "error"
+        ]
+      },
       "samples": [
         "ok",
         "error"
@@ -1652,6 +2181,14 @@
       },
       "presence": {
         "search": 1
+      },
+      "samples_by_tool": {
+        "search": [
+          "10",
+          "1",
+          "0",
+          "2"
+        ]
       },
       "samples": [
         "10",
@@ -1675,6 +2212,9 @@
       "presence": {
         "search": 1
       },
+      "samples_by_tool": {
+        "search": []
+      },
       "samples": []
     },
     {
@@ -1689,6 +2229,14 @@
       },
       "presence": {
         "search": 1
+      },
+      "samples_by_tool": {
+        "search": [
+          "error",
+          "timeout",
+          "off_query",
+          "http_429"
+        ]
       },
       "samples": [
         "error",
@@ -1710,6 +2258,14 @@
       "presence": {
         "search": 1
       },
+      "samples_by_tool": {
+        "search": [
+          "duckduckgo",
+          "bing",
+          "wikipedia",
+          "crates-io"
+        ]
+      },
       "samples": [
         "duckduckgo",
         "bing",
@@ -1729,6 +2285,14 @@
       },
       "presence": {
         "search": 1
+      },
+      "samples_by_tool": {
+        "search": [
+          "DDG returned 202 captcha challenge",
+          "soft-deadline timeout: engine did not respond within the pool budget",
+          "off_query: 10 results share too little with the query",
+          "off_query: 9 results share too little with the query"
+        ]
       },
       "samples": [
         "DDG returned 202 captcha challenge",
@@ -1751,6 +2315,14 @@
       },
       "presence": {
         "search": 1
+      },
+      "samples_by_tool": {
+        "search": [
+          "stackoverflow",
+          "crates-io",
+          "devdocs",
+          "mdn"
+        ]
       },
       "samples": [
         "stackoverflow",
@@ -1779,6 +2351,9 @@
         ],
         "research": [
           "string"
+        ],
+        "agent": [
+          "string"
         ]
       },
       "presence": {
@@ -1786,7 +2361,36 @@
         "extract": 0.25,
         "cache": 0.1,
         "watch": 0.38461538461538464,
-        "research": 0.2857142857142857
+        "research": 0.2857142857142857,
+        "agent": 0.2857142857142857
+      },
+      "samples_by_tool": {
+        "fetch": [
+          "Upstream returned HTTP 404",
+          "The site's bot protection served a challenge page that could not be cleared automatically",
+          "Upstream returned HTTP 419: Sorry",
+          "Connection reset (ECONNRESET)"
+        ],
+        "extract": [
+          "No tables found on page"
+        ],
+        "cache": [
+          "clear requires at least one filter (query, url_pattern, or since)"
+        ],
+        "watch": [
+          "interval_seconds must be >= 60",
+          "url resolves to a loopback / private IPv4 (127.0.0.1)",
+          "url uses a forbidden protocol (file:)",
+          "watch job not found: no-such-job"
+        ],
+        "research": [
+          "--depth: 'deep' is not valid (allowed: quick, standard, comprehensive)",
+          "max_sources must be at most 50"
+        ],
+        "agent": [
+          "max_pages must be at most 100",
+          "max_time_ms must be at most 600000"
+        ]
       },
       "samples": [
         "Upstream returned HTTP 404",
@@ -1817,13 +2421,25 @@
         "research": [
           "array",
           "object"
+        ],
+        "agent": [
+          "array",
+          "object"
         ]
       },
       "presence": {
         "search": 0.0975609756097561,
         "fetch": 0.7333333333333333,
         "find-similar": 0.8333333333333334,
-        "research": 0.7142857142857143
+        "research": 0.7142857142857143,
+        "agent": 0.42857142857142855
+      },
+      "samples_by_tool": {
+        "search": [],
+        "fetch": [],
+        "find-similar": [],
+        "research": [],
+        "agent": []
       },
       "samples": []
     },
@@ -1844,13 +2460,49 @@
         ],
         "research": [
           "string"
+        ],
+        "agent": [
+          "string"
         ]
       },
       "presence": {
         "search": 1,
         "fetch": 1,
         "find-similar": 1,
-        "research": 1
+        "research": 1,
+        "agent": 1
+      },
+      "samples_by_tool": {
+        "search": [
+          "e45760b8112a",
+          "bb9937effd98",
+          "ca0c705a0b8c",
+          "5fdc6c37507c"
+        ],
+        "fetch": [
+          "c6e9d9abbec2",
+          "9af3cd63d6a2",
+          "eedbbba01d70",
+          "c85f608c9ae7"
+        ],
+        "find-similar": [
+          "fe8764b18998",
+          "5547e2fbcb29",
+          "93fb7d01cdaa",
+          "7053882e7332"
+        ],
+        "research": [
+          "d7c3b2b217a4",
+          "f5904cd18d24",
+          "884992c307a5",
+          "6f7d634b0fba"
+        ],
+        "agent": [
+          "7ab753b66670",
+          "26f9dd4436c6",
+          "51c3528bb4f3",
+          "3a47502c3b48"
+        ]
       },
       "samples": [
         "e45760b8112a",
@@ -1876,13 +2528,48 @@
         ],
         "research": [
           "string"
+        ],
+        "agent": [
+          "string"
         ]
       },
       "presence": {
         "search": 1,
         "fetch": 1,
         "find-similar": 1,
-        "research": 1
+        "research": 1,
+        "agent": 1
+      },
+      "samples_by_tool": {
+        "search": [
+          "I have the JSON data below and I need to parse it using Rust. Using serde, I can access s…",
+          "How can I force serde to parse a JSON Number as a Rust u16 type? Below I parse a JSON fil…",
+          "I'm working on a parser in Rust. The goal is to parse into an AST and then use serde to s…",
+          "I am new to Rust. I am trying to parse a JSON file and store the data as objects in rust.…"
+        ],
+        "fetch": [
+          "[Log in](https://www.reddit.com/login/) [File a ticket](https://support.reddithelp.com/hc…",
+          "[![Sorry! We couldn't find that page. Try searching or go to Amazon's home page.](https:/…",
+          "Join thousands of developers who've eliminated infrastructure complexity and deployed glo…",
+          "[Medium Logo](https://medium.com/?source=---top_nav_layout_nav---------------------------…"
+        ],
+        "find-similar": [
+          "Logical replication is a method of replicating data objects and their changes, based upon…",
+          "The remainder of this section outlines various failover, replication, and load balancing …",
+          "React's primary goal is to minimize the bugs that occur when developers are building UIs.…",
+          "* [Previous](https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Framewor…"
+        ],
+        "research": [
+          "![chevron](https://justfit.app/img/chevron.png)](https://justfit.app/videos/low-intensity)",
+          "Shop your local Walmart for a wide selection of items in electronics, home furniture & ap…",
+          "EXTREME meaning: 1. very large in amount or degree: 2. very severe or bad: 3. Extreme bel…",
+          "EXTREME definition: 1. very large in amount or degree: 2. very severe or bad: 3. Extreme …"
+        ],
+        "agent": [
+          "[Wikimedia Status](https://www.wikimediastatus.net/) [![Wikimedia Foundation](https://www…",
+          "To continue, log in to your Reddit account or use your developer token If you think you'v…",
+          "[DexScan](https://dex.coinmarketcap.com/token/all/)"
+        ]
       },
       "samples": [
         "I have the JSON data below and I need to parse it using Rust. Using serde, I can access s…",
@@ -1894,6 +2581,7 @@
     {
       "path": "evidence[].score",
       "types": [
+        "integer",
         "number"
       ],
       "types_by_tool": {
@@ -1908,13 +2596,46 @@
         ],
         "research": [
           "number"
+        ],
+        "agent": [
+          "integer"
         ]
       },
       "presence": {
         "search": 1,
         "fetch": 1,
         "find-similar": 1,
-        "research": 1
+        "research": 1,
+        "agent": 1
+      },
+      "samples_by_tool": {
+        "search": [
+          "7.762514114379883",
+          "7.388487815856934",
+          "6.7339372634887695",
+          "4.600697994232178"
+        ],
+        "fetch": [
+          "-3.2461702823638916",
+          "-0.47510838508605957",
+          "-1.6690888404846191",
+          "1.8343799114227295"
+        ],
+        "find-similar": [
+          "10.658292770385742",
+          "-6.437282562255859",
+          "-10.401535034179688",
+          "-7.269455909729004"
+        ],
+        "research": [
+          "-11.459182739257812",
+          "-11.340548515319824",
+          "-11.367820739746094",
+          "-11.356372833251953"
+        ],
+        "agent": [
+          "1"
+        ]
       },
       "samples": [
         "7.762514114379883",
@@ -1945,13 +2666,48 @@
         "research": [
           "null",
           "string"
+        ],
+        "agent": [
+          "null",
+          "string"
         ]
       },
       "presence": {
         "search": 1,
         "fetch": 1,
         "find-similar": 1,
-        "research": 1
+        "research": 1,
+        "agent": 1
+      },
+      "samples_by_tool": {
+        "search": [
+          "null",
+          "[Using the reviver parameter](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Ref…",
+          "[JSON.parse() does not allow trailing commas](https://developer.mozilla.org/en-US/docs/We…",
+          "JSON.parse()"
+        ],
+        "fetch": [
+          "null",
+          "Build without boundaries",
+          "wigolo — Python client",
+          "Changelog"
+        ],
+        "find-similar": [
+          "null",
+          "[Hello React](https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Framewo…",
+          "Getting started with React",
+          "What Is Ownership?"
+        ],
+        "research": [
+          "Low Intensity Workout Videos",
+          "null",
+          "Join Seville",
+          "Europe"
+        ],
+        "agent": [
+          "Error",
+          "null"
+        ]
       },
       "samples": [
         "null",
@@ -1977,13 +2733,24 @@
         ],
         "research": [
           "object"
+        ],
+        "agent": [
+          "object"
         ]
       },
       "presence": {
         "search": 1,
         "fetch": 1,
         "find-similar": 1,
-        "research": 1
+        "research": 1,
+        "agent": 1
+      },
+      "samples_by_tool": {
+        "search": [],
+        "fetch": [],
+        "find-similar": [],
+        "research": [],
+        "agent": []
       },
       "samples": []
     },
@@ -2004,13 +2771,48 @@
         ],
         "research": [
           "integer"
+        ],
+        "agent": [
+          "integer"
         ]
       },
       "presence": {
         "search": 1,
         "fetch": 1,
         "find-similar": 1,
-        "research": 1
+        "research": 1,
+        "agent": 1
+      },
+      "samples_by_tool": {
+        "search": [
+          "200",
+          "8459",
+          "3343",
+          "739"
+        ],
+        "fetch": [
+          "349",
+          "217",
+          "3276",
+          "503"
+        ],
+        "find-similar": [
+          "500",
+          "2843",
+          "2263",
+          "417"
+        ],
+        "research": [
+          "2375",
+          "142",
+          "121",
+          "124"
+        ],
+        "agent": [
+          "196",
+          "208",
+          "259"
+        ]
       },
       "samples": [
         "200",
@@ -2036,13 +2838,48 @@
         ],
         "research": [
           "integer"
+        ],
+        "agent": [
+          "integer"
         ]
       },
       "presence": {
         "search": 1,
         "fetch": 1,
         "find-similar": 1,
-        "research": 1
+        "research": 1,
+        "agent": 1
+      },
+      "samples_by_tool": {
+        "search": [
+          "0",
+          "8301",
+          "3290",
+          "490"
+        ],
+        "fetch": [
+          "210",
+          "29",
+          "3114",
+          "396"
+        ],
+        "find-similar": [
+          "0",
+          "2744",
+          "1882",
+          "30"
+        ],
+        "research": [
+          "2285",
+          "0",
+          "44",
+          "2547"
+        ],
+        "agent": [
+          "35",
+          "44",
+          "208"
+        ]
       },
       "samples": [
         "0",
@@ -2068,13 +2905,48 @@
         ],
         "research": [
           "string"
+        ],
+        "agent": [
+          "string"
         ]
       },
       "presence": {
         "search": 1,
         "fetch": 1,
         "find-similar": 1,
-        "research": 1
+        "research": 1,
+        "agent": 1
+      },
+      "samples_by_tool": {
+        "search": [
+          "How to filter a multidimensional array in Rust?",
+          "Force Rust serde to deserialize JSON Number to u16",
+          "Writing parser in Rust - peeking two chars ahead",
+          "How to parse this JSON file in Rust using serde?"
+        ],
+        "fetch": [
+          "",
+          "Page Not Found",
+          "Cloudflare: Build for the agent era",
+          "Medium"
+        ],
+        "find-similar": [
+          "Chapter 29. Logical Replication",
+          "Chapter 26. High Availability, Load Balancing, and Replication",
+          "Getting started with React",
+          ""
+        ],
+        "research": [
+          "Workout Videos - Free Home Workout Videos for All Fitness Levels and Goals",
+          "Walmart Supercenter 1100 S Dupree Ave, Brownsville, TN 38012 ...",
+          "EXTREME | definition in the Cambridge English Dictionary",
+          "EXTREME | English meaning - Cambridge Dictionary"
+        ],
+        "agent": [
+          "Wikimedia Error",
+          "",
+          "BTC to EUR: Convert Bitcoin to Euro"
+        ]
       },
       "samples": [
         "How to filter a multidimensional array in Rust?",
@@ -2100,13 +2972,49 @@
         ],
         "research": [
           "string"
+        ],
+        "agent": [
+          "string"
         ]
       },
       "presence": {
         "search": 1,
         "fetch": 1,
         "find-similar": 1,
-        "research": 1
+        "research": 1,
+        "agent": 1
+      },
+      "samples_by_tool": {
+        "search": [
+          "https://stackoverflow.com/questions/78130637/how-to-filter-a-multidimensional-array-in-ru…",
+          "https://stackoverflow.com/questions/79509762/force-rust-serde-to-deserialize-json-number-…",
+          "https://stackoverflow.com/questions/41290069/writing-parser-in-rust-peeking-two-chars-ahe…",
+          "https://stackoverflow.com/questions/75553500/how-to-parse-this-json-file-in-rust-using-se…"
+        ],
+        "fetch": [
+          "https://www.reddit.com/r/rust/comments/1abcdef/test/",
+          "https://www.amazon.com/dp/B08N5WRWNW",
+          "https://www.cloudflare.com/",
+          "https://medium.com/@foo/bar-1234567890"
+        ],
+        "find-similar": [
+          "https://www.postgresql.org/docs/current/logical-replication.html",
+          "https://www.postgresql.org/docs/current/high-availability.html",
+          "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Frameworks_libraries/…",
+          "https://arxiv.org/pdf/1706.03762"
+        ],
+        "research": [
+          "https://justfit.app/videos",
+          "https://www.superpages.com/brownsville-tn/bpp/walmart-supercenter-480069315",
+          "https://dictionary.cambridge.org/us/dictionary/english/extreme",
+          "https://dictionary.cambridge.org/dictionary/english/extreme"
+        ],
+        "agent": [
+          "https://en.wikipedia.org/wiki/Map",
+          "https://en.wikipedia.org/wiki/Bloom_filter",
+          "https://www.reddit.com/r/AskAnAmerican/comments/11ga10d/whats_so_bad_about_walmart/",
+          "https://en.wikipedia.org/wiki/SQLite"
+        ]
       },
       "samples": [
         "https://stackoverflow.com/questions/78130637/how-to-filter-a-multidimensional-array-in-ru…",
@@ -2128,6 +3036,11 @@
       "presence": {
         "fetch": 0.03333333333333333
       },
+      "samples_by_tool": {
+        "fetch": [
+          "blocked"
+        ]
+      },
       "samples": [
         "blocked"
       ]
@@ -2144,6 +3057,12 @@
       },
       "presence": {
         "fetch": 0.8
+      },
+      "samples_by_tool": {
+        "fetch": [
+          "browser",
+          "http"
+        ]
       },
       "samples": [
         "browser",
@@ -2162,6 +3081,14 @@
       },
       "presence": {
         "search": 1
+      },
+      "samples_by_tool": {
+        "search": [
+          "0",
+          "4188",
+          "3094",
+          "107"
+        ]
       },
       "samples": [
         "0",
@@ -2182,6 +3109,14 @@
       },
       "presence": {
         "fetch": 0.9333333333333333
+      },
+      "samples_by_tool": {
+        "fetch": [
+          "200",
+          "404",
+          "403",
+          "419"
+        ]
       },
       "samples": [
         "200",
@@ -2205,6 +3140,9 @@
       "presence": {
         "diff": 0.16666666666666666
       },
+      "samples_by_tool": {
+        "diff": []
+      },
       "samples": []
     },
     {
@@ -2219,6 +3157,12 @@
       },
       "presence": {
         "diff": 1
+      },
+      "samples_by_tool": {
+        "diff": [
+          "Intro paragraph changed.",
+          "A new closing paragraph."
+        ]
       },
       "samples": [
         "Intro paragraph changed.",
@@ -2238,6 +3182,12 @@
       "presence": {
         "diff": 1
       },
+      "samples_by_tool": {
+        "diff": [
+          "Intro paragraph.",
+          ""
+        ]
+      },
       "samples": [
         "Intro paragraph.",
         ""
@@ -2255,6 +3205,12 @@
       },
       "presence": {
         "diff": 1
+      },
+      "samples_by_tool": {
+        "diff": [
+          "modified",
+          "added"
+        ]
       },
       "samples": [
         "modified",
@@ -2280,6 +3236,15 @@
         "search": 0.04878048780487805,
         "fetch": 1
       },
+      "samples_by_tool": {
+        "search": [],
+        "fetch": [
+          "https://images-na.ssl-images-amazon.com/images/G/01/error/en_US/title._TTD_.png",
+          "https://camo.githubusercontent.com/1586d34ab15d5ba6c2b1b0a0a41ecd17dbacf45d37e0e2b863bc81d91be3e065/68747470733a2f2f696d672e736869656c64732e696f2f6372617465732f762f746f6b696f2e737667",
+          "https://camo.githubusercontent.com/3f66e5c1e948d61ed1824c4de00ca0cfdf12d13a6e274045433807519130c96e/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f6c6963656e73652d4d49542d626c75652e737667",
+          "https://camo.githubusercontent.com/70508d1420318ab3f7131f9ab74d29cdc44242aab57c2d679eb47f343c180526/68747470733a2f2f696d672e736869656c64732e696f2f646973636f72642f3530303032383838363032353839353933362e7376673f6c6f676f3d646973636f7264267374796c653d666c61742d737175617265"
+        ]
+      },
       "samples": [
         "https://images-na.ssl-images-amazon.com/images/G/01/error/en_US/title._TTD_.png",
         "https://camo.githubusercontent.com/1586d34ab15d5ba6c2b1b0a0a41ecd17dbacf45d37e0e2b863bc81d91be3e065/68747470733a2f2f696d672e736869656c64732e696f2f6372617465732f762f746f6b696f2e737667",
@@ -2300,6 +3265,9 @@
       "presence": {
         "watch": 0.46153846153846156
       },
+      "samples_by_tool": {
+        "watch": []
+      },
       "samples": []
     },
     {
@@ -2314,6 +3282,12 @@
       },
       "presence": {
         "watch": 1
+      },
+      "samples_by_tool": {
+        "watch": [
+          "1796474117416",
+          "1796474125683"
+        ]
       },
       "samples": [
         "1796474117416",
@@ -2333,6 +3307,12 @@
       "presence": {
         "watch": 1
       },
+      "samples_by_tool": {
+        "watch": [
+          "9fce2747f47064f13010858f83eaa85cc256236df280e9632e9042d3c7b06c83",
+          "692636ed7eb4a310a60a7f2e9a66b1a3d841adc74b1a67c7c389decfa4423973"
+        ]
+      },
       "samples": [
         "9fce2747f47064f13010858f83eaa85cc256236df280e9632e9042d3c7b06c83",
         "692636ed7eb4a310a60a7f2e9a66b1a3d841adc74b1a67c7c389decfa4423973"
@@ -2351,6 +3331,11 @@
       "presence": {
         "watch": 1
       },
+      "samples_by_tool": {
+        "watch": [
+          "120"
+        ]
+      },
       "samples": [
         "120"
       ]
@@ -2368,6 +3353,11 @@
       "presence": {
         "watch": 1
       },
+      "samples_by_tool": {
+        "watch": [
+          "inline"
+        ]
+      },
       "samples": [
         "inline"
       ]
@@ -2384,6 +3374,12 @@
       },
       "presence": {
         "watch": 1
+      },
+      "samples_by_tool": {
+        "watch": [
+          "-120",
+          "-119"
+        ]
       },
       "samples": [
         "-120",
@@ -2403,6 +3399,11 @@
       "presence": {
         "watch": 1
       },
+      "samples_by_tool": {
+        "watch": [
+          "active"
+        ]
+      },
       "samples": [
         "active"
       ]
@@ -2419,6 +3420,12 @@
       },
       "presence": {
         "watch": 1
+      },
+      "samples_by_tool": {
+        "watch": [
+          "https://example.com/watch-me",
+          "https://example.com/watch-check"
+        ]
       },
       "samples": [
         "https://example.com/watch-me",
@@ -2440,6 +3447,9 @@
       "presence": {
         "watch": 1
       },
+      "samples_by_tool": {
+        "watch": []
+      },
       "samples": []
     },
     {
@@ -2454,6 +3464,12 @@
       },
       "presence": {
         "watch": 1
+      },
+      "samples_by_tool": {
+        "watch": [
+          "1796474117416",
+          "1796474125683"
+        ]
       },
       "samples": [
         "1796474117416",
@@ -2473,6 +3489,12 @@
       "presence": {
         "watch": 1
       },
+      "samples_by_tool": {
+        "watch": [
+          "9fce2747f47064f13010858f83eaa85cc256236df280e9632e9042d3c7b06c83",
+          "692636ed7eb4a310a60a7f2e9a66b1a3d841adc74b1a67c7c389decfa4423973"
+        ]
+      },
       "samples": [
         "9fce2747f47064f13010858f83eaa85cc256236df280e9632e9042d3c7b06c83",
         "692636ed7eb4a310a60a7f2e9a66b1a3d841adc74b1a67c7c389decfa4423973"
@@ -2491,6 +3513,11 @@
       "presence": {
         "watch": 1
       },
+      "samples_by_tool": {
+        "watch": [
+          "120"
+        ]
+      },
       "samples": [
         "120"
       ]
@@ -2507,6 +3534,12 @@
       },
       "presence": {
         "watch": 0.5
+      },
+      "samples_by_tool": {
+        "watch": [
+          "1796474306768",
+          "1796474308784"
+        ]
       },
       "samples": [
         "1796474306768",
@@ -2526,6 +3559,11 @@
       "presence": {
         "watch": 0.5
       },
+      "samples_by_tool": {
+        "watch": [
+          "0a080719be9fbb82a86a45b80dc8c2a430fbe17dc93d23758debac092864d00f"
+        ]
+      },
       "samples": [
         "0a080719be9fbb82a86a45b80dc8c2a430fbe17dc93d23758debac092864d00f"
       ]
@@ -2543,6 +3581,11 @@
       "presence": {
         "watch": 1
       },
+      "samples_by_tool": {
+        "watch": [
+          "inline"
+        ]
+      },
       "samples": [
         "inline"
       ]
@@ -2559,6 +3602,13 @@
       },
       "presence": {
         "watch": 1
+      },
+      "samples_by_tool": {
+        "watch": [
+          "-120",
+          "-119",
+          "-118"
+        ]
       },
       "samples": [
         "-120",
@@ -2579,6 +3629,12 @@
       "presence": {
         "watch": 1
       },
+      "samples_by_tool": {
+        "watch": [
+          "active",
+          "paused"
+        ]
+      },
       "samples": [
         "active",
         "paused"
@@ -2596,6 +3652,12 @@
       },
       "presence": {
         "watch": 1
+      },
+      "samples_by_tool": {
+        "watch": [
+          "https://example.com/watch-me",
+          "https://example.com/watch-check"
+        ]
       },
       "samples": [
         "https://example.com/watch-me",
@@ -2623,6 +3685,15 @@
         "fetch": 1,
         "crawl": 0.2
       },
+      "samples_by_tool": {
+        "fetch": [
+          "https://www.reddit.com/login/",
+          "https://support.reddithelp.com/hc/en-us/requests/new?ticket_form_id=21879292693140",
+          "https://www.amazon.com/",
+          "https://dash.cloudflare.com/sign-up"
+        ],
+        "crawl": []
+      },
       "samples": [
         "https://www.reddit.com/login/",
         "https://support.reddithelp.com/hc/en-us/requests/new?ticket_form_id=21879292693140",
@@ -2643,6 +3714,11 @@
       "presence": {
         "crawl": 1
       },
+      "samples_by_tool": {
+        "crawl": [
+          "https://example.com"
+        ]
+      },
       "samples": [
         "https://example.com"
       ]
@@ -2660,6 +3736,11 @@
       "presence": {
         "crawl": 1
       },
+      "samples_by_tool": {
+        "crawl": [
+          "https://iana.org/help/example-domains"
+        ]
+      },
       "samples": [
         "https://iana.org/help/example-domains"
       ]
@@ -2676,6 +3757,14 @@
       },
       "presence": {
         "fetch": 1
+      },
+      "samples_by_tool": {
+        "fetch": [
+          "You've been blocked by network security. To continue, log in to your Reddit account or us…",
+          "[](https://www.amazon.com/) [![Sorry! We couldn't find that page. Try searching or go to …",
+          "## Everything we learned from powering 20% of the Internet—yours by default One platform …",
+          "[Open in app](https://play.google.com/store/apps/details?id=com.medium.reader&referrer=ut…"
+        ]
       },
       "samples": [
         "You've been blocked by network security. To continue, log in to your Reddit account or us…",
@@ -2697,6 +3786,9 @@
       "presence": {
         "fetch": 1
       },
+      "samples_by_tool": {
+        "fetch": []
+      },
       "samples": []
     },
     {
@@ -2711,6 +3803,13 @@
       },
       "presence": {
         "fetch": 0.1
+      },
+      "samples_by_tool": {
+        "fetch": [
+          "matthiaskrgr",
+          "Vercel",
+          "Ashish Vaswani, Noam Shazeer, Niki Parmar, Jakob Uszkoreit, Llion Jones, Aidan N. Gomez, …"
+        ]
       },
       "samples": [
         "matthiaskrgr",
@@ -2730,6 +3829,14 @@
       },
       "presence": {
         "fetch": 0.26666666666666666
+      },
+      "samples_by_tool": {
+        "fetch": [
+          "https://www.cloudflare.com/",
+          "https://pypi.org/project/wigolo/",
+          "https://github.com/rust-lang/rust/issues/123456",
+          "https://react.dev/learn/synchronizing-with-effects"
+        ]
       },
       "samples": [
         "https://www.cloudflare.com/",
@@ -2751,6 +3858,14 @@
       "presence": {
         "fetch": 0.13333333333333333
       },
+      "samples_by_tool": {
+        "fetch": [
+          "2026-11-30T16:37:03+0000",
+          "2024-04-04T14:41:05Z",
+          "2026-08-25",
+          "2026-11-19T14:06:20.852311"
+        ]
+      },
       "samples": [
         "2026-11-30T16:37:03+0000",
         "2024-04-04T14:41:05Z",
@@ -2770,6 +3885,14 @@
       },
       "presence": {
         "fetch": 0.43333333333333335
+      },
+      "samples_by_tool": {
+        "fetch": [
+          "Welcome to Cloudflare - Powering the next generation of applications",
+          "Thin Python client for the wigolo local-first web intelligence REST API",
+          "A runtime for writing reliable asynchronous applications with Rust. Provides I/O, network…",
+          "code: trait Project { const SELF: Self; } fn take1( _: Project< SELF = { j2.join().unwrap…"
+        ]
       },
       "samples": [
         "Welcome to Cloudflare - Powering the next generation of applications",
@@ -2791,6 +3914,13 @@
       "presence": {
         "fetch": 0.43333333333333335
       },
+      "samples_by_tool": {
+        "fetch": [
+          "en",
+          "Rust",
+          "en-US"
+        ]
+      },
       "samples": [
         "en",
         "Rust",
@@ -2809,6 +3939,14 @@
       },
       "presence": {
         "fetch": 0.4
+      },
+      "samples_by_tool": {
+        "fetch": [
+          "https://www.cloudflare.com/preview.png",
+          "https://pypi.org/static/images/og-card.00947198.webp",
+          "https://opengraph.githubassets.com/14679c8d5575390923a53af7dc8023805d5326224e0c5c5a4ea868…",
+          "https://opengraph.githubassets.com/75cd9bfb38272e1f65bfefa5023981d25bb2f2ae9bff1d88269607…"
+        ]
       },
       "samples": [
         "https://www.cloudflare.com/preview.png",
@@ -2830,6 +3968,14 @@
       "presence": {
         "fetch": 0.4
       },
+      "samples_by_tool": {
+        "fetch": [
+          "website",
+          "object",
+          "summary_large_image",
+          "article"
+        ]
+      },
       "samples": [
         "website",
         "object",
@@ -2849,6 +3995,14 @@
       },
       "presence": {
         "fetch": 0.5666666666666667
+      },
+      "samples_by_tool": {
+        "fetch": [
+          "Page Not Found",
+          "Cloudflare: Build for the agent era",
+          "Medium",
+          "wigolo · PyPI"
+        ]
       },
       "samples": [
         "Page Not Found",
@@ -2870,6 +4024,11 @@
       "presence": {
         "find-similar": 1
       },
+      "samples_by_tool": {
+        "find-similar": [
+          "fts5"
+        ]
+      },
       "samples": [
         "fts5"
       ]
@@ -2886,6 +4045,13 @@
       },
       "presence": {
         "extract": 1
+      },
+      "samples_by_tool": {
+        "extract": [
+          "metadata",
+          "tables",
+          "selector"
+        ]
       },
       "samples": [
         "metadata",
@@ -2906,6 +4072,11 @@
       "presence": {
         "watch": 0.38461538461538464
       },
+      "samples_by_tool": {
+        "watch": [
+          "jobs run while `wigolo serve` (or an MCP session) is active"
+        ]
+      },
       "samples": [
         "jobs run while `wigolo serve` (or an MCP session) is active"
       ]
@@ -2925,6 +4096,9 @@
       "presence": {
         "crawl": 1
       },
+      "samples_by_tool": {
+        "crawl": []
+      },
       "samples": []
     },
     {
@@ -2940,6 +4114,9 @@
       "presence": {
         "crawl": 0.6666666666666666
       },
+      "samples_by_tool": {
+        "crawl": []
+      },
       "samples": []
     },
     {
@@ -2954,6 +4131,11 @@
       },
       "presence": {
         "crawl": 1
+      },
+      "samples_by_tool": {
+        "crawl": [
+          "full"
+        ]
       },
       "samples": [
         "full"
@@ -2972,6 +4154,11 @@
       "presence": {
         "crawl": 1
       },
+      "samples_by_tool": {
+        "crawl": [
+          "content_verified"
+        ]
+      },
       "samples": [
         "content_verified"
       ]
@@ -2989,6 +4176,11 @@
       "presence": {
         "crawl": 1
       },
+      "samples_by_tool": {
+        "crawl": [
+          "probe"
+        ]
+      },
       "samples": [
         "probe"
       ]
@@ -3005,6 +4197,12 @@
       },
       "presence": {
         "crawl": 1
+      },
+      "samples_by_tool": {
+        "crawl": [
+          "0",
+          "1"
+        ]
       },
       "samples": [
         "0",
@@ -3026,6 +4224,9 @@
       "presence": {
         "crawl": 1
       },
+      "samples_by_tool": {
+        "crawl": []
+      },
       "samples": []
     },
     {
@@ -3040,6 +4241,14 @@
       },
       "presence": {
         "crawl": 1
+      },
+      "samples_by_tool": {
+        "crawl": [
+          "3a599277694d",
+          "f72826ff2899",
+          "fe8764b18998",
+          "5547e2fbcb29"
+        ]
       },
       "samples": [
         "3a599277694d",
@@ -3061,6 +4270,14 @@
       "presence": {
         "crawl": 1
       },
+      "samples_by_tool": {
+        "crawl": [
+          "This domain is for use in documentation examples without needing permission. This is not …",
+          "Ownership is Rust’s most unique feature and has deep implications for the rest of the lan…",
+          "Logical replication is a method of replicating data objects and their changes, based upon…",
+          "The remainder of this section outlines various failover, replication, and load balancing …"
+        ]
+      },
       "samples": [
         "This domain is for use in documentation examples without needing permission. This is not …",
         "Ownership is Rust’s most unique feature and has deep implications for the rest of the lan…",
@@ -3080,6 +4297,14 @@
       },
       "presence": {
         "crawl": 1
+      },
+      "samples_by_tool": {
+        "crawl": [
+          "4.6216278076171875",
+          "6.346591472625732",
+          "6.728483200073242",
+          "2.7481555938720703"
+        ]
       },
       "samples": [
         "4.6216278076171875",
@@ -3103,6 +4328,13 @@
       "presence": {
         "crawl": 1
       },
+      "samples_by_tool": {
+        "crawl": [
+          "null",
+          "Understanding Ownership",
+          "AbortController"
+        ]
+      },
       "samples": [
         "null",
         "Understanding Ownership",
@@ -3122,6 +4354,9 @@
       "presence": {
         "crawl": 1
       },
+      "samples_by_tool": {
+        "crawl": []
+      },
       "samples": []
     },
     {
@@ -3136,6 +4371,14 @@
       },
       "presence": {
         "crawl": 1
+      },
+      "samples_by_tool": {
+        "crawl": [
+          "198",
+          "400",
+          "500",
+          "2843"
+        ]
       },
       "samples": [
         "198",
@@ -3157,6 +4400,14 @@
       "presence": {
         "crawl": 1
       },
+      "samples_by_tool": {
+        "crawl": [
+          "42",
+          "28",
+          "0",
+          "2744"
+        ]
+      },
       "samples": [
         "42",
         "28",
@@ -3176,6 +4427,14 @@
       },
       "presence": {
         "crawl": 1
+      },
+      "samples_by_tool": {
+        "crawl": [
+          "Example Domain",
+          "Understanding Ownership - The Rust Programming Language",
+          "Chapter 29. Logical Replication",
+          "Chapter 26. High Availability, Load Balancing, and Replication"
+        ]
       },
       "samples": [
         "Example Domain",
@@ -3197,6 +4456,14 @@
       "presence": {
         "crawl": 1
       },
+      "samples_by_tool": {
+        "crawl": [
+          "https://example.com",
+          "https://doc.rust-lang.org/book/ch04-00-understanding-ownership.html",
+          "https://www.postgresql.org/docs/current/logical-replication.html",
+          "https://www.postgresql.org/docs/current/high-availability.html"
+        ]
+      },
       "samples": [
         "https://example.com",
         "https://doc.rust-lang.org/book/ch04-00-understanding-ownership.html",
@@ -3216,6 +4483,14 @@
       },
       "presence": {
         "crawl": 1
+      },
+      "samples_by_tool": {
+        "crawl": [
+          "该域名仅用于文档示例，无需获得许可。这并非一项服务，请勿将其用于测试和监控目的。 This domain is for use in documentation examples…",
+          "## Understanding Ownership Ownership is Rust’s most unique feature and has deep implicati…",
+          "Logical replication is a method of replicating data objects and their changes, based upon…",
+          "Database servers can work together to allow a second server to take over quickly if the p…"
+        ]
       },
       "samples": [
         "该域名仅用于文档示例，无需获得许可。这并非一项服务，请勿将其用于测试和监控目的。 This domain is for use in documentation examples…",
@@ -3237,6 +4512,14 @@
       "presence": {
         "crawl": 1
       },
+      "samples_by_tool": {
+        "crawl": [
+          "Example Domain",
+          "Understanding Ownership - The Rust Programming Language",
+          "Chapter 29. Logical Replication",
+          "Chapter 26. High Availability, Load Balancing, and Replication"
+        ]
+      },
       "samples": [
         "Example Domain",
         "Understanding Ownership - The Rust Programming Language",
@@ -3257,11 +4540,45 @@
       "presence": {
         "crawl": 1
       },
+      "samples_by_tool": {
+        "crawl": [
+          "https://example.com",
+          "https://doc.rust-lang.org/book/ch04-00-understanding-ownership.html",
+          "https://www.postgresql.org/docs/current/logical-replication.html",
+          "https://www.postgresql.org/docs/current/high-availability.html"
+        ]
+      },
       "samples": [
         "https://example.com",
         "https://doc.rust-lang.org/book/ch04-00-understanding-ownership.html",
         "https://www.postgresql.org/docs/current/logical-replication.html",
         "https://www.postgresql.org/docs/current/high-availability.html"
+      ]
+    },
+    {
+      "path": "pages_fetched",
+      "types": [
+        "integer"
+      ],
+      "types_by_tool": {
+        "agent": [
+          "integer"
+        ]
+      },
+      "presence": {
+        "agent": 1
+      },
+      "samples_by_tool": {
+        "agent": [
+          "1",
+          "2",
+          "0"
+        ]
+      },
+      "samples": [
+        "1",
+        "2",
+        "0"
       ]
     },
     {
@@ -3278,6 +4595,14 @@
       },
       "presence": {
         "search": 1
+      },
+      "samples_by_tool": {
+        "search": [
+          "rust borrow checker explained",
+          "python asyncio gather vs wait",
+          "how to parse json in rust serde",
+          "tokio select macro"
+        ]
       },
       "samples": [
         "rust borrow checker explained",
@@ -3299,6 +4624,14 @@
       "presence": {
         "search": 1
       },
+      "samples_by_tool": {
+        "search": [
+          "rust borrow checker explained",
+          "python asyncio gather vs wait",
+          "how to parse json in rust serde",
+          "tokio select macro"
+        ]
+      },
       "samples": [
         "rust borrow checker explained",
         "python asyncio gather vs wait",
@@ -3319,6 +4652,9 @@
       "presence": {
         "search": 1
       },
+      "samples_by_tool": {
+        "search": []
+      },
       "samples": []
     },
     {
@@ -3335,6 +4671,14 @@
       },
       "presence": {
         "search": 1
+      },
+      "samples_by_tool": {
+        "search": [
+          "err_module_not_found",
+          "fts5",
+          "spawn_blocking",
+          "sqlite-vec"
+        ]
       },
       "samples": [
         "err_module_not_found",
@@ -3356,6 +4700,11 @@
       "presence": {
         "search": 1
       },
+      "samples_by_tool": {
+        "search": [
+          "null"
+        ]
+      },
       "samples": [
         "null"
       ]
@@ -3374,6 +4723,14 @@
       },
       "presence": {
         "search": 1
+      },
+      "samples_by_tool": {
+        "search": [
+          "rust",
+          "python",
+          "MDN",
+          "react"
+        ]
       },
       "samples": [
         "rust",
@@ -3395,6 +4752,14 @@
       "presence": {
         "search": 1
       },
+      "samples_by_tool": {
+        "search": [
+          "code",
+          "docs",
+          "general",
+          "images"
+        ]
+      },
       "samples": [
         "code",
         "docs",
@@ -3415,6 +4780,12 @@
       "presence": {
         "search": 1
       },
+      "samples_by_tool": {
+        "search": [
+          "false",
+          "true"
+        ]
+      },
       "samples": [
         "false",
         "true"
@@ -3432,6 +4803,11 @@
       },
       "presence": {
         "search": 1
+      },
+      "samples_by_tool": {
+        "search": [
+          "en"
+        ]
       },
       "samples": [
         "en"
@@ -3452,6 +4828,14 @@
       "presence": {
         "search": 1
       },
+      "samples_by_tool": {
+        "search": [
+          "ERR_MODULE_NOT_FOUND",
+          "E0499",
+          "SQLSTATE",
+          "sqlite \"fts5\" external content table"
+        ]
+      },
       "samples": [
         "ERR_MODULE_NOT_FOUND",
         "E0499",
@@ -3471,6 +4855,13 @@
       },
       "presence": {
         "search": 1
+      },
+      "samples_by_tool": {
+        "search": [
+          "some_engines_failed",
+          "off_query",
+          "all_engines_failed"
+        ]
       },
       "samples": [
         "some_engines_failed",
@@ -3493,6 +4884,9 @@
       "presence": {
         "research": 0.5714285714285714
       },
+      "samples_by_tool": {
+        "research": []
+      },
       "samples": []
     },
     {
@@ -3507,6 +4901,14 @@
       },
       "presence": {
         "research": 1
+      },
+      "samples_by_tool": {
+        "research": [
+          "negative-score",
+          "shell-content",
+          "low-overlap",
+          "low-content"
+        ]
       },
       "samples": [
         "negative-score",
@@ -3528,6 +4930,13 @@
       "presence": {
         "research": 1
       },
+      "samples_by_tool": {
+        "research": [
+          "score-floor",
+          "shell-content",
+          "content-gate"
+        ]
+      },
       "samples": [
         "score-floor",
         "shell-content",
@@ -3546,6 +4955,14 @@
       },
       "presence": {
         "research": 1
+      },
+      "samples_by_tool": {
+        "research": [
+          "https://pro.portland.gov/",
+          "https://www.loc8nearme.com/tennessee/brownsville/walmart/840984/",
+          "https://www.portland.gov/operating-business-portland",
+          "https://www.superpages.com/brownsville-tn/bpp/walmart-supercenter-480069315"
+        ]
       },
       "samples": [
         "https://pro.portland.gov/",
@@ -3566,6 +4983,14 @@
       },
       "presence": {
         "research": 1
+      },
+      "samples_by_tool": {
+        "research": [
+          "## what is the postgres visibility map — Research Brief **Summary (heuristic):** no subst…",
+          "## how to run sqlite in wal mode — Research Brief **Summary (heuristic):** no substantive…",
+          "## sqlite vs duckdb for analytics — Research Brief **Summary (heuristic):** no substantiv…",
+          "## what is a bloom filter — Research Brief **Summary (heuristic):** no substantive findin…"
+        ]
       },
       "samples": [
         "## what is the postgres visibility map — Research Brief **Summary (heuristic):** no subst…",
@@ -3597,6 +5022,9 @@
         ],
         "research": [
           "integer"
+        ],
+        "agent": [
+          "integer"
         ]
       },
       "presence": {
@@ -3605,13 +5033,86 @@
         "extract": 0.75,
         "crawl": 1,
         "find-similar": 1,
-        "research": 0.7142857142857143
+        "research": 0.7142857142857143,
+        "agent": 0.7142857142857143
+      },
+      "samples_by_tool": {
+        "search": [
+          "873",
+          "3528",
+          "8466",
+          "3531"
+        ],
+        "fetch": [
+          "8683",
+          "1039",
+          "4636",
+          "1842"
+        ],
+        "extract": [
+          "1076",
+          "26",
+          "43",
+          "31"
+        ],
+        "crawl": [
+          "2382",
+          "1479",
+          "2646",
+          "1488"
+        ],
+        "find-similar": [
+          "555",
+          "564",
+          "389",
+          "1856"
+        ],
+        "research": [
+          "17013",
+          "19006",
+          "14672",
+          "6298"
+        ],
+        "agent": [
+          "19322",
+          "11480",
+          "8637",
+          "9200"
+        ]
       },
       "samples": [
         "873",
         "3528",
         "8466",
         "3531"
+      ]
+    },
+    {
+      "path": "result",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "agent": [
+          "string"
+        ]
+      },
+      "presence": {
+        "agent": 1
+      },
+      "samples_by_tool": {
+        "agent": [
+          "## Results: what is a visibility map in postgres Gathered from 1 source(s): ### [1] Wikim…",
+          "## Results: summarise this page Gathered from 2 source(s): ### [1] Wikimedia Error **URL:…",
+          "## Results: summarise https://en.wikipedia.org/wiki/SQLite and note the journal modes Gat…",
+          ""
+        ]
+      },
+      "samples": [
+        "## Results: what is a visibility map in postgres Gathered from 1 source(s): ### [1] Wikim…",
+        "## Results: summarise this page Gathered from 2 source(s): ### [1] Wikimedia Error **URL:…",
+        "## Results: summarise https://en.wikipedia.org/wiki/SQLite and note the journal modes Gat…",
+        ""
       ]
     },
     {
@@ -3639,6 +5140,11 @@
         "find-similar": 1,
         "cache": 0.7
       },
+      "samples_by_tool": {
+        "search": [],
+        "find-similar": [],
+        "cache": []
+      },
       "samples": []
     },
     {
@@ -3653,6 +5159,11 @@
       },
       "presence": {
         "search": 0.12435233160621761
+      },
+      "samples_by_tool": {
+        "search": [
+          "true"
+        ]
       },
       "samples": [
         "true"
@@ -3671,6 +5182,11 @@
       "presence": {
         "search": 0.03626943005181347
       },
+      "samples_by_tool": {
+        "search": [
+          "true"
+        ]
+      },
       "samples": [
         "true"
       ]
@@ -3688,6 +5204,9 @@
       "presence": {
         "search": 1
       },
+      "samples_by_tool": {
+        "search": []
+      },
       "samples": []
     },
     {
@@ -3703,6 +5222,9 @@
       "presence": {
         "search": 1
       },
+      "samples_by_tool": {
+        "search": []
+      },
       "samples": []
     },
     {
@@ -3717,6 +5239,14 @@
       },
       "presence": {
         "search": 1
+      },
+      "samples_by_tool": {
+        "search": [
+          "0.054705882352941174",
+          "0.01639344262295082",
+          "0.015873015873015872",
+          "0.016129032258064516"
+        ]
       },
       "samples": [
         "0.054705882352941174",
@@ -3738,6 +5268,11 @@
       "presence": {
         "search": 1
       },
+      "samples_by_tool": {
+        "search": [
+          "0"
+        ]
+      },
       "samples": [
         "0"
       ]
@@ -3756,6 +5291,14 @@
       },
       "presence": {
         "search": 0.20725388601036268
+      },
+      "samples_by_tool": {
+        "search": [
+          "0.2801144696045424",
+          "1",
+          "0.9483369342583223",
+          "0.9159104257001901"
+        ]
       },
       "samples": [
         "0.2801144696045424",
@@ -3777,6 +5320,11 @@
       "presence": {
         "search": 1
       },
+      "samples_by_tool": {
+        "search": [
+          "1"
+        ]
+      },
       "samples": [
         "1"
       ]
@@ -3793,6 +5341,12 @@
       },
       "presence": {
         "search": 1
+      },
+      "samples_by_tool": {
+        "search": [
+          "1",
+          "2"
+        ]
       },
       "samples": [
         "1",
@@ -3813,6 +5367,14 @@
       },
       "presence": {
         "search": 1
+      },
+      "samples_by_tool": {
+        "search": [
+          "0.5",
+          "0.75",
+          "0.2",
+          "0"
+        ]
       },
       "samples": [
         "0.5",
@@ -3836,6 +5398,14 @@
       "presence": {
         "search": 1
       },
+      "samples_by_tool": {
+        "search": [
+          "1.1333333333333333",
+          "1.2666666666666666",
+          "1",
+          "1.3"
+        ]
+      },
       "samples": [
         "1.1333333333333333",
         "1.2666666666666666",
@@ -3858,6 +5428,14 @@
       "presence": {
         "search": 1
       },
+      "samples_by_tool": {
+        "search": [
+          "1",
+          "1.5771170358674906",
+          "1.0000000000000004",
+          "1.0064005529574518"
+        ]
+      },
       "samples": [
         "1",
         "1.5771170358674906",
@@ -3877,6 +5455,14 @@
       },
       "presence": {
         "search": 1
+      },
+      "samples_by_tool": {
+        "search": [
+          "base=0.055, domain=1.00, lex=0.50, engines=1",
+          "base=0.016, domain=1.00, lex=0.75, engines=1",
+          "base=0.015, domain=1.00, lex=0.75, engines=1",
+          "base=0.014, domain=1.00, lex=0.50, engines=1"
+        ]
       },
       "samples": [
         "base=0.055, domain=1.00, lex=0.50, engines=1",
@@ -3900,6 +5486,14 @@
       "presence": {
         "search": 1
       },
+      "samples_by_tool": {
+        "search": [
+          "1",
+          "0.390739761443093",
+          "0.3783353245718837",
+          "0.34397040120245115"
+        ]
+      },
       "samples": [
         "1",
         "0.390739761443093",
@@ -3920,6 +5514,13 @@
       "presence": {
         "search": 0.12435233160621761
       },
+      "samples_by_tool": {
+        "search": [
+          "stage_timeout",
+          "timeout",
+          "total_timeout"
+        ]
+      },
       "samples": [
         "stage_timeout",
         "timeout",
@@ -3938,6 +5539,14 @@
       },
       "presence": {
         "cache": 1
+      },
+      "samples_by_tool": {
+        "cache": [
+          "2026-12-03 14:45:09",
+          "2026-12-05 09:32:06",
+          "2026-12-03 14:47:26",
+          "2026-12-03 14:47:21"
+        ]
       },
       "samples": [
         "2026-12-03 14:45:09",
@@ -3959,6 +5568,9 @@
       "presence": {
         "search": 0.7668393782383419
       },
+      "samples_by_tool": {
+        "search": []
+      },
       "samples": []
     },
     {
@@ -3973,6 +5585,11 @@
       },
       "presence": {
         "search": 1
+      },
+      "samples_by_tool": {
+        "search": [
+          "extracted"
+        ]
       },
       "samples": [
         "extracted"
@@ -3991,6 +5608,11 @@
       "presence": {
         "search": 1
       },
+      "samples_by_tool": {
+        "search": [
+          "false"
+        ]
+      },
       "samples": [
         "false"
       ]
@@ -4007,6 +5629,14 @@
       },
       "presence": {
         "search": 1
+      },
+      "samples_by_tool": {
+        "search": [
+          "2024-06-03T10:04:50.000Z",
+          "2020-08-11T01:26:31.000Z",
+          "2023-10-31T16:23:01.000Z",
+          "2019-07-25T14:19:45.000Z"
+        ]
       },
       "samples": [
         "2024-06-03T10:04:50.000Z",
@@ -4032,6 +5662,17 @@
         "find-similar": 1,
         "cache": 1
       },
+      "samples_by_tool": {
+        "find-similar": [
+          ""
+        ],
+        "cache": [
+          "## What Is Ownership? _Ownership_ is a set of rules that govern how a Rust program manage…",
+          "## Understanding Ownership Ownership is Rust’s most unique feature and has deep implicati…",
+          "```rust use super::AutoBox; use crate::runtime::blocking::BlockingPool; use crate::runtim…",
+          "# Tokio [](https://github.com/tokio-rs/tokio#tokio) A runtime for writing reliable, async…"
+        ]
+      },
       "samples": [
         "",
         "## What Is Ownership? _Ownership_ is a set of rules that govern how a Rust program manage…",
@@ -4052,6 +5693,9 @@
       "presence": {
         "find-similar": 1
       },
+      "samples_by_tool": {
+        "find-similar": []
+      },
       "samples": []
     },
     {
@@ -4066,6 +5710,13 @@
       },
       "presence": {
         "find-similar": 1
+      },
+      "samples_by_tool": {
+        "find-similar": [
+          "1",
+          "2",
+          "3"
+        ]
       },
       "samples": [
         "1",
@@ -4086,6 +5737,13 @@
       "presence": {
         "find-similar": 1
       },
+      "samples_by_tool": {
+        "find-similar": [
+          "0.01639344262295082",
+          "0.016129032258064516",
+          "0.015873015873015872"
+        ]
+      },
       "samples": [
         "0.01639344262295082",
         "0.016129032258064516",
@@ -4104,6 +5762,14 @@
       },
       "presence": {
         "search": 0.38341968911917096
+      },
+      "samples_by_tool": {
+        "search": [
+          "2024-06-03T10:04:50.000Z",
+          "2020-08-11T01:26:31.000Z",
+          "2023-10-31T16:23:01.000Z",
+          "2019-07-25T14:19:45.000Z"
+        ]
       },
       "samples": [
         "2024-06-03T10:04:50.000Z",
@@ -4131,6 +5797,19 @@
         "search": 1,
         "find-similar": 1
       },
+      "samples_by_tool": {
+        "search": [
+          "1",
+          "0.390739761443093",
+          "0.3783353245718837",
+          "0.34397040120245115"
+        ],
+        "find-similar": [
+          "0.01639344262295082",
+          "0.016129032258064516",
+          "0.015873015873015872"
+        ]
+      },
       "samples": [
         "1",
         "0.390739761443093",
@@ -4151,6 +5830,14 @@
       "presence": {
         "search": 1
       },
+      "samples_by_tool": {
+        "search": [
+          "Compile votre crate, attrape l'erreur du borrow checker et demande à une IA (OpenAI, Gemi…",
+          "I need some help figuring out the Rust borrow checker. The following is a minimal example…",
+          "Is there some way to get verbose output from the Rust borrow checker to see its logic for…",
+          "This might not be the right place to ask this, but I'm working on interview questions in …"
+        ]
+      },
       "samples": [
         "Compile votre crate, attrape l'erreur du borrow checker et demande à une IA (OpenAI, Gemi…",
         "I need some help figuring out the Rust borrow checker. The following is a minimal example…",
@@ -4170,6 +5857,11 @@
       },
       "presence": {
         "find-similar": 1
+      },
+      "samples_by_tool": {
+        "find-similar": [
+          "cache"
+        ]
       },
       "samples": [
         "cache"
@@ -4195,6 +5887,26 @@
         "search": 1,
         "find-similar": 1,
         "cache": 1
+      },
+      "samples_by_tool": {
+        "search": [
+          "cargo-explain-error",
+          "Rust Borrow Checker Issues",
+          "Verbose and/or Debug Output from Rust Borrow Checker",
+          "Can you explain why this solution to rust&#39;s borrow checker error?"
+        ],
+        "find-similar": [
+          "Chapter 29. Logical Replication",
+          "Chapter 26. High Availability, Load Balancing, and Replication",
+          "Getting started with React",
+          ""
+        ],
+        "cache": [
+          "What is Ownership? - The Rust Programming Language",
+          "Understanding Ownership - The Rust Programming Language",
+          "runtime.rs",
+          "GitHub - tokio-rs/tokio"
+        ]
       },
       "samples": [
         "cargo-explain-error",
@@ -4224,6 +5936,26 @@
         "find-similar": 1,
         "cache": 1
       },
+      "samples_by_tool": {
+        "search": [
+          "https://crates.io/crates/cargo-explain-error",
+          "https://stackoverflow.com/questions/78569605/rust-borrow-checker-issues",
+          "https://stackoverflow.com/questions/63350207/verbose-and-or-debug-output-from-rust-borrow…",
+          "https://stackoverflow.com/questions/77397609/can-you-explain-why-this-solution-to-rusts-b…"
+        ],
+        "find-similar": [
+          "https://www.postgresql.org/docs/current/logical-replication.html",
+          "https://www.postgresql.org/docs/current/high-availability.html",
+          "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Frameworks_libraries/…",
+          "https://arxiv.org/pdf/1706.03762"
+        ],
+        "cache": [
+          "https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html",
+          "https://doc.rust-lang.org/book/ch04-00-understanding-ownership.html",
+          "https://github.com/tokio-rs/tokio/blob/master/tokio/src/runtime/runtime.rs",
+          "https://github.com/tokio-rs/tokio"
+        ]
+      },
       "samples": [
         "https://crates.io/crates/cargo-explain-error",
         "https://stackoverflow.com/questions/78569605/rust-borrow-checker-issues",
@@ -4239,10 +5971,22 @@
       "types_by_tool": {
         "research": [
           "boolean"
+        ],
+        "agent": [
+          "boolean"
         ]
       },
       "presence": {
-        "research": 1
+        "research": 1,
+        "agent": 1
+      },
+      "samples_by_tool": {
+        "research": [
+          "false"
+        ],
+        "agent": [
+          "false"
+        ]
       },
       "samples": [
         "false"
@@ -4261,6 +6005,11 @@
       "presence": {
         "find-similar": 1
       },
+      "samples_by_tool": {
+        "find-similar": [
+          "0"
+        ]
+      },
       "samples": [
         "0"
       ]
@@ -4277,6 +6026,14 @@
       },
       "presence": {
         "search": 1
+      },
+      "samples_by_tool": {
+        "search": [
+          "870",
+          "3526",
+          "4276",
+          "3529"
+        ]
       },
       "samples": [
         "870",
@@ -4298,6 +6055,11 @@
       "presence": {
         "fetch": 0.06666666666666667
       },
+      "samples_by_tool": {
+        "fetch": [
+          "null"
+        ]
+      },
       "samples": [
         "null"
       ]
@@ -4314,6 +6076,14 @@
       },
       "presence": {
         "extract": 0.75
+      },
+      "samples_by_tool": {
+        "extract": [
+          "https://example.com/",
+          "https://www.postgresql.org/docs/current/logical-replication.html",
+          "https://developer.mozilla.org/en-US/docs/Web/API/AbortController",
+          "https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html"
+        ]
       },
       "samples": [
         "https://example.com/",
@@ -4332,10 +6102,19 @@
         "research": [
           "array",
           "object"
+        ],
+        "agent": [
+          "array",
+          "object"
         ]
       },
       "presence": {
-        "research": 1
+        "research": 1,
+        "agent": 1
+      },
+      "samples_by_tool": {
+        "research": [],
+        "agent": []
       },
       "samples": []
     },
@@ -4352,6 +6131,9 @@
       "presence": {
         "research": 0.18181818181818182
       },
+      "samples_by_tool": {
+        "research": []
+      },
       "samples": []
     },
     {
@@ -4366,6 +6148,11 @@
       },
       "presence": {
         "research": 1
+      },
+      "samples_by_tool": {
+        "research": [
+          "partial"
+        ]
       },
       "samples": [
         "partial"
@@ -4384,6 +6171,11 @@
       "presence": {
         "research": 1
       },
+      "samples_by_tool": {
+        "research": [
+          "thin_content"
+        ]
+      },
       "samples": [
         "thin_content"
       ]
@@ -4401,6 +6193,11 @@
       "presence": {
         "research": 1
       },
+      "samples_by_tool": {
+        "research": [
+          "budget"
+        ]
+      },
       "samples": [
         "budget"
       ]
@@ -4413,10 +6210,26 @@
       "types_by_tool": {
         "research": [
           "string"
+        ],
+        "agent": [
+          "string"
         ]
       },
       "presence": {
-        "research": 0.6363636363636364
+        "research": 0.6363636363636364,
+        "agent": 0.36363636363636365
+      },
+      "samples_by_tool": {
+        "research": [
+          "fetch timeout",
+          "Cannot read properties of null (reading '@type')",
+          "HTTP 429 from https://en.wikipedia.org/wiki/The_Office_(American_TV_series)",
+          "HTTP 429 from https://en.wikipedia.org/wiki/The_Office"
+        ],
+        "agent": [
+          "fetch timeout",
+          "fetch failed"
+        ]
       },
       "samples": [
         "fetch timeout",
@@ -4433,10 +6246,24 @@
       "types_by_tool": {
         "research": [
           "boolean"
+        ],
+        "agent": [
+          "boolean"
         ]
       },
       "presence": {
-        "research": 1
+        "research": 1,
+        "agent": 1
+      },
+      "samples_by_tool": {
+        "research": [
+          "true",
+          "false"
+        ],
+        "agent": [
+          "false",
+          "true"
+        ]
       },
       "samples": [
         "true",
@@ -4451,10 +6278,22 @@
       "types_by_tool": {
         "research": [
           "string"
+        ],
+        "agent": [
+          "string"
         ]
       },
       "presence": {
-        "research": 1
+        "research": 1,
+        "agent": 1
+      },
+      "samples_by_tool": {
+        "research": [
+          ""
+        ],
+        "agent": [
+          ""
+        ]
       },
       "samples": [
         ""
@@ -4473,6 +6312,14 @@
       "presence": {
         "research": 1
       },
+      "samples_by_tool": {
+        "research": [
+          "-11.452618598937988",
+          "-11.358232498168945",
+          "-11.366655311584474",
+          "-11.371992073059083"
+        ]
+      },
       "samples": [
         "-11.452618598937988",
         "-11.358232498168945",
@@ -4488,10 +6335,27 @@
       "types_by_tool": {
         "research": [
           "string"
+        ],
+        "agent": [
+          "string"
         ]
       },
       "presence": {
-        "research": 1
+        "research": 1,
+        "agent": 1
+      },
+      "samples_by_tool": {
+        "research": [
+          "Workout Videos - Free Home Workout Videos for All Fitness Levels and Goals",
+          "Walmart Supercenter 1100 S Dupree Ave, Brownsville, TN 38012 ...",
+          "EXTREME | definition in the Cambridge English Dictionary",
+          "EXTREME | English meaning - Cambridge Dictionary"
+        ],
+        "agent": [
+          "",
+          "Wikimedia Error",
+          "BTC to EUR: Convert Bitcoin to Euro"
+        ]
       },
       "samples": [
         "Workout Videos - Free Home Workout Videos for All Fitness Levels and Goals",
@@ -4508,10 +6372,28 @@
       "types_by_tool": {
         "research": [
           "string"
+        ],
+        "agent": [
+          "string"
         ]
       },
       "presence": {
-        "research": 1
+        "research": 1,
+        "agent": 1
+      },
+      "samples_by_tool": {
+        "research": [
+          "https://justfit.app/videos",
+          "https://www.superpages.com/brownsville-tn/bpp/walmart-supercenter-480069315",
+          "https://dictionary.cambridge.org/us/dictionary/english/extreme",
+          "https://dictionary.cambridge.org/dictionary/english/extreme"
+        ],
+        "agent": [
+          "https://www.mass.gov/info-details/massmapper-interactive-map",
+          "https://en.wikipedia.org/wiki/Map",
+          "https://www.resetera.com/threads/i-tracked-down-the-company-ruining-restaurants-by-more-p…",
+          "https://en.wikipedia.org/wiki/Bloom_filter"
+        ]
       },
       "samples": [
         "https://justfit.app/videos",
@@ -4533,6 +6415,9 @@
       "presence": {
         "cache": 0.2
       },
+      "samples_by_tool": {
+        "cache": []
+      },
       "samples": []
     },
     {
@@ -4547,6 +6432,11 @@
       },
       "presence": {
         "cache": 1
+      },
+      "samples_by_tool": {
+        "cache": [
+          "2026-12-05 10:06:11"
+        ]
       },
       "samples": [
         "2026-12-05 10:06:11"
@@ -4565,6 +6455,11 @@
       "presence": {
         "cache": 1
       },
+      "samples_by_tool": {
+        "cache": [
+          "2026-12-03 14:40:04"
+        ]
+      },
       "samples": [
         "2026-12-03 14:40:04"
       ]
@@ -4581,6 +6476,11 @@
       },
       "presence": {
         "cache": 1
+      },
+      "samples_by_tool": {
+        "cache": [
+          "10.623989"
+        ]
       },
       "samples": [
         "10.623989"
@@ -4599,6 +6499,11 @@
       "presence": {
         "cache": 1
       },
+      "samples_by_tool": {
+        "cache": [
+          "51"
+        ]
+      },
       "samples": [
         "51"
       ]
@@ -4616,9 +6521,119 @@
       "presence": {
         "search": 1
       },
+      "samples_by_tool": {
+        "search": [
+          "partial",
+          "failed"
+        ]
+      },
       "samples": [
         "partial",
         "failed"
+      ]
+    },
+    {
+      "path": "steps",
+      "types": [
+        "array",
+        "object"
+      ],
+      "types_by_tool": {
+        "agent": [
+          "array",
+          "object"
+        ]
+      },
+      "presence": {
+        "agent": 1
+      },
+      "samples_by_tool": {
+        "agent": []
+      },
+      "samples": []
+    },
+    {
+      "path": "steps[].action",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "agent": [
+          "string"
+        ]
+      },
+      "presence": {
+        "agent": 1
+      },
+      "samples_by_tool": {
+        "agent": [
+          "plan",
+          "search",
+          "fetch",
+          "synthesize"
+        ]
+      },
+      "samples": [
+        "plan",
+        "search",
+        "fetch",
+        "synthesize"
+      ]
+    },
+    {
+      "path": "steps[].detail",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "agent": [
+          "string"
+        ]
+      },
+      "presence": {
+        "agent": 1
+      },
+      "samples_by_tool": {
+        "agent": [
+          "Generated 5 searches, 0 URLs (keyword extraction)",
+          "Searched 5 queries, found 50 results",
+          "Fetched 1/3 pages",
+          "Produced 342 char result (evidence fallback)"
+        ]
+      },
+      "samples": [
+        "Generated 5 searches, 0 URLs (keyword extraction)",
+        "Searched 5 queries, found 50 results",
+        "Fetched 1/3 pages",
+        "Produced 342 char result (evidence fallback)"
+      ]
+    },
+    {
+      "path": "steps[].time_ms",
+      "types": [
+        "integer"
+      ],
+      "types_by_tool": {
+        "agent": [
+          "integer"
+        ]
+      },
+      "presence": {
+        "agent": 1
+      },
+      "samples_by_tool": {
+        "agent": [
+          "0",
+          "1916",
+          "15003",
+          "2401"
+        ]
+      },
+      "samples": [
+        "0",
+        "1916",
+        "15003",
+        "2401"
       ]
     },
     {
@@ -4635,6 +6650,14 @@
       },
       "presence": {
         "research": 1
+      },
+      "samples_by_tool": {
+        "research": [
+          "what is the postgres visibility map",
+          "the postgres visibility map definition overview",
+          "the postgres visibility map how it works architecture",
+          "how to run sqlite in wal mode"
+        ]
       },
       "samples": [
         "what is the postgres visibility map",
@@ -4656,6 +6679,9 @@
       "presence": {
         "diff": 1
       },
+      "samples_by_tool": {
+        "diff": []
+      },
       "samples": []
     },
     {
@@ -4670,6 +6696,13 @@
       },
       "presence": {
         "diff": 1
+      },
+      "samples_by_tool": {
+        "diff": [
+          "1",
+          "0",
+          "2"
+        ]
       },
       "samples": [
         "1",
@@ -4690,6 +6723,12 @@
       "presence": {
         "diff": 1
       },
+      "samples_by_tool": {
+        "diff": [
+          "1",
+          "0"
+        ]
+      },
       "samples": [
         "1",
         "0"
@@ -4708,6 +6747,12 @@
       "presence": {
         "diff": 1
       },
+      "samples_by_tool": {
+        "diff": [
+          "0",
+          "1"
+        ]
+      },
       "samples": [
         "0",
         "1"
@@ -4725,6 +6770,14 @@
       },
       "presence": {
         "diff": 1
+      },
+      "samples_by_tool": {
+        "diff": [
+          "25",
+          "0",
+          "21",
+          "64"
+        ]
       },
       "samples": [
         "25",
@@ -4746,6 +6799,14 @@
       "presence": {
         "fetch": 1
       },
+      "samples_by_tool": {
+        "fetch": [
+          "",
+          "Page Not Found",
+          "Cloudflare: Build for the agent era",
+          "Medium"
+        ]
+      },
       "samples": [
         "",
         "Page Not Found",
@@ -4766,6 +6827,12 @@
       "presence": {
         "crawl": 1
       },
+      "samples_by_tool": {
+        "crawl": [
+          "1",
+          "2"
+        ]
+      },
       "samples": [
         "1",
         "2"
@@ -4785,12 +6852,42 @@
         ],
         "research": [
           "integer"
+        ],
+        "agent": [
+          "integer"
         ]
       },
       "presence": {
         "search": 1,
         "find-similar": 1,
-        "research": 1
+        "research": 1,
+        "agent": 1
+      },
+      "samples_by_tool": {
+        "search": [
+          "873",
+          "3528",
+          "8466",
+          "3531"
+        ],
+        "find-similar": [
+          "9",
+          "36",
+          "1856",
+          "15"
+        ],
+        "research": [
+          "16778",
+          "18956",
+          "14463",
+          "6273"
+        ],
+        "agent": [
+          "19322",
+          "11480",
+          "8636",
+          "0"
+        ]
       },
       "samples": [
         "873",
@@ -4812,6 +6909,13 @@
       "presence": {
         "diff": 0.5
       },
+      "samples_by_tool": {
+        "diff": [
+          "--- old +++ new @@ -1,3 +1,4 @@ line one -line two +line TWO line three +line four",
+          "--- old +++ new @@ -1,0 +1,2 @@ +first line +second line",
+          "--- old +++ new @@ -1,1 +1,1 @@ -The quick brown fox jumps over the lazy dog. +The quick …"
+        ]
+      },
       "samples": [
         "--- old +++ new @@ -1,3 +1,4 @@ line one -line two +line TWO line three +line four",
         "--- old +++ new @@ -1,0 +1,2 @@ +first line +second line",
@@ -4831,6 +6935,14 @@
       "presence": {
         "fetch": 1
       },
+      "samples_by_tool": {
+        "fetch": [
+          "https://www.reddit.com/r/rust/comments/1abcdef/test/",
+          "https://www.amazon.com/dp/B08N5WRWNW",
+          "https://www.cloudflare.com/",
+          "https://medium.com/@foo/bar-1234567890"
+        ]
+      },
       "samples": [
         "https://www.reddit.com/r/rust/comments/1abcdef/test/",
         "https://www.amazon.com/dp/B08N5WRWNW",
@@ -4846,13 +6958,26 @@
       "types_by_tool": {
         "search": [
           "string"
+        ],
+        "agent": [
+          "string"
         ]
       },
       "presence": {
-        "search": 0.3902439024390244
+        "search": 0.3902439024390244,
+        "agent": 0.14285714285714285
+      },
+      "samples_by_tool": {
+        "search": [
+          "all engines failed or no results"
+        ],
+        "agent": [
+          "fetch failed for all 1 candidate page(s); no content available for synthesis"
+        ]
       },
       "samples": [
-        "all engines failed or no results"
+        "all engines failed or no results",
+        "fetch failed for all 1 candidate page(s); no content available for synthesis"
       ]
     }
   ],
@@ -5014,6 +7139,17 @@
         "failed"
       ],
       "count": 41
+    },
+    {
+      "tool": "agent",
+      "path": "steps[].action",
+      "values": [
+        "plan",
+        "search",
+        "fetch",
+        "synthesize"
+      ],
+      "count": 20
     }
   ]
 }
