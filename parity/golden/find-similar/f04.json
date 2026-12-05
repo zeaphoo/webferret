@@ -1,0 +1,43 @@
+{
+  "meta": {
+    "id": "f04",
+    "tool": "find-similar",
+    "args": [
+      "find-similar",
+      "ownership borrowing rust",
+      "--json",
+      "--limit=2",
+      "--no-cache"
+    ],
+    "fixture": {
+      "id": "f04",
+      "target": "ownership borrowing rust",
+      "args": [
+        "--limit=2",
+        "--no-cache"
+      ],
+      "kind": "web-only-concept"
+    },
+    "captured_at": "2026-12-05T10:06:15.007Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "wigolo_version": "0.3.5",
+    "duration_ms": 2969,
+    "exit_code": 0,
+    "timed_out": false,
+    "spawn_error": null,
+    "parse_error": null,
+    "stdout_bytes": 360
+  },
+  "result": {
+    "results": [],
+    "method": "fts5",
+    "cache_hits": 0,
+    "search_hits": 0,
+    "embedding_available": false,
+    "cold_start": "Embeddings unavailable or index empty (cached pages have not been embedded yet). Falling back to FTS5 keyword ranking. Set up sentence-transformers to enable semantic matching.",
+    "total_time_ms": 1856,
+    "response_time_ms": 1856
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-05T10:06:13.106Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n{\"ts\":\"2026-12-05T10:06:13.108Z\",\"level\":\"info\",\"msg\":\"find_similar request\",\"module\":\"search\",\"data\":{\"hasUrl\":false,\"hasConcept\":true,\"maxResults\":2,\"includeCache\":false}}\n{\"ts\":\"2026-12-05T10:06:13.123Z\",\"level\":\"info\",\"msg\":\"search provider selected\",\"module\":\"providers\",\"data\":{\"provider\":\"core\"}}\n{\"ts\":\"2026-12-05T10:06:13.127Z\",\"level\":\"info\",\"msg\":\"orchestrator dispatching engines\",\"module\":\"search\",\"data\":{\"vertical\":\"general\",\"engineCount\":3,\"hasDateBound\":false}}\n{\"ts\":\"2026-12-05T10:06:13.733Z\",\"level\":\"warn\",\"msg\":\"orchestrator returning degraded result\",\"module\":\"search\",\"data\":{\"vertical\":\"general\",\"attempted\":3,\"ok\":1,\"resultCount\":0}}\n{\"ts\":\"2026-12-05T10:06:13.736Z\",\"level\":\"info\",\"msg\":\"orchestrator dispatching engines\",\"module\":\"search\",\"data\":{\"vertical\":\"general\",\"engineCount\":3,\"hasDateBound\":false}}\n{\"ts\":\"2026-12-05T10:06:14.963Z\",\"level\":\"warn\",\"msg\":\"orchestrator returning degraded result\",\"module\":\"search\",\"data\":{\"vertical\":\"general\",\"attempted\":3,\"ok\":1,\"resultCount\":0}}\n{\"ts\":\"2026-12-05T10:06:14.965Z\",\"level\":\"info\",\"msg\":\"EmbeddingService shut down\",\"module\":\"embedding\"}\n"
+}

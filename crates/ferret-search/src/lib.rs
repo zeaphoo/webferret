@@ -18,11 +18,13 @@ pub mod engines;
 pub mod fanout;
 pub mod fusion;
 pub mod intent;
+pub mod key_terms;
 pub mod ledger;
 pub mod off_query;
 pub mod orchestrator;
 pub mod patterns;
 pub mod score;
+pub mod similar;
 pub mod verticals;
 
 pub use client::{ClientError, ClientResponse, EngineClient};

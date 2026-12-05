@@ -233,3 +233,38 @@ top of this file.
 | `summary.removed_lines` | integer | 100% | 0 |
 | `summary.total_changed_chars` | integer | 100% | 25 |
 | `unified_diff` | string | 50% | --- old +++ new @@ -1,3 +1,4 @@ line one -line two +line TWO line three +line four |
+### find-similar
+
+Captured runs: 6. Presence is measured against the
+parent's instance count, not against the run count — see the model note at the
+top of this file.
+
+| path | type | presence | sample |
+|---|---|---|---|
+| `cache_hits` | integer | 100% | 3 |
+| `cache_seeded` | boolean | 17% | true |
+| `cold_start` | string | 100% | Embeddings unavailable or index empty (cached pages have not been embedded yet). Falling … |
+| `embedding_available` | boolean | 100% | false |
+| `evidence` | array \| object | 83% |  |
+| `evidence[].citation_id` | string | 100% | e45760b8112a |
+| `evidence[].excerpt` | string | 100% | I have the JSON data below and I need to parse it using Rust. Using serde, I can access s… |
+| `evidence[].score` | number | 100% | 7.762514114379883 |
+| `evidence[].section_heading` | null \| string | 100% | null |
+| `evidence[].source_span` | object | 100% |  |
+| `evidence[].source_span.end` | integer | 100% | 200 |
+| `evidence[].source_span.start` | integer | 100% | 0 |
+| `evidence[].title` | string | 100% | How to filter a multidimensional array in Rust? |
+| `evidence[].url` | string | 100% | https://stackoverflow.com/questions/78130637/how-to-filter-a-multidimensional-array-in-ru… |
+| `method` | string | 100% | fts5 |
+| `response_time_ms` | integer | 100% | 873 |
+| `results` | array \| object | 100% |  |
+| `results[].markdown` | string | 100% |  |
+| `results[].match_signals` | object | 100% |  |
+| `results[].match_signals.fts5_rank` | integer | 100% | 1 |
+| `results[].match_signals.fused_score` | number | 100% | 0.01639344262295082 |
+| `results[].relevance_score` | number | 100% | 1 |
+| `results[].source` | string | 100% | cache |
+| `results[].title` | string | 100% | cargo-explain-error |
+| `results[].url` | string | 100% | https://crates.io/crates/cargo-explain-error |
+| `search_hits` | integer | 100% | 0 |
+| `total_time_ms` | integer | 100% | 873 |

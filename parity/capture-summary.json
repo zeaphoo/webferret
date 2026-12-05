@@ -1,53 +1,53 @@
 {
-  "captured_at": "2026-12-05T09:46:01.409Z",
+  "captured_at": "2026-12-05T10:06:18.438Z",
   "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
   "wigolo_version": "0.3.5",
   "runs": [
     {
-      "tool": "diff",
-      "id": "d01",
+      "tool": "find-similar",
+      "id": "f01",
       "ok": true,
-      "ms": 1741,
+      "ms": 1854,
       "timedOut": false,
       "exitCode": 0
     },
     {
-      "tool": "diff",
-      "id": "d02",
+      "tool": "find-similar",
+      "id": "f02",
       "ok": true,
-      "ms": 2175,
+      "ms": 1799,
       "timedOut": false,
       "exitCode": 0
     },
     {
-      "tool": "diff",
-      "id": "d03",
+      "tool": "find-similar",
+      "id": "f03",
       "ok": true,
-      "ms": 1199,
+      "ms": 8401,
       "timedOut": false,
       "exitCode": 0
     },
     {
-      "tool": "diff",
-      "id": "d04",
+      "tool": "find-similar",
+      "id": "f04",
       "ok": true,
-      "ms": 1143,
+      "ms": 2969,
       "timedOut": false,
       "exitCode": 0
     },
     {
-      "tool": "diff",
-      "id": "d05",
+      "tool": "find-similar",
+      "id": "f05",
       "ok": true,
-      "ms": 1156,
+      "ms": 1649,
       "timedOut": false,
       "exitCode": 0
     },
     {
-      "tool": "diff",
-      "id": "d06",
+      "tool": "find-similar",
+      "id": "f06",
       "ok": true,
-      "ms": 1164,
+      "ms": 1781,
       "timedOut": false,
       "exitCode": 0
     }

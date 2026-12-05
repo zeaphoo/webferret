@@ -1,0 +1,92 @@
+{
+  "meta": {
+    "id": "f06",
+    "tool": "find-similar",
+    "args": [
+      "find-similar",
+      "zzzz no such concept qqqq",
+      "--json",
+      "--limit=2",
+      "--no-web"
+    ],
+    "fixture": {
+      "id": "f06",
+      "target": "zzzz no such concept qqqq",
+      "args": [
+        "--limit=2",
+        "--no-web"
+      ],
+      "kind": "no-matches"
+    },
+    "captured_at": "2026-12-05T10:06:18.437Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "wigolo_version": "0.3.5",
+    "duration_ms": 1781,
+    "exit_code": 0,
+    "timed_out": false,
+    "spawn_error": null,
+    "parse_error": null,
+    "stdout_bytes": 2919
+  },
+  "result": {
+    "results": [
+      {
+        "url": "https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html",
+        "title": "What is Ownership? - The Rust Programming Language",
+        "markdown": "",
+        "relevance_score": 0.01639344262295082,
+        "source": "cache",
+        "match_signals": {
+          "fts5_rank": 1,
+          "fused_score": 0.01639344262295082
+        }
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Frameworks_libraries/React_todo_list_beginning",
+        "title": "Beginning our React ToDo app",
+        "markdown": "",
+        "relevance_score": 0.016129032258064516,
+        "source": "cache",
+        "match_signals": {
+          "fts5_rank": 2,
+          "fused_score": 0.016129032258064516
+        }
+      }
+    ],
+    "method": "fts5",
+    "cache_hits": 2,
+    "search_hits": 0,
+    "embedding_available": false,
+    "cold_start": "Only 2 cache matches for this concept query (cache has 51 pages overall). The result is a thin local-cache signal and may not be representative. Enable include_web=true or run wigolo_crawl on relevant sources to corroborate. Query \"zzzz no such concept qqqq\": top result is a weak match (raw signal 0.0164 below threshold 0.0200). Per-result relevance_score replaced with raw fused_score so callers see actual signal strength. Tune WIGOLO_FIND_SIMILAR_COLD_START_THRESHOLD to adjust, or set it to 0 to disable.",
+    "total_time_ms": 15,
+    "evidence": [
+      {
+        "title": "What is Ownership? - The Rust Programming Language",
+        "url": "https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html",
+        "section_heading": "What Is Ownership?",
+        "excerpt": "Because ownership is a new concept for many programmers, it does take some time to get used to. The good news is that the more experienced you become with Rust and the rules of the ownership system, the easier you’ll find it to naturally develop code that is safe and efficient. Keep at it!",
+        "score": -11.318534851074219,
+        "citation_id": "7382c87ccc13",
+        "source_span": {
+          "start": 634,
+          "end": 924
+        }
+      },
+      {
+        "title": "Beginning our React ToDo app",
+        "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Frameworks_libraries/React_todo_list_beginning",
+        "section_heading": "Beginning our React ToDo app",
+        "excerpt": "Let's say that we've been tasked with creating a proof-of-concept in React – an app that allows users to add, edit, and delete tasks they want to work on, and also mark tasks as complete without deleting them. This article will walk you through the basic structure and styling of such an application, ready for individual component definition and interactivity, which we'll add later.",
+        "score": -11.238838195800781,
+        "citation_id": "32f9ce8eaf07",
+        "source_span": {
+          "start": 420,
+          "end": 804
+        }
+      }
+    ],
+    "response_time_ms": 561
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-05T10:06:17.724Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n{\"ts\":\"2026-12-05T10:06:17.726Z\",\"level\":\"info\",\"msg\":\"find_similar request\",\"module\":\"search\",\"data\":{\"hasUrl\":false,\"hasConcept\":true,\"maxResults\":2,\"includeWeb\":false}}\n{\"ts\":\"2026-12-05T10:06:17.789Z\",\"level\":\"info\",\"msg\":\"Loading rerank model\",\"module\":\"reranker\",\"data\":{\"modelId\":\"Xenova/ms-marco-MiniLM-L-6-v2\"}}\ndtype not specified for \"model\". Using the default dtype (fp32) for this device (cpu).\n{\"ts\":\"2026-12-05T10:06:18.019Z\",\"level\":\"info\",\"msg\":\"rerank provider ready\",\"module\":\"providers\",\"data\":{\"provider\":\"rerank\",\"impl\":\"transformers\",\"modelId\":\"Xenova/ms-marco-MiniLM-L-6-v2\"}}\n{\"ts\":\"2026-12-05T10:06:18.298Z\",\"level\":\"info\",\"msg\":\"EmbeddingService shut down\",\"module\":\"embedding\"}\n"
+}

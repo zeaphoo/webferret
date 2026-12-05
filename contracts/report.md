@@ -1,6 +1,6 @@
 # Baseline capture report
 
-Generated: 2026-12-05T09:47:30.639Z
+Generated: 2026-12-05T10:07:53.046Z
 Reference: wigolo 0.3.5 (`/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js`)
 
 > ⚠️ **Degraded capture.** 17/41 (41%) search runs returned zero results.
@@ -18,6 +18,7 @@ Reference: wigolo 0.3.5 (`/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/w
 | extract | 8 | 8 | 0 | 1355 | 2286 |
 | crawl | 5 | 5 | 0 | 2752 | 4033 |
 | diff | 6 | 6 | 0 | 1199 | 2175 |
+| find-similar | 6 | 6 | 0 | 1854 | 8401 |
 
 ## search: observed envelopes
 
@@ -82,8 +83,8 @@ Reference: wigolo 0.3.5 (`/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/w
 ## Latency distribution (all runs)
 
 - min 1143ms
-- p50 4003ms
-- p90 16415ms
+- p50 3864ms
+- p90 16368ms
 - max 95694ms
 
 ## Findings

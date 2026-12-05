@@ -195,6 +195,29 @@ pub struct DiffParams {
     pub granularity: Option<String>,
 }
 
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+pub struct SimilarParams {
+    /// A page to find neighbours of.
+    #[serde(default)]
+    pub url: Option<String>,
+    /// Or a concept to search the cache and the web for.
+    #[serde(default)]
+    pub concept: Option<String>,
+    /// Maximum results. Default 10, capped at 50.
+    #[serde(default)]
+    pub max_results: Option<usize>,
+    /// Search the local cache. Default true.
+    #[serde(default)]
+    pub include_cache: Option<bool>,
+    /// Search the web. Default true.
+    #[serde(default)]
+    pub include_web: Option<bool>,
+    #[serde(default)]
+    pub include_domains: Option<Vec<String>>,
+    #[serde(default)]
+    pub exclude_domains: Option<Vec<String>>,
+}
+
 #[tool_router]
 impl WebferretServer {
     #[tool(
@@ -474,6 +497,45 @@ impl WebferretServer {
         }
         Ok(CallToolResult::success(vec![ContentBlock::text(
             serde_json::to_string_pretty(&value).unwrap_or_else(|_| "{}".into()),
+        )]))
+    }
+
+    #[tool(
+        description = "Find pages similar to a URL or a concept: full-text over the local \
+                       cache fused by reciprocal rank with a web search. Reports which legs \
+                       answered and whether semantic matching was available (it is not: no \
+                       embedding index in this build)."
+    )]
+    async fn find_similar(
+        &self,
+        Parameters(params): Parameters<SimilarParams>,
+    ) -> Result<CallToolResult, ErrorData> {
+        if params.url.is_none() && params.concept.is_none() {
+            return Err(ErrorData::invalid_params(
+                "either url or concept must be provided",
+                None,
+            ));
+        }
+        let mut request = ferret_search::similar::SimilarRequest {
+            url: params.url,
+            concept: params.concept,
+            max_results: params.max_results.unwrap_or(10).clamp(1, 50),
+            include_cache: params.include_cache.unwrap_or(true),
+            include_web: params.include_web.unwrap_or(true),
+            include_domains: params.include_domains.unwrap_or_default(),
+            exclude_domains: params.exclude_domains.unwrap_or_default(),
+        };
+        if request
+            .concept
+            .as_deref()
+            .is_some_and(|c| c.trim().is_empty())
+        {
+            request.concept = None;
+        }
+        let output =
+            ferret_search::similar::run(&request, &self.search, self.fetcher.store()).await;
+        Ok(CallToolResult::success(vec![ContentBlock::text(
+            serde_json::to_string_pretty(&output).unwrap_or_else(|_| "{}".into()),
         )]))
     }
 }

@@ -68,6 +68,11 @@ impl Regex {
         Some(Captures { first, second })
     }
 
+    /// Replace every match with `replacement`.
+    pub fn replace_all(&self, haystack: &str, replacement: &str) -> String {
+        self.inner.replace_all(haystack, replacement).into_owned()
+    }
+
     /// Every full match, in order.
     pub fn captures_all(&self, haystack: &str) -> Vec<String> {
         self.inner

@@ -242,7 +242,14 @@ fn main() -> Result<()> {
         exempted: 0,
     };
 
-    for tool in ["search", "fetch", "extract", "crawl", "diff"] {
+    for tool in [
+        "search",
+        "fetch",
+        "extract",
+        "crawl",
+        "diff",
+        "find-similar",
+    ] {
         let dir = root.join("parity/golden").join(tool);
         if !dir.is_dir() {
             bail!("missing capture directory {}", dir.display());
@@ -402,6 +409,20 @@ fn check_file(
                 }
             }
         }
+        "find-similar" => match serde_json::from_value::<
+            ferret_core::types::find_similar::FindSimilarOutput,
+        >(golden.clone())
+        {
+            Ok(v) => serde_json::to_value(&v)?,
+            Err(e) => {
+                failures.push(Failure {
+                    file: id.to_string(),
+                    kind: "deserialize",
+                    detail: e.to_string(),
+                });
+                return Ok(());
+            }
+        },
         other => bail!("unknown tool {other}"),
     };
 

@@ -152,6 +152,26 @@ enum Command {
         #[arg(long)]
         json: bool,
     },
+    /// Find pages similar to a URL or a concept
+    FindSimilar {
+        /// A URL to find neighbours of, or a concept to search for
+        target: String,
+        /// Maximum results
+        #[arg(long, default_value_t = 10)]
+        limit: usize,
+        /// Search the local cache (default on)
+        #[arg(long)]
+        no_cache: bool,
+        /// Search the web (default on)
+        #[arg(long)]
+        no_web: bool,
+        /// Only these domains, comma separated
+        #[arg(long)]
+        domains: Option<String>,
+        /// Emit one JSON document on stdout
+        #[arg(long)]
+        json: bool,
+    },
     /// Print the tool catalogue and its derived schemas
     Tools {
         /// Emit one JSON document on stdout
@@ -492,6 +512,54 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
                 value["notice"] = serde_json::Value::String(notice.to_string());
             }
             print_json(&value)?;
+            Ok(ExitCode::SUCCESS)
+        }
+
+        Command::FindSimilar {
+            target,
+            limit,
+            no_cache,
+            no_web,
+            domains,
+            json: _,
+        } => {
+            let target = target.trim().to_string();
+            if target.is_empty() {
+                eprintln!("ferret: a url or a concept is required");
+                return Ok(ExitCode::from(EXIT_USAGE));
+            }
+            let mut request = ferret_search::similar::SimilarRequest {
+                url: None,
+                concept: None,
+                max_results: limit.clamp(1, 50),
+                include_cache: !no_cache,
+                include_web: !no_web,
+                include_domains: domains
+                    .map(|d| {
+                        d.split(',')
+                            .map(str::trim)
+                            .filter(|s| !s.is_empty())
+                            .map(str::to_string)
+                            .collect()
+                    })
+                    .unwrap_or_default(),
+                exclude_domains: Vec::new(),
+            };
+            // A URL target is a seed; anything else is a concept.
+            if url::Url::parse(&target).is_ok() {
+                request.url = Some(target);
+            } else {
+                request.concept = Some(target);
+            }
+
+            let service = build_search(&config);
+            let store = if config.cache_enabled {
+                ferret_store::Store::open_with(&config.cache_path(), ttl(&config)).ok()
+            } else {
+                None
+            };
+            let output = ferret_search::similar::run(&request, &service, store.as_ref()).await;
+            print_json(&serde_json::to_value(&output)?)?;
             Ok(ExitCode::SUCCESS)
         }
 

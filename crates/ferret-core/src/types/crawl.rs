@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 
 #[allow(unused_imports)]
 use super::handwritten::*;
+#[allow(unused_imports)]
 use crate::enums::*;
 #[allow(unused_imports)]
 use crate::tristate::TriState;

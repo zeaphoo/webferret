@@ -160,6 +160,12 @@ function buildSearchArgs(entry, fresh) {
   return args;
 }
 
+function buildSimilarArgs(entry) {
+  const args = ['find-similar', entry.target, '--json'];
+  for (const extra of entry.args ?? []) args.push(extra);
+  return args;
+}
+
 function buildDiffArgs(entry) {
   const args = ['diff', '--json'];
   // `--old` and `--new` carry multi-line text, so each is one argv element.
@@ -248,7 +254,9 @@ console.log(`wigolo entry: ${entry} (v${found.version})`);
 console.log(`data dir    : ${DATA_DIR}`);
 
 const tools =
-  opts.tool === 'all' ? ['search', 'fetch', 'extract', 'crawl', 'diff'] : [opts.tool];
+  opts.tool === 'all'
+    ? ['search', 'fetch', 'extract', 'crawl', 'diff', 'find-similar']
+    : [opts.tool];
 const summary = [];
 
 for (const tool of tools) {
@@ -258,11 +266,17 @@ for (const tool of tools) {
     extract: 'extracts',
     crawl: 'crawls',
     diff: 'diffs',
+    'find-similar': 'similars',
   }[tool];
   const fixturePath = join(HERE, 'fixtures', `${fixtureName}.json`);
   const fixtures = JSON.parse(readFileSync(fixturePath, 'utf8'));
   const items =
-    fixtures.queries ?? fixtures.urls ?? fixtures.extracts ?? fixtures.crawls ?? fixtures.diffs;
+    fixtures.queries ??
+    fixtures.urls ??
+    fixtures.extracts ??
+    fixtures.crawls ??
+    fixtures.diffs ??
+    fixtures.similars;
   const outDir = join(HERE, 'golden', tool);
   mkdirSync(outDir, { recursive: true });
 
@@ -287,7 +301,9 @@ for (const tool of tools) {
             ? buildCrawlArgs(item, opts.fresh)
             : tool === 'diff'
               ? buildDiffArgs(item)
-              : buildFetchArgs(item, opts.fresh);
+              : tool === 'find-similar'
+                ? buildSimilarArgs(item)
+                : buildFetchArgs(item, opts.fresh);
     const capture = runCapture(entry, args, opts.timeout);
 
     const record = {

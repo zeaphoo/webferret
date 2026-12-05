@@ -48,7 +48,7 @@ const CONTRACTS = join(ROOT, 'contracts');
 const CHECK = process.argv.includes('--check');
 const OUT = CHECK ? mkdtempSync(join(tmpdir(), 'ferret-contract-')) : CONTRACTS;
 
-const TOOLS = ['search', 'fetch', 'extract', 'crawl', 'diff'];
+const TOOLS = ['search', 'fetch', 'extract', 'crawl', 'diff', 'find-similar'];
 
 // ---------------------------------------------------------------- walk
 
@@ -280,6 +280,7 @@ const OPEN_SET_PATHS = new Set([
   // distinct values and no repeats, which is exactly what a small sample of an open set
   // looks like — the heuristic cannot tell it from a tag vocabulary, so a person does.
   'pages[].evidence[].citation_id',
+  'evidence[].citation_id',
 ]);
 
 const enums = [];

@@ -12,8 +12,8 @@ number, so the goal is stated in things that can be counted on both sides:
 
 | surface | reference | here | what is missing |
 |---|---|---|---|
-| MCP tools | 10 | **5** | `search`, `fetch`, `extract`, `crawl`, `diff`; `cache`, `find-similar`, `research`, `agent`, `watch` absent |
-| CLI commands | 30 | **9** | `mcp search fetch extract crawl diff tools config browser cache`; the one-shot tool verbs and the ops verbs (`doctor status verify tune warmup health init`) |
+| MCP tools | 10 | **6** | `search`, `fetch`, `extract`, `crawl`, `diff`, `find-similar`; `cache`, `research`, `agent`, `watch` absent |
+| CLI commands | 30 | **10** | `mcp search fetch extract crawl diff tools config browser cache`; the one-shot tool verbs and the ops verbs (`doctor status verify tune warmup health init`) |
 | search input | `query: string \| string[]` | **both** | an array fans out and fuses |
 | search engines | 22 across 6 verticals | **22**, six verticals | complete; a default install dispatches the reference's default subset |
 | fetch rungs | `http → tls → browser` + `reddit_api`, plus a cache tier | **2 + cache** | the `tls` rung is declared and refuses (`tls_tier_unavailable`); `reddit_api` absent |
@@ -23,7 +23,7 @@ And parity has three layers, only two of which this egress can measure:
 
 | layer | judge | now |
 |---|---|---|
-| **shape** | Rust output satisfies every field/type/presence rule in `contracts/fields.md` | **90/90 captures** |
+| **shape** | Rust output satisfies every field/type/presence rule in `contracts/fields.md` | **96/96 captures** |
 | **degradation** | both binaries, same moment, same egress: same `status` / `reason` / empty-set behaviour | **13 of 19 fixtures agree**, 6 differ |
 | **ranking** | top-N URL overlap on a healthy SERP | deferred — no clean egress exists, not claimed |
 
@@ -50,6 +50,7 @@ m3c-image-and-longtail ✓ image results, the long-tail three, key-gated engines
 m4-extract            ✓ `extract` (metadata/selector/tables), captured before written
 m4a-crawl             ✓ `crawl`: BFS/DFS, bounds, robots.txt, link edges
 m5-diff               ✓ `diff`: LCS engine, unified/hunks/summary, all 6 captures exact
+m5a-find-similar      ✓ `find-similar`: cache + web legs, fused, embeddings declared absent
 ```
 
 Eleven and a half thousand lines of Rust against the reference's eighty thousand
@@ -130,6 +131,7 @@ ferret extract https://example.com --mode metadata # structured data, not prose
 ferret extract https://example.com --mode tables   # every data table on the page
 ferret crawl https://example.com --max-pages 5      # walk one origin, politely
 ferret diff --old "a\nb" --new "a\nc" --json         # what changed, patch-shaped
+ferret find-similar "logical replication"          # neighbours, cache then web
 ferret fetch https://app.example/ --render-js      # straight to the browser
 ferret tools --json                                # tool catalogue + derived schemas
 ferret config                                      # the effective configuration
@@ -320,6 +322,27 @@ that a shared directory stays readable in both directions.
 Run offline: the store, the migrations, the URL normalizer and the timestamps all have
 unit tests, and `cargo test -p ferret-fetch --test cache -- --ignored` exercises the
 rung over a real page.
+
+### `find-similar` fuses two legs and names the missing one
+
+Full-text over the local cache, fused by reciprocal rank with a web search. The reference has a
+third leg — embeddings — and no model ships here, so `embedding_available` is false and
+`cold_start` opens by saying so. That is what the reference reports when its index is empty, too;
+the difference is declared rather than hidden.
+
+```
+ferret find-similar "logical replication" --no-web --json
+  method: fts5   cache_hits: 2   embedding_available: false
+  results: [cache | 0.01639 | postgresql.org/…/logical-replication.html | fts5_rank 1]
+```
+
+**`relevance_score` is the raw fused score**, so a single top hit is `1/61 ≈ 0.0164` and not
+`1.0`. Search's RRF normalises by the maximum; this one deliberately does not, because a caller
+asking "how similar" needs the absolute signal, and normalising is how a weak match comes to look
+like a strong one.
+
+A URL seed contributes its key terms and is then excluded — the seed page is always its own best
+match, which is true and useless.
 
 ### `diff` is a format, not a summary
 
@@ -627,7 +650,7 @@ core is cheaper than the reverse.
 | 6 | `m4-extract` | `extract` with three modes, contract captured first | ✓ |
 | 6a | `m4a-crawl` | `crawl`: BFS/DFS, bounds, robots.txt, link edges | ✓ |
 | 7 | `m5-diff` | the diff engine, captured and compared offline | ✓ |
-| 7a | `m5a-find-similar` | `find-similar`, over cached documents | |
+| 7a | `m5a-find-similar` | two of three legs, fused, embeddings declared absent | ✓ |
 | 8 | `m6-research-agent` | `research`, `agent` | |
 | 9 | `m7-serve-ops` | REST `serve`, SSRF policy, scheduler, `doctor`/`status`/`verify`/`tune` | |
 

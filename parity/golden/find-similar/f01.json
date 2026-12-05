@@ -1,0 +1,115 @@
+{
+  "meta": {
+    "id": "f01",
+    "tool": "find-similar",
+    "args": [
+      "find-similar",
+      "logical replication",
+      "--json",
+      "--limit=3",
+      "--no-web"
+    ],
+    "fixture": {
+      "id": "f01",
+      "target": "logical replication",
+      "args": [
+        "--limit=3",
+        "--no-web"
+      ],
+      "kind": "cache-only-concept"
+    },
+    "captured_at": "2026-12-05T10:06:01.836Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "wigolo_version": "0.3.5",
+    "duration_ms": 1854,
+    "exit_code": 0,
+    "timed_out": false,
+    "spawn_error": null,
+    "parse_error": null,
+    "stdout_bytes": 3968
+  },
+  "result": {
+    "results": [
+      {
+        "url": "https://www.postgresql.org/docs/current/logical-replication.html",
+        "title": "Chapter 29. Logical Replication",
+        "markdown": "",
+        "relevance_score": 0.01639344262295082,
+        "source": "cache",
+        "match_signals": {
+          "fts5_rank": 1,
+          "fused_score": 0.01639344262295082
+        }
+      },
+      {
+        "url": "https://www.postgresql.org/docs/current/high-availability.html",
+        "title": "Chapter 26. High Availability, Load Balancing, and Replication",
+        "markdown": "",
+        "relevance_score": 0.016129032258064516,
+        "source": "cache",
+        "match_signals": {
+          "fts5_rank": 2,
+          "fused_score": 0.016129032258064516
+        }
+      },
+      {
+        "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Frameworks_libraries/React_getting_started",
+        "title": "Getting started with React",
+        "markdown": "",
+        "relevance_score": 0.015873015873015872,
+        "source": "cache",
+        "match_signals": {
+          "fts5_rank": 3,
+          "fused_score": 0.015873015873015872
+        }
+      }
+    ],
+    "method": "fts5",
+    "cache_hits": 3,
+    "search_hits": 0,
+    "embedding_available": false,
+    "cold_start": "Embeddings unavailable or index empty (cached pages have not been embedded yet). Falling back to FTS5 keyword ranking. Set up sentence-transformers to enable semantic matching. Query \"logical replication\": top result is a weak match (raw signal 0.0164 below threshold 0.0200). Per-result relevance_score replaced with raw fused_score so callers see actual signal strength. Tune WIGOLO_FIND_SIMILAR_COLD_START_THRESHOLD to adjust, or set it to 0 to disable.",
+    "total_time_ms": 9,
+    "evidence": [
+      {
+        "title": "Chapter 29. Logical Replication",
+        "url": "https://www.postgresql.org/docs/current/logical-replication.html",
+        "section_heading": null,
+        "excerpt": "Logical replication is a method of replicating data objects and their changes, based upon their replication identity (usually a primary key). We use the term logical replication in contrast to physical replication, which uses exact block addresses and byte-by-byte replication. PostgreSQL supports both mechanisms concurrently, see [Chapter 26](https://www.postgresql.org/docs/current/high-availability.html \"Chapter 26. High Availability, Load Balancing, and Replication\"). Logical replication allow",
+        "score": 10.658292770385742,
+        "citation_id": "fe8764b18998",
+        "source_span": {
+          "start": 0,
+          "end": 500
+        }
+      },
+      {
+        "title": "Chapter 26. High Availability, Load Balancing, and Replication",
+        "url": "https://www.postgresql.org/docs/current/high-availability.html",
+        "section_heading": null,
+        "excerpt": "The remainder of this section outlines various failover, replication, and load balancing solutions.",
+        "score": -6.437282562255859,
+        "citation_id": "5547e2fbcb29",
+        "source_span": {
+          "start": 2744,
+          "end": 2843
+        }
+      },
+      {
+        "title": "Getting started with React",
+        "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Frameworks_libraries/React_getting_started",
+        "section_heading": "[Hello React](https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Frameworks_libraries/React_getting_started#hello_react)",
+        "excerpt": "React's primary goal is to minimize the bugs that occur when developers are building UIs. It does this through the use of components — self-contained, logical pieces of code that describe a portion of the user interface. These components can be composed together to create a full UI, and React abstracts away much of the rendering work, leaving you to concentrate on the UI design.",
+        "score": -10.401535034179688,
+        "citation_id": "93fb7d01cdaa",
+        "source_span": {
+          "start": 1882,
+          "end": 2263
+        }
+      }
+    ],
+    "response_time_ms": 555
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-05T10:06:01.136Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n{\"ts\":\"2026-12-05T10:06:01.137Z\",\"level\":\"info\",\"msg\":\"find_similar request\",\"module\":\"search\",\"data\":{\"hasUrl\":false,\"hasConcept\":true,\"maxResults\":3,\"includeWeb\":false}}\n{\"ts\":\"2026-12-05T10:06:01.197Z\",\"level\":\"info\",\"msg\":\"Loading rerank model\",\"module\":\"reranker\",\"data\":{\"modelId\":\"Xenova/ms-marco-MiniLM-L-6-v2\"}}\ndtype not specified for \"model\". Using the default dtype (fp32) for this device (cpu).\n{\"ts\":\"2026-12-05T10:06:01.430Z\",\"level\":\"info\",\"msg\":\"rerank provider ready\",\"module\":\"providers\",\"data\":{\"provider\":\"rerank\",\"impl\":\"transformers\",\"modelId\":\"Xenova/ms-marco-MiniLM-L-6-v2\"}}\n{\"ts\":\"2026-12-05T10:06:01.703Z\",\"level\":\"info\",\"msg\":\"EmbeddingService shut down\",\"module\":\"embedding\"}\n"
+}

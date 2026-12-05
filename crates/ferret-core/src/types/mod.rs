@@ -15,6 +15,7 @@ mod defaults;
 pub mod diff;
 pub mod extract;
 pub mod fetch;
+pub mod find_similar;
 pub mod handwritten;
 pub mod search;
 
@@ -24,4 +25,5 @@ pub use crawl::CrawlOutput;
 pub use diff::DiffOutput;
 pub use extract::ExtractOutput;
 pub use fetch::FetchOutput;
+pub use find_similar::FindSimilarOutput;
 pub use search::SearchOutput;

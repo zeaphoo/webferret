@@ -69,9 +69,18 @@ fn main() -> Result<()> {
     let out_dir = root_dir.join("crates/ferret-core/src/types");
     fs::create_dir_all(&out_dir)?;
 
-    for tool in ["search", "fetch", "extract", "crawl", "diff"] {
+    for tool in [
+        "search",
+        "fetch",
+        "extract",
+        "crawl",
+        "diff",
+        "find-similar",
+    ] {
         let code = generate(&inventory, tool)?;
-        let file = out_dir.join(format!("{tool}.rs"));
+        // A tool name with a hyphen in it is not a Rust module name.
+        let module = tool.replace('-', "_");
+        let file = out_dir.join(format!("{module}.rs"));
         fs::write(&file, code)?;
         println!("wrote {}", file.display());
     }
@@ -119,7 +128,7 @@ fn generate(inventory: &Inventory, tool: &str) -> Result<String> {
     writeln!(out, "//! re-running the generator first.\n")?;
     writeln!(out, "use serde::{{Deserialize, Serialize}};")?;
     writeln!(out, "use schemars::JsonSchema;\n")?;
-    writeln!(out, "use crate::enums::*;")?;
+    writeln!(out, "#[allow(unused_imports)]\nuse crate::enums::*;")?;
     writeln!(out, "#[allow(unused_imports)]")?;
     writeln!(out, "use crate::tristate::TriState;")?;
     writeln!(out, "#[allow(unused_imports)]")?;
@@ -308,7 +317,27 @@ fn emit_structs(out: &mut String, node: &Node, tool: &str) -> Result<()> {
 /// Shared names are duplicated per tool module on purpose: the capture showed
 /// the same path can hold different types in different tools (`images[]` is
 /// `string[]` in fetch and an object array in search).
+/// Names for paths that mean different things in different tools.
+///
+/// The shared table below is keyed by path alone, which is right for `engine_telemetry[]`
+/// (one meaning everywhere) and wrong for `results[]`: search's result is a scored web
+/// page, find-similar's is a cached document with match signals. Without this table the
+/// second one is emitted as `SearchResultItem` inside find-similar's module.
+const TOOL_STRUCT_NAMES: &[(&str, &str, &str)] = &[
+    ("find-similar", "results[]", "SimilarResult"),
+    ("find-similar", "results[].match_signals", "MatchSignals"),
+    ("find-similar", "", "FindSimilarOutput"),
+    ("diff", "", "DiffOutput"),
+    ("crawl", "", "CrawlOutput"),
+    ("extract", "", "ExtractOutput"),
+];
+
 fn struct_name(path: &str, tool: &str) -> Result<String> {
+    for (t, p, name) in TOOL_STRUCT_NAMES {
+        if *t == tool && *p == path {
+            return Ok((*name).to_string());
+        }
+    }
     let overrides: &[(&str, &str)] = &[
         (
             "",
@@ -362,6 +391,7 @@ fn struct_name(path: &str, tool: &str) -> Result<String> {
         "extract" => "Extract",
         "crawl" => "Crawl",
         "diff" => "Diff",
+        "find-similar" => "FindSimilar",
         other => other,
     };
     let mut out = String::from(prefix);
@@ -547,6 +577,10 @@ const EXTRA_FIELDS: &[(&str, &str, &str, &str, &str)] = &[
 /// field is recorded as source-derived.
 const FORCE_OPTIONAL: &[(&str, &str)] = &[
     ("search", "reason"),
+    // The capture's only fts5-bearing rows all came from the cache leg, so the field looks
+    // required. A search-only result has no cache rank, and the reference's type says
+    // `fts5_rank?: number`.
+    ("find-similar", "results[].match_signals.fts5_rank"),
     // The reference's `CrawlResultItem` declares `evidence?: EvidenceItem[]`; every
     // captured run carried it only because the reference always builds it. This port does
     // not build per-page evidence yet, so the field is absent and says so by being absent.
