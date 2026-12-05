@@ -11,7 +11,7 @@ use std::sync::Arc;
 use ferret_core::Vertical;
 use ferret_core::surface::{failure_for_mcp, search_for_mcp, search_for_stream};
 use ferret_fetch::{FetchRequest, Fetcher};
-use ferret_search::{SearchRequest, SearchService};
+use ferret_search::{SearchRequest, SearchService, fanout};
 use rmcp::handler::server::wrapper::Parameters;
 use rmcp::model::{CallToolResult, ContentBlock, Implementation, ServerCapabilities, ServerConfig};
 use rmcp::transport::io::stdio;
@@ -34,10 +34,32 @@ Failures carry a machine-readable `error` code and a `stage`. A `browser_unavail
 failure means this host has no browser engine — the page is not broken. Every result
 is cached locally under $FERRET_DATA_DIR; nothing is sent to a third party.";
 
+/// `query` is `string | string[]` in the reference's schema, and on the wire it is
+/// whichever the caller sent. An enum so the derived JSON Schema advertises both and the
+/// array keeps its order.
+#[derive(Debug, Clone, Deserialize, Serialize, JsonSchema)]
+#[serde(untagged)]
+pub enum QueryInput {
+    One(String),
+    Many(Vec<String>),
+}
+
+fn one_or_many<'de, D>(deserializer: D) -> Result<QueryInput, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    QueryInput::deserialize(deserializer)
+}
+
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 pub struct SearchParams {
-    /// The query. A single string in this version.
-    pub query: String,
+    /// One query, or a list of phrasings to hedge at once.
+    ///
+    /// An array is dispatched as every engine × every query, fused by reciprocal rank;
+    /// it costs one call and no extra wall time, because the dispatches are concurrent.
+    #[serde(deserialize_with = "one_or_many")]
+    #[schemars(with = "QueryInput")]
+    pub query: QueryInput,
     /// Maximum results to return. Defaults to 10.
     #[serde(default)]
     pub max_results: Option<usize>,
@@ -114,7 +136,17 @@ impl WebferretServer {
         &self,
         Parameters(params): Parameters<SearchParams>,
     ) -> Result<CallToolResult, ErrorData> {
-        let mut request = SearchRequest::new(params.query.clone());
+        let queries = match params.query {
+            QueryInput::One(q) => vec![q],
+            QueryInput::Many(qs) => crate::fanout::normalize_queries(&qs),
+        };
+        if queries.is_empty() {
+            return Err(ErrorData::invalid_params(
+                "query must contain at least one non-empty string",
+                None,
+            ));
+        }
+        let mut request = SearchRequest::over(queries.clone());
         if let Some(n) = params.max_results {
             request.max_results = n.clamp(1, 50);
         }

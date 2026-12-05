@@ -49,8 +49,9 @@ enum Command {
     Mcp,
     /// Search the web across public engines
     Search {
-        /// The query
-        query: String,
+        /// One query, or several to hedge at once
+        #[arg(required = true, num_args = 1..)]
+        query: Vec<String>,
         /// Maximum results
         #[arg(long, default_value_t = 10)]
         max_results: usize,
@@ -203,7 +204,12 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
             json: _,
         } => {
             let service = build_search(&config);
-            let mut request = SearchRequest::new(query);
+            let queries = ferret_search::fanout::normalize_queries(&query);
+            if queries.is_empty() {
+                eprintln!("ferret: query must contain at least one non-empty string");
+                return Ok(ExitCode::from(EXIT_USAGE));
+            }
+            let mut request = SearchRequest::over(queries);
             request.max_results = max_results;
             request.engines = engines.map(|e| {
                 e.split(',')

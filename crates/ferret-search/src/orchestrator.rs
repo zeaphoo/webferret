@@ -33,6 +33,7 @@ use crate::engine::{
     Engine, EngineEntry, EngineFailure, EngineOutcome, EngineQuery, FailureReason, Shared,
     SkipReason, Transport,
 };
+use crate::fanout;
 use crate::fusion::{self, EngineList};
 use crate::intent;
 use crate::ledger::Ledger;
@@ -45,7 +46,12 @@ const CHRONIC_THRESHOLD: u32 = 3;
 /// What a caller asks for.
 #[derive(Debug, Clone)]
 pub struct SearchRequest {
+    /// The display query: the inputs joined by ` | ` when there are several, which is
+    /// what the response echoes and what the cache is keyed on.
     pub query: String,
+    /// What to dispatch. One entry for a single-query call; the normalised list for an
+    /// array call. `query` is derived from this, never the other way round.
+    pub queries: Vec<String>,
     pub max_results: usize,
     /// Caller's vertical; wins over classification.
     pub vertical: Option<Vertical>,
@@ -64,6 +70,7 @@ impl SearchRequest {
     pub fn new(query: impl Into<String>) -> Self {
         Self {
             query: query.into(),
+            queries: Vec::new(),
             max_results: 10,
             vertical: None,
             language: None,
@@ -73,6 +80,30 @@ impl SearchRequest {
             from_date: None,
             to_date: None,
         }
+    }
+
+    /// A call over several phrasings. The display query is derived here so the two
+    /// cannot disagree.
+    pub fn over(queries: Vec<String>) -> Self {
+        let display = crate::fanout::display_query(&queries);
+        Self {
+            queries,
+            ..Self::new(display)
+        }
+    }
+
+    /// The queries to dispatch, defaulting to the single display query.
+    pub fn dispatch_queries(&self) -> Vec<String> {
+        if self.queries.is_empty() {
+            vec![self.query.clone()]
+        } else {
+            self.queries.clone()
+        }
+    }
+
+    /// The key a cache row is stored under: every query, order preserved.
+    pub fn cache_key(&self) -> String {
+        crate::fanout::display_query(&self.dispatch_queries())
     }
 }
 
@@ -219,11 +250,50 @@ impl SearchService {
         // process regardless of how many queries follow.
         futures_util::future::join_all(roster.iter().map(|e| e.engine.prepare())).await;
 
+        // What to ask. The caller's queries, plus — for a single-query call only — up to
+        // two variants. An array caller already supplied their own variants, and adding
+        // more would multiply the load they deliberately bounded.
+        let user_queries = request.dispatch_queries();
+        let mut variants: Vec<String> = Vec::new();
+        if user_queries.len() == 1 {
+            for variant in fanout::auto_variants(&user_queries[0], vertical) {
+                if !user_queries
+                    .iter()
+                    .any(|q| q.trim().eq_ignore_ascii_case(variant.trim()))
+                {
+                    variants.push(variant);
+                }
+            }
+        }
+        let mut dispatch_queries = user_queries.clone();
+        dispatch_queries.extend(variants.iter().cloned());
+
         let started = Instant::now();
-        let outcomes = self.dispatch(&request, &roster).await;
+        // Concurrent: the variants exist to add recall without adding wall time, and the
+        // queries in an array call are independent hedges.
+        let dispatched = futures_util::future::join_all(
+            dispatch_queries
+                .iter()
+                .map(|query| self.dispatch(&request, &roster, query)),
+        )
+        .await;
         let elapsed_ms = started.elapsed().as_millis() as u64;
 
-        let output = self.assemble(request, vertical, outcomes, elapsed_ms, &roster);
+        // Every dispatch keeps its outcomes: a dispatch where every engine was resting
+        // still has telemetry to report (the skip reason is the answer to "why nothing
+        // happened"). It is excluded from `queries_executed` only, because no engine was
+        // reached for it — the reference's `reachedAnEngine` rule.
+        let reached: Vec<(String, Vec<EngineOutcome>)> =
+            dispatch_queries.into_iter().zip(dispatched).collect();
+        let executed: Vec<String> = reached
+            .iter()
+            .filter(|(_, outcomes)| outcomes.iter().any(|o| o.skipped.is_none()))
+            .map(|(q, _)| q.clone())
+            .collect();
+
+        let output = self.assemble(
+            request, vertical, reached, executed, variants, elapsed_ms, &roster,
+        );
         self.store_answer(&output);
         output
     }
@@ -281,6 +351,7 @@ impl SearchService {
         &self,
         request: &SearchRequest,
         roster: &[Arc<EngineEntry>],
+        query_text: &str,
     ) -> Vec<EngineOutcome> {
         let mut outcomes: Vec<EngineOutcome> = Vec::new();
         let mut set: JoinSet<(usize, EngineOutcome)> = JoinSet::new();
@@ -312,7 +383,7 @@ impl SearchService {
 
             let engine = Arc::clone(&entry.engine);
             let query = EngineQuery {
-                query: request.query.clone(),
+                query: query_text.to_string(),
                 max_results: request.max_results,
                 language: request.language.clone(),
                 country: request.country.clone(),
@@ -394,104 +465,108 @@ impl SearchService {
     }
 
     /// Turn outcomes into the wire payload.
+    /// Turn per-query outcomes into the wire payload.
+    ///
+    /// The multi-dispatch aggregation is the reference's, rule for rule: telemetry is
+    /// keyed by engine and its latency and result counts are **summed**, an error in any
+    /// dispatch marks the engine errored, and `dedup_kept` is counted against the final
+    /// fused set. `engines_used` is then derived from `dedup_kept > 0` — "who ended up in
+    /// the answer" — because an engine that fired and contributed nothing should not be
+    /// listed as a source.
+    #[allow(clippy::too_many_arguments)]
     fn assemble(
         &self,
         request: SearchRequest,
         vertical: Vertical,
-        outcomes: Vec<EngineOutcome>,
+        reached: Vec<(String, Vec<EngineOutcome>)>,
+        executed: Vec<String>,
+        rewrites: Vec<String>,
         elapsed_ms: u64,
         roster: &[Arc<EngineEntry>],
     ) -> SearchOutput {
-        // Persist health before anything else: a failure discovered here must hold
-        // for the next process, not just this call.
-        for outcome in &outcomes {
-            if let Some(failure) = &outcome.failure {
-                let retry_after = match failure {
-                    EngineFailure::RateLimit { retry_after_ms, .. } => *retry_after_ms,
-                    _ => None,
-                };
-                self.ledger
-                    .record_failure(&outcome.engine, failure.reason(), retry_after);
-            } else if outcome.answered() {
-                self.ledger.record_success(&outcome.engine);
+        // Persist health before anything else: a failure discovered here must hold for
+        // the next process, not just this call.
+        for (_, outcomes) in &reached {
+            for outcome in outcomes {
+                if let Some(failure) = &outcome.failure {
+                    let retry_after = match failure {
+                        EngineFailure::RateLimit { retry_after_ms, .. } => *retry_after_ms,
+                        _ => None,
+                    };
+                    self.ledger
+                        .record_failure(&outcome.engine, failure.reason(), retry_after);
+                } else if outcome.answered() {
+                    self.ledger.record_success(&outcome.engine);
+                }
             }
         }
 
-        // Off-query guard: an engine whose *answer* is about something else must not
-        // consume ranking budget meant for on-topic results.
-        //
-        // Judged as a set, not per result. The reference's rule is that a set is
-        // incoherent only when under a fifth of its results touch the query and none of
-        // the first three do; a per-result threshold discards ten real Stack Overflow
-        // pages about a borrow error because none of them repeats the literal query text,
-        // and reports "the engines had nothing" for a question they answered.
-        let mut outcomes = outcomes;
-        for outcome in &mut outcomes {
-            if outcome.results.is_empty() {
-                continue;
-            }
-            let judges: Vec<off_query::Judge<'_>> = outcome
-                .results
+        // Judge each dispatch's answer as a set, then fuse within it. A dispatch is one
+        // engine pool's opinion about one query; fusing across queries afterwards keeps
+        // each query's opinion at equal weight rather than letting an engine that
+        // answered three queries accumulate three contributions.
+        let mut per_query: Vec<Vec<EngineOutcome>> = Vec::new();
+        let mut lists_per_query: Vec<Vec<fusion::Fused>> = Vec::new();
+        let mut any_off_query = false;
+        for (query, mut outcomes) in reached {
+            judge(&query, &mut outcomes);
+            any_off_query |= outcomes.iter().any(|o| o.off_query);
+            let lists: Vec<EngineList<'_>> = outcomes
                 .iter()
-                .map(|r| off_query::Judge {
-                    title: &r.title,
-                    snippet: &r.snippet,
-                    url: &r.url,
+                .filter(|o| !o.results.is_empty())
+                .filter_map(|o| {
+                    let entry = roster.iter().find(|e| e.name() == o.engine)?;
+                    Some(EngineList {
+                        engine: entry.name(),
+                        weight: entry.effective_weight(),
+                        results: &o.results,
+                    })
                 })
                 .collect();
-            // Cleared, which is what the reference's `guardOffQuery` does and what its
-            // stable behaviour shows. Its *output* occasionally keeps such results (one
-            // observed run reported `partial` with two results whose telemetry said
-            // `off_query`); that is the reference disagreeing with itself, and the
-            // measurements decide which side to follow: clearing agreed with the
-            // reference on 10 of 19 fixtures, keeping the results on 6 of 19.
-            //
-            // The alternative — keeping the results and only flagging them — reads better
-            // and measured worse. Recorded so it is not re-tried as an improvement.
-            if off_query::is_off_query_set(&request.query, &judges) {
-                tracing::debug!(
-                    engine = %outcome.engine,
-                    results = outcome.results.len(),
-                    "dropped an engine's answer as off-query"
-                );
-                outcome.results.clear();
-                outcome.off_query = true;
+            lists_per_query.push(fusion::fuse(&lists, &query));
+            per_query.push(outcomes);
+        }
+
+        let mut fused = merge_dispatches(lists_per_query);
+        let kept: BTreeSet<String> = fused.iter().map(|f| f.item.url.clone()).collect();
+
+        // One telemetry row per engine, aggregated across every dispatch it served.
+        let mut rows: Vec<EngineTelemetry> = Vec::new();
+        for outcomes in &per_query {
+            for outcome in outcomes {
+                let contribution = self.telemetry_row(outcome, &kept);
+                match rows.iter_mut().find(|r| r.name == contribution.name) {
+                    Some(existing) => {
+                        existing.latency_ms += contribution.latency_ms;
+                        existing.result_count += contribution.result_count;
+                        existing.dedup_kept += contribution.dedup_kept;
+                        if existing.outcome == WireOutcome::Ok
+                            && contribution.outcome != WireOutcome::Ok
+                        {
+                            existing.outcome = contribution.outcome;
+                        }
+                        if existing.error.is_none() {
+                            existing.error = contribution.error;
+                        }
+                    }
+                    None => rows.push(contribution),
+                }
             }
         }
 
-        let lists: Vec<EngineList<'_>> = outcomes
+        let engines_used: Vec<String> = rows
             .iter()
-            .filter(|o| !o.results.is_empty())
-            .filter_map(|o| {
-                let entry = roster.iter().find(|e| e.name() == o.engine)?;
-                Some(EngineList {
-                    engine: entry.name(),
-                    weight: entry.effective_weight(),
-                    results: &o.results,
-                })
-            })
+            .filter(|r| r.dedup_kept > 0)
+            .map(|r| r.name.clone())
+            .collect();
+        let warnings: Vec<EngineWarning> = per_query
+            .iter()
+            .flat_map(|outcomes| outcomes.iter().filter_map(warning_row))
             .collect();
 
-        let mut fused = fusion::fuse(&lists, &request.query);
-        let kept: BTreeSet<String> = fused.iter().map(|f| f.item.url.clone()).collect();
-
-        let engines_used: Vec<String> = outcomes
-            .iter()
-            .filter(|o| o.contributed(&kept))
-            .map(|o| o.engine.clone())
-            .collect();
-
-        let telemetry: Vec<EngineTelemetry> = outcomes
-            .iter()
-            .map(|o| self.telemetry_row(o, &kept))
-            .collect();
-
-        let warnings: Vec<EngineWarning> = outcomes.iter().filter_map(warning_row).collect();
-
-        let total = telemetry.len() as u32;
-        let healthy = telemetry.iter().filter(|t| t.result_count > 0).count() as u32;
-        let off_query_any = outcomes.iter().any(|o| o.off_query);
-        let pool_reasons: Vec<String> = if off_query_any {
+        let total = rows.len() as u32;
+        let healthy = rows.iter().filter(|t| t.result_count > 0).count() as u32;
+        let pool_reasons: Vec<String> = if any_off_query {
             vec!["off_query".to_string()]
         } else {
             Vec::new()
@@ -499,16 +574,11 @@ impl SearchService {
         let pool = EnginePool {
             degraded: healthy < total || !pool_reasons.is_empty(),
             healthy,
-            reasons: if pool_reasons.is_empty() {
-                None
-            } else {
-                Some(pool_reasons.clone())
-            },
+            reasons: (!pool_reasons.is_empty()).then(|| pool_reasons.clone()),
             total,
         };
 
-        let (status, reason) = compute_status(fused.len(), &telemetry, &pool_reasons);
-
+        let (status, reason) = compute_status(fused.len(), &rows, &pool_reasons);
         fused.truncate(request.max_results);
         let results: Vec<SearchResultItem> = fused.into_iter().map(|f| f.item).collect();
 
@@ -521,20 +591,23 @@ impl SearchService {
             total_time_ms: elapsed_ms,
             response_time_ms: elapsed_ms,
             search_time_ms: elapsed_ms,
-            // Fast tier reads no page. The field is always present because the
-            // contract requires it; a non-zero value here would be a bug.
             fetch_time_ms: 0,
             query_understanding: QueryUnderstanding {
                 intent: vertical,
                 entities: Vec::new(),
-                date_hint: None,
+                date_hint: request.from_date.clone().map(|from| {
+                    ferret_core::types::handwritten::DateHint {
+                        from_date: Some(from),
+                        to_date: request.to_date.clone(),
+                    }
+                }),
                 language: request.language.clone().unwrap_or_else(|| "en".to_string()),
                 is_brand_collision_prone: false,
-                rewrites: Vec::new(),
-                compound_terms: Vec::new(),
+                rewrites,
+                compound_terms: fanout::compound_tokens(&request.query),
             },
-            queries_executed: vec![request.query.clone()],
-            engine_telemetry: telemetry,
+            queries_executed: executed,
+            engine_telemetry: rows,
             engine_warnings: warnings,
             engine_pool: pool,
             evidence: None,
@@ -628,6 +701,94 @@ fn warning_row(outcome: &EngineOutcome) -> Option<EngineWarning> {
 /// The distinction that matters: an engine that answered with nothing is healthy,
 /// an engine that failed is not. Collapsing them would report a blocked pool as an
 /// empty web.
+/// The off-query guard, applied to one dispatch.
+///
+/// The reference's rule is that a set is incoherent only when under a fifth of its
+/// results touch the query and none of the first three do. Judging per result discarded
+/// ten real Stack Overflow pages about a borrow error because none of them repeated the
+/// literal query text, and reported "the engines had nothing" for a question they
+/// answered.
+fn judge(query: &str, outcomes: &mut [EngineOutcome]) {
+    for outcome in outcomes.iter_mut() {
+        if outcome.results.is_empty() {
+            continue;
+        }
+        let judges: Vec<off_query::Judge<'_>> = outcome
+            .results
+            .iter()
+            .map(|r| off_query::Judge {
+                title: &r.title,
+                snippet: &r.snippet,
+                url: &r.url,
+            })
+            .collect();
+        if off_query::is_off_query_set(query, &judges) {
+            tracing::debug!(
+                engine = %outcome.engine,
+                results = outcome.results.len(),
+                "dropped an engine's answer as off-query"
+            );
+            outcome.results.clear();
+            outcome.off_query = true;
+        }
+    }
+}
+
+/// Reciprocal-rank fusion across dispatches.
+///
+/// One pass over URL-keyed lists with the same `k = 60` the per-dispatch stage uses, and
+/// `relevance_score` renormalised against the best score so the top result is 1.0 in a
+/// payload that came from four lists. A single dispatch skips this — re-scoring one list
+/// would change the numbers without changing the order.
+fn merge_dispatches(lists: Vec<Vec<fusion::Fused>>) -> Vec<fusion::Fused> {
+    let non_empty: Vec<Vec<fusion::Fused>> = lists.into_iter().filter(|l| !l.is_empty()).collect();
+    if non_empty.len() <= 1 {
+        return non_empty.into_iter().next().unwrap_or_default();
+    }
+
+    const RRF_K: f64 = 60.0;
+    let mut scores: Vec<(String, f64)> = Vec::new();
+    let mut best: Vec<(String, usize, fusion::Fused)> = Vec::new();
+    for list in &non_empty {
+        for (rank, item) in list.iter().enumerate() {
+            let contribution = 1.0 / (RRF_K + rank as f64 + 1.0);
+            match scores.iter_mut().find(|(url, _)| *url == item.item.url) {
+                Some((_, score)) => *score += contribution,
+                None => scores.push((item.item.url.clone(), contribution)),
+            }
+            let better = best
+                .iter()
+                .find(|(url, _, _)| *url == item.item.url)
+                .is_none_or(|(_, best_rank, _)| rank < *best_rank);
+            if better {
+                best.retain(|(url, _, _)| *url != item.item.url);
+                best.push((item.item.url.clone(), rank, item.clone()));
+            }
+        }
+    }
+
+    let max = scores
+        .iter()
+        .map(|(_, score)| *score)
+        .fold(0.0_f64, f64::max);
+    let mut merged: Vec<fusion::Fused> = Vec::with_capacity(scores.len());
+    for (url, score) in scores {
+        let Some(at) = best.iter().position(|(u, _, _)| *u == url) else {
+            continue;
+        };
+        let (_, _, mut item) = best.remove(at);
+        item.item.relevance_score = if max > 0.0 { score / max } else { 0.0 };
+        merged.push(item);
+    }
+    merged.sort_by(|a, b| {
+        b.item
+            .relevance_score
+            .partial_cmp(&a.item.relevance_score)
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
+    merged
+}
+
 fn compute_status(
     result_count: usize,
     telemetry: &[EngineTelemetry],

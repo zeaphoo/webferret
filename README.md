@@ -14,6 +14,7 @@ number, so the goal is stated in things that can be counted on both sides:
 |---|---|---|---|
 | MCP tools | 10 | **2** | `search`, `fetch`; `extract`, `crawl`, `cache`, `diff`, `find-similar`, `research`, `agent`, `watch` |
 | CLI commands | 30 | **6** | `mcp search fetch tools config browser`; the one-shot tool verbs and the ops verbs (`doctor status verify tune warmup health init`) |
+| search input | `query: string \| string[]` | **both** | an array fans out and fuses |
 | search engines | 22 across 6 verticals | **15**, five verticals | `images` is empty; `mojeek`/`marginalia`/`mwmbl` (opt-in) and the key-gated `github-code`/`brave` absent |
 | fetch rungs | `http → tls → browser` + `reddit_api`, plus a cache tier | **2 + cache** | the `tls` rung is declared and refuses (`tls_tier_unavailable`); `reddit_api` absent |
 | storage | SQLite, 10 migrations | **live**: schema applied, cache rung serving | `sqlite-vec` (vector search) not loaded |
@@ -23,7 +24,7 @@ And parity has three layers, only two of which this egress can measure:
 | layer | judge | now |
 |---|---|---|
 | **shape** | Rust output satisfies every field/type/presence rule in `contracts/fields.md` | **71/71 captures** |
-| **degradation** | both binaries, same moment, same egress: same `status` / `reason` / empty-set behaviour | **12 of 19 fixtures agree**, 7 differ |
+| **degradation** | both binaries, same moment, same egress: same `status` / `reason` / empty-set behaviour | **13 of 19 fixtures agree**, 6 differ |
 | **ranking** | top-N URL overlap on a healthy SERP | deferred — no clean egress exists, not claimed |
 
 Shape parity is green. Degradation parity is measured and failing on one named
@@ -44,6 +45,7 @@ m1a-engine-query-shape ✓ the transport's real defects, found and fixed
 m2-storage-cache      ✓ SQLite store, migrations, cache rung, `ferret cache`
 m3-intent-verticals   ✓ six pools, the classifier, thirteen engines
 m3a-off-query-set     ✓ an answer is judged as a set, not result by result
+m3b-array-fanout      ✓ `query: string | string[]`, fused fan-out, error-token and quoted variants
 ```
 
 Eleven and a half thousand lines of Rust against the reference's eighty thousand
@@ -117,6 +119,7 @@ Two structural decisions worth knowing:
 
 ```bash
 ferret search "rust async runtime" --json          # engines only, no page reads
+ferret search "sqlite wal" "postgres replication"  # hedge several phrasings in one call
 ferret search "rust async runtime" --force-refresh # ignore a stored answer, ask again
 ferret fetch https://example.com --json            # HTTP tier
 ferret fetch https://app.example/ --render-js      # straight to the browser
@@ -237,13 +240,19 @@ Repeated runs tell the truth that single samples cannot: the reference itself
 returned results on two of three identical runs of one query, so `--repeat N` takes
 a modal verdict per side and reports how stable each was.
 
-Current state, `--repeat 3` over all 19 general fixtures: **12 agree, 7 disagree**.
+Current state, `--repeat 3` over all 19 general fixtures: **13 agree, 6 disagree**.
 
-The seven are one shape and it is not a rule disagreement: whichever side received a
-usable SERP has results and the other does not. `e02` has the reference `partial` while the
-port is `failed/off_query`; `g03`, `e01` and `r02` are the same story with the sides
-reversed. Both guards fire correctly — they are judging different pages, because the two
-requests did not get the same one.
+The six are the residual this egress has, unchanged in kind since `m1a`: two where the
+reference's guard fired on a set this port received differently, and four known inversions
+where this port answers a query the reference failed. `r02` is the newest and the most
+instructive — the quoted-compound variant asks for `"rrf_k"` and finds pages, while the
+reference's request for the same thing came back empty.
+
+How the number moved is worth more than the number. From 12 to 13 is not the array path —
+the parity harness sends one query per fixture. It is the **error-token variant**: a query
+carrying `error[E0499]` now also dispatches `E0499` alone, which is what the reference does,
+and several fixtures that disagreed because one side's full-sentence dispatch found nothing
+now agree on both `status` and `reason`.
 
 Three of this project's mistakes are on the record rather than smoothed over, because the
 only reason the numbers here are worth anything is that they were measured repeatedly:
@@ -293,6 +302,35 @@ that a shared directory stays readable in both directions.
 Run offline: the store, the migrations, the URL normalizer and the timestamps all have
 unit tests, and `cargo test -p ferret-fetch --test cache -- --ignored` exercises the
 rung over a real page.
+
+### One query or many, and one query asked twice
+
+`query` takes a string or a list. A list is "hedge these phrasings at once": every selected
+engine is asked every query, concurrently, and the ranked lists are fused by reciprocal
+rank — one call, no extra wall time.
+
+```
+ferret search "sqlite wal mode" "postgres logical replication" --json
+  query:            "sqlite wal mode | postgres logical replication"
+  queries_executed: ["sqlite wal mode", "postgres logical replication"]
+```
+
+A **single** query may also be asked more than once, when its shape warrants it, and that
+is where most of the value is:
+
+| variant | fires on | why |
+|---|---|---|
+| bare error token | `error[E0499] cannot borrow as mutable` → also asks `E0499` | engines answer the atomic token with the fix and the sentence with blog posts |
+| quoted compound | `sqlite-vec index size` → also asks `"sqlite-vec" index size` | engines drop the hyphen and search `sqlite` |
+| entity / brand collision | *not ported* — needs the collision detector, arrives with `find-similar` |
+
+Bounded at two extra dispatches, suppressed when identical to the original, and reported in
+`query_understanding.rewrites` so an auto-fired variant is never mistaken for the caller's
+input. An array call gets none: the caller already supplied their variants.
+
+Telemetry is aggregated across dispatches the reference's way — latencies and counts summed
+per engine, an error in any dispatch marking the engine errored, and `engines_used` derived
+from results that survived fusion rather than from engines that fired.
 
 ### An answer is judged as a set
 
@@ -488,8 +526,8 @@ core is cheaper than the reverse.
 | 4 | `m2-storage-cache` | SQLite store, migrations run, cache rung live, `ferret cache` | ✓ |
 | 5 | `m3-intent-verticals` | classifier ported, six pools, thirteen engines | ✓ |
 | 5a | `m3a-off-query-set` | an engine's answer judged as a set | ✓ |
-| 5b | `m3b-image-and-longtail` | `ddg-image`, `mojeek`/`marginalia`/`mwmbl`, key-gated engines | |
-| 5c | `m3c-array-fanout` | `query: string[]`, concurrent rewrites, RRF across dispatches | |
+| 5c | `m3c-image-and-longtail` | `ddg-image`, the opt-in long-tail engines, key-gated engines | |
+| 5c | `m3c-image-and-longtail` | `ddg-image`, the opt-in long-tail engines, key-gated engines | |
 | 6 | `m4-extract-crawl` | `extract`, `crawl`, schema/selector extraction | |
 | 7 | `m5-diff-watch-find-similar` | `diff`, `watch`, `find-similar` | |
 | 8 | `m6-research-agent` | `research`, `agent` | |
