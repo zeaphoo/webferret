@@ -12,6 +12,9 @@ ferret-core.workspace = true
 ferret-store.workspace = true
 ferret-config.workspace = true
 ferret-http.workspace = true
+# The watch webhook needs a client whose redirect policy is *none* — a wrapper that follows
+# redirects would re-issue the POST at an address the SSRF guard refused.
+reqwest.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 scraper.workspace = true

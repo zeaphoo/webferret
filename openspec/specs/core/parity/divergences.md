@@ -138,3 +138,21 @@ optional. A caller who compares the two CLIs byte for byte sees a difference; th
 *other* implementation reports every page as changed, because the body being compared
 is that implementation's extractor output. That is expected and is why change
 detection is measured within one implementation, not across two.
+
+---
+
+## D-6. The database file is `cache.db`, not `wigolo.db`
+
+**Reference:** `<data dir>/wigolo.db`.
+
+**Port:** `<data dir>/cache.db`.
+
+**Why:** the reference's name is its own tool's name, and this port's data directory
+(`~/.ferret`) is not that tool's. Naming a file after a different program inside our own
+directory would be the confusing choice.
+
+**Consequence, stated because it was tested:** the *schema* is interchangeable — a
+`watch_jobs` row written by one implementation is read, listed, updated and hashed
+identically by the other, ids included — but the two do not find each other's file without
+one `cp`. Every cross-implementation comparison in this project does that copy, and says so.
+"Interchangeable directory" therefore means *schema and content*, not *same path*.

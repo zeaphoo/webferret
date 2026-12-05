@@ -1,0 +1,53 @@
+{
+  "meta": {
+    "id": "w09-check-baseline",
+    "tool": "watch",
+    "args": [
+      "watch",
+      "run",
+      "692636ed7eb4a310a60a7f2e9a66b1a3d841adc74b1a67c7c389decfa4423973",
+      "--json"
+    ],
+    "fixture": {
+      "id": "w09-check-baseline",
+      "note": "run that job once: current_hash appears, changed stays false — referenced by the fingerprint id: sha256(url \\0 interval \\0 selector)",
+      "args": [
+        "run",
+        "692636ed7eb4a310a60a7f2e9a66b1a3d841adc74b1a67c7c389decfa4423973"
+      ]
+    },
+    "captured_at": "2026-12-05T12:38:26.949Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "wigolo_version": "0.3.5",
+    "duration_ms": 107428,
+    "exit_code": 0,
+    "timed_out": false,
+    "spawn_error": null,
+    "parse_error": null,
+    "stdout_bytes": 653
+  },
+  "result": {
+    "jobs": [
+      {
+        "id": "692636ed7eb4a310a60a7f2e9a66b1a3d841adc74b1a67c7c389decfa4423973",
+        "url": "https://example.com/watch-check",
+        "interval_seconds": 120,
+        "last_check_at": 1796474306768,
+        "last_content_hash": "0a080719be9fbb82a86a45b80dc8c2a430fbe17dc93d23758debac092864d00f",
+        "status": "active",
+        "notification": "inline",
+        "created_at": 1796474125683,
+        "staleness_seconds": -120
+      }
+    ],
+    "changes_since_last": [
+      {
+        "url": "https://example.com/watch-check",
+        "changed": false,
+        "current_hash": "0a080719be9fbb82a86a45b80dc8c2a430fbe17dc93d23758debac092864d00f"
+      }
+    ]
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-05T12:36:40.574Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n{\"ts\":\"2026-12-05T12:36:40.885Z\",\"level\":\"info\",\"msg\":\"extract provider ready\",\"module\":\"providers\",\"data\":{\"provider\":\"extract\",\"impl\":\"v1\"}}\n{\"ts\":\"2026-12-05T12:36:41.034Z\",\"level\":\"info\",\"msg\":\"Loading rerank model\",\"module\":\"reranker\",\"data\":{\"modelId\":\"Xenova/ms-marco-MiniLM-L-6-v2\"}}\ndtype not specified for \"model\". Using the default dtype (fp32) for this device (cpu).\n{\"ts\":\"2026-12-05T12:38:26.750Z\",\"level\":\"info\",\"msg\":\"rerank provider ready\",\"module\":\"providers\",\"data\":{\"provider\":\"rerank\",\"impl\":\"transformers\",\"modelId\":\"Xenova/ms-marco-MiniLM-L-6-v2\"}}\n{\"ts\":\"2026-12-05T12:38:26.768Z\",\"level\":\"info\",\"msg\":\"watch baseline recorded\",\"module\":\"cache\",\"data\":{\"id\":\"692636ed7eb4a310a60a7f2e9a66b1a3d841adc74b1a67c7c389decfa4423973\",\"url\":\"https://example.com/watch-check\"}}\n{\"ts\":\"2026-12-05T12:38:26.778Z\",\"level\":\"info\",\"msg\":\"EmbeddingService shut down\",\"module\":\"embedding\"}\n"
+}

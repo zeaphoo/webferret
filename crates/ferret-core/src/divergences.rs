@@ -41,6 +41,13 @@ pub const DIVERGENCES: &[Divergence] = &[
                  CLI strictly worse for no compatibility gain.",
     },
     Divergence {
+        id: "D-6",
+        reason: "the cache database is `<data dir>/cache.db`, not the reference's `wigolo.db`: \
+                 naming a file after a different program inside this one's own data directory \
+                 would be the confusing choice. The schema is interchangeable and every \
+                 cross-implementation check copies the file; the path is not shared",
+    },
+    Divergence {
         id: "D-3",
         reason: "the `warning` -> `notice` rename exists once, in a typed projection, instead \
                  of separately in the CLI formatter and the MCP content builder. Same observable \

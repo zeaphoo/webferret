@@ -239,6 +239,9 @@ mod enums {
             "hunks[].change_type" => parse::<DiffChangeType>(wire_value).map(|v| {
                 let _ = round_trip!(DiffChangeType, v);
             }),
+            "jobs[].status" => parse::<WatchJobStatus>(wire_value).map(|v| {
+                let _ = round_trip!(WatchJobStatus, v);
+            }),
             "mode" => parse::<ExtractMode>(wire_value).map(|v| {
                 let _ = round_trip!(ExtractMode, v);
             }),

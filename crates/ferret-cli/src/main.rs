@@ -185,10 +185,69 @@ enum Command {
         #[command(subcommand)]
         action: BrowserAction,
     },
+    /// Watch URLs for changes: add, list, run, pause, resume, rm
+    Watch {
+        #[command(subcommand)]
+        action: WatchAction,
+    },
     /// Inspect and maintain the cache
     Cache {
         #[command(subcommand)]
         action: CacheAction,
+    },
+}
+
+#[derive(Subcommand, Debug)]
+enum WatchAction {
+    /// Register a URL to watch
+    Add {
+        url: String,
+        /// How often to check, in seconds (minimum 60)
+        #[arg(long, default_value_t = 3600)]
+        interval: i64,
+        /// A CSS selector to scope the diff to (persisted; not applied yet)
+        #[arg(long)]
+        selector: Option<String>,
+        /// `inline`, or a webhook URL that receives each change report
+        #[arg(long)]
+        notify: Option<String>,
+        /// Emit one JSON document on stdout
+        #[arg(long)]
+        json: bool,
+    },
+    /// List every watched URL, oldest first
+    List {
+        /// Emit one JSON document on stdout
+        #[arg(long)]
+        json: bool,
+    },
+    /// Run one job's check now
+    Run {
+        job_id: String,
+        /// Emit one JSON document on stdout
+        #[arg(long)]
+        json: bool,
+    },
+    /// Stop a job from being checked
+    Pause {
+        job_id: String,
+        /// Emit one JSON document on stdout
+        #[arg(long)]
+        json: bool,
+    },
+    /// Let a paused job be checked again
+    Resume {
+        job_id: String,
+        /// Emit one JSON document on stdout
+        #[arg(long)]
+        json: bool,
+    },
+    /// Delete a job
+    Rm {
+        job_id: String,
+        /// Emit one JSON document on stdout
+        #[arg(long)]
+        json: bool,
     },
 }
 
@@ -609,6 +668,7 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
         }
 
         Command::Cache { action } => run_cache(&config, action).await,
+        Command::Watch { action } => run_watch(&config, action).await,
 
         Command::Tools { json } => {
             let catalogue = ferret_mcp::tool_catalogue();
@@ -915,6 +975,147 @@ fn parse_vertical(raw: &str) -> Option<ferret_core::Vertical> {
         "images" => Images,
         _ => return None,
     })
+}
+
+/// `ferret watch …`
+///
+/// The reference's CLI verbs map onto the tool's actions, and every mutation carries the same
+/// caveat: a one-shot process has no resident scheduler, so a job created here does not fire on
+/// its own. Saying so is better than a write that looks like it did something it did not.
+async fn run_watch(config: &Config, action: WatchAction) -> anyhow::Result<ExitCode> {
+    if !config.cache_enabled {
+        eprintln!(
+            "ferret: the cache is disabled (FERRET_CACHE_ENABLED=0); a watch job is a row in \
+             that database, so there is nowhere to put it"
+        );
+        return Ok(ExitCode::from(EXIT_TOOL_FAILURE));
+    }
+    let fetcher = Fetcher::from_config(config)?;
+
+    let (request, json) = match action {
+        WatchAction::Add {
+            url,
+            interval,
+            selector,
+            notify,
+            json,
+        } => (
+            ferret_fetch::watch::WatchRequest {
+                action: Some("create".to_string()),
+                url: Some(url),
+                interval_seconds: Some(interval),
+                selector,
+                notification: notify,
+                ..Default::default()
+            },
+            json,
+        ),
+        WatchAction::List { json } => (
+            ferret_fetch::watch::WatchRequest {
+                action: Some("list".to_string()),
+                ..Default::default()
+            },
+            json,
+        ),
+        WatchAction::Run { job_id, json } => (
+            ferret_fetch::watch::WatchRequest {
+                action: Some("check".to_string()),
+                job_id: Some(job_id),
+                ..Default::default()
+            },
+            json,
+        ),
+        WatchAction::Pause { job_id, json } => (
+            ferret_fetch::watch::WatchRequest {
+                action: Some("pause".to_string()),
+                job_id: Some(job_id),
+                ..Default::default()
+            },
+            json,
+        ),
+        WatchAction::Resume { job_id, json } => (
+            ferret_fetch::watch::WatchRequest {
+                action: Some("resume".to_string()),
+                job_id: Some(job_id),
+                ..Default::default()
+            },
+            json,
+        ),
+        WatchAction::Rm { job_id, json } => (
+            ferret_fetch::watch::WatchRequest {
+                action: Some("delete".to_string()),
+                job_id: Some(job_id),
+                ..Default::default()
+            },
+            json,
+        ),
+    };
+
+    let mutation = matches!(
+        request.action.as_deref(),
+        Some("create" | "delete" | "pause" | "resume")
+    );
+
+    match ferret_fetch::watch::run(&request, &fetcher).await {
+        Ok(outcome) => {
+            let mut value = ferret_mcp::watch_outcome_json(&outcome);
+            if mutation {
+                value["notice"] =
+                    serde_json::Value::String(ferret_fetch::watch::scheduler_caveat().into());
+            }
+            if json {
+                print_json(&value)?;
+            } else if let Some(changes) = &outcome.changes_since_last {
+                for change in changes {
+                    let what = match (&change.error, change.changed) {
+                        (Some(error), _) => format!("error: {error}"),
+                        (None, true) => change
+                            .diff_summary
+                            .clone()
+                            .unwrap_or_else(|| "changed".to_string()),
+                        (None, false) => "unchanged".to_string(),
+                    };
+                    println!(
+                        "{:<9}  {}  {}",
+                        if change.changed { "changed" } else { "same" },
+                        change.url,
+                        what
+                    );
+                }
+            } else if outcome.jobs.is_empty() {
+                println!("(no watched URLs)");
+            } else {
+                for job in &outcome.jobs {
+                    println!(
+                        "{:<8}  every {:<5}s  {:<19}  {}",
+                        job.status.as_str(),
+                        job.interval_seconds,
+                        job.last_check_at
+                            .map(ferret_store::timestamp::format_ms)
+                            .unwrap_or_else(|| "never".to_string()),
+                        job.url
+                    );
+                }
+            }
+            if mutation && !json {
+                eprintln!("note: {}", ferret_fetch::watch::scheduler_caveat());
+            }
+            Ok(ExitCode::SUCCESS)
+        }
+        Err(refusal) => {
+            if json {
+                print_json(&serde_json::json!({
+                    "jobs": [],
+                    "error": refusal.reason,
+                }))?;
+            }
+            eprintln!("ferret: {}", refusal.reason);
+            if let Some(hint) = &refusal.hint {
+                eprintln!("  {hint}");
+            }
+            Ok(ExitCode::from(EXIT_TOOL_FAILURE))
+        }
+    }
 }
 
 /// `ferret cache …`

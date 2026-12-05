@@ -292,3 +292,35 @@ top of this file.
 | `stats.oldest` | string | 100% | 2026-12-03 14:40:04 |
 | `stats.total_size_mb` | number | 100% | 10.623989 |
 | `stats.total_urls` | integer | 100% | 51 |
+### watch
+
+Captured runs: 13. Presence is measured against the
+parent's instance count, not against the run count — see the model note at the
+top of this file.
+
+| path | type | presence | sample |
+|---|---|---|---|
+| `changes_since_last` | array \| object | 15% |  |
+| `changes_since_last[].changed` | boolean | 100% | false |
+| `changes_since_last[].current_hash` | string | 100% | 0a080719be9fbb82a86a45b80dc8c2a430fbe17dc93d23758debac092864d00f |
+| `changes_since_last[].url` | string | 100% | https://example.com/watch-check |
+| `error` | string | 38% | Upstream returned HTTP 404 |
+| `job` | object | 46% |  |
+| `job.created_at` | integer | 100% | 1796474117416 |
+| `job.id` | string | 100% | 9fce2747f47064f13010858f83eaa85cc256236df280e9632e9042d3c7b06c83 |
+| `job.interval_seconds` | integer | 100% | 120 |
+| `job.notification` | string | 100% | inline |
+| `job.staleness_seconds` | integer | 100% | -120 |
+| `job.status` | string | 100% | active |
+| `job.url` | string | 100% | https://example.com/watch-me |
+| `jobs` | array \| object | 100% |  |
+| `jobs[].created_at` | integer | 100% | 1796474117416 |
+| `jobs[].id` | string | 100% | 9fce2747f47064f13010858f83eaa85cc256236df280e9632e9042d3c7b06c83 |
+| `jobs[].interval_seconds` | integer | 100% | 120 |
+| `jobs[].last_check_at` | integer | 50% | 1796474306768 |
+| `jobs[].last_content_hash` | string | 50% | 0a080719be9fbb82a86a45b80dc8c2a430fbe17dc93d23758debac092864d00f |
+| `jobs[].notification` | string | 100% | inline |
+| `jobs[].staleness_seconds` | integer | 100% | -120 |
+| `jobs[].status` | string | 100% | active |
+| `jobs[].url` | string | 100% | https://example.com/watch-me |
+| `notice` | string | 38% | jobs run while `wigolo serve` (or an MCP session) is active |

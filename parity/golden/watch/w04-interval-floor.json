@@ -1,0 +1,39 @@
+{
+  "meta": {
+    "id": "w04-interval-floor",
+    "tool": "watch",
+    "args": [
+      "watch",
+      "add",
+      "https://example.com/too-often",
+      "--interval",
+      "5",
+      "--json"
+    ],
+    "fixture": {
+      "id": "w04-interval-floor",
+      "note": "an interval under a minute is refused rather than clamped",
+      "args": [
+        "add",
+        "https://example.com/too-often",
+        "--interval",
+        "5"
+      ]
+    },
+    "captured_at": "2026-12-05T12:35:20.950Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "wigolo_version": "0.3.5",
+    "duration_ms": 1148,
+    "exit_code": 1,
+    "timed_out": false,
+    "spawn_error": null,
+    "parse_error": null,
+    "stdout_bytes": 62
+  },
+  "result": {
+    "jobs": [],
+    "error": "interval_seconds must be >= 60"
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-05T12:35:20.880Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n"
+}

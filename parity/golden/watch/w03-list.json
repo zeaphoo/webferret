@@ -1,0 +1,42 @@
+{
+  "meta": {
+    "id": "w03-list",
+    "tool": "watch",
+    "args": [
+      "watch",
+      "list",
+      "--json"
+    ],
+    "fixture": {
+      "id": "w03-list",
+      "note": "every job, oldest first, each with staleness computed at read time",
+      "args": [
+        "list"
+      ]
+    },
+    "captured_at": "2026-12-05T12:35:19.802Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "wigolo_version": "0.3.5",
+    "duration_ms": 1168,
+    "exit_code": 0,
+    "timed_out": false,
+    "spawn_error": null,
+    "parse_error": null,
+    "stdout_bytes": 313
+  },
+  "result": {
+    "jobs": [
+      {
+        "id": "9fce2747f47064f13010858f83eaa85cc256236df280e9632e9042d3c7b06c83",
+        "url": "https://example.com/watch-me",
+        "interval_seconds": 120,
+        "status": "active",
+        "notification": "inline",
+        "created_at": 1796474117416,
+        "staleness_seconds": -118
+      }
+    ]
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-05T12:35:19.730Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n"
+}

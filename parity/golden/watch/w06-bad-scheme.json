@@ -1,0 +1,39 @@
+{
+  "meta": {
+    "id": "w06-bad-scheme",
+    "tool": "watch",
+    "args": [
+      "watch",
+      "add",
+      "file:///etc/passwd",
+      "--interval",
+      "120",
+      "--json"
+    ],
+    "fixture": {
+      "id": "w06-bad-scheme",
+      "note": "file:// is refused by the same guard, with a different reason",
+      "args": [
+        "add",
+        "file:///etc/passwd",
+        "--interval",
+        "120"
+      ]
+    },
+    "captured_at": "2026-12-05T12:35:23.294Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "wigolo_version": "0.3.5",
+    "duration_ms": 1171,
+    "exit_code": 1,
+    "timed_out": false,
+    "spawn_error": null,
+    "parse_error": null,
+    "stdout_bytes": 69
+  },
+  "result": {
+    "jobs": [],
+    "error": "url uses a forbidden protocol (file:)"
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-05T12:35:23.225Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n"
+}

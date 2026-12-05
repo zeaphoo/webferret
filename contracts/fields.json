@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-05T10:57:49.887Z",
+  "generated_at": "2026-12-05T12:41:52.267Z",
   "source": "reference capture (0.3.5)",
   "presence_model": "instance-based: presence = instances where the key exists / instances of the parent. A zero denominator yields 1.0 (always present).",
   "tools": {
@@ -30,6 +30,10 @@
     "cache": {
       "runs": 10,
       "parsed": 10
+    },
+    "watch": {
+      "runs": 13,
+      "parsed": 13
     }
   },
   "fields": [
@@ -293,6 +297,74 @@
       "samples": [
         "https://www.postgresql.org/docs/current/logical-replication.html",
         "https://www.postgresql.org/docs/current/high-availability.html"
+      ]
+    },
+    {
+      "path": "changes_since_last",
+      "types": [
+        "array",
+        "object"
+      ],
+      "types_by_tool": {
+        "watch": [
+          "array",
+          "object"
+        ]
+      },
+      "presence": {
+        "watch": 0.15384615384615385
+      },
+      "samples": []
+    },
+    {
+      "path": "changes_since_last[].changed",
+      "types": [
+        "boolean"
+      ],
+      "types_by_tool": {
+        "watch": [
+          "boolean"
+        ]
+      },
+      "presence": {
+        "watch": 1
+      },
+      "samples": [
+        "false"
+      ]
+    },
+    {
+      "path": "changes_since_last[].current_hash",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "watch": [
+          "string"
+        ]
+      },
+      "presence": {
+        "watch": 1
+      },
+      "samples": [
+        "0a080719be9fbb82a86a45b80dc8c2a430fbe17dc93d23758debac092864d00f"
+      ]
+    },
+    {
+      "path": "changes_since_last[].url",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "watch": [
+          "string"
+        ]
+      },
+      "presence": {
+        "watch": 1
+      },
+      "samples": [
+        "https://example.com/watch-check"
       ]
     },
     {
@@ -1137,12 +1209,16 @@
         ],
         "cache": [
           "string"
+        ],
+        "watch": [
+          "string"
         ]
       },
       "presence": {
         "fetch": 0.2,
         "extract": 0.25,
-        "cache": 0.1
+        "cache": 0.1,
+        "watch": 0.38461538461538464
       },
       "samples": [
         "Upstream returned HTTP 404",
@@ -1602,6 +1678,321 @@
       ]
     },
     {
+      "path": "job",
+      "types": [
+        "object"
+      ],
+      "types_by_tool": {
+        "watch": [
+          "object"
+        ]
+      },
+      "presence": {
+        "watch": 0.46153846153846156
+      },
+      "samples": []
+    },
+    {
+      "path": "job.created_at",
+      "types": [
+        "integer"
+      ],
+      "types_by_tool": {
+        "watch": [
+          "integer"
+        ]
+      },
+      "presence": {
+        "watch": 1
+      },
+      "samples": [
+        "1796474117416",
+        "1796474125683"
+      ]
+    },
+    {
+      "path": "job.id",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "watch": [
+          "string"
+        ]
+      },
+      "presence": {
+        "watch": 1
+      },
+      "samples": [
+        "9fce2747f47064f13010858f83eaa85cc256236df280e9632e9042d3c7b06c83",
+        "692636ed7eb4a310a60a7f2e9a66b1a3d841adc74b1a67c7c389decfa4423973"
+      ]
+    },
+    {
+      "path": "job.interval_seconds",
+      "types": [
+        "integer"
+      ],
+      "types_by_tool": {
+        "watch": [
+          "integer"
+        ]
+      },
+      "presence": {
+        "watch": 1
+      },
+      "samples": [
+        "120"
+      ]
+    },
+    {
+      "path": "job.notification",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "watch": [
+          "string"
+        ]
+      },
+      "presence": {
+        "watch": 1
+      },
+      "samples": [
+        "inline"
+      ]
+    },
+    {
+      "path": "job.staleness_seconds",
+      "types": [
+        "integer"
+      ],
+      "types_by_tool": {
+        "watch": [
+          "integer"
+        ]
+      },
+      "presence": {
+        "watch": 1
+      },
+      "samples": [
+        "-120",
+        "-119"
+      ]
+    },
+    {
+      "path": "job.status",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "watch": [
+          "string"
+        ]
+      },
+      "presence": {
+        "watch": 1
+      },
+      "samples": [
+        "active"
+      ]
+    },
+    {
+      "path": "job.url",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "watch": [
+          "string"
+        ]
+      },
+      "presence": {
+        "watch": 1
+      },
+      "samples": [
+        "https://example.com/watch-me",
+        "https://example.com/watch-check"
+      ]
+    },
+    {
+      "path": "jobs",
+      "types": [
+        "array",
+        "object"
+      ],
+      "types_by_tool": {
+        "watch": [
+          "array",
+          "object"
+        ]
+      },
+      "presence": {
+        "watch": 1
+      },
+      "samples": []
+    },
+    {
+      "path": "jobs[].created_at",
+      "types": [
+        "integer"
+      ],
+      "types_by_tool": {
+        "watch": [
+          "integer"
+        ]
+      },
+      "presence": {
+        "watch": 1
+      },
+      "samples": [
+        "1796474117416",
+        "1796474125683"
+      ]
+    },
+    {
+      "path": "jobs[].id",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "watch": [
+          "string"
+        ]
+      },
+      "presence": {
+        "watch": 1
+      },
+      "samples": [
+        "9fce2747f47064f13010858f83eaa85cc256236df280e9632e9042d3c7b06c83",
+        "692636ed7eb4a310a60a7f2e9a66b1a3d841adc74b1a67c7c389decfa4423973"
+      ]
+    },
+    {
+      "path": "jobs[].interval_seconds",
+      "types": [
+        "integer"
+      ],
+      "types_by_tool": {
+        "watch": [
+          "integer"
+        ]
+      },
+      "presence": {
+        "watch": 1
+      },
+      "samples": [
+        "120"
+      ]
+    },
+    {
+      "path": "jobs[].last_check_at",
+      "types": [
+        "integer"
+      ],
+      "types_by_tool": {
+        "watch": [
+          "integer"
+        ]
+      },
+      "presence": {
+        "watch": 0.5
+      },
+      "samples": [
+        "1796474306768",
+        "1796474308784"
+      ]
+    },
+    {
+      "path": "jobs[].last_content_hash",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "watch": [
+          "string"
+        ]
+      },
+      "presence": {
+        "watch": 0.5
+      },
+      "samples": [
+        "0a080719be9fbb82a86a45b80dc8c2a430fbe17dc93d23758debac092864d00f"
+      ]
+    },
+    {
+      "path": "jobs[].notification",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "watch": [
+          "string"
+        ]
+      },
+      "presence": {
+        "watch": 1
+      },
+      "samples": [
+        "inline"
+      ]
+    },
+    {
+      "path": "jobs[].staleness_seconds",
+      "types": [
+        "integer"
+      ],
+      "types_by_tool": {
+        "watch": [
+          "integer"
+        ]
+      },
+      "presence": {
+        "watch": 1
+      },
+      "samples": [
+        "-120",
+        "-119",
+        "-118"
+      ]
+    },
+    {
+      "path": "jobs[].status",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "watch": [
+          "string"
+        ]
+      },
+      "presence": {
+        "watch": 1
+      },
+      "samples": [
+        "active",
+        "paused"
+      ]
+    },
+    {
+      "path": "jobs[].url",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "watch": [
+          "string"
+        ]
+      },
+      "presence": {
+        "watch": 1
+      },
+      "samples": [
+        "https://example.com/watch-me",
+        "https://example.com/watch-check"
+      ]
+    },
+    {
       "path": "links",
       "types": [
         "array",
@@ -1890,6 +2281,23 @@
         "metadata",
         "tables",
         "selector"
+      ]
+    },
+    {
+      "path": "notice",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "watch": [
+          "string"
+        ]
+      },
+      "presence": {
+        "watch": 0.38461538461538464
+      },
+      "samples": [
+        "jobs run while `wigolo serve` (or an MCP session) is active"
       ]
     },
     {
@@ -3554,6 +3962,15 @@
         "http"
       ],
       "count": 24
+    },
+    {
+      "tool": "watch",
+      "path": "jobs[].status",
+      "values": [
+        "active",
+        "paused"
+      ],
+      "count": 8
     },
     {
       "tool": "extract",

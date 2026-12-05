@@ -19,6 +19,7 @@ pub mod fetch;
 pub mod find_similar;
 pub mod handwritten;
 pub mod search;
+pub mod watch;
 
 pub use handwritten::*;
 
@@ -29,3 +30,4 @@ pub use extract::ExtractOutput;
 pub use fetch::FetchOutput;
 pub use find_similar::FindSimilarOutput;
 pub use search::SearchOutput;
+pub use watch::{WatchJob, WatchOutput};

@@ -77,6 +77,7 @@ fn main() -> Result<()> {
         "diff",
         "find-similar",
         "cache",
+        "watch",
     ] {
         let code = generate(&inventory, tool)?;
         // A tool name with a hyphen in it is not a Rust module name.
@@ -198,6 +199,12 @@ fn emit_structs(out: &mut String, node: &Node, tool: &str) -> Result<()> {
         emit_structs(out, child, tool)?;
     }
     if node.children.is_empty() {
+        return Ok(());
+    }
+    if DUPLICATE_STRUCT_PATHS
+        .iter()
+        .any(|(t, p)| *t == tool && node.path == *p)
+    {
         return Ok(());
     }
 
@@ -328,6 +335,10 @@ const TOOL_STRUCT_NAMES: &[(&str, &str, &str)] = &[
     ("find-similar", "results[]", "SimilarResult"),
     ("find-similar", "results[].match_signals", "MatchSignals"),
     ("find-similar", "", "FindSimilarOutput"),
+    ("watch", "", "WatchOutput"),
+    ("watch", "jobs[]", "WatchJob"),
+    ("watch", "job", "WatchJob"),
+    ("watch", "changes_since_last[]", "ChangeReport"),
     ("cache", "", "CacheOutput"),
     ("cache", "results[]", "CacheResultItem"),
     ("cache", "stats", "CacheStats"),
@@ -353,6 +364,7 @@ fn struct_name(path: &str, tool: &str) -> Result<String> {
                 "crawl" => "CrawlOutput",
                 "diff" => "DiffOutput",
                 "cache" => "CacheOutput",
+                "watch" => "WatchOutput",
                 other => other,
             },
         ),
@@ -447,6 +459,8 @@ const TYPE_OVERRIDES: &[(&str, &str, &str)] = &[
         "FreshnessConfidence",
     ),
     ("fetch", "fetch_method", "FetchMethod"),
+    ("watch", "jobs[].status", "WatchJobStatus"),
+    ("watch", "job.status", "WatchJobStatus"),
     ("fetch", "challenge_class", "ChallengeClass"),
     (
         "crawl",
@@ -520,6 +534,15 @@ const COMMENT_OVERRIDES: &[(&str, &str, &str)] = &[
     ),
 ];
 
+/// Paths that are the same type as another path in the same tool.
+///
+/// `watch` reports one job twice on a single-URL create — as `job` and as `jobs[0]`, the
+/// reference's back-compat pair — and it is one `WatchJob` there. Emitting a struct per path
+/// declared `WatchJob` twice in one module, and the singleton's fields were narrower only
+/// because no captured single-URL create had been checked yet: a presence statistic dressed up
+/// as a type. The richest node wins, which is the array element.
+const DUPLICATE_STRUCT_PATHS: &[(&str, &str)] = &[("watch", "job")];
+
 /// Paths whose subtree must not become structs, because the field is a union.
 const PRUNED_SUBTREES: &[(&str, &str)] = &[("extract", "data")];
 
@@ -534,6 +557,39 @@ const PRUNED_SUBTREES: &[(&str, &str)] = &[("extract", "data")];
 /// Emitted as optional, because they are absent on every non-cached response — which
 /// the capture proves, since it contains no counter-example.
 const EXTRA_FIELDS: &[(&str, &str, &str, &str, &str)] = &[
+    (
+        "watch",
+        "jobs[]",
+        "selector",
+        "String",
+        "source-derived, never captured: the CSS selector the caller scoped the watch to. \
+         Persisted for forward compatibility; the diff it would scope is not implemented",
+    ),
+    (
+        "watch",
+        "changes_since_last[]",
+        "previous_hash",
+        "String",
+        "source-derived, never captured: the hash the job held before this check. Present only \
+         when `changed` is true, and never captured because no captured check found a change",
+    ),
+    (
+        "watch",
+        "changes_since_last[]",
+        "diff_summary",
+        "String",
+        "source-derived, never captured: a line count of the new body. A watch keeps no old \
+         bodies, so this is a count of one side — the reference's own comment calls it an \
+         approximation",
+    ),
+    (
+        "watch",
+        "changes_since_last[]",
+        "error",
+        "String",
+        "source-derived, never captured: set when the check could not run. `changed` is then \
+         false and says nothing about the page",
+    ),
     (
         "cache",
         "changes[]",
@@ -628,6 +684,9 @@ const FORCE_OPTIONAL: &[(&str, &str)] = &[
     // declares both of those optional; the source wins over the capture.
     ("cache", "changes[].error"),
     ("cache", "changes[].current_hash"),
+    // Same type, same reasoning: a check that found a change has no `current_hash` absence,
+    // but a check that failed has no hash at all.
+    ("watch", "changes_since_last[].current_hash"),
     // The capture's only fts5-bearing rows all came from the cache leg, so the field looks
     // required. A search-only result has no cache rank, and the reference's type says
     // `fts5_rank?: number`.

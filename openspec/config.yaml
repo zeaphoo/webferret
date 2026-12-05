@@ -36,7 +36,7 @@ context: |
 
   Stage ledger (keep this current; it is the first thing a new change reads)
   --------------------------------------------------------------------------
-    ✓ establish-contracts    contract captured, generated, guarded; 106/106 shape
+    ✓ establish-contracts    contract captured, generated, guarded; 119/119 shape
     ✓ m0-search-fetch-surfaces  search + fetch end to end, managed browser, MCP, CLI
     ✓ m1-engine-sessions     engine transport; ACCEPTANCE UNMET — negative result
                              recorded in that change's design.md, not tuned away
@@ -53,9 +53,8 @@ context: |
     ✓ m5-diff                LCS engine; 6/6 captures reproduce offline
     ✓ m5a-find-similar       two of three legs, fused; embeddings declared absent
     ✓ m6-cache               four verbs, filtered reads, change detection, token budgets
-    → m6a-watch              lazy-execution scheduler; the change detector it needs
-                             now exists, and `watch_jobs` is still unused
-      m7-research-agent      `research` and `agent`; both need an LLM, both must name
+    ✓ m6a-watch              SSRF guard, job store, lazy scheduler, webhook delivery
+    → m7-research-agent      `research` and `agent`; both need an LLM, both must name
                              what they do without one
       m8-serve-ops           REST serve, SSRF policy, doctor/status/verify
 

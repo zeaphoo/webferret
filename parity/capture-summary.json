@@ -1,13 +1,37 @@
 {
-  "captured_at": "2026-12-05T10:49:55.002Z",
+  "captured_at": "2026-12-05T12:38:31.199Z",
   "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
   "wigolo_version": "0.3.5",
   "runs": [
     {
-      "tool": "cache",
-      "id": "c03-url-pattern",
+      "tool": "watch",
+      "id": "w09-check-baseline",
       "ok": true,
-      "ms": 1126,
+      "ms": 107428,
+      "timedOut": false,
+      "exitCode": 0
+    },
+    {
+      "tool": "watch",
+      "id": "w10-check-again",
+      "ok": true,
+      "ms": 1981,
+      "timedOut": false,
+      "exitCode": 0
+    },
+    {
+      "tool": "watch",
+      "id": "w11-pause",
+      "ok": true,
+      "ms": 1124,
+      "timedOut": false,
+      "exitCode": 0
+    },
+    {
+      "tool": "watch",
+      "id": "w12-delete",
+      "ok": true,
+      "ms": 1143,
       "timedOut": false,
       "exitCode": 0
     }

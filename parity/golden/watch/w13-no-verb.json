@@ -1,0 +1,30 @@
+{
+  "meta": {
+    "id": "w13-no-verb",
+    "tool": "watch",
+    "args": [
+      "watch",
+      "--json"
+    ],
+    "fixture": {
+      "id": "w13-no-verb",
+      "note": "no subcommand is a usage error, not an empty list",
+      "args": []
+    },
+    "captured_at": "2026-12-05T12:35:31.625Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "wigolo_version": "0.3.5",
+    "duration_ms": 1177,
+    "exit_code": 1,
+    "timed_out": false,
+    "spawn_error": null,
+    "parse_error": null,
+    "stdout_bytes": 208
+  },
+  "result": {
+    "jobs": [],
+    "error": "Usage: watch add <url> [--interval=SECONDS] [--selector=CSS] [--notify=URL] | watch list | watch rm <job_id> | watch run <job_id> | watch pause <job_id> | watch resume <job_id>"
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-05T12:35:31.554Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n"
+}

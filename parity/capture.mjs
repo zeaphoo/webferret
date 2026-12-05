@@ -35,6 +35,9 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '..');
 const ENTRY_CACHE = join(HERE, 'wigolo-entry.txt');
 const DATA_DIR = join(HERE, '.wigolo-baseline');
+// `watch` persists jobs and re-fetches on a schedule, so its captures get their own store:
+// writing them into the baseline would change the `cache stats` goldens.
+const WATCH_DATA_DIR = join(HERE, '.wigolo-watch');
 
 // ---------------------------------------------------------------- args
 
@@ -166,6 +169,10 @@ function buildSimilarArgs(entry) {
   return args;
 }
 
+function buildWatchArgs(entry) {
+  return ['watch', ...(entry.args ?? []), '--json'];
+}
+
 function buildCacheArgs(entry) {
   return ['cache', ...(entry.args ?? []), '--json'];
 }
@@ -202,7 +209,7 @@ function buildFetchArgs(entry, fresh) {
   return args;
 }
 
-function runCapture(entryPath, args, timeoutMs) {
+function runCapture(entryPath, args, timeoutMs, dataDir = DATA_DIR) {
   const started = Date.now();
   const r = spawnSync(process.execPath, [entryPath, ...args], {
     encoding: 'utf8',
@@ -210,7 +217,7 @@ function runCapture(entryPath, args, timeoutMs) {
     maxBuffer: 64 * 1024 * 1024,
     env: {
       ...process.env,
-      WIGOLO_DATA_DIR: DATA_DIR,
+      WIGOLO_DATA_DIR: dataDir,
       NO_COLOR: '1',
       FORCE_COLOR: '0',
       // Keep the baseline reproducible: no telemetry, no proxy surprises.
@@ -259,7 +266,7 @@ console.log(`data dir    : ${DATA_DIR}`);
 
 const tools =
   opts.tool === 'all'
-    ? ['search', 'fetch', 'extract', 'crawl', 'diff', 'find-similar', 'cache']
+    ? ['search', 'fetch', 'extract', 'crawl', 'diff', 'find-similar', 'cache', 'watch']
     : [opts.tool];
 const summary = [];
 
@@ -272,6 +279,7 @@ for (const tool of tools) {
     diff: 'diffs',
     'find-similar': 'similars',
     cache: 'caches',
+    watch: 'watches',
   }[tool];
   const fixturePath = join(HERE, 'fixtures', `${fixtureName}.json`);
   const fixtures = JSON.parse(readFileSync(fixturePath, 'utf8'));
@@ -282,7 +290,8 @@ for (const tool of tools) {
     fixtures.crawls ??
     fixtures.diffs ??
     fixtures.similars ??
-    fixtures.caches;
+    fixtures.caches ??
+    fixtures.watches;
   const outDir = join(HERE, 'golden', tool);
   mkdirSync(outDir, { recursive: true });
 
@@ -311,8 +320,15 @@ for (const tool of tools) {
                 ? buildSimilarArgs(item)
                 : tool === 'cache'
                   ? buildCacheArgs(item)
-                  : buildFetchArgs(item, opts.fresh);
-    const capture = runCapture(entry, args, opts.timeout);
+                  : tool === 'watch'
+                    ? buildWatchArgs(item)
+                    : buildFetchArgs(item, opts.fresh);
+    const capture = runCapture(
+      entry,
+      args,
+      opts.timeout,
+      tool === 'watch' ? WATCH_DATA_DIR : DATA_DIR,
+    );
 
     const record = {
       meta: {

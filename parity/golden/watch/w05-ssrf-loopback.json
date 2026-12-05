@@ -1,0 +1,39 @@
+{
+  "meta": {
+    "id": "w05-ssrf-loopback",
+    "tool": "watch",
+    "args": [
+      "watch",
+      "add",
+      "http://127.0.0.1:8080/admin",
+      "--interval",
+      "120",
+      "--json"
+    ],
+    "fixture": {
+      "id": "w05-ssrf-loopback",
+      "note": "a loopback target is refused: a watch persists, and a persisted job re-fetched on a schedule is not a one-off request",
+      "args": [
+        "add",
+        "http://127.0.0.1:8080/admin",
+        "--interval",
+        "120"
+      ]
+    },
+    "captured_at": "2026-12-05T12:35:22.123Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "wigolo_version": "0.3.5",
+    "duration_ms": 1172,
+    "exit_code": 1,
+    "timed_out": false,
+    "spawn_error": null,
+    "parse_error": null,
+    "stdout_bytes": 85
+  },
+  "result": {
+    "jobs": [],
+    "error": "url resolves to a loopback / private IPv4 (127.0.0.1)"
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-05T12:35:22.052Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n"
+}

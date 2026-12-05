@@ -29,6 +29,7 @@ pub mod search;
 pub mod sqlite;
 pub mod timestamp;
 pub mod url;
+pub mod watch;
 
 use std::path::Path;
 
@@ -38,6 +39,7 @@ pub use content::{CachedContent, Completeness, NewContent};
 pub use filter::{CacheStats, ChangeVerdict, Filter, detect_change};
 pub use search::{CachedAnswer, NewAnswer};
 pub use url::normalize as normalize_url;
+pub use watch::{JobStatus, NewJob, WatchJob};
 
 #[derive(Debug, thiserror::Error)]
 pub enum StoreError {

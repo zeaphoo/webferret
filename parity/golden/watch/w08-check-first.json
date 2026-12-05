@@ -1,0 +1,58 @@
+{
+  "meta": {
+    "id": "w08-check-first",
+    "tool": "watch",
+    "args": [
+      "watch",
+      "add",
+      "https://example.com/watch-check",
+      "--interval",
+      "120",
+      "--json"
+    ],
+    "fixture": {
+      "id": "w08-check-first",
+      "note": "the first check of a job records a baseline and reports no change",
+      "args": [
+        "add",
+        "https://example.com/watch-check",
+        "--interval",
+        "120"
+      ]
+    },
+    "captured_at": "2026-12-05T12:35:25.754Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "wigolo_version": "0.3.5",
+    "duration_ms": 1207,
+    "exit_code": 0,
+    "timed_out": false,
+    "spawn_error": null,
+    "parse_error": null,
+    "stdout_bytes": 677
+  },
+  "result": {
+    "job": {
+      "id": "692636ed7eb4a310a60a7f2e9a66b1a3d841adc74b1a67c7c389decfa4423973",
+      "url": "https://example.com/watch-check",
+      "interval_seconds": 120,
+      "status": "active",
+      "notification": "inline",
+      "created_at": 1796474125683,
+      "staleness_seconds": -120
+    },
+    "jobs": [
+      {
+        "id": "692636ed7eb4a310a60a7f2e9a66b1a3d841adc74b1a67c7c389decfa4423973",
+        "url": "https://example.com/watch-check",
+        "interval_seconds": 120,
+        "status": "active",
+        "notification": "inline",
+        "created_at": 1796474125683,
+        "staleness_seconds": -120
+      }
+    ],
+    "notice": "jobs run while `wigolo serve` (or an MCP session) is active"
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-05T12:35:25.681Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n{\"ts\":\"2026-12-05T12:35:25.684Z\",\"level\":\"info\",\"msg\":\"watch job created\",\"module\":\"cache\",\"data\":{\"id\":\"692636ed7eb4a310a60a7f2e9a66b1a3d841adc74b1a67c7c389decfa4423973\",\"url\":\"https://example.com/watch-check\",\"interval\":120}}\n"
+}

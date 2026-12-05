@@ -38,6 +38,8 @@ webferret is a local-first web intelligence server.
   There is no embedding index in this build, and the response says so.
 - `cache` searches, counts, clears and change-checks the local store. A change check
   re-fetches each matching page and reports what moved.
+- `watch` registers a URL with an interval and reports what changed. There is no daemon:
+  a check runs when you ask, or when another tool call notices the job is overdue.
 
 Failures carry a machine-readable `error` code and a `stage`. A `browser_unavailable`
 failure means this host has no browser engine — the page is not broken. Every result
@@ -128,6 +130,18 @@ impl WebferretServer {
     /// Logging is the caller's responsibility and must go to stderr: stdout is the
     /// protocol channel, and one stray line makes the client fail to parse the
     /// session.
+    /// Give overdue watch jobs a chance to run, without making the caller wait.
+    ///
+    /// The reference's lazy-execution model: no daemon, and every *other* tool call is the
+    /// scheduler. Spawned rather than awaited so a job that takes twenty seconds cannot inflate
+    /// an unrelated `search` by twenty seconds; the sweep guards its own re-entrancy.
+    fn sweep_watch(&self) {
+        let fetcher = Arc::clone(&self.fetcher);
+        tokio::spawn(async move {
+            ferret_fetch::watch::trigger_overdue(&fetcher).await;
+        });
+    }
+
     pub async fn serve_stdio(self) -> anyhow::Result<()> {
         let service = self.serve(stdio()).await?;
         service.waiting().await?;
@@ -260,6 +274,30 @@ pub struct CacheParams {
     pub max_tokens_out: Option<usize>,
 }
 
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+pub struct WatchParams {
+    /// `create`, `list`, `check`, `pause`, `resume` or `delete`.
+    pub action: String,
+    /// One URL to watch. Mutually exclusive with `urls`.
+    #[serde(default)]
+    pub url: Option<String>,
+    /// A batch to watch. Mutually exclusive with `url`.
+    #[serde(default)]
+    pub urls: Option<Vec<String>>,
+    /// How often to check, in seconds. Minimum 60.
+    #[serde(default)]
+    pub interval_seconds: Option<i64>,
+    /// A CSS selector to scope the diff to. Persisted; not applied yet.
+    #[serde(default)]
+    pub selector: Option<String>,
+    /// `inline` (default) or a webhook URL that receives each change report.
+    #[serde(default)]
+    pub notification: Option<String>,
+    /// Which job to check, pause, resume or delete.
+    #[serde(default)]
+    pub job_id: Option<String>,
+}
+
 #[tool_router]
 impl WebferretServer {
     #[tool(
@@ -270,6 +308,8 @@ impl WebferretServer {
         &self,
         Parameters(params): Parameters<SearchParams>,
     ) -> Result<CallToolResult, ErrorData> {
+        self.sweep_watch();
+
         let queries = match params.query {
             QueryInput::One(q) => vec![q],
             QueryInput::Many(qs) => crate::fanout::normalize_queries(&qs),
@@ -334,6 +374,8 @@ impl WebferretServer {
         &self,
         Parameters(params): Parameters<FetchParams>,
     ) -> Result<CallToolResult, ErrorData> {
+        self.sweep_watch();
+
         let request = FetchRequest {
             render: params.render_js.unwrap_or(false),
             force_refresh: params.force_refresh.unwrap_or(false),
@@ -374,6 +416,8 @@ impl WebferretServer {
         &self,
         Parameters(params): Parameters<ExtractParams>,
     ) -> Result<CallToolResult, ErrorData> {
+        self.sweep_watch();
+
         let request = ferret_fetch::extract_tool::ExtractRequest {
             url: params.url.clone(),
             mode: params.mode.unwrap_or_default(),
@@ -445,6 +489,8 @@ impl WebferretServer {
         &self,
         Parameters(params): Parameters<CrawlParams>,
     ) -> Result<CallToolResult, ErrorData> {
+        self.sweep_watch();
+
         let strategy = match params.strategy.as_deref() {
             None => ferret_fetch::crawl::Strategy::Bfs,
             Some(raw) => match ferret_fetch::crawl::Strategy::parse(raw) {
@@ -487,6 +533,8 @@ impl WebferretServer {
         &self,
         Parameters(params): Parameters<DiffParams>,
     ) -> Result<CallToolResult, ErrorData> {
+        self.sweep_watch();
+
         let granularity = match params.granularity.as_deref() {
             None => ferret_store::diff::Granularity::Line,
             Some(raw) => match ferret_store::diff::Granularity::parse(raw) {
@@ -552,6 +600,8 @@ impl WebferretServer {
         &self,
         Parameters(params): Parameters<SimilarParams>,
     ) -> Result<CallToolResult, ErrorData> {
+        self.sweep_watch();
+
         if params.url.is_none() && params.concept.is_none() {
             return Err(ErrorData::invalid_params(
                 "either url or concept must be provided",
@@ -590,6 +640,8 @@ impl WebferretServer {
         &self,
         Parameters(params): Parameters<CacheParams>,
     ) -> Result<CallToolResult, ErrorData> {
+        self.sweep_watch();
+
         let mode = match params.mode.as_deref() {
             None => ferret_fetch::cache_tool::CacheMode::Fts,
             Some(raw) => match ferret_fetch::cache_tool::CacheMode::parse(raw) {
@@ -618,6 +670,113 @@ impl WebferretServer {
             serde_json::to_string_pretty(&output).unwrap_or_else(|_| "{}".into()),
         )]))
     }
+
+    #[tool(
+        description = "Watch a URL for changes: create, list, check, pause, resume or delete a \
+                       job. There is no daemon — a job's check runs when you ask for it, or when \
+                       another tool call notices it is overdue. Every mutation says so."
+    )]
+    async fn watch(
+        &self,
+        Parameters(params): Parameters<WatchParams>,
+    ) -> Result<CallToolResult, ErrorData> {
+        let request = ferret_fetch::watch::WatchRequest {
+            action: Some(params.action),
+            url: params.url,
+            urls: params.urls,
+            interval_seconds: params.interval_seconds,
+            selector: params.selector,
+            notification: params.notification,
+            job_id: params.job_id,
+        };
+        match ferret_fetch::watch::run(&request, &self.fetcher).await {
+            Ok(outcome) => {
+                let mut value = watch_outcome_json(&outcome);
+                // A mutation without the caveat looks like a silent no-op write.
+                if is_mutation(request.action.as_deref()) {
+                    value["notice"] =
+                        serde_json::Value::String(ferret_fetch::watch::scheduler_caveat().into());
+                }
+                Ok(CallToolResult::success(vec![ContentBlock::text(
+                    serde_json::to_string_pretty(&value).unwrap_or_else(|_| "{}".into()),
+                )]))
+            }
+            Err(refusal) => Ok(CallToolResult::error(vec![ContentBlock::text(
+                serde_json::to_string_pretty(&serde_json::json!({
+                    "error": refusal.code,
+                    "error_reason": refusal.reason,
+                    "stage": refusal.stage,
+                    "hint": refusal.hint,
+                }))
+                .unwrap_or_else(|_| "{}".into()),
+            )])),
+        }
+    }
+}
+
+/// Actions that change stored state, and therefore carry the scheduler caveat.
+pub fn is_mutation(action: Option<&str>) -> bool {
+    matches!(action, Some("create" | "delete" | "pause" | "resume"))
+}
+
+/// The wire form of a `watch` answer, without decisions about `notice`.
+pub fn watch_outcome_json(outcome: &ferret_fetch::watch::WatchOutcome) -> serde_json::Value {
+    let mut value = serde_json::json!({
+        "jobs": outcome.jobs.iter().map(watch_job_json).collect::<Vec<_>>(),
+    });
+    if let Some(job) = &outcome.job {
+        value["job"] = watch_job_json(job);
+    }
+    if let Some(changes) = &outcome.changes_since_last {
+        value["changes_since_last"] = serde_json::Value::Array(
+            changes
+                .iter()
+                .map(|report| {
+                    let mut entry = serde_json::json!({
+                        "url": report.url,
+                        "changed": report.changed,
+                    });
+                    if let Some(hash) = &report.current_hash {
+                        entry["current_hash"] = serde_json::Value::String(hash.clone());
+                    }
+                    if let Some(hash) = &report.previous_hash {
+                        entry["previous_hash"] = serde_json::Value::String(hash.clone());
+                    }
+                    if let Some(summary) = &report.diff_summary {
+                        entry["diff_summary"] = serde_json::Value::String(summary.clone());
+                    }
+                    if let Some(error) = &report.error {
+                        entry["error"] = serde_json::Value::String(error.clone());
+                    }
+                    entry
+                })
+                .collect(),
+        );
+    }
+    value
+}
+
+/// One job, in the wire's field order and with absence rather than nulls.
+pub fn watch_job_json(job: &ferret_store::WatchJob) -> serde_json::Value {
+    let mut value = serde_json::json!({
+        "id": job.id,
+        "url": job.url,
+        "interval_seconds": job.interval_seconds,
+        "status": job.status.as_str(),
+        "notification": job.notification,
+        "created_at": job.created_at,
+        "staleness_seconds": job.staleness_seconds,
+    });
+    if let Some(selector) = &job.selector {
+        value["selector"] = serde_json::Value::String(selector.clone());
+    }
+    if let Some(at) = job.last_check_at {
+        value["last_check_at"] = serde_json::Value::from(at);
+    }
+    if let Some(hash) = &job.last_content_hash {
+        value["last_content_hash"] = serde_json::Value::String(hash.clone());
+    }
+    value
 }
 
 /// A side of a diff: the inline text, or a URL's cached capture.
@@ -705,6 +864,12 @@ pub fn tool_catalogue() -> Vec<ToolSummary> {
             input_schema: serde_json::to_value(schemars::schema_for!(CacheParams))
                 .unwrap_or(serde_json::Value::Null),
         },
+        ToolSummary {
+            name: "watch",
+            description: "Watch a URL for changes: create, list, check, pause, resume, delete.",
+            input_schema: serde_json::to_value(schemars::schema_for!(WatchParams))
+                .unwrap_or(serde_json::Value::Null),
+        },
     ]
 }
 
@@ -719,7 +884,7 @@ mod tests {
         let catalogue = tool_catalogue();
         assert_eq!(
             catalogue.len(),
-            7,
+            8,
             "the reference ships 10 tools; this build ships {} of them, and the count is \
              asserted so a forgotten catalogue entry cannot look like a finished surface",
             catalogue.len()

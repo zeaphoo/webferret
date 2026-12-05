@@ -115,6 +115,22 @@ pub enum FetchMethod {
     RedditApi,
 }
 
+/// Where a watched URL stands.
+///
+/// The capture proves `active` and `paused`. `errored` is source-derived from the
+/// reference's `WatchJobStatus`; no code path in either implementation sets it, and it
+/// is listed so a row written by the reference round-trips instead of failing to parse.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum WatchJobStatus {
+    #[default]
+    Active,
+    Paused,
+    /// Source-derived: never set, so a stored row that says `errored` still reads.
+    Errored,
+}
+
 /// Which extraction an `extract` call asked for.
 ///
 /// The capture proves `metadata`, `tables` and `selector`. The other three are

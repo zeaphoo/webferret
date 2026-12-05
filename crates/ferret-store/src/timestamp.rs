@@ -49,6 +49,18 @@ pub fn parse(raw: &str) -> Option<OffsetDateTime> {
     Some(naive.assume_utc())
 }
 
+/// Format a **millisecond epoch** as the same zone-less UTC shape.
+///
+/// `watch_jobs` stores `created_at` and `last_check_at` in milliseconds, which is the
+/// reference's unit for those two columns; everything else in this schema is the text form. A
+/// rendering is all this is used for — the numbers themselves stay numbers on the wire.
+pub fn format_ms(millis: i64) -> String {
+    match OffsetDateTime::from_unix_timestamp_nanos((millis as i128) * 1_000_000) {
+        Ok(at) => format(at),
+        Err(_) => String::new(),
+    }
+}
+
 /// True when `raw` is in the past.
 pub fn is_expired(raw: &str) -> bool {
     match parse(raw) {

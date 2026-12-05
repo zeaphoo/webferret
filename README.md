@@ -12,7 +12,7 @@ number, so the goal is stated in things that can be counted on both sides:
 
 | surface | reference | here | what is missing |
 |---|---|---|---|
-| MCP tools | 10 | **7** | `search`, `fetch`, `extract`, `crawl`, `diff`, `find-similar`, `cache`; `research`, `agent`, `watch` absent |
+| MCP tools | 10 | **8** | `search`, `fetch`, `extract`, `crawl`, `diff`, `find-similar`, `cache`, `watch`; `research`, `agent` absent |
 | CLI commands | 30 | **10** | `mcp search fetch extract crawl diff tools config browser cache`; the one-shot tool verbs and the ops verbs (`doctor status verify tune warmup health init`) |
 | search input | `query: string \| string[]` | **both** | an array fans out and fuses |
 | search engines | 22 across 6 verticals | **22**, six verticals | complete; a default install dispatches the reference's default subset |
@@ -23,7 +23,7 @@ And parity has three layers, only two of which this egress can measure:
 
 | layer | judge | now |
 |---|---|---|
-| **shape** | Rust output satisfies every field/type/presence rule in `contracts/fields.md` | **106/106 captures** |
+| **shape** | Rust output satisfies every field/type/presence rule in `contracts/fields.md` | **119/119 captures** |
 | **degradation** | both binaries, same moment, same egress: same `status` / `reason` / empty-set behaviour | **13 of 19 fixtures agree**, 6 differ |
 | **ranking** | top-N URL overlap on a healthy SERP | deferred — no clean egress exists, not claimed |
 
@@ -52,6 +52,7 @@ m4a-crawl             ✓ `crawl`: BFS/DFS, bounds, robots.txt, link edges
 m5-diff               ✓ `diff`: LCS engine, unified/hunks/summary, all 6 captures exact
 m5a-find-similar      ✓ `find-similar`: cache + web legs, fused, embeddings declared absent
 m6-cache              ✓ `cache`: four verbs, filtered reads, change detection, token budgets
+m6a-watch             ✓ `watch`: SSRF guard, job store, lazy scheduler, webhook delivery
 ```
 
 Eleven and a half thousand lines of Rust against the reference's eighty thousand
@@ -325,6 +326,39 @@ that a shared directory stays readable in both directions.
 Run offline: the store, the migrations, the URL normalizer and the timestamps all have
 unit tests, and `cargo test -p ferret-fetch --test cache -- --ignored` exercises the
 rung over a real page.
+
+### `watch` keeps a promise to look again
+
+```
+ferret watch add https://example.com/changelog --interval 3600
+  job 9fce2747…  active, every 3600s, never checked
+  note: jobs run while `ferret mcp` (or a long-lived agent session) is active
+
+ferret watch run 9fce2747…      # baseline: changed false, hash recorded
+ferret watch run 9fce2747…      # unchanged: same hash
+```
+
+**There is no daemon.** A job's check runs when you ask, or when any *other* tool call notices the
+job is overdue — the reference's lazy-execution model, with its caveat on every mutation so a
+write cannot look like a silent no-op.
+
+**The id is a fingerprint**: `sha256(url \0 interval \0 selector)`, NUL-separated and hashed.
+Both halves matter and neither is visible in a terminal — a space instead of the NUL, or the raw
+string instead of its hash, gives a *different* id, so a shared table would hold two rows for one
+watched URL. Found by pointing the reference at a table this port had written.
+
+**A watched URL is guarded before it is persisted.** Loopback, RFC 1918, link-local (where cloud
+metadata lives), CGN and every spelling of a private IPv6 are refused — because unlike `fetch`,
+this URL gets re-fetched on a schedule forever without anyone asking again. The guard runs twice:
+at registration and at check time, so a policy that tightens is not grandfathered out.
+
+**A 404 is a check that ran, not a failed check.** A watched page that goes away is the single
+most important thing a watch can report, and this port's first version called it an error. What
+came back gets hashed, whatever status carried it.
+
+The two guards (`http(s)`-only, strict for `watch`, loopback-exempt for `fetch`/`crawl`) live in
+one file with a test asserting they differ on *exactly* loopback — the failure mode of two
+policies is that they stop differing where they should.
 
 ### The cache is a tool, not just a rung in front of `fetch`
 
@@ -693,6 +727,7 @@ core is cheaper than the reverse.
 | 7 | `m5-diff` | the diff engine, captured and compared offline | ✓ |
 | 7a | `m5a-find-similar` | two of three legs, fused, embeddings declared absent | ✓ |
 | 7b | `m6-cache` | four verbs, filtered reads, change detection, token budgets | ✓ |
+| 7c | `m6a-watch` | SSRF guard, job store, lazy scheduler, webhook delivery | ✓ |
 | 8 | `m6-research-agent` | `research`, `agent` | |
 | 9 | `m7-serve-ops` | REST `serve`, SSRF policy, scheduler, `doctor`/`status`/`verify`/`tune` | |
 

@@ -1,0 +1,47 @@
+{
+  "meta": {
+    "id": "w11-pause",
+    "tool": "watch",
+    "args": [
+      "watch",
+      "pause",
+      "692636ed7eb4a310a60a7f2e9a66b1a3d841adc74b1a67c7c389decfa4423973",
+      "--json"
+    ],
+    "fixture": {
+      "id": "w11-pause",
+      "note": "pause flips status and keeps the caveat — referenced by the fingerprint id: sha256(url \\0 interval \\0 selector)",
+      "args": [
+        "pause",
+        "692636ed7eb4a310a60a7f2e9a66b1a3d841adc74b1a67c7c389decfa4423973"
+      ]
+    },
+    "captured_at": "2026-12-05T12:38:30.055Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "wigolo_version": "0.3.5",
+    "duration_ms": 1124,
+    "exit_code": 0,
+    "timed_out": false,
+    "spawn_error": null,
+    "parse_error": null,
+    "stdout_bytes": 524
+  },
+  "result": {
+    "jobs": [
+      {
+        "id": "692636ed7eb4a310a60a7f2e9a66b1a3d841adc74b1a67c7c389decfa4423973",
+        "url": "https://example.com/watch-check",
+        "interval_seconds": 120,
+        "last_check_at": 1796474308784,
+        "last_content_hash": "0a080719be9fbb82a86a45b80dc8c2a430fbe17dc93d23758debac092864d00f",
+        "status": "paused",
+        "notification": "inline",
+        "created_at": 1796474125683,
+        "staleness_seconds": -119
+      }
+    ],
+    "notice": "jobs run while `wigolo serve` (or an MCP session) is active"
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-05T12:38:29.986Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n"
+}

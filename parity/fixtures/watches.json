@@ -1,0 +1,116 @@
+{
+  "watches": [
+    {
+      "id": "w01-create",
+      "note": "single-URL create: `job` and `jobs[0]` are the same object, plus the scheduler caveat",
+      "args": [
+        "add",
+        "https://example.com/watch-me",
+        "--interval",
+        "120"
+      ]
+    },
+    {
+      "id": "w02-create-idempotent",
+      "note": "the same URL, interval and selector again returns the same job id — the id is a fingerprint",
+      "args": [
+        "add",
+        "https://example.com/watch-me",
+        "--interval",
+        "120"
+      ]
+    },
+    {
+      "id": "w03-list",
+      "note": "every job, oldest first, each with staleness computed at read time",
+      "args": [
+        "list"
+      ]
+    },
+    {
+      "id": "w04-interval-floor",
+      "note": "an interval under a minute is refused rather than clamped",
+      "args": [
+        "add",
+        "https://example.com/too-often",
+        "--interval",
+        "5"
+      ]
+    },
+    {
+      "id": "w05-ssrf-loopback",
+      "note": "a loopback target is refused: a watch persists, and a persisted job re-fetched on a schedule is not a one-off request",
+      "args": [
+        "add",
+        "http://127.0.0.1:8080/admin",
+        "--interval",
+        "120"
+      ]
+    },
+    {
+      "id": "w06-bad-scheme",
+      "note": "file:// is refused by the same guard, with a different reason",
+      "args": [
+        "add",
+        "file:///etc/passwd",
+        "--interval",
+        "120"
+      ]
+    },
+    {
+      "id": "w07-check-unknown",
+      "note": "an unknown job id is an error, not an empty report",
+      "args": [
+        "run",
+        "no-such-job"
+      ]
+    },
+    {
+      "id": "w08-check-first",
+      "note": "the first check of a job records a baseline and reports no change",
+      "args": [
+        "add",
+        "https://example.com/watch-check",
+        "--interval",
+        "120"
+      ]
+    },
+    {
+      "id": "w09-check-baseline",
+      "note": "run that job once: current_hash appears, changed stays false — referenced by the fingerprint id: sha256(url \\0 interval \\0 selector)",
+      "args": [
+        "run",
+        "692636ed7eb4a310a60a7f2e9a66b1a3d841adc74b1a67c7c389decfa4423973"
+      ]
+    },
+    {
+      "id": "w10-check-again",
+      "note": "a second check of an unchanged page: still false, same hash — referenced by the fingerprint id: sha256(url \\0 interval \\0 selector)",
+      "args": [
+        "run",
+        "692636ed7eb4a310a60a7f2e9a66b1a3d841adc74b1a67c7c389decfa4423973"
+      ]
+    },
+    {
+      "id": "w11-pause",
+      "note": "pause flips status and keeps the caveat — referenced by the fingerprint id: sha256(url \\0 interval \\0 selector)",
+      "args": [
+        "pause",
+        "692636ed7eb4a310a60a7f2e9a66b1a3d841adc74b1a67c7c389decfa4423973"
+      ]
+    },
+    {
+      "id": "w12-delete",
+      "note": "delete returns the job as it was, then it is gone — referenced by the fingerprint id: sha256(url \\0 interval \\0 selector)",
+      "args": [
+        "rm",
+        "692636ed7eb4a310a60a7f2e9a66b1a3d841adc74b1a67c7c389decfa4423973"
+      ]
+    },
+    {
+      "id": "w13-no-verb",
+      "note": "no subcommand is a usage error, not an empty list",
+      "args": []
+    }
+  ]
+}
