@@ -74,6 +74,11 @@ names the fix.
 
 ---
 
+**Observed a second time, on another surface:** capturing `watch` caused the reference to
+download an 86 MB ONNX reranker into its data directory on the first `watch list`. Nothing in
+that call asks for reranking. The capture directories are gitignored precisely because of this —
+one `--tool all` run leaves ~104 MB of downloaded weights behind.
+
 ## D-3. The payload has one typed source of truth for its three projections
 
 **Reference:** the `warning` → `notice` rename is implemented at the MCP content
