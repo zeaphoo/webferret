@@ -245,6 +245,30 @@ enum Command {
         #[command(subcommand)]
         action: CacheAction,
     },
+    /// What this install can do: subsystems, cache totals, client wiring
+    Status {
+        /// Emit one JSON document on stdout
+        #[arg(long)]
+        json: bool,
+    },
+    /// Ask a running `ferret serve` how it is
+    Health {
+        /// Emit one JSON document on stdout
+        #[arg(long)]
+        json: bool,
+    },
+    /// Check every subsystem and say what would fix what is broken
+    Doctor {
+        /// Emit one JSON document on stdout
+        #[arg(long)]
+        json: bool,
+    },
+    /// End-to-end smoke check: search, fetch, extract, synthesis, client wiring
+    Verify {
+        /// Emit one JSON document on stdout
+        #[arg(long)]
+        json: bool,
+    },
 }
 
 #[derive(Subcommand, Debug)]
@@ -718,6 +742,91 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
         }
 
         Command::Cache { action } => run_cache(&config, action).await,
+
+        Command::Status { json } => {
+            let bag = ferret_ops::status(&config);
+            if json {
+                print_json(&serde_json::to_value(&bag)?)?;
+            } else {
+                // stderr: stdout is the machine channel, and a status that interleaved prose with
+                // JSON would break the one caller that pipes it.
+                eprint!("{}", ferret_ops::format_status(&bag));
+            }
+            Ok(ExitCode::SUCCESS)
+        }
+
+        Command::Health { json } => {
+            let base = format!("http://{}:{}", config.daemon_host, config.daemon_port);
+            match ferret_ops::probe_daemon(&base).await {
+                Ok(report) => {
+                    if json {
+                        print_json(&serde_json::to_value(&report)?)?;
+                    } else {
+                        eprintln!("Status: {}", report.status);
+                        eprintln!("Search engine: {}", report.searxng);
+                        eprintln!("Browsers: {}", report.browsers);
+                        eprintln!("Cache: {}", report.cache);
+                        eprintln!("Uptime: {}s", report.uptime_seconds);
+                    }
+                    let code = if report.status == "healthy" {
+                        ExitCode::SUCCESS
+                    } else {
+                        ExitCode::from(1)
+                    };
+                    Ok(code)
+                }
+                Err(failure) => {
+                    if json {
+                        print_json(&serde_json::to_value(&failure)?)?;
+                    } else {
+                        eprintln!("Daemon is not running at {base}");
+                        eprintln!(
+                            "`ferret serve` is not implemented in this build — `ferret mcp` \
+                                   speaks the same protocol over stdio"
+                        );
+                    }
+                    Ok(ExitCode::from(1))
+                }
+            }
+        }
+
+        Command::Doctor { json } => {
+            let report = ferret_ops::doctor(&config);
+            if json {
+                print_json(&serde_json::to_value(&report)?)?;
+            } else {
+                for check in &report.checks {
+                    let mark = match check.status {
+                        "ok" => "✓",
+                        "failed" => "✗",
+                        _ => "⊘",
+                    };
+                    eprintln!("{mark} {}: {}", check.name, check.detail);
+                }
+                for fix in &report.fixes {
+                    eprintln!("  fix {}: {}", fix.check, fix.command);
+                }
+            }
+            Ok(ExitCode::from(report.exit_code as u8))
+        }
+
+        Command::Verify { json } => {
+            let fetcher = Fetcher::from_config(&config)?;
+            let search = build_search(&config);
+            let report =
+                ferret_ops::verify(&config, &search, &fetcher, &ferret_ops::home_dir()).await;
+            if json {
+                print_json(&serde_json::to_value(&report)?)?;
+            } else {
+                for capability in &report.capabilities {
+                    eprintln!(
+                        "{:>7}  {}: {}",
+                        capability.status, capability.capability, capability.detail
+                    );
+                }
+            }
+            Ok(ExitCode::from(if report.all_passed { 0 } else { 1 }))
+        }
         Command::Watch { action } => run_watch(&config, action).await,
 
         Command::Research {

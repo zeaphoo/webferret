@@ -185,6 +185,13 @@ function buildAgentArgs(entry) {
   return args;
 }
 
+// Ops verbs (`status`, `health`, `doctor`, `verify`) are not tools: they take flags, not a
+// subject, and their output describes the machine rather than a page. Their fixtures carry a
+// literal argv for that reason.
+function buildOpsArgs(entry) {
+  return [...entry.argv];
+}
+
 function buildCacheArgs(entry) {
   return ['cache', ...(entry.args ?? []), '--json'];
 }
@@ -299,6 +306,7 @@ for (const tool of tools) {
     watch: 'watches',
     research: 'researches',
     agent: 'agents',
+    ops: 'ops',
   }[tool];
   const fixturePath = join(HERE, 'fixtures', `${fixtureName}.json`);
   const fixtures = JSON.parse(readFileSync(fixturePath, 'utf8'));
@@ -312,7 +320,8 @@ for (const tool of tools) {
     fixtures.caches ??
     fixtures.watches ??
     fixtures.researches ??
-    fixtures.agents;
+    fixtures.agents ??
+    fixtures.ops;
   const outDir = join(HERE, 'golden', tool);
   mkdirSync(outDir, { recursive: true });
 
@@ -347,6 +356,8 @@ for (const tool of tools) {
                       ? buildResearchArgs(item)
                       : tool === 'agent'
                         ? buildAgentArgs(item)
+                        : tool === 'ops'
+                        ? buildOpsArgs(item)
                         : buildFetchArgs(item, opts.fresh);
     const capture = runCapture(
       entry,

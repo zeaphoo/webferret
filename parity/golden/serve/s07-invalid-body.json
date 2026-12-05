@@ -1,0 +1,33 @@
+{
+  "meta": {
+    "id": "s07-invalid-body",
+    "method": "POST",
+    "path": "/v1/diff",
+    "note": "a body that fails validation: 400 with a machine code, not a stack trace",
+    "request_headers": [
+      "authorization",
+      "content-type"
+    ],
+    "request_body": {
+      "old": 1,
+      "new": 2
+    },
+    "captured_at": "2026-12-05T15:21:36.507Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "duration_ms": 2,
+    "fetch_error": null,
+    "parse_error": null,
+    "auth": "bearer"
+  },
+  "status": 400,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "result": {
+    "ok": false,
+    "error": "Schema validation failed at /old: must be object. Check the request against the tool input schema.",
+    "error_reason": "invalid_input",
+    "stage": "validate"
+  },
+  "raw_body": "{\"ok\":false,\"error\":\"Schema validation failed at /old: must be object. Check the request against the tool input schema.\",\"error_reason\":\"invalid_input\",\"stage\":\"validate\"}"
+}

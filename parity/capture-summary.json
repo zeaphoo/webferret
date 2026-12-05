@@ -1,15 +1,15 @@
 {
-  "captured_at": "2026-12-05T14:49:10.048Z",
+  "captured_at": "2026-12-05T15:27:14.418Z",
   "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
   "wigolo_version": "0.3.5",
   "runs": [
     {
-      "tool": "agent",
-      "id": "a07-partial-fail",
+      "tool": "ops",
+      "id": "o04-verify",
       "ok": true,
-      "ms": 18978,
+      "ms": 2341,
       "timedOut": false,
-      "exitCode": 0
+      "exitCode": 1
     }
   ]
 }

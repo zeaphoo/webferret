@@ -1,0 +1,26 @@
+[package]
+name = "ferret-ops"
+description = "status, health, doctor and verify — what the machine can do, asked in one line each"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+ferret-core.workspace = true
+ferret-config.workspace = true
+ferret-search.workspace = true
+ferret-fetch.workspace = true
+ferret-store.workspace = true
+ferret-http.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+toml.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

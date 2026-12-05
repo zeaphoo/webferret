@@ -1,0 +1,33 @@
+{
+  "meta": {
+    "id": "s04b-diff-cli-shape",
+    "method": "POST",
+    "path": "/v1/diff",
+    "note": "the CLI shape sent to the REST route: refused, because REST takes objects",
+    "request_headers": [
+      "authorization",
+      "content-type"
+    ],
+    "request_body": {
+      "old": "alpha\nbeta",
+      "new": "alpha\nBETA"
+    },
+    "captured_at": "2026-12-05T15:22:40.064Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "duration_ms": 3,
+    "fetch_error": null,
+    "parse_error": null,
+    "auth": "bearer"
+  },
+  "status": 400,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "result": {
+    "ok": false,
+    "error": "Schema validation failed at /old: must be object. Check the request against the tool input schema.",
+    "error_reason": "invalid_input",
+    "stage": "validate"
+  },
+  "raw_body": "{\"ok\":false,\"error\":\"Schema validation failed at /old: must be object. Check the request against the tool input schema.\",\"error_reason\":\"invalid_input\",\"stage\":\"validate\"}"
+}

@@ -13,7 +13,7 @@ number, so the goal is stated in things that can be counted on both sides:
 | surface | reference | here | what is missing |
 |---|---|---|---|
 | MCP tools | 10 | **10** | complete: `search`, `fetch`, `extract`, `crawl`, `diff`, `find-similar`, `cache`, `watch`, `research`, `agent` |
-| CLI commands | 30 | **12** | `mcp search fetch extract crawl diff tools config browser cache watch research agent`; the ops verbs (`doctor status verify tune warmup health init`) |
+| CLI commands | 30 | **16** | `mcp search fetch extract crawl diff tools config browser cache watch research agent doctor status verify health`; missing: `serve init uninstall warmup tune plugin skills auth shutdown daemon` |
 | search input | `query: string \| string[]` | **both** | an array fans out and fuses |
 | search engines | 22 across 6 verticals | **22**, six verticals | complete; a default install dispatches the reference's default subset |
 | fetch rungs | `http → tls → browser` + `reddit_api`, plus a cache tier | **2 + cache** | the `tls` rung is declared and refuses (`tls_tier_unavailable`); `reddit_api` absent |
@@ -55,6 +55,7 @@ m6-cache              ✓ `cache`: four verbs, filtered reads, change detection,
 m6a-watch             ✓ `watch`: SSRF guard, job store, lazy scheduler, webhook delivery
 m7-research           ✓ `research`: decompose, gate, brief, render — no model claimed
 m8-agent              ✓ `agent`: plan, gather, quote, and say no model was involved
+m9-ops-verbs          ✓ `status`/`health`/`doctor`/`verify`, and the SSRF guard `fetch` was missing
 ```
 
 Twelve thousand lines of Rust against the reference's eighty thousand
@@ -392,6 +393,44 @@ Three refusals worth knowing, all of them deliberate:
   `anthropic_tags` would misreport which style you received.
 - **`max_pages` over 100** is refused, not clamped: if you asked for 500 you should learn you got
   three.
+
+### Four commands that answer questions about the install, not the web
+
+```
+ferret status     # what this machine can do
+ferret doctor     # what is broken, and the command that fixes it
+ferret verify     # does the whole path work: search → fetch → extract → wiring
+ferret health     # is a daemon alive (leave 1 when it is not)
+```
+
+The rule they share: **an absent capability says so**. There is no search sidecar, no cross-encoder
+and no embedding model in this build, and each reports `missing` or `skipped` with a reason rather
+than borrowing the reference's `ok`. A status screen that reads better than the install is the one
+thing an ops command must not produce.
+
+`verify`'s exit code is the contract — `1` only on a hard failure, and `skipped` counts as passing, so
+a machine without a browser still verifies. `synthesis` is `skipped`, not `fail`, because there is no
+LLM here to synthesise with; a `fail` would send you to fix something that does not exist.
+
+Prose goes to stderr, so `ferret status --json | jq` works.
+
+### And the SSRF guard `fetch` never had
+
+Found while writing the resolved-address guard: `fetch http://metadata.google.internal/` went to the
+network. The guards had lived in `watch` since `m6a-watch` — a persisted job is a standing promise —
+and nobody noticed the tool whose whole job is fetching a URL had none.
+
+Two guards now run before the socket opens:
+
+- **by name**, the literal guard: metadata aliases, link-local (always), RFC 1918 unless
+  `FERRET_FETCH_ALLOW_PRIVATE=1`, loopback allowed because a local dev server is the documented case;
+- **by address**, after resolution: every returned address back through the same guard, so a public
+  name pointing at `169.254.169.254` is caught. That is the static-record bypass behind most
+  instance-metadata credential theft.
+
+Not covered, and named in the code rather than implied: redirect hops (the HTTP client follows them
+where there is no hook) and DNS rebinding (the socket is not pinned to the validated address, which
+the reference does do). A guard that claimed otherwise would be worse than the gap.
 
 ### `watch` keeps a promise to look again
 
@@ -796,6 +835,8 @@ core is cheaper than the reverse.
 | 7c | `m6a-watch` | SSRF guard, job store, lazy scheduler, webhook delivery | ✓ |
 | 8a | `m7-research` | decompose, gate, brief, render — no model claimed | ✓ |
 | 9 | `m8-agent` | plan, gather, quote — the ladder's third rung, named | ✓ |
+| 10 | `m9-ops-verbs` | `status`/`health`/`doctor`/`verify`; fetch's missing SSRF guard | ✓ |
+| 11 | `m9a-rest-serve` | the HTTP daemon — 10 requests already captured | → |
 | 8 | `m6-research-agent` | `research`, `agent` | |
 | 9 | `m7-serve-ops` | REST `serve`, SSRF policy, scheduler, `doctor`/`status`/`verify`/`tune` | |
 

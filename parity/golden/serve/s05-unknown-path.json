@@ -1,0 +1,29 @@
+{
+  "meta": {
+    "id": "s05-unknown-path",
+    "method": "GET",
+    "path": "/v1/nope",
+    "note": "an unknown path under /v1: 404 with the error envelope, not an empty 200",
+    "request_headers": [
+      "authorization"
+    ],
+    "request_body": null,
+    "captured_at": "2026-12-05T15:21:36.503Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "duration_ms": 1,
+    "fetch_error": null,
+    "parse_error": null,
+    "auth": "bearer"
+  },
+  "status": 404,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "result": {
+    "ok": false,
+    "error": "No such route",
+    "error_reason": "not_found",
+    "hint": "See GET /v1/tools for the available endpoints."
+  },
+  "raw_body": "{\"ok\":false,\"error\":\"No such route\",\"error_reason\":\"not_found\",\"hint\":\"See GET /v1/tools for the available endpoints.\"}"
+}

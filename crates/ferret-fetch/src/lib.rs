@@ -26,6 +26,9 @@ pub mod watch;
 
 use browser::BrowserManager;
 
+use crate::ssrf::{
+    ResolvedGuard, ServeTargetPolicy, Ssrf, SsrfRejection, guard_fetch_url, guard_resolved_target,
+};
 use crate::tier::{Next, Signal, Tier};
 
 /// Result of a fetch: the payload a caller sees, plus the failure, if any.
@@ -75,6 +78,13 @@ pub struct Fetcher {
     /// the network and nothing is stored — a working configuration, not a failure,
     /// which is why a store that will not open degrades instead of aborting.
     store: Option<ferret_store::Store>,
+    /// Whether a hostname is resolved and its addresses re-checked before the socket
+    /// opens. On by default: the literal guards only look at the *name*, and a public
+    /// name pointing at `169.254.169.254` passes them.
+    resolved_guard: bool,
+    /// The private-LAN policy, shared with the literal guard so the resolved and literal
+    /// decisions cannot disagree.
+    allow_private: bool,
 }
 
 impl Fetcher {
@@ -105,6 +115,8 @@ impl Fetcher {
             browser: BrowserManager::new(cfg),
             browser_timeout: std::time::Duration::from_millis(cfg.browser_timeout_ms),
             browser_settle: std::time::Duration::from_millis(cfg.browser_settle_ms),
+            resolved_guard: cfg.fetch_resolved_guard,
+            allow_private: cfg.fetch_allow_private,
         }
     }
 
@@ -145,11 +157,92 @@ impl Fetcher {
             }
         }
 
+        // The resolved-address check runs before the first request, not before the cache
+        // lookup: a served row never dialled anything, so refusing it would be refusing a
+        // page that is already on disk.
+        if let Some(refusal) = self.resolved_guard_failure(url, started).await {
+            return refusal;
+        }
+
         let outcome = self.ladder(url, request, started).await;
         if outcome.failure.is_none() {
             self.store_outcome(&outcome.payload, outcome.raw_html.as_deref());
         }
         outcome
+    }
+
+    /// Refuse a URL the guard rejects — by name first, then by resolved address.
+    ///
+    /// The literal half is the reference's `guardFetchUrl` on its `fetch` route, and it was missing
+    /// here until `m9-ops-verbs`: `watch` had a guard and `fetch` did not, so `fetch
+    /// http://169.254.169.254/latest/meta-data/` was attempted and only the resolved half would have
+    /// caught it — and only when the address was reachable, which on a non-cloud host it is not.
+    /// A guard that fires only when the target answers is not a guard.
+    ///
+    /// `guard_fetch_url` and `guard_serve_target` read the host as written, so
+    /// `https://innocent.example/` passes them however its DNS record is pointed. This closes
+    /// that case — the static-record bypass behind most instance-metadata credential theft.
+    ///
+    /// Two limits, named rather than implied:
+    ///
+    /// * **Redirect hops are not re-checked.** The reference re-runs this guard on every hop and
+    ///   pins the socket to the validated address; this port follows redirects inside the HTTP
+    ///   client, where there is no hook. A public URL that 302s to `http://169.254.169.254/`
+    ///   is therefore not caught here yet.
+    /// * **The address is not pinned**, so a record that changes between this lookup and the
+    ///   connection (rebinding) is out of scope — as it is in the reference, which documents the
+    ///   same gap.
+    async fn resolved_guard_failure(&self, url: &str, started: Instant) -> Option<FetchOutcome> {
+        let parsed = url::Url::parse(url).ok()?;
+
+        // 1. The literal guard, always. `allow_private` is the caller's LAN opt-in; loopback is
+        //    exempt by policy because a local dev server is the documented use case.
+        if let Ssrf::Refused(refusal) = guard_fetch_url(url, "url", self.allow_private) {
+            tracing::warn!(url, reason = %refusal.reason, "SSRF guard refused a fetch");
+            return Some(refusal_outcome(url, started, &refusal));
+        }
+
+        if !self.resolved_guard {
+            return None;
+        }
+        let host = parsed.host_str()?.to_ascii_lowercase();
+        // An IP literal was already judged by the literal guard; resolving it again would be
+        // asking the same question twice and could only disagree with itself.
+        if host.parse::<std::net::IpAddr>().is_ok() || host.starts_with('[') {
+            return None;
+        }
+        match guard_resolved_target(
+            &host,
+            "url",
+            self.allow_private,
+            ServeTargetPolicy {
+                bind_is_loopback: true,
+                allow_local_targets: false,
+            },
+            &crate::ssrf::SystemResolver,
+        )
+        .await
+        {
+            ResolvedGuard::Refused(refusal) => {
+                tracing::warn!(url, reason = %refusal.reason, "resolved-address guard refused a fetch");
+                let mut payload = failed_payload(url, started.elapsed().as_millis() as u64);
+                payload.error = Some(refusal.code.as_str().to_string());
+                payload.fetch_failed = Some(refusal.reason.clone());
+                Some(FetchOutcome {
+                    payload,
+                    failure: Some(
+                        ToolError::new(
+                            ErrorCode::SsrfBlocked,
+                            ferret_core::Stage::Fetch,
+                            refusal.reason,
+                        )
+                        .with_hint(refusal.hint),
+                    ),
+                    raw_html: None,
+                })
+            }
+            _ => None,
+        }
     }
 
     /// Write a successful read. Failures are never written: a machine failure cached
@@ -515,6 +608,29 @@ fn classify_signal(outcome: &FetchOutcome) -> Signal {
     match &outcome.payload.content_completeness {
         Some(c) if c.level == ContentLevel::Partial => Signal::Shell,
         _ => Signal::Ordinary,
+    }
+}
+
+/// A refusal, as the payload the fetch surface renders.
+///
+/// The machine code goes in `error` (a caller keys on it) and the sentence in `fetch_failed`, which
+/// is the field the reference sets for an upstream failure. The `ToolError` is what the MCP surface
+/// turns into a stage envelope.
+fn refusal_outcome(url: &str, started: Instant, refusal: &SsrfRejection) -> FetchOutcome {
+    let mut payload = failed_payload(url, started.elapsed().as_millis() as u64);
+    payload.error = Some(refusal.code.as_str().to_string());
+    payload.fetch_failed = Some(refusal.reason.clone());
+    FetchOutcome {
+        payload,
+        failure: Some(
+            ToolError::new(
+                ErrorCode::SsrfBlocked,
+                ferret_core::Stage::Fetch,
+                refusal.reason.clone(),
+            )
+            .with_hint(refusal.hint.clone()),
+        ),
+        raw_html: None,
     }
 }
 

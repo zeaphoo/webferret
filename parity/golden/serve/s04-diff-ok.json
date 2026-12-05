@@ -1,0 +1,41 @@
+{
+  "meta": {
+    "id": "s04-diff-ok",
+    "method": "POST",
+    "path": "/v1/diff",
+    "note": "a success route that touches no network: the same pair of bodies as the CLI diff captures",
+    "request_headers": [
+      "authorization",
+      "content-type"
+    ],
+    "request_body": {
+      "old": {
+        "markdown": "alpha\nbeta\ngamma"
+      },
+      "new": {
+        "markdown": "alpha\nBETA\ngamma"
+      }
+    },
+    "captured_at": "2026-12-05T15:22:40.060Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "duration_ms": 39,
+    "fetch_error": null,
+    "parse_error": null,
+    "auth": "bearer"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "result": {
+    "changed": true,
+    "summary": {
+      "added_lines": 0,
+      "removed_lines": 0,
+      "modified_lines": 1,
+      "total_changed_chars": 8
+    },
+    "unified_diff": "--- old\n+++ new\n@@ -1,3 +1,3 @@\n alpha\n-beta\n+BETA\n gamma"
+  },
+  "raw_body": "{\"changed\":true,\"summary\":{\"added_lines\":0,\"removed_lines\":0,\"modified_lines\":1,\"total_changed_chars\":8},\"unified_diff\":\"--- old\\n+++ new\\n@@ -1,3 +1,3 @@\\n alpha\\n-beta\\n+BETA\\n gamma\"}"
+}

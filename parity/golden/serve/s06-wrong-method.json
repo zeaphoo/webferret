@@ -1,0 +1,29 @@
+{
+  "meta": {
+    "id": "s06-wrong-method",
+    "method": "GET",
+    "path": "/v1/diff",
+    "note": "a known tool route with the wrong method: 405 naming the verb it wants",
+    "request_headers": [
+      "authorization"
+    ],
+    "request_body": null,
+    "captured_at": "2026-12-05T15:21:36.505Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "duration_ms": 2,
+    "fetch_error": null,
+    "parse_error": null,
+    "auth": "bearer"
+  },
+  "status": 405,
+  "headers": {
+    "content-type": "application/json",
+    "allow": "POST"
+  },
+  "result": {
+    "ok": false,
+    "error": "Method not allowed; use POST",
+    "error_reason": "method_not_allowed"
+  },
+  "raw_body": "{\"ok\":false,\"error\":\"Method not allowed; use POST\",\"error_reason\":\"method_not_allowed\"}"
+}

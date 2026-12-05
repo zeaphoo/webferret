@@ -1,0 +1,91 @@
+{
+  "meta": {
+    "id": "o01-status",
+    "tool": "ops",
+    "args": [
+      "status",
+      "--json"
+    ],
+    "fixture": {
+      "id": "o01-status",
+      "note": "the informational status bag: version, subsystem states, cache totals, connected agents",
+      "argv": [
+        "status",
+        "--json"
+      ]
+    },
+    "captured_at": "2026-12-05T15:25:52.346Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "wigolo_version": "0.3.5",
+    "duration_ms": 1246,
+    "exit_code": 0,
+    "timed_out": false,
+    "spawn_error": null,
+    "env": null,
+    "parse_error": null,
+    "stdout_bytes": 975
+  },
+  "result": {
+    "status": "ok",
+    "version": "0.3.5",
+    "searxng": "pending",
+    "reranker": "ok",
+    "embeddings": "ok",
+    "cache": {
+      "pages": 0,
+      "bytes": 0
+    },
+    "agents": [
+      {
+        "id": "claude-code",
+        "displayName": "Claude Code",
+        "configured": false,
+        "path": "(use `claude mcp list`)"
+      },
+      {
+        "id": "cursor",
+        "displayName": "Cursor",
+        "configured": false,
+        "path": "/home/ubuntu/.cursor/mcp.json"
+      },
+      {
+        "id": "vscode",
+        "displayName": "VS Code",
+        "configured": false,
+        "path": "/home/ubuntu/.config/Code/User/mcp.json"
+      },
+      {
+        "id": "zed",
+        "displayName": "Zed",
+        "configured": false,
+        "path": "/home/ubuntu/.config/zed/settings.json"
+      },
+      {
+        "id": "gemini-cli",
+        "displayName": "Gemini CLI",
+        "configured": false,
+        "path": "/home/ubuntu/.gemini/settings.json"
+      },
+      {
+        "id": "windsurf",
+        "displayName": "Windsurf",
+        "configured": false,
+        "path": "/home/ubuntu/.codeium/windsurf/mcp_config.json"
+      },
+      {
+        "id": "opencode",
+        "displayName": "OpenCode",
+        "configured": false,
+        "path": "/home/ubuntu/.config/opencode/opencode.json"
+      },
+      {
+        "id": "codex",
+        "displayName": "Codex",
+        "configured": false,
+        "path": "/home/ubuntu/.codex/config.toml"
+      }
+    ]
+  },
+  "raw_stdout": null,
+  "stderr_tail": ""
+}

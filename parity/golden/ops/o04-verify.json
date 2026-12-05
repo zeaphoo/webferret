@@ -1,0 +1,120 @@
+{
+  "meta": {
+    "id": "o04-verify",
+    "tool": "ops",
+    "args": [
+      "verify",
+      "--json"
+    ],
+    "fixture": {
+      "id": "o04-verify",
+      "note": "the end-to-end capability check: one capability per line, skipped counts as pass",
+      "argv": [
+        "verify",
+        "--json"
+      ]
+    },
+    "captured_at": "2026-12-05T15:27:14.417Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "wigolo_version": "0.3.5",
+    "duration_ms": 2341,
+    "exit_code": 1,
+    "timed_out": false,
+    "spawn_error": null,
+    "env": null,
+    "parse_error": null,
+    "stdout_bytes": 3204
+  },
+  "result": {
+    "status": "failed",
+    "capabilities": [
+      {
+        "capability": "search",
+        "status": "fail",
+        "detail": "search returned 0 results — check internet connectivity or WIGOLO_SEARCH env var"
+      },
+      {
+        "capability": "fetch",
+        "status": "pass",
+        "detail": "fetched 577 chars"
+      },
+      {
+        "capability": "extract",
+        "status": "pass",
+        "detail": "extracted title=\"\""
+      },
+      {
+        "capability": "synthesis",
+        "status": "fail",
+        "detail": "synthesis probe failed: {\"error\":{\"code\":401,\"message\":\"API key not valid. Please pass a valid API key.\",\"status\":\"UNAUTHENTICATED\",\"details\":[{ — check your provider API key"
+      },
+      {
+        "capability": "mcp-wiring",
+        "status": "fail",
+        "detail": "MCP wiring missing for: Cursor (config file not found at /home/ubuntu/.cursor/mcp.json — re-run `wigolo init` to create it); VS Code (Copilot) (config file not found at /home/ubuntu/.config/Code/User/mcp.json — re-run `wigolo init` to create it); Zed (could not parse config file: Unexpected token '/', \"// Zed set\"... is not valid JSON — re-run `wigolo init`); Gemini CLI (wigolo entry missing at mcpServers.wigolo — re-run `wigolo init` to repair); Windsurf (config file not found at /home/ubuntu/.codeium/windsurf/mcp_config.json — re-run `wigolo init` to create it); Codex (OpenAI CLI) (wigolo entry missing at [mcp_servers.wigolo] — re-run `wigolo init` to repair); Antigravity (config file not found at /home/ubuntu/.gemini/config/mcp_config.json — re-run `wigolo init` to create it)"
+      }
+    ],
+    "mcpWiringResults": [
+      {
+        "agentId": "cursor",
+        "agentName": "Cursor",
+        "configPath": "/home/ubuntu/.cursor/mcp.json",
+        "status": "fail",
+        "detail": "config file not found at /home/ubuntu/.cursor/mcp.json — re-run `wigolo init` to create it"
+      },
+      {
+        "agentId": "vscode",
+        "agentName": "VS Code (Copilot)",
+        "configPath": "/home/ubuntu/.config/Code/User/mcp.json",
+        "status": "fail",
+        "detail": "config file not found at /home/ubuntu/.config/Code/User/mcp.json — re-run `wigolo init` to create it"
+      },
+      {
+        "agentId": "zed",
+        "agentName": "Zed",
+        "configPath": "/home/ubuntu/.config/zed/settings.json",
+        "status": "fail",
+        "detail": "could not parse config file: Unexpected token '/', \"// Zed set\"... is not valid JSON — re-run `wigolo init`"
+      },
+      {
+        "agentId": "gemini-cli",
+        "agentName": "Gemini CLI",
+        "configPath": "/home/ubuntu/.gemini/settings.json",
+        "status": "fail",
+        "detail": "wigolo entry missing at mcpServers.wigolo — re-run `wigolo init` to repair"
+      },
+      {
+        "agentId": "windsurf",
+        "agentName": "Windsurf",
+        "configPath": "/home/ubuntu/.codeium/windsurf/mcp_config.json",
+        "status": "fail",
+        "detail": "config file not found at /home/ubuntu/.codeium/windsurf/mcp_config.json — re-run `wigolo init` to create it"
+      },
+      {
+        "agentId": "codex",
+        "agentName": "Codex (OpenAI CLI)",
+        "configPath": "/home/ubuntu/.codex/config.toml",
+        "status": "fail",
+        "detail": "wigolo entry missing at [mcp_servers.wigolo] — re-run `wigolo init` to repair"
+      },
+      {
+        "agentId": "opencode",
+        "agentName": "OpenCode",
+        "configPath": "/home/ubuntu/.config/opencode/opencode.json",
+        "status": "pass",
+        "detail": "wigolo entry found"
+      },
+      {
+        "agentId": "antigravity",
+        "agentName": "Antigravity",
+        "configPath": "/home/ubuntu/.gemini/config/mcp_config.json",
+        "status": "fail",
+        "detail": "config file not found at /home/ubuntu/.gemini/config/mcp_config.json — re-run `wigolo init` to create it"
+      }
+    ],
+    "allPassed": false,
+    "hardFailureCount": 3
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-05T15:27:13.269Z\",\"level\":\"warn\",\"msg\":\"getDomainClearance failed\",\"module\":\"cache\",\"data\":{\"host\":\"www.example.com\",\"error\":\"Database not initialized. Call initDatabase() first.\"}}\n{\"ts\":\"2026-12-05T15:27:13.328Z\",\"level\":\"info\",\"msg\":\"extract provider ready\",\"module\":\"providers\",\"data\":{\"provider\":\"extract\",\"impl\":\"v1\"}}\n{\"ts\":\"2026-12-05T15:27:13.391Z\",\"level\":\"info\",\"msg\":\"search provider selected\",\"module\":\"providers\",\"data\":{\"provider\":\"core\"}}\n{\"ts\":\"2026-12-05T15:27:13.443Z\",\"level\":\"info\",\"msg\":\"orchestrator dispatching engines\",\"module\":\"search\",\"data\":{\"vertical\":\"general\",\"engineCount\":3,\"hasDateBound\":false}}\n{\"ts\":\"2026-12-05T15:27:14.337Z\",\"level\":\"warn\",\"msg\":\"orchestrator returning degraded result\",\"module\":\"search\",\"data\":{\"vertical\":\"general\",\"attempted\":3,\"ok\":1,\"resultCount\":0}}\n"
+}

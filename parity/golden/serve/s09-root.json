@@ -1,0 +1,26 @@
+{
+  "meta": {
+    "id": "s09-root",
+    "method": "GET",
+    "path": "/",
+    "note": "the bare root: 404, because the daemon has no HTML landing page",
+    "request_headers": [
+      "authorization"
+    ],
+    "request_body": null,
+    "captured_at": "2026-12-05T15:21:36.512Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "duration_ms": 2,
+    "fetch_error": null,
+    "parse_error": null,
+    "auth": "bearer"
+  },
+  "status": 404,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "result": {
+    "error": "Not found"
+  },
+  "raw_body": "{\"error\":\"Not found\"}"
+}

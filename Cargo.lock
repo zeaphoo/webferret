@@ -965,6 +965,7 @@ dependencies = [
  "ferret-fetch",
  "ferret-http",
  "ferret-mcp",
+ "ferret-ops",
  "ferret-research",
  "ferret-search",
  "ferret-store",
@@ -1057,6 +1058,24 @@ dependencies = [
  "serde",
  "serde_json",
  "tokio",
+ "tracing",
+]
+
+[[package]]
+name = "ferret-ops"
+version = "0.1.0"
+dependencies = [
+ "ferret-config",
+ "ferret-core",
+ "ferret-fetch",
+ "ferret-http",
+ "ferret-search",
+ "ferret-store",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "tokio",
+ "toml",
  "tracing",
 ]
 

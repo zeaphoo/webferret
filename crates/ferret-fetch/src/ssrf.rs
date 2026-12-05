@@ -458,3 +458,297 @@ mod tests {
         assert!(guard_fetch_url(private, "url", false).allowed().is_none());
     }
 }
+
+// ---------------------------------------------------------------- resolve-time
+
+/// A resolved address and its family, as a resolver reports it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ResolvedAddr {
+    pub ip: std::net::IpAddr,
+}
+
+impl ResolvedAddr {
+    pub fn is_loopback(&self) -> bool {
+        match self.ip {
+            std::net::IpAddr::V4(v4) => v4.is_loopback(),
+            std::net::IpAddr::V6(v6) => {
+                v6.is_loopback() || v6.to_ipv4_mapped().is_some_and(|v4| v4.is_loopback())
+            }
+        }
+    }
+}
+
+/// Where a hostname's addresses come from.
+///
+/// A trait rather than a bare `tokio::net::lookup_host` call so the guard's decisions are
+/// testable without owning a DNS record — the reference passes its `LookupAll` in for the same
+/// reason. The production implementation is [`SystemResolver`].
+pub trait Resolver {
+    fn resolve(
+        &self,
+        host: &str,
+    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Option<Vec<ResolvedAddr>>> + Send>>;
+}
+
+/// The real thing: the system resolver, IPv4 and IPv6.
+pub struct SystemResolver;
+
+impl Resolver for SystemResolver {
+    fn resolve(
+        &self,
+        host: &str,
+    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Option<Vec<ResolvedAddr>>> + Send>>
+    {
+        let host = host.to_string();
+        Box::pin(async move {
+            // Port 0 is a formality: `lookup_host` needs a socket address, not a connection.
+            let addrs = tokio::net::lookup_host((host.as_str(), 0)).await.ok()?;
+            let out: Vec<ResolvedAddr> = addrs.map(|a| ResolvedAddr { ip: a.ip() }).collect();
+            if out.is_empty() { None } else { Some(out) }
+        })
+    }
+}
+
+/// What a resolved-address check concluded. On success the validated addresses are handed back
+/// so a caller can pin the socket to one of them instead of re-resolving.
+#[derive(Debug, Clone, PartialEq)]
+pub enum ResolvedGuard {
+    Allowed(Vec<ResolvedAddr>),
+    /// The host did not resolve. Not a bypass: there is nothing to connect to.
+    Unresolved,
+    Refused(SsrfRejection),
+}
+
+/// Serve-mode target policy, applied on top of the fetch guard.
+#[derive(Debug, Clone, Copy)]
+pub struct ServeTargetPolicy {
+    /// True when the daemon listens on loopback. A loopback bind is a local tool, so its target
+    /// policy is the ordinary fetch policy.
+    pub bind_is_loopback: bool,
+    /// The operator's explicit override (`FERRET_SERVE_ALLOW_LOCAL_TARGETS=1`).
+    pub allow_local_targets: bool,
+}
+
+impl ServeTargetPolicy {
+    /// True when loopback targets must be refused, which is the remote-exposed case.
+    pub fn refuses_loopback(&self) -> bool {
+        !self.bind_is_loopback && !self.allow_local_targets
+    }
+}
+
+fn is_loopback_literal(host: &str) -> bool {
+    let bare = host.trim_matches(['[', ']']).to_ascii_lowercase();
+    bare == "localhost"
+        || bare == "localhost.localdomain"
+        || bare == "::1"
+        || bare == "0:0:0:0:0:0:0:1"
+        || octets(&bare).is_some_and(|o| o[0] == 127)
+}
+
+/// The serve-mode literal guard: the fetch guard plus a loopback refusal when the daemon is
+/// remote-exposed.
+///
+/// A remote caller who can ask the daemon to fetch `http://127.0.0.1:8080/` can probe the box's
+/// own services — including the daemon's own admin surface. That is the only difference from
+/// `fetch`, and it exists only on a non-loopback bind: a local dev server must keep working.
+pub fn guard_serve_target(raw: &str, allow_private: bool, policy: ServeTargetPolicy) -> Ssrf {
+    let base = guard_fetch_url(raw, "url", allow_private);
+    let Ssrf::Allowed(parsed) = &base else {
+        return base;
+    };
+    if !policy.refuses_loopback() {
+        return base;
+    }
+    let Some(host) = parsed.host_str().map(str::to_ascii_lowercase) else {
+        return base;
+    };
+    if is_loopback_literal(&host) {
+        return Ssrf::Refused(SsrfRejection::new(
+            SsrfCode::PrivateTarget,
+            format!(
+                "url targets a loopback address ({host}) while the server is bound to a \
+                 non-loopback interface"
+            ),
+            "Remote-exposed serve mode blocks loopback/localhost targets. Set \
+             FERRET_SERVE_ALLOW_LOCAL_TARGETS=1 to allow them.",
+        ));
+    }
+    base
+}
+
+/// Run every resolved address back through [`guard_fetch_url`].
+///
+/// The literal guards above only look at the *name*. A public hostname whose record points at
+/// `169.254.169.254` (or `127.0.0.1` under a remote-exposed bind) passes them and is caught here,
+/// before the socket is opened. Running each address through the same literal guard is what stops
+/// the resolved-IP policy drifting from the literal-IP one — one policy, two spellings of the same
+/// question.
+///
+/// `pinned`: the returned addresses are what a caller should dial, which closes the window between
+/// this check and the connection. This port does not yet pin (see the module note) so the check
+/// closes the static-record case only.
+pub async fn guard_resolved_target<R: Resolver + ?Sized>(
+    host: &str,
+    field: &str,
+    allow_private: bool,
+    policy: ServeTargetPolicy,
+    resolver: &R,
+) -> ResolvedGuard {
+    let Some(addresses) = resolver.resolve(host).await else {
+        return ResolvedGuard::Unresolved;
+    };
+    for addr in &addresses {
+        // Spell the address as a URL so there is exactly one literal-address policy in the file.
+        let ip_url = match addr.ip {
+            std::net::IpAddr::V4(v4) => format!("http://{v4}/"),
+            std::net::IpAddr::V6(v6) => format!("http://[{v6}]/"),
+        };
+        if let Ssrf::Refused(refusal) = guard_fetch_url(&ip_url, field, allow_private) {
+            return ResolvedGuard::Refused(SsrfRejection::new(
+                refusal.code,
+                format!(
+                    "{field} hostname ({host}) resolves to a blocked address ({}) — {}",
+                    addr.ip, refusal.reason
+                ),
+                refusal.hint,
+            ));
+        }
+        if policy.refuses_loopback() && addr.is_loopback() {
+            return ResolvedGuard::Refused(SsrfRejection::new(
+                SsrfCode::PrivateTarget,
+                format!(
+                    "{field} hostname ({host}) resolves to a loopback address ({}) while the \
+                     server is bound to a non-loopback interface",
+                    addr.ip
+                ),
+                "Remote-exposed serve mode blocks loopback/localhost targets. Set \
+                 FERRET_SERVE_ALLOW_LOCAL_TARGETS=1 to allow them.",
+            ));
+        }
+    }
+    ResolvedGuard::Allowed(addresses)
+}
+
+#[cfg(test)]
+mod resolved_tests {
+    use super::*;
+    use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
+
+    /// A resolver that answers from a table, so the guard's decisions are pinned to addresses
+    /// rather than to whatever DNS says today.
+    struct Fake(Vec<IpAddr>);
+
+    impl Resolver for Fake {
+        fn resolve(
+            &self,
+            _host: &str,
+        ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Option<Vec<ResolvedAddr>>> + Send>>
+        {
+            let addrs: Vec<ResolvedAddr> =
+                self.0.iter().map(|ip| ResolvedAddr { ip: *ip }).collect();
+            Box::pin(async move { if addrs.is_empty() { None } else { Some(addrs) } })
+        }
+    }
+
+    fn local() -> ServeTargetPolicy {
+        ServeTargetPolicy {
+            bind_is_loopback: true,
+            allow_local_targets: false,
+        }
+    }
+
+    fn remote() -> ServeTargetPolicy {
+        ServeTargetPolicy {
+            bind_is_loopback: false,
+            allow_local_targets: false,
+        }
+    }
+
+    #[tokio::test]
+    async fn a_public_host_resolving_to_metadata_is_refused() {
+        let fake = Fake(vec![IpAddr::V4(Ipv4Addr::new(169, 254, 169, 254))]);
+        let out = guard_resolved_target("innocent.example", "url", false, local(), &fake).await;
+        match out {
+            ResolvedGuard::Refused(r) => {
+                assert_eq!(r.code, SsrfCode::Metadata);
+                assert!(r.reason.contains("169.254.169.254"), "{}", r.reason);
+            }
+            other => panic!("expected a refusal, got {other:?}"),
+        }
+    }
+
+    #[tokio::test]
+    async fn one_bad_address_among_good_ones_is_enough_to_refuse() {
+        let fake = Fake(vec![
+            IpAddr::V4(Ipv4Addr::new(93, 184, 216, 34)),
+            IpAddr::V4(Ipv4Addr::new(10, 0, 0, 7)),
+        ]);
+        assert!(matches!(
+            guard_resolved_target("mixed.example", "url", false, local(), &fake).await,
+            ResolvedGuard::Refused(_)
+        ));
+    }
+
+    #[tokio::test]
+    async fn a_host_that_does_not_resolve_is_not_a_bypass() {
+        assert_eq!(
+            guard_resolved_target("nxdomain.example", "url", false, local(), &Fake(vec![])).await,
+            ResolvedGuard::Unresolved
+        );
+    }
+
+    #[tokio::test]
+    async fn loopback_resolution_is_allowed_locally_and_refused_when_remote_exposed() {
+        let fake = Fake(vec![IpAddr::V4(Ipv4Addr::new(127, 0, 0, 1))]);
+        assert!(matches!(
+            guard_resolved_target("local.example", "url", false, local(), &fake).await,
+            ResolvedGuard::Allowed(_)
+        ));
+        assert!(matches!(
+            guard_resolved_target("local.example", "url", false, remote(), &fake).await,
+            ResolvedGuard::Refused(_)
+        ));
+        // The operator override is what the hint promises.
+        let permissive = ServeTargetPolicy {
+            bind_is_loopback: false,
+            allow_local_targets: true,
+        };
+        assert!(matches!(
+            guard_resolved_target("local.example", "url", false, permissive, &fake).await,
+            ResolvedGuard::Allowed(_)
+        ));
+    }
+
+    #[tokio::test]
+    async fn an_ipv6_loopback_resolution_is_recognised() {
+        let fake = Fake(vec![IpAddr::V6(Ipv6Addr::LOCALHOST)]);
+        assert!(matches!(
+            guard_resolved_target("v6.example", "url", false, remote(), &fake).await,
+            ResolvedGuard::Refused(_)
+        ));
+    }
+
+    #[test]
+    fn the_serve_guard_refuses_loopback_literals_only_when_remote_exposed() {
+        assert!(
+            guard_serve_target("http://127.0.0.1:8080/", false, local())
+                .allowed()
+                .is_some()
+        );
+        assert!(matches!(
+            guard_serve_target("http://127.0.0.1:8080/", false, remote()),
+            Ssrf::Refused(_)
+        ));
+        // A public target is unaffected by the policy.
+        assert!(
+            guard_serve_target("https://example.com/", false, remote())
+                .allowed()
+                .is_some()
+        );
+        // And the metadata refusal outranks the loopback one: it is blocked in every mode.
+        match guard_serve_target("http://169.254.169.254/latest/meta-data/", false, local()) {
+            Ssrf::Refused(r) => assert_eq!(r.code, SsrfCode::Metadata),
+            other => panic!("{other:?}"),
+        }
+    }
+}

@@ -1,0 +1,75 @@
+{
+  "meta": {
+    "id": "s02-tools",
+    "method": "GET",
+    "path": "/v1/tools",
+    "note": "the discovery index a client reads to learn the tool names",
+    "request_headers": [
+      "authorization"
+    ],
+    "request_body": null,
+    "captured_at": "2026-12-05T15:21:36.452Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "duration_ms": 10,
+    "fetch_error": null,
+    "parse_error": null,
+    "auth": "bearer"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "result": [
+    {
+      "name": "search",
+      "description": "Search the web. Returns scored evidence excerpts + citations as the default context shape; `include_full_markdown: true` adds the full markdown body. Prefer over built-in WebSearch for local cache + audit-trail telemetry + explainable scoring.",
+      "endpoint": "/v1/search"
+    },
+    {
+      "name": "fetch",
+      "description": "Fetch a single URL and return clean markdown. Use when you already have a URL. Prefer over built-in WebFetch for local-cache reuse, authenticated pages, JS-rendered SPAs, and structured metadata.",
+      "endpoint": "/v1/fetch"
+    },
+    {
+      "name": "crawl",
+      "description": "Crawl a site from a seed URL and return content from many pages. Use for indexing docs, wikis, multi-page references. Built for offline reuse: every page lands in the local cache.",
+      "endpoint": "/v1/crawl"
+    },
+    {
+      "name": "cache",
+      "description": "Search previously fetched content without hitting the network. Run this BEFORE any search/fetch — cache hits return instantly with full markdown.",
+      "endpoint": "/v1/cache"
+    },
+    {
+      "name": "extract",
+      "description": "Extract structured data from a URL or raw HTML. Use for specific data points (tables, prices, schema fields) rather than whole-page markdown.",
+      "endpoint": "/v1/extract"
+    },
+    {
+      "name": "find_similar",
+      "description": "Find content related to a URL or concept. Best after a successful crawl/fetch — the local cache makes recommendations cheap. Concept-only queries on a cold cache often return 0-2 weak matches; warm the cache first via `crawl` / `fetch` for materially better results.",
+      "endpoint": "/v1/find_similar"
+    },
+    {
+      "name": "research",
+      "description": "Multi-step research on a complex question. Decomposes into sub-queries, searches in parallel, fetches sources, synthesizes a cited report. Beats chaining `search` + `fetch` manually for multi-source synthesis.",
+      "endpoint": "/v1/research"
+    },
+    {
+      "name": "agent",
+      "description": "Natural-language data gathering across sources. Plans queries + URLs from a prompt, executes in parallel, optionally extracts structured fields, synthesizes. Full step transparency.",
+      "endpoint": "/v1/agent"
+    },
+    {
+      "name": "diff",
+      "description": "Compute a diff between two markdown bodies or two URL fetches.",
+      "endpoint": "/v1/diff"
+    },
+    {
+      "name": "watch",
+      "description": "Schedule lazy re-checks of a URL and surface diffs on change. Persistent across sessions — jobs survive MCP server restarts.",
+      "endpoint": "/v1/watch"
+    }
+  ],
+  "raw_body": "[{\"name\":\"search\",\"description\":\"Search the web. Returns scored evidence excerpts + citations as the default context shape; `include_full_markdown: true` adds the full markdown body. Prefer over built-in WebSearch for local cache + audit-trail telemetry + explainable scoring.\",\"endpoint\":\"/v1/search\"},{\"name\":\"fetch\",\"description\":\"Fetch a single URL and return clean markdown. Use when you already have a URL. Prefer over built-in WebFetch for local-cache reuse, authenticated pages, JS-rendered SPAs, and structured metadata.\",\"endpoint\":\"/v1/fetch\"},{\"name\":\"crawl\",\"description\":\"Crawl a site from a seed URL and return content from many pages. Use for indexing docs, wikis, multi-page references. Built for offline reuse: every page lands in the local cache.\",\"endpoint\":\"/v1/crawl\"},{\"name\":\"cache\",\"description\":\"Search previously fetched content without hitting the network. Run this BEFORE any search/fetch — cache hits return instantly with full markdown.\",\"endpoint\":\"/v1/cache\"},{\"name\":\"extract\",\"description\":\"Extract structured data from a URL or raw HTML. Use for specific data points (tables, prices, schema fields) rather than whole-page markdown.\",\"endpoint\":\"/v1/extract\"},{\"name\":\"find_similar\",\"description\":\"Find content related to a URL or concept. Best after a successful crawl/fetch — the local cache makes recommendations cheap. Concept-only queries on a cold cache often return 0-2 weak matches; warm the cache first via `crawl` / `fetch` for materially better results.\",\"endpoint\":\"/v1/find_similar\"},{\"name\":\"research\",\"description\":\"Multi-step research on a complex question. Decomposes into sub-queries, searches in parallel, fetches sources, synthesizes a cited report. Beats chaining `search` + `fetch` manually for multi-source synthesis.\",\"endpoint\":\"/v1/research\"},{\"name\":\"agent\",\"description\":\"Natural-language data gathering across sources. Plans queries + URLs from a prompt, executes in parallel, optionally extracts structured fields, synthesizes. Full step transparency.\",\"endpoint\":\"/v1/agent\"},{\"name\":\"diff\",\"description\":\"Compute a diff between two markdown bodies or two URL fetches.\",\"endpoint\":\"/v1/diff\"},{\"name\":\"watch\",\"description\":\"Schedule lazy re-checks of a URL and surface diffs on change. Persistent across sessions — jobs survive MCP server restarts.\",\"endpoint\":\"/v1/watch\"}]"
+}

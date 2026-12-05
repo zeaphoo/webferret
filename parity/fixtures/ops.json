@@ -1,0 +1,36 @@
+{
+  "ops": [
+    {
+      "id": "o01-status",
+      "note": "the informational status bag: version, subsystem states, cache totals, connected agents",
+      "argv": [
+        "status",
+        "--json"
+      ]
+    },
+    {
+      "id": "o02-health-down",
+      "note": "health with no daemon running: an exit code of 1 and a machine shape, not a stack trace",
+      "argv": [
+        "health",
+        "--json"
+      ]
+    },
+    {
+      "id": "o03-doctor",
+      "note": "the doctor probe set: one line per subsystem, machine-readable",
+      "argv": [
+        "doctor",
+        "--json"
+      ]
+    },
+    {
+      "id": "o04-verify",
+      "note": "the end-to-end capability check: one capability per line, skipped counts as pass",
+      "argv": [
+        "verify",
+        "--json"
+      ]
+    }
+  ]
+}

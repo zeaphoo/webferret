@@ -56,7 +56,10 @@ context: |
     ✓ m6a-watch              SSRF guard, job store, lazy scheduler, webhook delivery
     ✓ m7-research            decompose, gate, brief, render; no model claimed
     ✓ m8-agent               plan, gather, quote; the ladder's third rung, named
-    → m9-serve-ops           REST serve, SSRF policy, doctor/status/verify
+    ✓ m9-ops-verbs           status/health/doctor/verify; fetch's missing SSRF guard
+    → m9a-rest-serve         the HTTP daemon (`ferret serve`): 10 requests already
+                             captured in parity/golden/serve/. Needs the ten tool handlers
+                             lifted out of #[tool] methods first — a refactor, not a wrapper
       (v0.1 surface complete at ten tools; the remaining work is the serve
        surface and the ops verbs)
 
@@ -72,6 +75,9 @@ context: |
     receiving decoy SERPs where the port gets real results (its own telemetry shows
     it dropping 7-10 raw results as off_query). Do not "fix" that by reproducing its
     failure, and do not treat the old 15/19 target as live.
+  - `fetch` runs two SSRF guards (literal, then resolved) but NOT on redirect hops,
+    and it does not pin the socket to the validated address: rebinding is out of scope, as
+    it is in the reference's own docs. Do not describe the guard as complete.
   - `agent` has no LLM either, and its answer is the reference's own last rung: a
     listing with `sampling_supported: false`. Never describe it as synthesis. Its
     captures are decoy pages too (justfit.app, a forumnailsgilbert appointment

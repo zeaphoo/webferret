@@ -51,6 +51,16 @@ pub struct Config {
     /// Whether the cache is consulted and written. On by default: a cache that has to
     /// be switched on is a cache nobody has.
     pub cache_enabled: bool,
+    /// Where `ferret serve` binds and where `ferret health` looks for it. Loopback by default:
+    /// a daemon that answers anyone on the network is a decision, not a default.
+    pub daemon_host: String,
+    pub daemon_port: u16,
+    /// Whether a fetch resolves its hostname and re-checks every returned address before
+    /// connecting. On by default: the literal guard only reads the name, so a public name whose
+    /// record points at `169.254.169.254` (or 10/8, or loopback) passed it. Set
+    /// `FERRET_FETCH_RESOLVED_GUARD=0` to skip the extra lookup — which reopens that bypass, so
+    /// the setting is for diagnosis, not for production.
+    pub fetch_resolved_guard: bool,
     /// Whether a private LAN address may be fetched. Off by default, so a home device is a
     /// deliberate opt-in; loopback and `localhost` are always allowed because the docs promise
     /// that a local dev server works. Cloud-metadata addresses are blocked in every mode.
@@ -99,6 +109,9 @@ struct PartialConfig {
     marginalia_api_key: Option<String>,
     cache_enabled: Option<bool>,
     fetch_allow_private: Option<bool>,
+    daemon_host: Option<String>,
+    daemon_port: Option<u16>,
+    fetch_resolved_guard: Option<bool>,
     cache_ttl_search: Option<u64>,
     cache_ttl_content: Option<u64>,
 }
@@ -167,6 +180,15 @@ impl PartialConfig {
         if let Some(v) = self.fetch_allow_private {
             base.fetch_allow_private = v;
         }
+        if let Some(v) = self.daemon_host {
+            base.daemon_host = v;
+        }
+        if let Some(v) = self.daemon_port {
+            base.daemon_port = v;
+        }
+        if let Some(v) = self.fetch_resolved_guard {
+            base.fetch_resolved_guard = v;
+        }
         if let Some(v) = self.cache_ttl_search {
             base.cache_ttl_search = v;
         }
@@ -207,6 +229,9 @@ impl Default for Config {
             marginalia_api_key: None,
             cache_enabled: true,
             fetch_allow_private: false,
+            daemon_host: "127.0.0.1".to_string(),
+            daemon_port: 3333,
+            fetch_resolved_guard: true,
             // The reference's `cacheTtlSearch` / `cacheTtlContent`: a day for a set of
             // answers, a week for a page. A page changes when its author changes it; a
             // set of results changes when the web notices.
@@ -410,18 +435,15 @@ fn env_layer(env: &BTreeMap<String, String>) -> Result<PartialConfig, ConfigErro
         brave_api_key: get(env, "BRAVE_API_KEY").map(str::to_string),
         github_token: get(env, "GITHUB_TOKEN").map(str::to_string),
         marginalia_api_key: get(env, "MARGINALIA_API_KEY").map(str::to_string),
+        daemon_host: get(env, "DAEMON_HOST").map(str::to_string),
+        daemon_port: number::<u16>(env, "DAEMON_PORT", "daemon_port")?,
+        fetch_resolved_guard: match get(env, "FETCH_RESOLVED_GUARD") {
+            None => None,
+            Some(raw) => Some(parse_flag(raw, "fetch_resolved_guard")?),
+        },
         fetch_allow_private: match get(env, "FETCH_ALLOW_PRIVATE") {
             None => None,
-            Some(raw) => Some(match raw.trim().to_ascii_lowercase().as_str() {
-                "1" | "true" | "yes" | "on" => true,
-                "0" | "false" | "no" | "off" => false,
-                other => {
-                    return Err(ConfigError::NotParsable {
-                        field: "fetch_allow_private",
-                        value: other.to_string(),
-                    });
-                }
-            }),
+            Some(raw) => Some(parse_flag(raw, "fetch_allow_private")?),
         },
         cache_enabled: match get(env, "CACHE_ENABLED") {
             None => None,
@@ -439,6 +461,18 @@ fn env_layer(env: &BTreeMap<String, String>) -> Result<PartialConfig, ConfigErro
         cache_ttl_search: number(env, "CACHE_TTL_SEARCH", "cache_ttl_search")?,
         cache_ttl_content: number(env, "CACHE_TTL_CONTENT", "cache_ttl_content")?,
     })
+}
+
+/// One boolean spelling for every flag, so a new knob cannot invent a third dialect.
+fn parse_flag(raw: &str, field: &'static str) -> Result<bool, ConfigError> {
+    match raw.trim().to_ascii_lowercase().as_str() {
+        "1" | "true" | "yes" | "on" => Ok(true),
+        "0" | "false" | "no" | "off" => Ok(false),
+        other => Err(ConfigError::NotParsable {
+            field,
+            value: other.to_string(),
+        }),
+    }
 }
 
 /// Expand a leading `~` or `~/`.
@@ -583,6 +617,26 @@ mod cache_tests {
     fn a_nonsense_boolean_is_an_error_not_a_silent_default() {
         let err = Config::load_with(&env(&[("FERRET_CACHE_ENABLED", "maybe")]), None).unwrap_err();
         assert!(err.to_string().contains("cache_enabled"), "{err}");
+    }
+
+    #[test]
+    fn the_daemon_listens_on_loopback_and_3333_by_default() {
+        let cfg = Config::load_with(&env(&[]), None).unwrap();
+        assert_eq!(cfg.daemon_host, "127.0.0.1");
+        assert_eq!(cfg.daemon_port, 3333);
+        let cfg = Config::load_with(
+            &env(&[
+                ("FERRET_DAEMON_HOST", "0.0.0.0"),
+                ("FERRET_DAEMON_PORT", "8080"),
+            ]),
+            None,
+        )
+        .unwrap();
+        assert_eq!(cfg.daemon_host, "0.0.0.0");
+        assert_eq!(cfg.daemon_port, 8080);
+        // A port is a number, and a bad one is an error rather than a silent 3333.
+        let err = Config::load_with(&env(&[("FERRET_DAEMON_PORT", "eighty")]), None).unwrap_err();
+        assert!(err.to_string().contains("daemon_port"), "{err}");
     }
 
     #[test]
