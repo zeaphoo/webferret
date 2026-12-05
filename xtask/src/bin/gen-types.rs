@@ -76,6 +76,7 @@ fn main() -> Result<()> {
         "crawl",
         "diff",
         "find-similar",
+        "cache",
     ] {
         let code = generate(&inventory, tool)?;
         // A tool name with a hyphen in it is not a Rust module name.
@@ -327,6 +328,10 @@ const TOOL_STRUCT_NAMES: &[(&str, &str, &str)] = &[
     ("find-similar", "results[]", "SimilarResult"),
     ("find-similar", "results[].match_signals", "MatchSignals"),
     ("find-similar", "", "FindSimilarOutput"),
+    ("cache", "", "CacheOutput"),
+    ("cache", "results[]", "CacheResultItem"),
+    ("cache", "stats", "CacheStats"),
+    ("cache", "changes[]", "ChangeReport"),
     ("diff", "", "DiffOutput"),
     ("crawl", "", "CrawlOutput"),
     ("extract", "", "ExtractOutput"),
@@ -347,6 +352,7 @@ fn struct_name(path: &str, tool: &str) -> Result<String> {
                 "extract" => "ExtractOutput",
                 "crawl" => "CrawlOutput",
                 "diff" => "DiffOutput",
+                "cache" => "CacheOutput",
                 other => other,
             },
         ),
@@ -493,12 +499,26 @@ const EXACT_TYPES: &[(&str, &str, &str, &str)] = &[(
 )];
 
 /// Doc-comment overrides for fields whose generic wording would be misleading.
-const COMMENT_OVERRIDES: &[(&str, &str, &str)] = &[(
-    "fetch",
-    "solve_method",
-    "tri-state — see [`TriState`]: key absent when the failure was not a challenge, \
+const COMMENT_OVERRIDES: &[(&str, &str, &str)] = &[
+    (
+        "cache",
+        "changes[].error",
+        "OPTIONAL-BY-SOURCE: set when the re-fetch or the comparison failed for this entry; \
+     `changed` is then false and says nothing about the page",
+    ),
+    (
+        "cache",
+        "changes[].current_hash",
+        "OPTIONAL-BY-SOURCE: the hash the store holds for the entry, which is the *previous* \
+     body's hash, not the one just fetched",
+    ),
+    (
+        "fetch",
+        "solve_method",
+        "tri-state — see [`TriState`]: key absent when the failure was not a challenge, \
      `null` when a challenge blocked the page, a method when one cleared it",
-)];
+    ),
+];
 
 /// Paths whose subtree must not become structs, because the field is a union.
 const PRUNED_SUBTREES: &[(&str, &str)] = &[("extract", "data")];
@@ -514,6 +534,31 @@ const PRUNED_SUBTREES: &[(&str, &str)] = &[("extract", "data")];
 /// Emitted as optional, because they are absent on every non-cached response — which
 /// the capture proves, since it contains no counter-example.
 const EXTRA_FIELDS: &[(&str, &str, &str, &str, &str)] = &[
+    (
+        "cache",
+        "changes[]",
+        "previous_hash",
+        "String",
+        "source-derived, never captured: the hash of the body the store held before the \
+         re-fetch. Present only when `changed` is true",
+    ),
+    (
+        "cache",
+        "changes[]",
+        "diff_summary",
+        "String",
+        "source-derived, never captured: a one-line count of what changed, in lines — \
+         `N lines added, N lines removed, N lines modified`",
+    ),
+    (
+        "cache",
+        "",
+        "cleared",
+        "i64",
+        "source-derived, never captured: how many rows a filtered `clear` removed. No capture \
+         performed a destructive clear against the baseline store, so the field is documented \
+         from the source rather than observed",
+    ),
     (
         "fetch",
         "",
@@ -577,6 +622,12 @@ const EXTRA_FIELDS: &[(&str, &str, &str, &str, &str)] = &[
 /// field is recorded as source-derived.
 const FORCE_OPTIONAL: &[(&str, &str)] = &[
     ("search", "reason"),
+    // The captures only ever reached `check_changes` through the CLI, which calls the tool
+    // without a router, so every entry carried `error` and `current_hash` and neither
+    // `previous_hash` nor `diff_summary` ever appeared. The reference's own `ChangeReport`
+    // declares both of those optional; the source wins over the capture.
+    ("cache", "changes[].error"),
+    ("cache", "changes[].current_hash"),
     // The capture's only fts5-bearing rows all came from the cache leg, so the field looks
     // required. A search-only result has no cache rank, and the reference's type says
     // `fts5_rank?: number`.

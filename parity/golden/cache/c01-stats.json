@@ -1,0 +1,37 @@
+{
+  "meta": {
+    "id": "c01-stats",
+    "tool": "cache",
+    "args": [
+      "cache",
+      "stats",
+      "--json"
+    ],
+    "fixture": {
+      "id": "c01-stats",
+      "note": "the whole store in one object: counts, bytes, and the fetched_at range",
+      "args": [
+        "stats"
+      ]
+    },
+    "captured_at": "2026-12-05T10:45:38.574Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "wigolo_version": "0.3.5",
+    "duration_ms": 1133,
+    "exit_code": 0,
+    "timed_out": false,
+    "spawn_error": null,
+    "parse_error": null,
+    "stdout_bytes": 148
+  },
+  "result": {
+    "stats": {
+      "total_urls": 51,
+      "total_size_mb": 10.623989,
+      "oldest": "2026-12-03 14:40:04",
+      "newest": "2026-12-05 10:06:11"
+    }
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-05T10:45:38.498Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n"
+}

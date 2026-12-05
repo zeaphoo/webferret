@@ -12,7 +12,7 @@ number, so the goal is stated in things that can be counted on both sides:
 
 | surface | reference | here | what is missing |
 |---|---|---|---|
-| MCP tools | 10 | **6** | `search`, `fetch`, `extract`, `crawl`, `diff`, `find-similar`; `cache`, `research`, `agent`, `watch` absent |
+| MCP tools | 10 | **7** | `search`, `fetch`, `extract`, `crawl`, `diff`, `find-similar`, `cache`; `research`, `agent`, `watch` absent |
 | CLI commands | 30 | **10** | `mcp search fetch extract crawl diff tools config browser cache`; the one-shot tool verbs and the ops verbs (`doctor status verify tune warmup health init`) |
 | search input | `query: string \| string[]` | **both** | an array fans out and fuses |
 | search engines | 22 across 6 verticals | **22**, six verticals | complete; a default install dispatches the reference's default subset |
@@ -23,7 +23,7 @@ And parity has three layers, only two of which this egress can measure:
 
 | layer | judge | now |
 |---|---|---|
-| **shape** | Rust output satisfies every field/type/presence rule in `contracts/fields.md` | **96/96 captures** |
+| **shape** | Rust output satisfies every field/type/presence rule in `contracts/fields.md` | **106/106 captures** |
 | **degradation** | both binaries, same moment, same egress: same `status` / `reason` / empty-set behaviour | **13 of 19 fixtures agree**, 6 differ |
 | **ranking** | top-N URL overlap on a healthy SERP | deferred — no clean egress exists, not claimed |
 
@@ -51,6 +51,7 @@ m4-extract            ✓ `extract` (metadata/selector/tables), captured before 
 m4a-crawl             ✓ `crawl`: BFS/DFS, bounds, robots.txt, link edges
 m5-diff               ✓ `diff`: LCS engine, unified/hunks/summary, all 6 captures exact
 m5a-find-similar      ✓ `find-similar`: cache + web legs, fused, embeddings declared absent
+m6-cache              ✓ `cache`: four verbs, filtered reads, change detection, token budgets
 ```
 
 Eleven and a half thousand lines of Rust against the reference's eighty thousand
@@ -138,8 +139,10 @@ ferret config                                      # the effective configuration
 ferret mcp                                         # MCP over stdio
 ferret browser list                                # which browser would be used
 ferret browser install                             # download Chrome for Testing
-ferret cache stats                                 # rows, capture range, database size
-ferret cache query "wal mode"                      # full-text search over cached pages
+ferret cache stats                                 # rows, byte size, capture range
+ferret cache info                                  # + schema version, disk bytes, vectors
+ferret cache search "wal mode"                     # full-text over cached pages (terms AND-ed)
+ferret cache check-changes --url-pattern 'https://postgresql.org/*'   # what moved
 ferret cache get https://example.com               # one stored row, markdown and all
 ferret cache rm https://example.com                # drop one row
 ferret cache purge --expired                       # drop rows past their TTL
@@ -322,6 +325,44 @@ that a shared directory stays readable in both directions.
 Run offline: the store, the migrations, the URL normalizer and the timestamps all have
 unit tests, and `cargo test -p ferret-fetch --test cache -- --ignored` exercises the
 rung over a real page.
+
+### The cache is a tool, not just a rung in front of `fetch`
+
+Four verbs in the reference's precedence — change check, stats, clear, read — and one flag
+namespace shared by all of them.
+
+```
+ferret cache stats --json
+  {"stats": {"total_urls": 51, "total_size_mb": 10.623989,
+             "oldest": "2026-12-03 14:40:04", "newest": "2026-12-05 10:06:11"}}
+
+ferret cache search postgresql --url-pattern 'https://www.postgresql.org/*'
+  (nothing)          ← normalizeUrl strips `www.`, so the pattern names a URL that does not exist
+ferret cache search postgresql --url-pattern 'https://postgresql.org/*'
+  two rows
+```
+
+**A read's terms are AND-ed** — `postgres replication` finds pages containing both. That is the
+opposite of `find-similar`, which OR-s its key terms on purpose; both go through one sanitizer,
+as in the reference, and an OR-joined string passes through it untouched.
+
+**A query that cannot run is an error, not an empty answer.** `cache search "AND OR"` returns
+`fts5: syntax error near "AND"` — the database's own sentence — because `results: []` would
+report "the cache has nothing" about a query that never ran.
+
+**`max_tokens_out` is measured in real cl100k tokens**, not a four-characters-per-token guess that
+is wrong by a third on markdown. The cut prefers a sentence boundary, then a paragraph, then a
+heading — each only past 70% of the budget, because tidiness is not worth discarding what the
+caller paid for. Rows past the budget keep their URL and title with an empty body rather than
+disappearing.
+
+**`--check-changes` re-fetches and compares body *and* status**: a 200 that becomes a 404 with an
+identical body is a change. This works in `ferret` and does not work in the reference's CLI, which
+calls its own handler without a router (D-5).
+
+Against the reference's own database, eight of the nine read-side captures reproduce **byte for
+byte** — which says something stronger than shape parity: two implementations read one directory
+identically.
 
 ### `find-similar` fuses two legs and names the missing one
 
@@ -651,6 +692,7 @@ core is cheaper than the reverse.
 | 6a | `m4a-crawl` | `crawl`: BFS/DFS, bounds, robots.txt, link edges | ✓ |
 | 7 | `m5-diff` | the diff engine, captured and compared offline | ✓ |
 | 7a | `m5a-find-similar` | two of three legs, fused, embeddings declared absent | ✓ |
+| 7b | `m6-cache` | four verbs, filtered reads, change detection, token budgets | ✓ |
 | 8 | `m6-research-agent` | `research`, `agent` | |
 | 9 | `m7-serve-ops` | REST `serve`, SSRF policy, scheduler, `doctor`/`status`/`verify`/`tune` | |
 

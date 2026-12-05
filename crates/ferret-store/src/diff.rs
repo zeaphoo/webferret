@@ -532,6 +532,64 @@ pub fn to_output(diff: &Diff) -> ferret_core::types::diff::DiffOutput {
     }
 }
 
+/// The one-line change summary `cache --check-changes` reports, transcribed from
+/// `diff-summary.ts`.
+///
+/// This is **not** [`summary_from_ops`]. That one pairs deletions with insertions run by run,
+/// which is what a rendered diff shows; this one takes the global minimum, so an edit that
+/// deletes a line in one place and adds one in another counts as one *modified* line rather
+/// than one removal plus one addition. The reference's change detector asks the global
+/// question, so the two numbers differ on exactly that input — and both are tested.
+pub fn change_summary(old: &str, new: &str) -> String {
+    let old_lines = split_lines(old);
+    let new_lines = split_lines(new);
+    if old_lines.len() > CHANGE_SUMMARY_LINE_CAP || new_lines.len() > CHANGE_SUMMARY_LINE_CAP {
+        return format!(
+            "Content changed significantly ({} -> {} lines)",
+            old_lines.len(),
+            new_lines.len()
+        );
+    }
+    let (added, removed, modified) = change_counts(&old_lines, &new_lines);
+    format!(
+        "{} added, {} removed, {} modified",
+        plural(added),
+        plural(removed),
+        plural(modified)
+    )
+}
+
+/// Line cap shared with `diff-engine.ts` in the reference — the two modules degrade
+/// together there, and a change summary that silently computed an O(n²) table over a
+/// 100k-line page would be worse than a coarse answer.
+pub const CHANGE_SUMMARY_LINE_CAP: usize = 5000;
+
+fn change_counts(old: &[&str], new: &[&str]) -> (i64, i64, i64) {
+    if old.is_empty() && new.is_empty() {
+        return (0, 0, 0);
+    }
+    if old.is_empty() {
+        return (new.len() as i64, 0, 0);
+    }
+    if new.is_empty() {
+        return (0, old.len() as i64, 0);
+    }
+    let dp = lcs_table(old, new);
+    let lcs = dp[old.len() * (new.len() + 1) + new.len()] as i64;
+    let removed = old.len() as i64 - lcs;
+    let added = new.len() as i64 - lcs;
+    let modified = removed.min(added);
+    (added - modified, removed - modified, modified)
+}
+
+fn plural(count: i64) -> String {
+    if count == 1 {
+        format!("{count} line")
+    } else {
+        format!("{count} lines")
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

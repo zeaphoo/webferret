@@ -15,6 +15,7 @@ use ferret_core::{ContentReason, SettledBy};
 use ferret_http::{HttpClient, HttpError};
 
 pub mod browser;
+pub mod cache_tool;
 pub mod crawl;
 pub mod extract;
 pub mod extract_tool;

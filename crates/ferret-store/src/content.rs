@@ -137,23 +137,22 @@ impl Store {
 
     /// Full-text search over cached pages, best first.
     ///
-    /// Uses the FTS5 table the base schema maintains with triggers, so `ferret cache
-    /// query` searches page text rather than URLs.
+    /// Uses the FTS5 table the base schema maintains with triggers, so `ferret cache query`
+    /// searches page text rather than URLs. Terms are AND-ed, which is what the reference's
+    /// `cache` does — `find-similar` deliberately OR-s its key terms instead and passes the
+    /// result through [`crate::filter::sanitize_fts_query`] unchanged.
     pub fn query_content(
         &self,
         text: &str,
         limit: usize,
     ) -> Result<Vec<CachedContent>, StoreError> {
-        let match_expression = fts_expression(text);
-        if match_expression.is_empty() {
-            return Ok(Vec::new());
-        }
-        let conn = self.conn();
-        let mut stmt = conn.prepare(
-            "SELECT c.id, c.url, c.normalized_url, c.title, c.markdown, c.raw_html, c.metadata, c.links, c.images, c.fetch_method, c.extractor_used, c.content_hash, c.http_status, c.fetched_at, c.expires_at, c.content_completeness_level, c.content_completeness_reason, c.content_completeness_settled_by FROM url_cache c JOIN url_cache_fts f ON c.id = f.rowid WHERE url_cache_fts MATCH ?1 ORDER BY rank LIMIT ?2",
-        )?;
-        let rows = stmt.query_map(params![match_expression, limit as i64], map_row)?;
-        Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+        self.search_filtered(
+            &crate::filter::Filter {
+                query: Some(text.to_string()),
+                ..Default::default()
+            },
+            limit,
+        )
     }
 
     /// Rows, newest first, for `ferret cache ls`.
@@ -188,7 +187,7 @@ impl Store {
     }
 }
 
-fn map_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<CachedContent> {
+pub(crate) fn map_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<CachedContent> {
     Ok(CachedContent {
         id: row.get(0)?,
         url: row.get(1)?,
@@ -211,20 +210,6 @@ fn map_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<CachedContent> {
             settled_by: row.get(17)?,
         },
     })
-}
-
-/// Turn user text into an FTS5 expression that cannot be a syntax error.
-///
-/// A bare `MATCH` treats `-`, `*`, `"`, `(` and `:` as operators, so `rust -async`
-/// or an unbalanced quote throws instead of searching. Every term is quoted and
-/// OR-ed: a caller typing words wants pages mentioning them, not a query language.
-fn fts_expression(text: &str) -> String {
-    let terms: Vec<String> = text
-        .split(|c: char| !c.is_alphanumeric() && c != '_')
-        .filter(|t| !t.is_empty())
-        .map(|t| format!("\"{}\"", t.replace('"', "")))
-        .collect();
-    terms.join(" OR ")
 }
 
 pub fn sha256_hex(text: &str) -> String {
@@ -375,12 +360,22 @@ mod tests {
         let s = store();
         s.put_content(&entry("https://example.com/a", "async runtime"))
             .unwrap();
-        for text in ["rust -async", "\"unbalanced", "a: b", "*", "AND OR"] {
-            let _ = s
-                .query_content(text, 10)
-                .expect("must not be a syntax error");
+        // Punctuation becomes a quoted phrase, so it searches instead of throwing.
+        for text in ["rust -async", "\"unbalanced", "a: b", "*", "a AND (b)"] {
+            s.query_content(text, 10)
+                .unwrap_or_else(|e| panic!("{text} must not be a syntax error: {e}"));
         }
         assert_eq!(s.query_content("async", 10).unwrap().len(), 1);
+    }
+
+    #[test]
+    fn a_query_that_is_only_operators_is_an_error_not_an_empty_answer() {
+        // `sanitizeFtsQuery` keeps reserved words reserved, so `AND OR` stays an FTS5 syntax
+        // error. The reference errors too, and an error is the honest answer: an empty list
+        // would say "the cache has nothing" about a query that never ran.
+        let s = store();
+        let err = s.query_content("AND OR", 10).unwrap_err().to_string();
+        assert!(err.contains("fts5: syntax error"), "{err}");
     }
 
     #[test]

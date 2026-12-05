@@ -1296,12 +1296,20 @@ mod cache_tests {
             }],
         );
         let first = svc.search(SearchRequest::new(ON_TOPIC)).await;
-        assert!(first.results.is_empty());
+        assert!(
+            first.results.is_empty(),
+            "the stub cannot return results: {} of them",
+            first.results.len()
+        );
         let second = svc.search(SearchRequest::new(ON_TOPIC)).await;
+        // A cache hit would show as zero dispatches, a stored empty answer as one — so the
+        // count is the whole assertion, and its value says which of the two happened.
         assert_eq!(
             second.engine_telemetry.len(),
             1,
-            "the second run still dispatched"
+            "the second run must dispatch again, not replay a stored empty answer \
+             (0 dispatches = replayed; results: {})",
+            second.results.len()
         );
     }
 }

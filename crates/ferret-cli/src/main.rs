@@ -194,8 +194,14 @@ enum Command {
 
 #[derive(Subcommand, Debug)]
 enum CacheAction {
-    /// Row counts, captured range and database size
+    /// Row counts, byte size and the captured time range
     Stats {
+        /// Emit one JSON document on stdout
+        #[arg(long)]
+        json: bool,
+    },
+    /// Counts, schema version, on-disk size and whether the vector extension loaded
+    Info {
         /// Emit one JSON document on stdout
         #[arg(long)]
         json: bool,
@@ -216,9 +222,48 @@ enum CacheAction {
         json: bool,
     },
     /// Full-text search over cached pages
-    Query {
-        text: String,
+    Search {
+        text: Option<String>,
+        /// Only rows whose normalised URL matches this GLOB
+        #[arg(long)]
+        url_pattern: Option<String>,
+        /// Only rows captured after this timestamp
+        #[arg(long)]
+        since: Option<String>,
         #[arg(long, default_value_t = 5)]
+        limit: usize,
+        /// An aggregate budget for the returned bodies, in cl100k tokens
+        #[arg(long)]
+        max_tokens_out: Option<usize>,
+        /// `fts` (default) or `hybrid`; hybrid needs an embedding index this build
+        /// does not ship and falls through to fts
+        #[arg(long)]
+        mode: Option<String>,
+        /// Emit one JSON document on stdout
+        #[arg(long)]
+        json: bool,
+    },
+    /// Delete the rows a filter matches; refuses an empty filter
+    Clear {
+        #[arg(long)]
+        query: Option<String>,
+        #[arg(long)]
+        url_pattern: Option<String>,
+        #[arg(long)]
+        since: Option<String>,
+        /// Emit one JSON document on stdout
+        #[arg(long)]
+        json: bool,
+    },
+    /// Re-fetch the rows a filter matches and report what changed
+    CheckChanges {
+        #[arg(long)]
+        query: Option<String>,
+        #[arg(long)]
+        url_pattern: Option<String>,
+        #[arg(long)]
+        since: Option<String>,
+        #[arg(long, default_value_t = 100)]
         limit: usize,
         /// Emit one JSON document on stdout
         #[arg(long)]
@@ -563,7 +608,7 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
             Ok(ExitCode::SUCCESS)
         }
 
-        Command::Cache { action } => run_cache(&config, action),
+        Command::Cache { action } => run_cache(&config, action).await,
 
         Command::Tools { json } => {
             let catalogue = ferret_mcp::tool_catalogue();
@@ -876,7 +921,7 @@ fn parse_vertical(raw: &str) -> Option<ferret_core::Vertical> {
 ///
 /// An inspector, not the `cache` MCP tool: it answers "why was this not served from
 /// the cache", which is a question about a row, a TTL and a timestamp.
-fn run_cache(config: &Config, action: CacheAction) -> anyhow::Result<ExitCode> {
+async fn run_cache(config: &Config, action: CacheAction) -> anyhow::Result<ExitCode> {
     if !config.cache_enabled {
         eprintln!(
             "ferret: the cache is disabled (FERRET_CACHE_ENABLED=0); nothing is stored and \
@@ -885,9 +930,51 @@ fn run_cache(config: &Config, action: CacheAction) -> anyhow::Result<ExitCode> {
         return Ok(ExitCode::from(EXIT_TOOL_FAILURE));
     }
     let store = ferret_store::Store::open_with(&config.cache_path(), ttl(config))?;
+    // The tool needs a fetcher: `check_changes` re-fetches, and the other verbs read the same
+    // store through it so both surfaces answer from one place.
+    let fetcher = Fetcher::from_config(config)?;
 
     match action {
         CacheAction::Stats { json } => {
+            let output = ferret_fetch::cache_tool::run(
+                &ferret_fetch::cache_tool::CacheRequest {
+                    stats: true,
+                    ..Default::default()
+                },
+                &fetcher,
+            )
+            .await;
+            if let Some(error) = &output.error {
+                if json {
+                    print_json(&serde_json::to_value(&output)?)?;
+                }
+                eprintln!("ferret: {error}");
+                return Ok(ExitCode::from(EXIT_TOOL_FAILURE));
+            }
+            let stats = output.stats.clone().expect("stats requested");
+            if json {
+                print_json(&serde_json::to_value(&output)?)?;
+            } else {
+                println!("pages       {}", stats.total_urls);
+                println!("size        {} MB", stats.total_size_mb);
+                println!(
+                    "captures    {} .. {}",
+                    if stats.oldest.is_empty() {
+                        "-"
+                    } else {
+                        &stats.oldest
+                    },
+                    if stats.newest.is_empty() {
+                        "-"
+                    } else {
+                        &stats.newest
+                    }
+                );
+            }
+            Ok(ExitCode::SUCCESS)
+        }
+
+        CacheAction::Info { json } => {
             let stats = store.stats()?;
             let (answers, expired) = store.answer_counts()?;
             if json {
@@ -974,21 +1061,122 @@ fn run_cache(config: &Config, action: CacheAction) -> anyhow::Result<ExitCode> {
             }
         },
 
-        CacheAction::Query { text, limit, json } => {
-            let rows = store.query_content(&text, limit)?;
+        CacheAction::Search {
+            text,
+            url_pattern,
+            since,
+            limit,
+            max_tokens_out,
+            mode,
+            json,
+        } => {
+            let Some(mode) = mode
+                .as_deref()
+                .map(ferret_fetch::cache_tool::CacheMode::parse)
+                .unwrap_or(Some(ferret_fetch::cache_tool::CacheMode::Fts))
+            else {
+                eprintln!("ferret: unknown mode {mode:?}; expected fts or hybrid");
+                return Ok(ExitCode::from(EXIT_USAGE));
+            };
+            let request = ferret_fetch::cache_tool::CacheRequest {
+                query: text.clone(),
+                url_pattern,
+                since,
+                mode,
+                limit: Some(limit),
+                max_tokens_out,
+                ..Default::default()
+            };
+            let output = ferret_fetch::cache_tool::run(&request, &fetcher).await;
+            if let Some(error) = &output.error {
+                eprintln!("ferret: {error}");
+                return Ok(ExitCode::from(EXIT_TOOL_FAILURE));
+            }
+            if output.error.is_some() && json {
+                print_json(&serde_json::to_value(&output)?)?;
+            }
+            let results = output.results.clone().unwrap_or_default();
             if json {
-                print_json(&serde_json::to_value(
-                    rows.iter().map(row_json).collect::<Vec<_>>(),
-                )?)?;
-            } else if rows.is_empty() {
-                println!("(no cached page matches {text:?})");
+                print_json(&serde_json::to_value(&output)?)?;
+            } else if results.is_empty() {
+                println!("(no cached page matches)");
             } else {
-                for row in &rows {
+                for row in &results {
+                    println!("{:<19}  {}\n    {}", row.fetched_at, row.url, row.title);
+                }
+            }
+            Ok(ExitCode::SUCCESS)
+        }
+
+        CacheAction::Clear {
+            query,
+            url_pattern,
+            since,
+            json,
+        } => {
+            let request = ferret_fetch::cache_tool::CacheRequest {
+                query,
+                url_pattern,
+                since,
+                clear: true,
+                ..Default::default()
+            };
+            let output = ferret_fetch::cache_tool::run(&request, &fetcher).await;
+            if let Some(error) = &output.error {
+                if json {
+                    print_json(&serde_json::to_value(&output)?)?;
+                }
+                eprintln!("ferret: {error}");
+                return Ok(ExitCode::from(EXIT_USAGE));
+            }
+            if json {
+                print_json(&serde_json::to_value(&output)?)?;
+            } else {
+                println!("removed {} row(s)", output.cleared.unwrap_or(0));
+            }
+            Ok(ExitCode::SUCCESS)
+        }
+
+        CacheAction::CheckChanges {
+            query,
+            url_pattern,
+            since,
+            limit,
+            json,
+        } => {
+            let request = ferret_fetch::cache_tool::CacheRequest {
+                query,
+                url_pattern,
+                since,
+                check_changes: true,
+                limit: Some(limit),
+                ..Default::default()
+            };
+            let output = ferret_fetch::cache_tool::run(&request, &fetcher).await;
+            if let Some(error) = &output.error {
+                eprintln!("ferret: {error}");
+                return Ok(ExitCode::from(EXIT_TOOL_FAILURE));
+            }
+            let changes = output.changes.clone().unwrap_or_default();
+            if json {
+                print_json(&serde_json::to_value(&output)?)?;
+            } else if changes.is_empty() {
+                println!("(nothing cached matches)");
+            } else {
+                for change in &changes {
+                    let what = match (&change.error, change.changed) {
+                        (Some(error), _) => format!("error: {error}"),
+                        (None, true) => change
+                            .diff_summary
+                            .clone()
+                            .unwrap_or_else(|| "changed".to_string()),
+                        (None, false) => "unchanged".to_string(),
+                    };
                     println!(
-                        "{:<19}  {}\n    {}",
-                        row.fetched_at,
-                        row.url,
-                        row.title.as_deref().unwrap_or("")
+                        "{:<8}  {}  {}",
+                        if change.changed { "changed" } else { "same" },
+                        change.url,
+                        what
                     );
                 }
             }

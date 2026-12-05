@@ -29,6 +29,15 @@ webferret is a local-first web intelligence server.
   per-result score decomposition. It never fetches page bodies.
 - `fetch` retrieves one page and returns markdown, metadata and links. It reports
   which tier served the bytes.
+- `extract` reads one page in a named shape: `metadata`, a CSS `selector`, or `tables`.
+- `crawl` walks one origin breadth- or depth-first, robots-aware, and returns each
+  page extracted.
+- `diff` compares two captures or two texts as a unified diff, hunks or a summary.
+  It is a pure function of its inputs and needs no network.
+- `find-similar` fuses a local full-text pass with a web search by reciprocal rank.
+  There is no embedding index in this build, and the response says so.
+- `cache` searches, counts, clears and change-checks the local store. A change check
+  re-fetches each matching page and reports what moved.
 
 Failures carry a machine-readable `error` code and a `stage`. A `browser_unavailable`
 failure means this host has no browser engine — the page is not broken. Every result
@@ -216,6 +225,39 @@ pub struct SimilarParams {
     pub include_domains: Option<Vec<String>>,
     #[serde(default)]
     pub exclude_domains: Option<Vec<String>>,
+}
+
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+pub struct CacheParams {
+    /// Full-text query over cached page bodies. Terms are AND-ed.
+    #[serde(default)]
+    pub query: Option<String>,
+    /// A GLOB pattern over the normalised URL, e.g. `https://postgresql.org/*`.
+    #[serde(default)]
+    pub url_pattern: Option<String>,
+    /// Only rows fetched after this timestamp (`YYYY-MM-DD` or a full timestamp).
+    #[serde(default)]
+    pub since: Option<String>,
+    /// Delete the matching rows. Refused without at least one filter.
+    #[serde(default)]
+    pub clear: Option<bool>,
+    /// Report counts, bytes and the fetch range instead of rows.
+    #[serde(default)]
+    pub stats: Option<bool>,
+    /// Re-fetch every matching page and report what changed.
+    #[serde(default)]
+    pub check_changes: Option<bool>,
+    /// `fts` (default) or `hybrid`. Hybrid needs an embedding index this build does not
+    /// ship, so it falls through to `fts` and says so on stderr.
+    #[serde(default)]
+    pub mode: Option<String>,
+    /// How many rows to return. Default 5.
+    #[serde(default)]
+    pub limit: Option<usize>,
+    /// An aggregate budget for the returned bodies, in cl100k tokens. Rows past it keep
+    /// their URL and title with an empty body rather than disappearing.
+    #[serde(default)]
+    pub max_tokens_out: Option<usize>,
 }
 
 #[tool_router]
@@ -538,6 +580,44 @@ impl WebferretServer {
             serde_json::to_string_pretty(&output).unwrap_or_else(|_| "{}".into()),
         )]))
     }
+
+    #[tool(
+        description = "The local cache as a surface: full-text search over stored pages, \
+                       counts and byte size, a filtered clear, and a change check that \
+                       re-fetches each matching page and reports what moved."
+    )]
+    async fn cache(
+        &self,
+        Parameters(params): Parameters<CacheParams>,
+    ) -> Result<CallToolResult, ErrorData> {
+        let mode = match params.mode.as_deref() {
+            None => ferret_fetch::cache_tool::CacheMode::Fts,
+            Some(raw) => match ferret_fetch::cache_tool::CacheMode::parse(raw) {
+                Some(mode) => mode,
+                None => {
+                    return Err(ErrorData::invalid_params(
+                        format!("unknown mode {raw:?}; expected fts or hybrid"),
+                        None,
+                    ));
+                }
+            },
+        };
+        let request = ferret_fetch::cache_tool::CacheRequest {
+            query: params.query,
+            url_pattern: params.url_pattern,
+            since: params.since,
+            clear: params.clear.unwrap_or(false),
+            stats: params.stats.unwrap_or(false),
+            check_changes: params.check_changes.unwrap_or(false),
+            mode,
+            limit: params.limit,
+            max_tokens_out: params.max_tokens_out,
+        };
+        let output = ferret_fetch::cache_tool::run(&request, &self.fetcher).await;
+        Ok(CallToolResult::success(vec![ContentBlock::text(
+            serde_json::to_string_pretty(&output).unwrap_or_else(|_| "{}".into()),
+        )]))
+    }
 }
 
 /// A side of a diff: the inline text, or a URL's cached capture.
@@ -592,6 +672,39 @@ pub fn tool_catalogue() -> Vec<ToolSummary> {
             input_schema: serde_json::to_value(schemars::schema_for!(FetchParams))
                 .unwrap_or(serde_json::Value::Null),
         },
+        ToolSummary {
+            name: "extract",
+            description: "Structured extraction from one URL: metadata, CSS selectors or tables.",
+            input_schema: serde_json::to_value(schemars::schema_for!(ExtractParams))
+                .unwrap_or(serde_json::Value::Null),
+        },
+        ToolSummary {
+            name: "crawl",
+            description: "Breadth- or depth-first crawl of one origin, robots-aware, \
+                          returning extracted pages.",
+            input_schema: serde_json::to_value(schemars::schema_for!(CrawlParams))
+                .unwrap_or(serde_json::Value::Null),
+        },
+        ToolSummary {
+            name: "diff",
+            description: "Compare two cached captures, or two texts, as a unified diff, \
+                          hunks or a summary. Runs offline.",
+            input_schema: serde_json::to_value(schemars::schema_for!(DiffParams))
+                .unwrap_or(serde_json::Value::Null),
+        },
+        ToolSummary {
+            name: "find-similar",
+            description: "Pages similar to a URL or a concept, fused from the cache and the \
+                          web by reciprocal rank.",
+            input_schema: serde_json::to_value(schemars::schema_for!(SimilarParams))
+                .unwrap_or(serde_json::Value::Null),
+        },
+        ToolSummary {
+            name: "cache",
+            description: "Search, count, clear and change-check the local cache.",
+            input_schema: serde_json::to_value(schemars::schema_for!(CacheParams))
+                .unwrap_or(serde_json::Value::Null),
+        },
     ]
 }
 
@@ -604,7 +717,13 @@ mod tests {
     #[test]
     fn every_tool_has_a_derived_schema_with_its_required_fields() {
         let catalogue = tool_catalogue();
-        assert_eq!(catalogue.len(), 2);
+        assert_eq!(
+            catalogue.len(),
+            7,
+            "the reference ships 10 tools; this build ships {} of them, and the count is \
+             asserted so a forgotten catalogue entry cannot look like a finished surface",
+            catalogue.len()
+        );
         for tool in &catalogue {
             assert!(!tool.name.is_empty());
             assert!(!tool.description.is_empty());

@@ -1,0 +1,93 @@
+{
+  "caches": [
+    {
+      "id": "c01-stats",
+      "note": "the whole store in one object: counts, bytes, and the fetched_at range",
+      "args": [
+        "stats"
+      ]
+    },
+    {
+      "id": "c02-fts-query",
+      "note": "BM25 over page text, default limit 5",
+      "args": [
+        "search",
+        "ownership"
+      ]
+    },
+    {
+      "id": "c03-url-pattern",
+      "note": "GLOB filter over the normalised URL — normalizeUrl strips `www.`, so a pattern written with it matches nothing",
+      "args": [
+        "search",
+        "replication",
+        "--url-pattern",
+        "https://postgresql.org/*"
+      ]
+    },
+    {
+      "id": "c04-limit",
+      "note": "an explicit limit, below and at the default",
+      "args": [
+        "search",
+        "react",
+        "--limit",
+        "2"
+      ]
+    },
+    {
+      "id": "c05-clear-requires-filter",
+      "note": "clear with no filter is refused, not silently a full purge",
+      "args": [
+        "clear"
+      ]
+    },
+    {
+      "id": "c06-check-changes",
+      "note": "the CLI path has no router to re-fetch with, and says so per entry",
+      "args": [
+        "--check-changes",
+        "--query",
+        "replication"
+      ]
+    },
+    {
+      "id": "c07-max-tokens-out",
+      "note": "bodies trimmed against an aggregate token budget; entries are not dropped",
+      "args": [
+        "search",
+        "tokio",
+        "--max-tokens-out",
+        "50"
+      ]
+    },
+    {
+      "id": "c09-no-match",
+      "note": "an empty answer, not an error",
+      "args": [
+        "search",
+        "zzzzz no such concept"
+      ]
+    },
+    {
+      "id": "c10-since-past",
+      "note": "a since bound before every row still returns rows",
+      "args": [
+        "search",
+        "react",
+        "--since",
+        "2000-01-01"
+      ]
+    },
+    {
+      "id": "c11-since-future",
+      "note": "a since bound after every row returns none",
+      "args": [
+        "search",
+        "react",
+        "--since",
+        "2099-01-01"
+      ]
+    }
+  ]
+}

@@ -268,3 +268,27 @@ top of this file.
 | `results[].url` | string | 100% | https://crates.io/crates/cargo-explain-error |
 | `search_hits` | integer | 100% | 0 |
 | `total_time_ms` | integer | 100% | 873 |
+### cache
+
+Captured runs: 10. Presence is measured against the
+parent's instance count, not against the run count — see the model note at the
+top of this file.
+
+| path | type | presence | sample |
+|---|---|---|---|
+| `changes` | array \| object | 10% |  |
+| `changes[].changed` | boolean | 100% | false |
+| `changes[].current_hash` | string | 100% | bd085d1a78086ff0d64797dbe155d81284274df41444a389fc67780acb371aef |
+| `changes[].error` | string | 100% | no router available for re-fetch |
+| `changes[].url` | string | 100% | https://www.postgresql.org/docs/current/logical-replication.html |
+| `error` | string | 10% | Upstream returned HTTP 404 |
+| `results` | array \| object | 70% |  |
+| `results[].fetched_at` | string | 100% | 2026-12-03 14:45:09 |
+| `results[].markdown` | string | 100% |  |
+| `results[].title` | string | 100% | cargo-explain-error |
+| `results[].url` | string | 100% | https://crates.io/crates/cargo-explain-error |
+| `stats` | object | 20% |  |
+| `stats.newest` | string | 100% | 2026-12-05 10:06:11 |
+| `stats.oldest` | string | 100% | 2026-12-03 14:40:04 |
+| `stats.total_size_mb` | number | 100% | 10.623989 |
+| `stats.total_urls` | integer | 100% | 51 |

@@ -970,6 +970,7 @@ dependencies = [
 name = "ferret-core"
 version = "0.1.0"
 dependencies = [
+ "magi-tokenizer",
  "schemars",
  "serde",
  "serde_json",
@@ -1885,6 +1886,12 @@ checksum = "ef1d73c59a56771343712b22ea5615092c612c16ba291c0979e3105dfeec4890"
 dependencies = [
  "sha2 0.11.3",
 ]
+
+[[package]]
+name = "magi-tokenizer"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6451c40cc04176eeb8856304574672b238b5594fb0a433bb8c3b36e3b0d3c215"
 
 [[package]]
 name = "markup5ever"

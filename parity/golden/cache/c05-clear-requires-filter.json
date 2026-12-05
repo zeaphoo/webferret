@@ -1,0 +1,32 @@
+{
+  "meta": {
+    "id": "c05-clear-requires-filter",
+    "tool": "cache",
+    "args": [
+      "cache",
+      "clear",
+      "--json"
+    ],
+    "fixture": {
+      "id": "c05-clear-requires-filter",
+      "note": "clear with no filter is refused, not silently a full purge",
+      "args": [
+        "clear"
+      ]
+    },
+    "captured_at": "2026-12-05T10:45:43.099Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "wigolo_version": "0.3.5",
+    "duration_ms": 1131,
+    "exit_code": 1,
+    "timed_out": false,
+    "spawn_error": null,
+    "parse_error": null,
+    "stdout_bytes": 83
+  },
+  "result": {
+    "error": "clear requires at least one filter (query, url_pattern, or since)"
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-05T10:45:43.028Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n"
+}

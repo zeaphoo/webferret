@@ -166,6 +166,10 @@ function buildSimilarArgs(entry) {
   return args;
 }
 
+function buildCacheArgs(entry) {
+  return ['cache', ...(entry.args ?? []), '--json'];
+}
+
 function buildDiffArgs(entry) {
   const args = ['diff', '--json'];
   // `--old` and `--new` carry multi-line text, so each is one argv element.
@@ -255,7 +259,7 @@ console.log(`data dir    : ${DATA_DIR}`);
 
 const tools =
   opts.tool === 'all'
-    ? ['search', 'fetch', 'extract', 'crawl', 'diff', 'find-similar']
+    ? ['search', 'fetch', 'extract', 'crawl', 'diff', 'find-similar', 'cache']
     : [opts.tool];
 const summary = [];
 
@@ -267,6 +271,7 @@ for (const tool of tools) {
     crawl: 'crawls',
     diff: 'diffs',
     'find-similar': 'similars',
+    cache: 'caches',
   }[tool];
   const fixturePath = join(HERE, 'fixtures', `${fixtureName}.json`);
   const fixtures = JSON.parse(readFileSync(fixturePath, 'utf8'));
@@ -276,7 +281,8 @@ for (const tool of tools) {
     fixtures.extracts ??
     fixtures.crawls ??
     fixtures.diffs ??
-    fixtures.similars;
+    fixtures.similars ??
+    fixtures.caches;
   const outDir = join(HERE, 'golden', tool);
   mkdirSync(outDir, { recursive: true });
 
@@ -303,7 +309,9 @@ for (const tool of tools) {
               ? buildDiffArgs(item)
               : tool === 'find-similar'
                 ? buildSimilarArgs(item)
-                : buildFetchArgs(item, opts.fresh);
+                : tool === 'cache'
+                  ? buildCacheArgs(item)
+                  : buildFetchArgs(item, opts.fresh);
     const capture = runCapture(entry, args, opts.timeout);
 
     const record = {

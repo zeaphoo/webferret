@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-05T10:07:53.043Z",
+  "generated_at": "2026-12-05T10:57:49.887Z",
   "source": "reference capture (0.3.5)",
   "presence_model": "instance-based: presence = instances where the key exists / instances of the parent. A zero denominator yields 1.0 (always present).",
   "tools": {
@@ -26,6 +26,10 @@
     "find-similar": {
       "runs": 6,
       "parsed": 6
+    },
+    "cache": {
+      "runs": 10,
+      "parsed": 10
     }
   },
   "fields": [
@@ -202,6 +206,93 @@
       "samples": [
         "true",
         "false"
+      ]
+    },
+    {
+      "path": "changes",
+      "types": [
+        "array",
+        "object"
+      ],
+      "types_by_tool": {
+        "cache": [
+          "array",
+          "object"
+        ]
+      },
+      "presence": {
+        "cache": 0.1
+      },
+      "samples": []
+    },
+    {
+      "path": "changes[].changed",
+      "types": [
+        "boolean"
+      ],
+      "types_by_tool": {
+        "cache": [
+          "boolean"
+        ]
+      },
+      "presence": {
+        "cache": 1
+      },
+      "samples": [
+        "false"
+      ]
+    },
+    {
+      "path": "changes[].current_hash",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "cache": [
+          "string"
+        ]
+      },
+      "presence": {
+        "cache": 1
+      },
+      "samples": [
+        "bd085d1a78086ff0d64797dbe155d81284274df41444a389fc67780acb371aef",
+        "959be13b03d31b4025b694bc7b6fa93c0b502e88e3296d0ab0a3ad620fb96f87"
+      ]
+    },
+    {
+      "path": "changes[].error",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "cache": [
+          "string"
+        ]
+      },
+      "presence": {
+        "cache": 1
+      },
+      "samples": [
+        "no router available for re-fetch"
+      ]
+    },
+    {
+      "path": "changes[].url",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "cache": [
+          "string"
+        ]
+      },
+      "presence": {
+        "cache": 1
+      },
+      "samples": [
+        "https://www.postgresql.org/docs/current/logical-replication.html",
+        "https://www.postgresql.org/docs/current/high-availability.html"
       ]
     },
     {
@@ -1043,11 +1134,15 @@
         ],
         "extract": [
           "string"
+        ],
+        "cache": [
+          "string"
         ]
       },
       "presence": {
         "fetch": 0.2,
-        "extract": 0.25
+        "extract": 0.25,
+        "cache": 0.1
       },
       "samples": [
         "Upstream returned HTTP 404",
@@ -2415,11 +2510,16 @@
         "find-similar": [
           "array",
           "object"
+        ],
+        "cache": [
+          "array",
+          "object"
         ]
       },
       "presence": {
         "search": 1,
-        "find-similar": 1
+        "find-similar": 1,
+        "cache": 0.7
       },
       "samples": []
     },
@@ -2709,6 +2809,26 @@
       ]
     },
     {
+      "path": "results[].fetched_at",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "cache": [
+          "string"
+        ]
+      },
+      "presence": {
+        "cache": 1
+      },
+      "samples": [
+        "2026-12-03 14:45:09",
+        "2026-12-05 09:32:06",
+        "2026-12-03 14:47:26",
+        "2026-12-03 14:47:21"
+      ]
+    },
+    {
       "path": "results[].freshness_signal",
       "types": [
         "object"
@@ -2785,13 +2905,20 @@
       "types_by_tool": {
         "find-similar": [
           "string"
+        ],
+        "cache": [
+          "string"
         ]
       },
       "presence": {
-        "find-similar": 1
+        "find-similar": 1,
+        "cache": 1
       },
       "samples": [
-        ""
+        "",
+        "## What Is Ownership? _Ownership_ is a set of rules that govern how a Rust program manage…",
+        "## Understanding Ownership Ownership is Rust’s most unique feature and has deep implicati…",
+        "```rust use super::AutoBox; use crate::runtime::blocking::BlockingPool; use crate::runtim…"
       ]
     },
     {
@@ -2941,11 +3068,15 @@
         ],
         "find-similar": [
           "string"
+        ],
+        "cache": [
+          "string"
         ]
       },
       "presence": {
         "search": 1,
-        "find-similar": 1
+        "find-similar": 1,
+        "cache": 1
       },
       "samples": [
         "cargo-explain-error",
@@ -2965,11 +3096,15 @@
         ],
         "find-similar": [
           "string"
+        ],
+        "cache": [
+          "string"
         ]
       },
       "presence": {
         "search": 1,
-        "find-similar": 1
+        "find-similar": 1,
+        "cache": 1
       },
       "samples": [
         "https://crates.io/crates/cargo-explain-error",
@@ -3050,6 +3185,89 @@
         "https://www.postgresql.org/docs/current/logical-replication.html",
         "https://developer.mozilla.org/en-US/docs/Web/API/AbortController",
         "https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html"
+      ]
+    },
+    {
+      "path": "stats",
+      "types": [
+        "object"
+      ],
+      "types_by_tool": {
+        "cache": [
+          "object"
+        ]
+      },
+      "presence": {
+        "cache": 0.2
+      },
+      "samples": []
+    },
+    {
+      "path": "stats.newest",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "cache": [
+          "string"
+        ]
+      },
+      "presence": {
+        "cache": 1
+      },
+      "samples": [
+        "2026-12-05 10:06:11"
+      ]
+    },
+    {
+      "path": "stats.oldest",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "cache": [
+          "string"
+        ]
+      },
+      "presence": {
+        "cache": 1
+      },
+      "samples": [
+        "2026-12-03 14:40:04"
+      ]
+    },
+    {
+      "path": "stats.total_size_mb",
+      "types": [
+        "number"
+      ],
+      "types_by_tool": {
+        "cache": [
+          "number"
+        ]
+      },
+      "presence": {
+        "cache": 1
+      },
+      "samples": [
+        "10.623989"
+      ]
+    },
+    {
+      "path": "stats.total_urls",
+      "types": [
+        "integer"
+      ],
+      "types_by_tool": {
+        "cache": [
+          "integer"
+        ]
+      },
+      "presence": {
+        "cache": 1
+      },
+      "samples": [
+        "51"
       ]
     },
     {

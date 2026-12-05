@@ -44,6 +44,12 @@ scraper = "0.29"
 # The intent router is a set of patterns ported from the reference; a hand-rolled
 # matcher would drift from them the first time a pattern needed `\b`.
 regex = "1"
+# Token counting for `max_tokens_out`. cl100k_base with the vocabulary compiled in, so a
+# budget is measured against the same encoding the reference uses (gpt-tokenizer) rather
+# than a bytes-per-token guess. Not bit-identical to that library's pretokenizer: measured
+# off by one token on a 42-token body — see `tokens.rs`.
+magi-tokenizer = { version = "0.1", default-features = false, features = ["cl100k_base"] }
+
 # The off-query set test folds text the way the reference does (NFKC, then strip
 # combining marks for scripts whose diacritics are optional).
 unicode-normalization = "0.1"

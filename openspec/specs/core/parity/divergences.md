@@ -110,3 +110,31 @@ that no engine was asked about.
 **Risk of diverging:** a caller who repeats a genuinely empty query pays for the
 search again. That is the cheaper mistake, and it is in the direction that
 self-corrects as soon as the engines recover.
+
+---
+
+## D-5. `cache --check-changes` can actually re-fetch
+
+**Reference:** `handleCache` re-fetches each matching page through a `SmartRouter` and
+compares. The MCP server passes one; the CLI (`repl/commands/cache.ts`) calls
+`handleCache(input)` with no second argument, so every entry comes back
+`changed: false, error: "no router available for re-fetch"`. Captured as `c06`, byte for
+byte — a flag that cannot do the thing it is named for.
+
+**Port:** the CLI passes the fetcher it already holds, so `ferret cache
+--check-changes` answers the question it was asked.
+
+**Why:** the MCP path is the contract; the CLI path is a wiring omission. Reproducing
+an omission would make this port's CLI worse for no gain in compatibility — nothing
+consumes the CLI's JSON but a human.
+
+**Risk of diverging:** the captured `c06` shows an `error` per entry and no
+`diff_summary`; this port shows a verdict. Both validate against the same generated
+type, because `ChangeReport` declares `error`, `previous_hash` and `diff_summary`
+optional. A caller who compares the two CLIs byte for byte sees a difference; the
+`fields.md` presence rules and the shape check both still hold.
+
+**A note found while testing this:** comparing a re-fetch against rows captured by the
+*other* implementation reports every page as changed, because the body being compared
+is that implementation's extractor output. That is expected and is why change
+detection is measured within one implementation, not across two.

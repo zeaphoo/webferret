@@ -33,6 +33,14 @@ pub const DIVERGENCES: &[Divergence] = &[
         reason: "an answer set with no results is not written to `search_cache`. An empty set is                  indistinguishable from 'every engine was blocked right now' — 41% of the baseline                  capture — and storing it would serve a transient block from storage for a whole                  TTL without asking an engine.",
     },
     Divergence {
+        id: "D-5",
+        reason: "`cache --check-changes` re-fetches on the CLI surface, which the reference's \
+                 CLI cannot: it calls its own handler without a router and reports \
+                 'no router available for re-fetch' for every entry. The MCP path is the \
+                 contract and does work; reproducing a wiring omission would make this port's \
+                 CLI strictly worse for no compatibility gain.",
+    },
+    Divergence {
         id: "D-3",
         reason: "the `warning` -> `notice` rename exists once, in a typed projection, instead \
                  of separately in the CLI formatter and the MCP content builder. Same observable \

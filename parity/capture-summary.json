@@ -1,53 +1,13 @@
 {
-  "captured_at": "2026-12-05T10:06:18.438Z",
+  "captured_at": "2026-12-05T10:49:55.002Z",
   "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
   "wigolo_version": "0.3.5",
   "runs": [
     {
-      "tool": "find-similar",
-      "id": "f01",
+      "tool": "cache",
+      "id": "c03-url-pattern",
       "ok": true,
-      "ms": 1854,
-      "timedOut": false,
-      "exitCode": 0
-    },
-    {
-      "tool": "find-similar",
-      "id": "f02",
-      "ok": true,
-      "ms": 1799,
-      "timedOut": false,
-      "exitCode": 0
-    },
-    {
-      "tool": "find-similar",
-      "id": "f03",
-      "ok": true,
-      "ms": 8401,
-      "timedOut": false,
-      "exitCode": 0
-    },
-    {
-      "tool": "find-similar",
-      "id": "f04",
-      "ok": true,
-      "ms": 2969,
-      "timedOut": false,
-      "exitCode": 0
-    },
-    {
-      "tool": "find-similar",
-      "id": "f05",
-      "ok": true,
-      "ms": 1649,
-      "timedOut": false,
-      "exitCode": 0
-    },
-    {
-      "tool": "find-similar",
-      "id": "f06",
-      "ok": true,
-      "ms": 1781,
+      "ms": 1126,
       "timedOut": false,
       "exitCode": 0
     }
