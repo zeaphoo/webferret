@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-05T12:41:52.267Z",
+  "generated_at": "2026-12-05T13:47:33.710Z",
   "source": "reference capture (0.3.5)",
   "presence_model": "instance-based: presence = instances where the key exists / instances of the parent. A zero denominator yields 1.0 (always present).",
   "tools": {
@@ -34,6 +34,10 @@
     "watch": {
       "runs": 13,
       "parsed": 13
+    },
+    "research": {
+      "runs": 7,
+      "parsed": 7
     }
   },
   "fields": [
@@ -122,6 +126,527 @@
         "\"next\" documentation",
         "next api reference",
         "\"Phoenix\" framework deployment"
+      ]
+    },
+    {
+      "path": "brief",
+      "types": [
+        "object"
+      ],
+      "types_by_tool": {
+        "research": [
+          "object"
+        ]
+      },
+      "presence": {
+        "research": 1
+      },
+      "samples": []
+    },
+    {
+      "path": "brief.highlights",
+      "types": [
+        "array",
+        "object"
+      ],
+      "types_by_tool": {
+        "research": [
+          "array",
+          "object"
+        ]
+      },
+      "presence": {
+        "research": 1
+      },
+      "samples": []
+    },
+    {
+      "path": "brief.highlights[].relevance_score",
+      "types": [
+        "number"
+      ],
+      "types_by_tool": {
+        "research": [
+          "number"
+        ]
+      },
+      "presence": {
+        "research": 1
+      },
+      "samples": [
+        "-11.459182739257812",
+        "-11.47126293182373",
+        "-11.473577499389648",
+        "-11.478137016296387"
+      ]
+    },
+    {
+      "path": "brief.highlights[].section_heading",
+      "types": [
+        "null",
+        "string"
+      ],
+      "types_by_tool": {
+        "research": [
+          "null",
+          "string"
+        ]
+      },
+      "presence": {
+        "research": 1
+      },
+      "samples": [
+        "Low Intensity Workout Videos",
+        "Body Sculpting Workout Videos",
+        "Cardio Workout Videos",
+        "Join Seville"
+      ]
+    },
+    {
+      "path": "brief.highlights[].source_index",
+      "types": [
+        "integer"
+      ],
+      "types_by_tool": {
+        "research": [
+          "integer"
+        ]
+      },
+      "presence": {
+        "research": 1
+      },
+      "samples": [
+        "1",
+        "3",
+        "4",
+        "2"
+      ]
+    },
+    {
+      "path": "brief.highlights[].source_span",
+      "types": [
+        "object"
+      ],
+      "types_by_tool": {
+        "research": [
+          "object"
+        ]
+      },
+      "presence": {
+        "research": 1
+      },
+      "samples": []
+    },
+    {
+      "path": "brief.highlights[].source_span.end",
+      "types": [
+        "integer"
+      ],
+      "types_by_tool": {
+        "research": [
+          "integer"
+        ]
+      },
+      "presence": {
+        "research": 1
+      },
+      "samples": [
+        "2375",
+        "138",
+        "1290",
+        "1575"
+      ]
+    },
+    {
+      "path": "brief.highlights[].source_span.start",
+      "types": [
+        "integer"
+      ],
+      "types_by_tool": {
+        "research": [
+          "integer"
+        ]
+      },
+      "presence": {
+        "research": 1
+      },
+      "samples": [
+        "2285",
+        "47",
+        "1207",
+        "1508"
+      ]
+    },
+    {
+      "path": "brief.highlights[].source_title",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "research": [
+          "string"
+        ]
+      },
+      "presence": {
+        "research": 1
+      },
+      "samples": [
+        "Workout Videos - Free Home Workout Videos for All Fitness Levels and Goals",
+        "Seville Golf & Country Club | Premier Private Club in Phoenix, AZ",
+        "Domino's Home Page - Domino's Pizza, Order Pizza Online for Delivery",
+        "Fakultet elektrotehnike, Univerzitet u Tuzli"
+      ]
+    },
+    {
+      "path": "brief.highlights[].source_url",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "research": [
+          "string"
+        ]
+      },
+      "presence": {
+        "research": 1
+      },
+      "samples": [
+        "https://justfit.app/videos",
+        "https://www.invitedclubs.com/clubs/seville-golf-country-club",
+        "https://www.dominos.com/en/pages/order/menu?#!/menu/category/viewall/",
+        "https://groups.google.com/a/fet.ba/g/oglasi"
+      ]
+    },
+    {
+      "path": "brief.highlights[].text",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "research": [
+          "string"
+        ]
+      },
+      "presence": {
+        "research": 1
+      },
+      "samples": [
+        "![chevron](https://justfit.app/img/chevron.png)](https://justfit.app/videos/low-intensity)",
+        "![chevron](https://justfit.app/img/chevron.png)](https://justfit.app/videos/body-sculptin…",
+        "![chevron](https://justfit.app/img/chevron.png)](https://justfit.app/videos/cardio)",
+        "[Energized Euphoria](https://justfit.app/videos/energized-euphoria)"
+      ]
+    },
+    {
+      "path": "brief.key_finding_sources",
+      "types": [
+        "array"
+      ],
+      "types_by_tool": {
+        "research": [
+          "array"
+        ]
+      },
+      "presence": {
+        "research": 1
+      },
+      "samples": []
+    },
+    {
+      "path": "brief.key_findings",
+      "types": [
+        "array"
+      ],
+      "types_by_tool": {
+        "research": [
+          "array"
+        ]
+      },
+      "presence": {
+        "research": 1
+      },
+      "samples": []
+    },
+    {
+      "path": "brief.per_source_char_cap",
+      "types": [
+        "integer"
+      ],
+      "types_by_tool": {
+        "research": [
+          "integer"
+        ]
+      },
+      "presence": {
+        "research": 1
+      },
+      "samples": [
+        "3000"
+      ]
+    },
+    {
+      "path": "brief.query_type",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "research": [
+          "string"
+        ]
+      },
+      "presence": {
+        "research": 1
+      },
+      "samples": [
+        "concept",
+        "how-to",
+        "comparison"
+      ]
+    },
+    {
+      "path": "brief.sections",
+      "types": [
+        "object"
+      ],
+      "types_by_tool": {
+        "research": [
+          "object"
+        ]
+      },
+      "presence": {
+        "research": 1
+      },
+      "samples": []
+    },
+    {
+      "path": "brief.sections.comparison",
+      "types": [
+        "object"
+      ],
+      "types_by_tool": {
+        "research": [
+          "object"
+        ]
+      },
+      "presence": {
+        "research": 0.4
+      },
+      "samples": []
+    },
+    {
+      "path": "brief.sections.comparison.comparison_points",
+      "types": [
+        "array"
+      ],
+      "types_by_tool": {
+        "research": [
+          "array"
+        ]
+      },
+      "presence": {
+        "research": 1
+      },
+      "samples": []
+    },
+    {
+      "path": "brief.sections.comparison.entities",
+      "types": [
+        "array",
+        "string"
+      ],
+      "types_by_tool": {
+        "research": [
+          "array",
+          "string"
+        ]
+      },
+      "presence": {
+        "research": 1
+      },
+      "samples": [
+        "sqlite",
+        "duckdb"
+      ]
+    },
+    {
+      "path": "brief.sections.comparison.tradeoffs",
+      "types": [
+        "array"
+      ],
+      "types_by_tool": {
+        "research": [
+          "array"
+        ]
+      },
+      "presence": {
+        "research": 1
+      },
+      "samples": []
+    },
+    {
+      "path": "brief.sections.gaps",
+      "types": [
+        "array",
+        "string"
+      ],
+      "types_by_tool": {
+        "research": [
+          "array",
+          "string"
+        ]
+      },
+      "presence": {
+        "research": 1
+      },
+      "samples": [
+        "Limited coverage for: \"what is the postgres visibility map\"",
+        "Limited coverage for: \"the postgres visibility map definition overview\"",
+        "Limited coverage for: \"the postgres visibility map how it works architecture\"",
+        "Limited coverage for: \"how to run sqlite in wal mode\""
+      ]
+    },
+    {
+      "path": "brief.sections.overview",
+      "types": [
+        "object"
+      ],
+      "types_by_tool": {
+        "research": [
+          "object"
+        ]
+      },
+      "presence": {
+        "research": 1
+      },
+      "samples": []
+    },
+    {
+      "path": "brief.sections.overview.cross_references",
+      "types": [
+        "array",
+        "object"
+      ],
+      "types_by_tool": {
+        "research": [
+          "array",
+          "object"
+        ]
+      },
+      "presence": {
+        "research": 1
+      },
+      "samples": []
+    },
+    {
+      "path": "brief.sections.overview.cross_references[].confidence",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "research": [
+          "string"
+        ]
+      },
+      "presence": {
+        "research": 1
+      },
+      "samples": [
+        "medium"
+      ]
+    },
+    {
+      "path": "brief.sections.overview.cross_references[].finding",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "research": [
+          "string"
+        ]
+      },
+      "presence": {
+        "research": 1
+      },
+      "samples": [
+        "blocked network security",
+        "security continue reddit",
+        "reddit account developer",
+        "developer token think"
+      ]
+    },
+    {
+      "path": "brief.sections.overview.cross_references[].source_indices",
+      "types": [
+        "array",
+        "integer"
+      ],
+      "types_by_tool": {
+        "research": [
+          "array",
+          "integer"
+        ]
+      },
+      "presence": {
+        "research": 1
+      },
+      "samples": [
+        "0",
+        "1",
+        "6"
+      ]
+    },
+    {
+      "path": "brief.sections.overview.key_findings",
+      "types": [
+        "array"
+      ],
+      "types_by_tool": {
+        "research": [
+          "array"
+        ]
+      },
+      "presence": {
+        "research": 1
+      },
+      "samples": []
+    },
+    {
+      "path": "brief.topics",
+      "types": [
+        "array",
+        "string"
+      ],
+      "types_by_tool": {
+        "research": [
+          "array",
+          "string"
+        ]
+      },
+      "presence": {
+        "research": 1
+      },
+      "samples": [
+        "what is the postgres visibility map",
+        "the postgres visibility map definition overview",
+        "the postgres visibility map how it works architecture",
+        "how to run sqlite in wal mode"
+      ]
+    },
+    {
+      "path": "brief.total_sources_char_cap",
+      "types": [
+        "integer"
+      ],
+      "types_by_tool": {
+        "research": [
+          "integer"
+        ]
+      },
+      "presence": {
+        "research": 1
+      },
+      "samples": [
+        "40000"
       ]
     },
     {
@@ -377,10 +902,15 @@
         "search": [
           "array",
           "object"
+        ],
+        "research": [
+          "array",
+          "object"
         ]
       },
       "presence": {
-        "search": 0.0975609756097561
+        "search": 0.0975609756097561,
+        "research": 1
       },
       "samples": []
     },
@@ -412,10 +942,14 @@
       "types_by_tool": {
         "search": [
           "integer"
+        ],
+        "research": [
+          "integer"
         ]
       },
       "presence": {
-        "search": 1
+        "search": 1,
+        "research": 1
       },
       "samples": [
         "1",
@@ -432,10 +966,14 @@
       "types_by_tool": {
         "search": [
           "string"
+        ],
+        "research": [
+          "string"
         ]
       },
       "presence": {
-        "search": 1
+        "search": 1,
+        "research": 1
       },
       "samples": [
         "The JSON.parse() static method parses a JSON string, constructing the JavaScript value or…",
@@ -452,10 +990,14 @@
       "types_by_tool": {
         "search": [
           "string"
+        ],
+        "research": [
+          "string"
         ]
       },
       "presence": {
-        "search": 1
+        "search": 1,
+        "research": 1
       },
       "samples": [
         "JSON.parse()",
@@ -472,10 +1014,14 @@
       "types_by_tool": {
         "search": [
           "string"
+        ],
+        "research": [
+          "string"
         ]
       },
       "presence": {
-        "search": 1
+        "search": 1,
+        "research": 1
       },
       "samples": [
         "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON/par…",
@@ -851,6 +1397,24 @@
       ]
     },
     {
+      "path": "depth",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "research": [
+          "string"
+        ]
+      },
+      "presence": {
+        "research": 1
+      },
+      "samples": [
+        "quick",
+        "standard"
+      ]
+    },
+    {
       "path": "embedding_available",
       "types": [
         "boolean"
@@ -1212,13 +1776,17 @@
         ],
         "watch": [
           "string"
+        ],
+        "research": [
+          "string"
         ]
       },
       "presence": {
         "fetch": 0.2,
         "extract": 0.25,
         "cache": 0.1,
-        "watch": 0.38461538461538464
+        "watch": 0.38461538461538464,
+        "research": 0.2857142857142857
       },
       "samples": [
         "Upstream returned HTTP 404",
@@ -1245,12 +1813,17 @@
         "find-similar": [
           "array",
           "object"
+        ],
+        "research": [
+          "array",
+          "object"
         ]
       },
       "presence": {
         "search": 0.0975609756097561,
         "fetch": 0.7333333333333333,
-        "find-similar": 0.8333333333333334
+        "find-similar": 0.8333333333333334,
+        "research": 0.7142857142857143
       },
       "samples": []
     },
@@ -1268,12 +1841,16 @@
         ],
         "find-similar": [
           "string"
+        ],
+        "research": [
+          "string"
         ]
       },
       "presence": {
         "search": 1,
         "fetch": 1,
-        "find-similar": 1
+        "find-similar": 1,
+        "research": 1
       },
       "samples": [
         "e45760b8112a",
@@ -1296,12 +1873,16 @@
         ],
         "find-similar": [
           "string"
+        ],
+        "research": [
+          "string"
         ]
       },
       "presence": {
         "search": 1,
         "fetch": 1,
-        "find-similar": 1
+        "find-similar": 1,
+        "research": 1
       },
       "samples": [
         "I have the JSON data below and I need to parse it using Rust. Using serde, I can access s…",
@@ -1324,12 +1905,16 @@
         ],
         "find-similar": [
           "number"
+        ],
+        "research": [
+          "number"
         ]
       },
       "presence": {
         "search": 1,
         "fetch": 1,
-        "find-similar": 1
+        "find-similar": 1,
+        "research": 1
       },
       "samples": [
         "7.762514114379883",
@@ -1356,12 +1941,17 @@
         "find-similar": [
           "null",
           "string"
+        ],
+        "research": [
+          "null",
+          "string"
         ]
       },
       "presence": {
         "search": 1,
         "fetch": 1,
-        "find-similar": 1
+        "find-similar": 1,
+        "research": 1
       },
       "samples": [
         "null",
@@ -1384,12 +1974,16 @@
         ],
         "find-similar": [
           "object"
+        ],
+        "research": [
+          "object"
         ]
       },
       "presence": {
         "search": 1,
         "fetch": 1,
-        "find-similar": 1
+        "find-similar": 1,
+        "research": 1
       },
       "samples": []
     },
@@ -1407,12 +2001,16 @@
         ],
         "find-similar": [
           "integer"
+        ],
+        "research": [
+          "integer"
         ]
       },
       "presence": {
         "search": 1,
         "fetch": 1,
-        "find-similar": 1
+        "find-similar": 1,
+        "research": 1
       },
       "samples": [
         "200",
@@ -1435,12 +2033,16 @@
         ],
         "find-similar": [
           "integer"
+        ],
+        "research": [
+          "integer"
         ]
       },
       "presence": {
         "search": 1,
         "fetch": 1,
-        "find-similar": 1
+        "find-similar": 1,
+        "research": 1
       },
       "samples": [
         "0",
@@ -1463,12 +2065,16 @@
         ],
         "find-similar": [
           "string"
+        ],
+        "research": [
+          "string"
         ]
       },
       "presence": {
         "search": 1,
         "fetch": 1,
-        "find-similar": 1
+        "find-similar": 1,
+        "research": 1
       },
       "samples": [
         "How to filter a multidimensional array in Rust?",
@@ -1491,12 +2097,16 @@
         ],
         "find-similar": [
           "string"
+        ],
+        "research": [
+          "string"
         ]
       },
       "presence": {
         "search": 1,
         "fetch": 1,
-        "find-similar": 1
+        "find-similar": 1,
+        "research": 1
       },
       "samples": [
         "https://stackoverflow.com/questions/78130637/how-to-filter-a-multidimensional-array-in-ru…",
@@ -2869,6 +3479,102 @@
       ]
     },
     {
+      "path": "rejected_sources",
+      "types": [
+        "array",
+        "object"
+      ],
+      "types_by_tool": {
+        "research": [
+          "array",
+          "object"
+        ]
+      },
+      "presence": {
+        "research": 0.5714285714285714
+      },
+      "samples": []
+    },
+    {
+      "path": "rejected_sources[].reason",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "research": [
+          "string"
+        ]
+      },
+      "presence": {
+        "research": 1
+      },
+      "samples": [
+        "negative-score",
+        "shell-content",
+        "low-overlap",
+        "low-content"
+      ]
+    },
+    {
+      "path": "rejected_sources[].stage",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "research": [
+          "string"
+        ]
+      },
+      "presence": {
+        "research": 1
+      },
+      "samples": [
+        "score-floor",
+        "shell-content",
+        "content-gate"
+      ]
+    },
+    {
+      "path": "rejected_sources[].url",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "research": [
+          "string"
+        ]
+      },
+      "presence": {
+        "research": 1
+      },
+      "samples": [
+        "https://pro.portland.gov/",
+        "https://www.loc8nearme.com/tennessee/brownsville/walmart/840984/",
+        "https://www.portland.gov/operating-business-portland",
+        "https://www.superpages.com/brownsville-tn/bpp/walmart-supercenter-480069315"
+      ]
+    },
+    {
+      "path": "report",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "research": [
+          "string"
+        ]
+      },
+      "presence": {
+        "research": 1
+      },
+      "samples": [
+        "## what is the postgres visibility map — Research Brief **Summary (heuristic):** no subst…",
+        "## how to run sqlite in wal mode — Research Brief **Summary (heuristic):** no substantive…",
+        "## sqlite vs duckdb for analytics — Research Brief **Summary (heuristic):** no substantiv…",
+        "## what is a bloom filter — Research Brief **Summary (heuristic):** no substantive findin…"
+      ]
+    },
+    {
       "path": "response_time_ms",
       "types": [
         "integer"
@@ -2888,6 +3594,9 @@
         ],
         "find-similar": [
           "integer"
+        ],
+        "research": [
+          "integer"
         ]
       },
       "presence": {
@@ -2895,7 +3604,8 @@
         "fetch": 0.8,
         "extract": 0.75,
         "crawl": 1,
-        "find-similar": 1
+        "find-similar": 1,
+        "research": 0.7142857142857143
       },
       "samples": [
         "873",
@@ -3522,6 +4232,23 @@
       ]
     },
     {
+      "path": "sampling_supported",
+      "types": [
+        "boolean"
+      ],
+      "types_by_tool": {
+        "research": [
+          "boolean"
+        ]
+      },
+      "presence": {
+        "research": 1
+      },
+      "samples": [
+        "false"
+      ]
+    },
+    {
       "path": "search_hits",
       "types": [
         "integer"
@@ -3593,6 +4320,204 @@
         "https://www.postgresql.org/docs/current/logical-replication.html",
         "https://developer.mozilla.org/en-US/docs/Web/API/AbortController",
         "https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html"
+      ]
+    },
+    {
+      "path": "sources",
+      "types": [
+        "array",
+        "object"
+      ],
+      "types_by_tool": {
+        "research": [
+          "array",
+          "object"
+        ]
+      },
+      "presence": {
+        "research": 1
+      },
+      "samples": []
+    },
+    {
+      "path": "sources[].content_completeness",
+      "types": [
+        "object"
+      ],
+      "types_by_tool": {
+        "research": [
+          "object"
+        ]
+      },
+      "presence": {
+        "research": 0.18181818181818182
+      },
+      "samples": []
+    },
+    {
+      "path": "sources[].content_completeness.level",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "research": [
+          "string"
+        ]
+      },
+      "presence": {
+        "research": 1
+      },
+      "samples": [
+        "partial"
+      ]
+    },
+    {
+      "path": "sources[].content_completeness.reason",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "research": [
+          "string"
+        ]
+      },
+      "presence": {
+        "research": 1
+      },
+      "samples": [
+        "thin_content"
+      ]
+    },
+    {
+      "path": "sources[].content_completeness.settled_by",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "research": [
+          "string"
+        ]
+      },
+      "presence": {
+        "research": 1
+      },
+      "samples": [
+        "budget"
+      ]
+    },
+    {
+      "path": "sources[].fetch_error",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "research": [
+          "string"
+        ]
+      },
+      "presence": {
+        "research": 0.6363636363636364
+      },
+      "samples": [
+        "fetch timeout",
+        "Cannot read properties of null (reading '@type')",
+        "HTTP 429 from https://en.wikipedia.org/wiki/The_Office_(American_TV_series)",
+        "HTTP 429 from https://en.wikipedia.org/wiki/The_Office"
+      ]
+    },
+    {
+      "path": "sources[].fetched",
+      "types": [
+        "boolean"
+      ],
+      "types_by_tool": {
+        "research": [
+          "boolean"
+        ]
+      },
+      "presence": {
+        "research": 1
+      },
+      "samples": [
+        "true",
+        "false"
+      ]
+    },
+    {
+      "path": "sources[].markdown_content",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "research": [
+          "string"
+        ]
+      },
+      "presence": {
+        "research": 1
+      },
+      "samples": [
+        ""
+      ]
+    },
+    {
+      "path": "sources[].relevance_score",
+      "types": [
+        "number"
+      ],
+      "types_by_tool": {
+        "research": [
+          "number"
+        ]
+      },
+      "presence": {
+        "research": 1
+      },
+      "samples": [
+        "-11.452618598937988",
+        "-11.358232498168945",
+        "-11.366655311584474",
+        "-11.371992073059083"
+      ]
+    },
+    {
+      "path": "sources[].title",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "research": [
+          "string"
+        ]
+      },
+      "presence": {
+        "research": 1
+      },
+      "samples": [
+        "Workout Videos - Free Home Workout Videos for All Fitness Levels and Goals",
+        "Walmart Supercenter 1100 S Dupree Ave, Brownsville, TN 38012 ...",
+        "EXTREME | definition in the Cambridge English Dictionary",
+        "EXTREME | English meaning - Cambridge Dictionary"
+      ]
+    },
+    {
+      "path": "sources[].url",
+      "types": [
+        "string"
+      ],
+      "types_by_tool": {
+        "research": [
+          "string"
+        ]
+      },
+      "presence": {
+        "research": 1
+      },
+      "samples": [
+        "https://justfit.app/videos",
+        "https://www.superpages.com/brownsville-tn/bpp/walmart-supercenter-480069315",
+        "https://dictionary.cambridge.org/us/dictionary/english/extreme",
+        "https://dictionary.cambridge.org/dictionary/english/extreme"
       ]
     },
     {
@@ -3694,6 +4619,28 @@
       "samples": [
         "partial",
         "failed"
+      ]
+    },
+    {
+      "path": "sub_queries",
+      "types": [
+        "array",
+        "string"
+      ],
+      "types_by_tool": {
+        "research": [
+          "array",
+          "string"
+        ]
+      },
+      "presence": {
+        "research": 1
+      },
+      "samples": [
+        "what is the postgres visibility map",
+        "the postgres visibility map definition overview",
+        "the postgres visibility map how it works architecture",
+        "how to run sqlite in wal mode"
       ]
     },
     {
@@ -3835,11 +4782,15 @@
         ],
         "find-similar": [
           "integer"
+        ],
+        "research": [
+          "integer"
         ]
       },
       "presence": {
         "search": 1,
-        "find-similar": 1
+        "find-similar": 1,
+        "research": 1
       },
       "samples": [
         "873",
@@ -3907,6 +4858,16 @@
   ],
   "enums": [
     {
+      "tool": "research",
+      "path": "brief.query_type",
+      "values": [
+        "concept",
+        "how-to",
+        "comparison"
+      ],
+      "count": 5
+    },
+    {
       "tool": "fetch",
       "path": "content_completeness.level",
       "values": [
@@ -3932,6 +4893,15 @@
         "probe"
       ],
       "count": 4
+    },
+    {
+      "tool": "research",
+      "path": "depth",
+      "values": [
+        "quick",
+        "standard"
+      ],
+      "count": 7
     },
     {
       "tool": "search",
@@ -4004,6 +4974,27 @@
         "all_engines_failed"
       ],
       "count": 41
+    },
+    {
+      "tool": "research",
+      "path": "rejected_sources[].reason",
+      "values": [
+        "negative-score",
+        "shell-content",
+        "low-overlap",
+        "low-content"
+      ],
+      "count": 67
+    },
+    {
+      "tool": "research",
+      "path": "rejected_sources[].stage",
+      "values": [
+        "score-floor",
+        "shell-content",
+        "content-gate"
+      ],
+      "count": 67
     },
     {
       "tool": "search",

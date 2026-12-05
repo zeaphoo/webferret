@@ -170,12 +170,21 @@ impl Store {
     /// `foreign_keys` is on even though this change's two tables declare no foreign
     /// keys: the migrations create tables that do, and turning it on conditionally
     /// would make the two implementations disagree about the same file.
+    ///
+    /// `busy_timeout` is not in the reference's list of pragmas, because the reference does not
+    /// need to write it: better-sqlite3 opens every database with a **5000 ms** timeout by
+    /// default. rusqlite's default is 0 — so a read that arrived while another connection held
+    /// the write lock failed instantly here and waited five seconds there. The visible symptom
+    /// was a cache that silently stopped hitting under concurrency: `get_search` returns an
+    /// error, the search logs a warning and dispatches, and the caller pays for a search that a
+    /// stored answer would have served. Found by a cache test that failed one run in seven.
     fn configure(&mut self) -> Result<(), StoreError> {
         self.conn()
             .execute_batch(
                 "PRAGMA journal_mode = WAL;\
                  PRAGMA synchronous = NORMAL;\
-                 PRAGMA foreign_keys = ON;",
+                 PRAGMA foreign_keys = ON;\
+                 PRAGMA busy_timeout = 5000;",
             )
             .map_err(|e| StoreError::Open {
                 path: self.path.clone(),
@@ -304,6 +313,21 @@ mod tests {
             )
             .unwrap();
         assert_eq!(n, 1, "the insert trigger keeps the FTS index in step");
+    }
+
+    /// A lock held elsewhere must be waited for, not failed on.
+    ///
+    /// The reference gets this from better-sqlite3's 5000 ms default; rusqlite's is 0, so the
+    /// pragma has to be written out. Without it a concurrent reader gets `SQLITE_BUSY`
+    /// immediately and the search path treats that as "no cached answer".
+    #[test]
+    fn the_busy_timeout_is_the_reference_s() {
+        let store = Store::in_memory().unwrap();
+        let timeout: i64 = store
+            .conn()
+            .query_row("PRAGMA busy_timeout", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(timeout, 5000);
     }
 
     fn tempdir() -> std::path::PathBuf {

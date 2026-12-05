@@ -1,0 +1,73 @@
+{
+  "researches": [
+    {
+      "id": "r01-quick-concept",
+      "note": "a concept question at quick depth: two sub-queries, the keyless brief, no LLM",
+      "question": "what is the postgres visibility map",
+      "args": [
+        "--depth",
+        "quick"
+      ]
+    },
+    {
+      "id": "r02-quick-howto",
+      "note": "a how-to question takes the template branch that appends tutorial/best-practice suffixes",
+      "question": "how to run sqlite in wal mode",
+      "args": [
+        "--depth",
+        "quick"
+      ]
+    },
+    {
+      "id": "r03-quick-comparison",
+      "note": "a comparison question produces a Comparison section with quoted tradeoffs",
+      "question": "sqlite vs duckdb for analytics",
+      "args": [
+        "--depth",
+        "quick",
+        "--max-sources",
+        "6"
+      ]
+    },
+    {
+      "id": "r04-quick-domains",
+      "note": "domain filters narrow the pool before ranking",
+      "question": "what is a bloom filter",
+      "args": [
+        "--depth",
+        "quick",
+        "--domains",
+        "en.wikipedia.org"
+      ]
+    },
+    {
+      "id": "r05-bad-depth",
+      "note": "an unknown depth is refused, naming the three that exist",
+      "question": "what is rust",
+      "args": [
+        "--depth",
+        "deep"
+      ]
+    },
+    {
+      "id": "r06-bad-max-sources",
+      "note": "max_sources above the cap is refused, not clamped",
+      "question": "what is rust",
+      "args": [
+        "--depth",
+        "quick",
+        "--max-sources",
+        "500"
+      ]
+    },
+    {
+      "id": "r08-standard",
+      "note": "standard depth: four sub-queries, more sources, the full brief",
+      "question": "how does btree indexing work in postgres",
+      "args": [
+        "--depth",
+        "standard"
+      ]
+    }
+  ]
+}

@@ -13,6 +13,7 @@ ferret-config.workspace = true
 ferret-search.workspace = true
 ferret-fetch.workspace = true
 ferret-store.workspace = true
+ferret-research.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 schemars.workspace = true

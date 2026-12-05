@@ -40,6 +40,9 @@ webferret is a local-first web intelligence server.
   re-fetches each matching page and reports what moved.
 - `watch` registers a URL with an interval and reports what changed. There is no daemon:
   a check runs when you ask, or when another tool call notices the job is overdue.
+- `research` decomposes a question, fans out, gates the sources and returns a cited brief.
+  No language model is involved: the brief is structured evidence, and the response says
+  `sampling_supported: false`.
 
 Failures carry a machine-readable `error` code and a `stage`. A `browser_unavailable`
 failure means this host has no browser engine — the page is not broken. Every result
@@ -118,11 +121,25 @@ pub struct FetchParams {
 pub struct WebferretServer {
     search: Arc<SearchService>,
     fetcher: Arc<Fetcher>,
+    config: ferret_config::Config,
 }
 
 impl WebferretServer {
     pub fn new(search: Arc<SearchService>, fetcher: Arc<Fetcher>) -> Self {
-        Self { search, fetcher }
+        Self::with_config(search, fetcher, ferret_config::Config::default())
+    }
+
+    /// The server, with the configuration the surfaces were built from.
+    pub fn with_config(
+        search: Arc<SearchService>,
+        fetcher: Arc<Fetcher>,
+        config: ferret_config::Config,
+    ) -> Self {
+        Self {
+            search,
+            fetcher,
+            config,
+        }
     }
 
     /// Serve over stdio until the client disconnects.
@@ -296,6 +313,28 @@ pub struct WatchParams {
     /// Which job to check, pause, resume or delete.
     #[serde(default)]
     pub job_id: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+pub struct ResearchParams {
+    /// The question to research. Required.
+    pub question: String,
+    /// `quick`, `standard` (default) or `comprehensive`.
+    #[serde(default)]
+    pub depth: Option<String>,
+    /// How many sources to keep. Default is the depth's own; the cap is 50.
+    #[serde(default)]
+    pub max_sources: Option<usize>,
+    #[serde(default)]
+    pub include_domains: Option<Vec<String>>,
+    #[serde(default)]
+    pub exclude_domains: Option<Vec<String>>,
+    /// An aggregate budget for the report and the evidence, in cl100k tokens.
+    #[serde(default)]
+    pub max_tokens_out: Option<usize>,
+    /// Keep each source's markdown body. Off by default: a research answer is the brief.
+    #[serde(default)]
+    pub include_full_markdown: Option<bool>,
 }
 
 #[tool_router]
@@ -712,6 +751,48 @@ impl WebferretServer {
             )])),
         }
     }
+
+    #[tool(
+        description = "Research a question across the web: decompose it, fan out, gate the \
+                       sources, and return a cited brief. No LLM is involved — the report is a \
+                       deterministic brief whose structure a host model can write from, and \
+                       `sampling_supported` says so."
+    )]
+    async fn research(
+        &self,
+        Parameters(params): Parameters<ResearchParams>,
+    ) -> Result<CallToolResult, ErrorData> {
+        self.sweep_watch();
+        let config = self.config.clone();
+        let request = ferret_research::ResearchRequest {
+            question: params.question,
+            depth: params.depth,
+            max_sources: params.max_sources,
+            include_domains: params.include_domains.unwrap_or_default(),
+            exclude_domains: params.exclude_domains.unwrap_or_default(),
+            max_tokens_out: params.max_tokens_out,
+            include_full_markdown: params.include_full_markdown.unwrap_or(false),
+        };
+        match ferret_research::run(&request, &self.search, &self.fetcher, &config).await {
+            Ok(output) => Ok(CallToolResult::success(vec![ContentBlock::text(
+                serde_json::to_string_pretty(&research_json(&output))
+                    .unwrap_or_else(|_| "{}".into()),
+            )])),
+            Err(refusal) => Ok(CallToolResult::error(vec![ContentBlock::text(
+                serde_json::to_string_pretty(&serde_json::json!({
+                    "report": "",
+                    "citations": [],
+                    "sources": [],
+                    "sub_queries": [],
+                    "depth": request.depth.clone().unwrap_or_else(|| "standard".into()),
+                    "total_time_ms": 0,
+                    "sampling_supported": false,
+                    "error": refusal.reason,
+                }))
+                .unwrap_or_else(|_| "{}".into()),
+            )])),
+        }
+    }
 }
 
 /// Actions that change stored state, and therefore carry the scheduler caveat.
@@ -777,6 +858,130 @@ pub fn watch_job_json(job: &ferret_store::WatchJob) -> serde_json::Value {
         value["last_content_hash"] = serde_json::Value::String(hash.clone());
     }
     value
+}
+
+/// The wire form of a research answer.
+pub fn research_json(output: &ferret_research::ResearchOutput) -> serde_json::Value {
+    let mut value = serde_json::json!({
+        "report": output.report,
+        "citations": output.citations.iter().map(|c| serde_json::json!({
+            "index": c.index,
+            "url": c.url,
+            "title": c.title,
+            "snippet": c.snippet,
+        })).collect::<Vec<_>>(),
+        "sources": output.sources.iter().map(|s| {
+            let mut source = serde_json::json!({
+                "url": s.url,
+                "title": s.title,
+                "markdown_content": s.markdown,
+                "relevance_score": s.relevance_score,
+                "fetched": s.fetched,
+            });
+            if let Some(error) = &s.fetch_error {
+                source["fetch_error"] = serde_json::Value::String(error.clone());
+            }
+            if let Some(level) = &s.content_level {
+                source["content_completeness"] = serde_json::json!({ "level": level });
+            }
+            source
+        }).collect::<Vec<_>>(),
+        "sub_queries": output.sub_queries,
+        "depth": output.depth,
+        "total_time_ms": output.total_time_ms,
+        "sampling_supported": output.sampling_supported,
+    });
+    if !output.evidence.is_empty() {
+        value["evidence"] = serde_json::Value::Array(
+            output
+                .evidence
+                .iter()
+                .map(|item| {
+                    serde_json::json!({
+                        "title": item.title,
+                        "url": item.url,
+                        "section_heading": item.section_heading,
+                        "excerpt": item.excerpt,
+                        "score": item.score,
+                        "citation_id": item.citation_id,
+                        "source_span": { "start": item.span_start, "end": item.span_end },
+                    })
+                })
+                .collect(),
+        );
+    }
+    if !output.rejected_sources.is_empty() {
+        value["rejected_sources"] = serde_json::Value::Array(
+            output
+                .rejected_sources
+                .iter()
+                .map(|rejected| {
+                    serde_json::json!({
+                        "url": rejected.url,
+                        "reason": rejected.reason.as_str(),
+                        "stage": rejected.stage.as_str(),
+                    })
+                })
+                .collect(),
+        );
+    }
+    if let Some(brief) = &output.brief {
+        value["brief"] = brief_json(brief);
+    }
+    value
+}
+
+/// The brief, in the shape `contracts/fields.md` describes.
+pub fn brief_json(brief: &ferret_research::brief::Brief) -> serde_json::Value {
+    let mut sections = serde_json::json!({
+        "overview": {
+            "key_findings": brief.key_findings.iter().take(5).collect::<Vec<_>>(),
+            "cross_references": brief.cross_references.iter().map(|reference| {
+                serde_json::json!({
+                    "finding": reference.finding,
+                    "source_indices": reference.source_indices,
+                    "confidence": reference.confidence.as_str(),
+                })
+            }).collect::<Vec<_>>(),
+        },
+        "gaps": brief.gaps.iter().map(|gap| match gap {
+            ferret_research::brief::Gap::Uncovered(text) => serde_json::Value::String(text.clone()),
+            ferret_research::brief::Gap::Entity { entity, reason } => {
+                serde_json::json!({ "entity": entity, "reason": reason })
+            }
+        }).collect::<Vec<_>>(),
+    });
+    if let Some(comparison) = &brief.comparison {
+        sections["comparison"] = serde_json::json!({
+            "entities": comparison.entities,
+            "comparison_points": comparison.comparison_points,
+            "tradeoffs": comparison.tradeoffs.iter().map(|tradeoff| {
+                serde_json::json!({
+                    "text": tradeoff.text,
+                    "source_index": tradeoff.source_index,
+                    "term": tradeoff.term,
+                })
+            }).collect::<Vec<_>>(),
+        });
+    }
+    serde_json::json!({
+        "topics": brief.topics,
+        "highlights": brief.highlights.iter().map(|highlight| serde_json::json!({
+            "text": highlight.text,
+            "source_index": highlight.source_index,
+            "relevance_score": highlight.relevance_score,
+            "source_url": highlight.source_url,
+            "source_title": highlight.source_title,
+            "section_heading": highlight.section_heading,
+            "source_span": { "start": highlight.span_start, "end": highlight.span_end },
+        })).collect::<Vec<_>>(),
+        "key_findings": brief.key_findings,
+        "key_finding_sources": brief.key_finding_sources,
+        "per_source_char_cap": brief.per_source_char_cap,
+        "total_sources_char_cap": brief.total_sources_char_cap,
+        "sections": sections,
+        "query_type": brief.query_type.as_str(),
+    })
 }
 
 /// A side of a diff: the inline text, or a URL's cached capture.
@@ -870,6 +1075,12 @@ pub fn tool_catalogue() -> Vec<ToolSummary> {
             input_schema: serde_json::to_value(schemars::schema_for!(WatchParams))
                 .unwrap_or(serde_json::Value::Null),
         },
+        ToolSummary {
+            name: "research",
+            description: "Research a question: decompose, fan out, gate, and return a cited brief.",
+            input_schema: serde_json::to_value(schemars::schema_for!(ResearchParams))
+                .unwrap_or(serde_json::Value::Null),
+        },
     ]
 }
 
@@ -884,9 +1095,11 @@ mod tests {
         let catalogue = tool_catalogue();
         assert_eq!(
             catalogue.len(),
-            8,
-            "the reference ships 10 tools; this build ships {} of them, and the count is \
-             asserted so a forgotten catalogue entry cannot look like a finished surface",
+            9,
+            "the reference ships 10 tools and this build ships {} — everything but `agent`. \
+             The count is asserted so a forgotten catalogue entry cannot look like a finished \
+             surface, and so shipping the last one is a visible change rather than a silent \
+             addition",
             catalogue.len()
         );
         for tool in &catalogue {

@@ -238,15 +238,13 @@ impl SearchService {
         // a cache hit must not depend on which engines are configured today, and
         // must not pay for a warm-up to answer a question asked yesterday.
         if let Some(store) = self.store.as_ref().filter(|_| !request.force_refresh) {
-            {
-                match store.get_search(&request.query) {
-                    Ok(Some(answer)) => {
-                        tracing::debug!(query = %request.query, "served from the answer cache");
-                        return replay(answer, &request);
-                    }
-                    Ok(None) => {}
-                    Err(e) => tracing::warn!(error = %e, "answer cache lookup failed"),
+            match store.get_search(&request.query) {
+                Ok(Some(answer)) => {
+                    tracing::debug!(query = %request.query, "served from the answer cache");
+                    return replay(answer, &request);
                 }
+                Ok(None) => {}
+                Err(e) => tracing::warn!(error = %e, "answer cache lookup failed"),
             }
         }
 
@@ -310,6 +308,35 @@ impl SearchService {
         );
         self.store_answer(&output);
         output
+    }
+
+    /// Every engine's own list for one query, unmerged and unfused.
+    ///
+    /// This is what `research` needs and what `search` deliberately does not expose: research
+    /// merges on URL, keeps each page's highest score and counts how many engines agreed, which
+    /// is a different question from "in what order did they come back". Handing back
+    /// [`EngineOutcome`]s keeps the engine attribution the merge needs, and keeps the failure
+    /// reasons so a sub-query that reached nothing can say why.
+    ///
+    /// The pool is chosen by the caller's vertical, and opt-in engines stay out unless named —
+    /// the same rules `search` uses, so research cannot quietly reach an engine a search would
+    /// not.
+    pub async fn raw_pool(
+        &self,
+        query: &str,
+        vertical: Vertical,
+        max_results: usize,
+        only: Option<&[String]>,
+    ) -> Vec<EngineOutcome> {
+        let request = SearchRequest {
+            query: query.to_string(),
+            max_results,
+            engines: only.map(|names| names.to_vec()),
+            ..SearchRequest::new(query)
+        };
+        let roster = self.select_engines(&request, vertical);
+        futures_util::future::join_all(roster.iter().map(|e| e.engine.prepare())).await;
+        self.dispatch(&request, &roster, query).await
     }
 
     /// Store a fresh answer, results and verdict and all.
@@ -1197,14 +1224,23 @@ mod cache_tests {
         SearchService::new(stubs.into_iter().map(EngineEntry::new), &cfg)
     }
 
+    /// A scratch directory that two tests cannot share.
+    ///
+    /// The clock is not enough: these tests run in parallel and two of them can read the same
+    /// clock tick, at which point one test's store answers another's query — which showed up as
+    /// cache tests failing one run in eight with no defect in the cache. The counter is what
+    /// makes it unique; the clock is kept only so a leftover directory says when it was made.
     fn temp_dir() -> std::path::PathBuf {
+        use std::sync::atomic::{AtomicU64, Ordering};
+        static SEQ: AtomicU64 = AtomicU64::new(0);
         let dir = std::env::temp_dir().join(format!(
-            "ferret-search-cache-{}-{}",
+            "ferret-search-cache-{}-{}-{}",
             std::process::id(),
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .unwrap()
-                .as_nanos()
+                .as_nanos(),
+            SEQ.fetch_add(1, Ordering::Relaxed)
         ));
         std::fs::create_dir_all(&dir).unwrap();
         dir
@@ -1225,10 +1261,25 @@ mod cache_tests {
         assert_eq!(first.engine_telemetry.len(), 1, "the first run dispatched");
         assert!(first.results.iter().all(|r| r.cached_at.is_none()));
 
+        // Distinguishes "the write failed" from "the read missed", which have different causes
+        // and only one of them is the cache rung's fault.
+        let stored = svc
+            .store
+            .as_ref()
+            .expect("the cache is enabled in this fixture")
+            .answer_counts()
+            .expect("counts");
+        assert_eq!(stored.0, 1, "the first run must have stored its answer");
+
         let second = svc.search(SearchRequest::new(ON_TOPIC)).await;
         assert!(
             second.engine_telemetry.is_empty(),
-            "a cache hit must not dispatch an engine"
+            "a cache hit must not dispatch an engine (first run: {} results, status {:?}; \
+             second: {} results, status {:?})",
+            first.results.len(),
+            first.status,
+            second.results.len(),
+            second.status
         );
         assert_eq!(second.results.len(), first.results.len());
         assert!(

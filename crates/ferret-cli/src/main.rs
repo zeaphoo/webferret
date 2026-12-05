@@ -185,6 +185,31 @@ enum Command {
         #[command(subcommand)]
         action: BrowserAction,
     },
+    /// Research a question and print a cited brief
+    Research {
+        question: Vec<String>,
+        /// quick, standard or comprehensive
+        #[arg(long)]
+        depth: Option<String>,
+        /// How many sources to keep (the cap is 50)
+        #[arg(long)]
+        max_sources: Option<usize>,
+        /// Comma-separated hosts to keep
+        #[arg(long)]
+        domains: Option<String>,
+        /// Comma-separated hosts to drop
+        #[arg(long)]
+        exclude_domains: Option<String>,
+        /// An aggregate budget for the report and evidence, in tokens
+        #[arg(long)]
+        max_tokens_out: Option<usize>,
+        /// Keep each source's markdown body
+        #[arg(long)]
+        include_full_markdown: bool,
+        /// Emit one JSON document on stdout
+        #[arg(long)]
+        json: bool,
+    },
     /// Watch URLs for changes: add, list, run, pause, resume, rm
     Watch {
         #[command(subcommand)]
@@ -669,6 +694,68 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
 
         Command::Cache { action } => run_cache(&config, action).await,
         Command::Watch { action } => run_watch(&config, action).await,
+
+        Command::Research {
+            question,
+            depth,
+            max_sources,
+            domains,
+            exclude_domains,
+            max_tokens_out,
+            include_full_markdown,
+            json,
+        } => {
+            let question = question.join(" ").trim().to_string();
+            let split = |raw: Option<String>| -> Vec<String> {
+                raw.map(|d| {
+                    d.split(',')
+                        .map(|s| s.trim().to_string())
+                        .filter(|s| !s.is_empty())
+                        .collect()
+                })
+                .unwrap_or_default()
+            };
+            let request = ferret_research::ResearchRequest {
+                question,
+                depth,
+                max_sources,
+                include_domains: split(domains),
+                exclude_domains: split(exclude_domains),
+                max_tokens_out,
+                include_full_markdown,
+            };
+            let fetcher = Fetcher::from_config(&config)?;
+            let search = build_search(&config);
+            match ferret_research::run(&request, &search, &fetcher, &config).await {
+                Ok(output) => {
+                    if json {
+                        print_json(&ferret_mcp::research_json(&output))?;
+                    } else {
+                        println!("{}", output.report);
+                        if output.sources.is_empty() {
+                            eprintln!("ferret: no sources");
+                        }
+                    }
+                    Ok(ExitCode::SUCCESS)
+                }
+                Err(refusal) => {
+                    if json {
+                        print_json(&serde_json::json!({
+                            "report": "",
+                            "citations": [],
+                            "sources": [],
+                            "sub_queries": [],
+                            "depth": request.depth.clone().unwrap_or_else(|| "standard".into()),
+                            "total_time_ms": 0,
+                            "sampling_supported": false,
+                            "error": refusal.reason,
+                        }))?;
+                    }
+                    eprintln!("ferret: {}", refusal.reason);
+                    Ok(ExitCode::from(EXIT_USAGE))
+                }
+            }
+        }
 
         Command::Tools { json } => {
             let catalogue = ferret_mcp::tool_catalogue();

@@ -22,6 +22,9 @@ thiserror = "2.0"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 sha2 = "0.10"
+# Research citation ids: `sha1(url#offset)` truncated to 12 hex chars, the reference's own
+# format, so an evidence item carries the same id in both implementations.
+sha1 = "0.10"
 
 tokio = { version = "1.54", features = ["rt-multi-thread", "macros", "time", "sync", "fs", "io-util"] }
 tokio-util = "0.7"
@@ -100,6 +103,7 @@ ferret-core = { path = "crates/ferret-core" }
 ferret-config = { path = "crates/ferret-config" }
 ferret-http = { path = "crates/ferret-http" }
 ferret-tls = { path = "crates/ferret-tls" }
+ferret-research = { path = "crates/ferret-research", version = "0.1.0" }
 ferret-store = { path = "crates/ferret-store" }
 ferret-search = { path = "crates/ferret-search" }
 ferret-fetch = { path = "crates/ferret-fetch" }

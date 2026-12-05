@@ -1,0 +1,448 @@
+{
+  "meta": {
+    "id": "r03-quick-comparison",
+    "tool": "research",
+    "args": [
+      "research",
+      "sqlite vs duckdb for analytics",
+      "--json",
+      "--depth",
+      "quick",
+      "--max-sources",
+      "6"
+    ],
+    "fixture": {
+      "id": "r03-quick-comparison",
+      "note": "a comparison question produces a Comparison section with quoted tradeoffs",
+      "question": "sqlite vs duckdb for analytics",
+      "args": [
+        "--depth",
+        "quick",
+        "--max-sources",
+        "6"
+      ]
+    },
+    "captured_at": "2026-12-05T13:41:09.308Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "wigolo_version": "0.3.5",
+    "duration_ms": 20480,
+    "exit_code": 0,
+    "timed_out": false,
+    "spawn_error": null,
+    "parse_error": null,
+    "stdout_bytes": 19008
+  },
+  "result": {
+    "report": "## sqlite vs duckdb for analytics — Research Brief\n\n**Summary (heuristic):** no substantive findings could be extracted from the sources.\n\n### Where Sources Agree\n- blocked network security [1] [2] _(medium confidence)_\n- security continue reddit [1] [2] _(medium confidence)_\n- reddit account developer [1] [2] _(medium confidence)_\n- developer token think [1] [2] _(medium confidence)_\n- blocked mistake file [1] [2] _(medium confidence)_\n- file ticket below [1] [2] _(medium confidence)_\n\n### Comparison\n**Comparing:** sqlite vs duckdb\n\n### Open Questions\n- Limited coverage for: \"sqlite vs duckdb for analytics\"\n- Limited coverage for: \"sqlite analytics features performance\"\n- Limited coverage for: \"duckdb analytics features performance\"\n\n### Sources\n1. BingQuizAnswers - Reddit — https://www.reddit.com/r/BingQuizAnswers/hot/\n2. BingHomepageQuiz - Reddit — https://www.reddit.com/r/BingHomepageQuiz/about/\n3. Seville Golf & Country Club | Premier Private Club in Phoenix, AZ — https://www.invitedclubs.com/clubs/seville-golf-country-club\n4. Domino's Home Page - Domino's Pizza, Order Pizza Online for Delivery — https://www.dominos.com/en/pages/order/menu?#!/menu/category/viewall/\n5. Pizza Delivery & Carryout in Dallas, Texas| Domino's Pizza — https://pizza.dominos.com/texas/dallas",
+    "citations": [
+      {
+        "index": 1,
+        "url": "https://www.reddit.com/r/BingQuizAnswers/hot/",
+        "title": "BingQuizAnswers - Reddit",
+        "snippet": "You've been blocked by network security. To continue, log in to your Reddit account or use your developer token If you think you've been blocked by mistake, file a ticket below and we'll look into it."
+      },
+      {
+        "index": 2,
+        "url": "https://www.reddit.com/r/BingHomepageQuiz/about/",
+        "title": "BingHomepageQuiz - Reddit",
+        "snippet": "You've been blocked by network security. To continue, log in to your Reddit account or use your developer token If you think you've been blocked by mistake, file a ticket below and we'll look into it."
+      },
+      {
+        "index": 3,
+        "url": "https://www.invitedclubs.com/clubs/seville-golf-country-club",
+        "title": "Seville Golf & Country Club | Premier Private Club in Phoenix, AZ",
+        "snippet": "## A New Chapter at Seville The Sports Club transformation is complete, bringing new energy to life at Seville. With upgraded fitness, recovery, racquets, aquatics, dining, family activity, and golf a"
+      },
+      {
+        "index": 4,
+        "url": "https://www.dominos.com/en/pages/order/menu?#!/menu/category/viewall/",
+        "title": "Domino's Home Page - Domino's Pizza, Order Pizza Online for Delivery",
+        "snippet": "## Discover The World Of Domino's ### North America * Canada\n* Mexico\n* United States ### Latin America and Caribbean * Aruba\n* Bahamas\n* Brasil\n* Cayman Islands\n* Chile\n* Colombia\n* Dominican Republi"
+      }
+    ],
+    "sources": [
+      {
+        "url": "https://www.reddit.com/r/BingQuizAnswers/hot/",
+        "title": "BingQuizAnswers - Reddit",
+        "markdown_content": "",
+        "relevance_score": -11.397377967834473,
+        "fetched": true,
+        "content_completeness": {
+          "level": "partial",
+          "reason": "thin_content",
+          "settled_by": "budget"
+        }
+      },
+      {
+        "url": "https://www.reddit.com/r/BingHomepageQuiz/about/",
+        "title": "BingHomepageQuiz - Reddit",
+        "markdown_content": "",
+        "relevance_score": -11.445879936218262,
+        "fetched": true,
+        "content_completeness": {
+          "level": "partial",
+          "reason": "thin_content",
+          "settled_by": "budget"
+        }
+      },
+      {
+        "url": "https://www.invitedclubs.com/clubs/seville-golf-country-club",
+        "title": "Seville Golf & Country Club | Premier Private Club in Phoenix, AZ",
+        "markdown_content": "",
+        "relevance_score": -11.452311515808105,
+        "fetched": true
+      },
+      {
+        "url": "https://www.dominos.com/en/pages/order/menu?#!/menu/category/viewall/",
+        "title": "Domino's Home Page - Domino's Pizza, Order Pizza Online for Delivery",
+        "markdown_content": "",
+        "relevance_score": -11.464200973510742,
+        "fetched": true
+      },
+      {
+        "url": "https://pizza.dominos.com/texas/dallas",
+        "title": "Pizza Delivery & Carryout in Dallas, Texas| Domino's Pizza",
+        "markdown_content": "",
+        "relevance_score": -11.466468811035156,
+        "fetched": false,
+        "fetch_error": "Cannot read properties of null (reading '@type')"
+      }
+    ],
+    "sub_queries": [
+      "sqlite vs duckdb for analytics",
+      "sqlite analytics features performance",
+      "duckdb analytics features performance"
+    ],
+    "depth": "quick",
+    "total_time_ms": 14463,
+    "sampling_supported": false,
+    "brief": {
+      "topics": [
+        "sqlite vs duckdb for analytics",
+        "sqlite analytics features performance",
+        "duckdb analytics features performance"
+      ],
+      "highlights": [
+        {
+          "text": "A membership rooted in community and shared experiences",
+          "source_index": 3,
+          "relevance_score": -11.32194709777832,
+          "source_url": "https://www.invitedclubs.com/clubs/seville-golf-country-club",
+          "source_title": "Seville Golf & Country Club | Premier Private Club in Phoenix, AZ",
+          "section_heading": "Join Seville",
+          "source_span": {
+            "start": 2547,
+            "end": 2602
+          }
+        },
+        {
+          "text": "Life at Seville goes well beyond the fairways. Whether it’s competitive golf, relaxed social play, family traditions, or wellness activities, the Club offers something for every stage of life. Members connect through shared experiences, from events and instruction to fitness and youth programs, building friendships, confidence, and memories that make Seville feel like home.",
+          "source_index": 3,
+          "relevance_score": -11.34984302520752,
+          "source_url": "https://www.invitedclubs.com/clubs/seville-golf-country-club",
+          "source_title": "Seville Golf & Country Club | Premier Private Club in Phoenix, AZ",
+          "section_heading": "Life at Seville Golf & Country Club",
+          "source_span": {
+            "start": 1919,
+            "end": 2295
+          }
+        },
+        {
+          "text": "The Sports Zone features a 10,000-square-foot turf field for soccer, lacrosse, dodgeball, and more, plus a batting cage and outdoor boxing area. Racquet court renovations are complete, with 2 resurfaced tennis courts and 6 resurfaced pickleball courts now open for play. Members can also enjoy four pools for fitness, fun, and time together at the Club.",
+          "source_index": 3,
+          "relevance_score": -11.3543701171875,
+          "source_url": "https://www.invitedclubs.com/clubs/seville-golf-country-club",
+          "source_title": "Seville Golf & Country Club | Premier Private Club in Phoenix, AZ",
+          "section_heading": "Tennis, Pickleball, Fitness & Aquatics in Gilbert, AZ",
+          "source_span": {
+            "start": 1217,
+            "end": 1570
+          }
+        },
+        {
+          "text": "The Sports Club transformation is complete, bringing new energy to life at Seville. With upgraded fitness, recovery, racquets, aquatics, dining, family activity, and golf all in one place, the Club now gives Members more ways to make Seville part of their everyday routine.",
+          "source_index": 3,
+          "relevance_score": -11.357832908630371,
+          "source_url": "https://www.invitedclubs.com/clubs/seville-golf-country-club",
+          "source_title": "Seville Golf & Country Club | Premier Private Club in Phoenix, AZ",
+          "section_heading": "A New Chapter at Seville",
+          "source_span": {
+            "start": 29,
+            "end": 302
+          }
+        },
+        {
+          "text": "Membership isn’t just access. It’s shared memories — year after year.",
+          "source_index": 3,
+          "relevance_score": -11.361067771911621,
+          "source_url": "https://www.invitedclubs.com/clubs/seville-golf-country-club",
+          "source_title": "Seville Golf & Country Club | Premier Private Club in Phoenix, AZ",
+          "section_heading": "Where Families Build Traditions",
+          "source_span": {
+            "start": 1808,
+            "end": 1877
+          }
+        },
+        {
+          "text": "Seville’s transformed Sports Club brings fitness, racquets, aquatics, recovery, and family activity together in one private club setting. Members can train with new Technogym equipment, enjoy Pilates reformer sessions, recharge in the recovery room, play tennis and pickleball, swim, and make the Club part of their everyday routine.",
+          "source_index": 3,
+          "relevance_score": -11.375335693359375,
+          "source_url": "https://www.invitedclubs.com/clubs/seville-golf-country-club",
+          "source_title": "Seville Golf & Country Club | Premier Private Club in Phoenix, AZ",
+          "section_heading": "Tennis, Pickleball, Fitness & Aquatics in Gilbert, AZ",
+          "source_span": {
+            "start": 882,
+            "end": 1215
+          }
+        },
+        {
+          "text": "Seville Golf and Country Club is home to one of the most respected private golf courses in Phoenix, Arizona. Putting surfaces are consistently ranked among the state's best, and the signature 17th hole island green recognised as one of Arizona's most photographed. Every round plays differently. Every skill level finds its match.",
+          "source_index": 3,
+          "relevance_score": -11.391550064086914,
+          "source_url": "https://www.invitedclubs.com/clubs/seville-golf-country-club",
+          "source_title": "Seville Golf & Country Club | Premier Private Club in Phoenix, AZ",
+          "section_heading": "Championship Golf",
+          "source_span": {
+            "start": 326,
+            "end": 656
+          }
+        },
+        {
+          "text": "Summer camps. Junior golf clinics. Family swim days. Movie nights under the stars.",
+          "source_index": 3,
+          "relevance_score": -11.43879508972168,
+          "source_url": "https://www.invitedclubs.com/clubs/seville-golf-country-club",
+          "source_title": "Seville Golf & Country Club | Premier Private Club in Phoenix, AZ",
+          "section_heading": "Where Families Build Traditions",
+          "source_span": {
+            "start": 1608,
+            "end": 1690
+          }
+        },
+        {
+          "text": "*   [Austria](http://www.dominos.at/)\n*   [Belarus](http://www.dominos.by/)\n*   [Belgium](http://www.dominospizza.be/)\n*   [Bulgaria](http://www.dominos.bg/)\n*   [Croatia](http://www.dominos.hr/)\n*   [Cyprus](http://www.dominos.com.cy/)\n*   [Czech Republic](http://www.dominospizza.cz/)\n*   [Denmark](http://www.dominos.dk/)\n*   [Estonia](http://dominospizza.ee/)\n*   [France](http://www.dominos.fr/)\n*   [Germany](http://www.dominos.de/)\n*   [Greece](http://www.dominos.gr/)\n*   [Iceland](http://www",
+          "source_index": 4,
+          "relevance_score": -11.442227363586426,
+          "source_url": "https://www.dominos.com/en/pages/order/menu?#!/menu/category/viewall/",
+          "source_title": "Domino's Home Page - Domino's Pizza, Order Pizza Online for Delivery",
+          "section_heading": "Europe",
+          "source_span": {
+            "start": 1236,
+            "end": 1736
+          }
+        },
+        {
+          "text": "*   [Aruba](http://www.dominosaruba.com/)\n*   [Bahamas](http://dominos242.com/)\n*   [Brasil](http://www.dominos.com.br/)\n*   [Cayman Islands](http://www.dominos.ky/)\n*   [Chile](http://www.dominospizza.cl/)\n*   [Colombia](http://www.dominos.com.co/)\n*   [Dominican Republic](http://dominos.com.do/)\n*   [Ecuador](http://www.dominos.ec/)\n*   [El Salvador](http://www.dominos.com.sv/)\n*   [Guatemala](http://www.dominos.com.gt/)\n*   [Haiti](http://www.dominoshaiti.com/)\n*   [Honduras](http://www.domin",
+          "source_index": 4,
+          "relevance_score": -11.4507417678833,
+          "source_url": "https://www.dominos.com/en/pages/order/menu?#!/menu/category/viewall/",
+          "source_title": "Domino's Home Page - Domino's Pizza, Order Pizza Online for Delivery",
+          "section_heading": "Latin America and Caribbean",
+          "source_span": {
+            "start": 240,
+            "end": 740
+          }
+        },
+        {
+          "text": "A glass raised in the fireside lounge. Dancing on the terrace under an open Arizona sky. Your celebration becomes more than an event, it becomes a story your guests carry home.",
+          "source_index": 3,
+          "relevance_score": -11.46594524383545,
+          "source_url": "https://www.invitedclubs.com/clubs/seville-golf-country-club",
+          "source_title": "Seville Golf & Country Club | Premier Private Club in Phoenix, AZ",
+          "section_heading": "Private Events at Seville",
+          "source_span": {
+            "start": 2327,
+            "end": 2503
+          }
+        },
+        {
+          "text": "This is where your kids grow up.  \nWhere they learn the game.  \nWhere they make friends they’ll see every weekend.",
+          "source_index": 3,
+          "relevance_score": -11.477084159851074,
+          "source_url": "https://www.invitedclubs.com/clubs/seville-golf-country-club",
+          "source_title": "Seville Golf & Country Club | Premier Private Club in Phoenix, AZ",
+          "section_heading": "Where Families Build Traditions",
+          "source_span": {
+            "start": 1692,
+            "end": 1806
+          }
+        }
+      ],
+      "key_findings": [],
+      "key_finding_sources": [],
+      "per_source_char_cap": 3000,
+      "total_sources_char_cap": 40000,
+      "sections": {
+        "overview": {
+          "key_findings": [],
+          "cross_references": [
+            {
+              "finding": "blocked network security",
+              "source_indices": [
+                0,
+                1
+              ],
+              "confidence": "medium"
+            },
+            {
+              "finding": "security continue reddit",
+              "source_indices": [
+                0,
+                1
+              ],
+              "confidence": "medium"
+            },
+            {
+              "finding": "reddit account developer",
+              "source_indices": [
+                0,
+                1
+              ],
+              "confidence": "medium"
+            },
+            {
+              "finding": "developer token think",
+              "source_indices": [
+                0,
+                1
+              ],
+              "confidence": "medium"
+            },
+            {
+              "finding": "blocked mistake file",
+              "source_indices": [
+                0,
+                1
+              ],
+              "confidence": "medium"
+            },
+            {
+              "finding": "file ticket below",
+              "source_indices": [
+                0,
+                1
+              ],
+              "confidence": "medium"
+            }
+          ]
+        },
+        "comparison": {
+          "entities": [
+            "sqlite",
+            "duckdb"
+          ],
+          "comparison_points": [],
+          "tradeoffs": []
+        },
+        "gaps": [
+          "Limited coverage for: \"sqlite vs duckdb for analytics\"",
+          "Limited coverage for: \"sqlite analytics features performance\"",
+          "Limited coverage for: \"duckdb analytics features performance\""
+        ]
+      },
+      "query_type": "comparison"
+    },
+    "rejected_sources": [
+      {
+        "url": "https://www.reddit.com/r/EveryDayBingQuiz/",
+        "reason": "negative-score",
+        "stage": "score-floor"
+      },
+      {
+        "url": "https://www.dominos.com/en",
+        "reason": "negative-score",
+        "stage": "score-floor"
+      },
+      {
+        "url": "https://pizza.dominos.com/texas",
+        "reason": "negative-score",
+        "stage": "score-floor"
+      },
+      {
+        "url": "https://www.invitedclubs.com/clubs/seville-golf-country-club/golf",
+        "reason": "negative-score",
+        "stage": "score-floor"
+      },
+      {
+        "url": "https://www.reddit.com/r/BingHomepageQuiz/top/",
+        "reason": "negative-score",
+        "stage": "score-floor"
+      },
+      {
+        "url": "https://www.golfnow.com/courses/1505760-seville-golf-and-country-club-details",
+        "reason": "negative-score",
+        "stage": "score-floor"
+      },
+      {
+        "url": "https://www.facebook.com/sevillegolfandcountryclub/",
+        "reason": "negative-score",
+        "stage": "score-floor"
+      }
+    ],
+    "evidence": [
+      {
+        "title": "BingQuizAnswers - Reddit",
+        "url": "https://www.reddit.com/r/BingQuizAnswers/hot/",
+        "section_heading": null,
+        "excerpt": "To continue, log in to your Reddit account or use your developer token  \n  \nIf you think you've been blocked by mistake, file a ticket below and we'll look into it.",
+        "score": -11.491679191589355,
+        "citation_id": "d7323f08f8ad",
+        "source_span": {
+          "start": 44,
+          "end": 208
+        }
+      },
+      {
+        "title": "BingHomepageQuiz - Reddit",
+        "url": "https://www.reddit.com/r/BingHomepageQuiz/about/",
+        "section_heading": null,
+        "excerpt": "To continue, log in to your Reddit account or use your developer token  \n  \nIf you think you've been blocked by mistake, file a ticket below and we'll look into it.",
+        "score": -11.491679191589355,
+        "citation_id": "1981a3297029",
+        "source_span": {
+          "start": 44,
+          "end": 208
+        }
+      },
+      {
+        "title": "Seville Golf & Country Club | Premier Private Club in Phoenix, AZ",
+        "url": "https://www.invitedclubs.com/clubs/seville-golf-country-club",
+        "section_heading": "Join Seville",
+        "excerpt": "A membership rooted in community and shared experiences",
+        "score": -11.32194709777832,
+        "citation_id": "607e49584b9e",
+        "source_span": {
+          "start": 2547,
+          "end": 2602
+        }
+      },
+      {
+        "title": "Domino's Home Page - Domino's Pizza, Order Pizza Online for Delivery",
+        "url": "https://www.dominos.com/en/pages/order/menu?#!/menu/category/viewall/",
+        "section_heading": "Europe",
+        "excerpt": "*   [Austria](http://www.dominos.at/)\n*   [Belarus](http://www.dominos.by/)\n*   [Belgium](http://www.dominospizza.be/)\n*   [Bulgaria](http://www.dominos.bg/)\n*   [Croatia](http://www.dominos.hr/)\n*   [Cyprus](http://www.dominos.com.cy/)\n*   [Czech Republic](http://www.dominospizza.cz/)\n*   [Denmark](http://www.dominos.dk/)\n*   [Estonia](http://dominospizza.ee/)\n*   [France](http://www.dominos.fr/)\n*   [Germany](http://www.dominos.de/)\n*   [Greece](http://www.dominos.gr/)\n*   [Iceland](http://www",
+        "score": -11.442227363586426,
+        "citation_id": "2b161b5205ef",
+        "source_span": {
+          "start": 1236,
+          "end": 1736
+        }
+      },
+      {
+        "title": "Pizza Delivery & Carryout in Dallas, Texas| Domino's Pizza",
+        "url": "https://pizza.dominos.com/texas/dallas",
+        "section_heading": null,
+        "excerpt": "Order pizza delivery or carryout from Domino's in Dallas, Texas. Find your nearest location, view hours, and start your order online.",
+        "score": -11.475593566894531,
+        "citation_id": "37823fae010c",
+        "source_span": {
+          "start": 0,
+          "end": 133
+        }
+      }
+    ],
+    "response_time_ms": 14672
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-05T13:40:50.221Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n{\"ts\":\"2026-12-05T13:40:50.222Z\",\"level\":\"info\",\"msg\":\"research request received\",\"module\":\"research\",\"data\":{\"question\":\"sqlite vs duckdb for analytics\",\"depth\":\"quick\",\"max_sources\":6}}\n{\"ts\":\"2026-12-05T13:40:50.222Z\",\"level\":\"info\",\"msg\":\"research pipeline started\",\"module\":\"research\",\"data\":{\"question\":\"sqlite vs duckdb for analytics\",\"depth\":\"quick\"}}\n{\"ts\":\"2026-12-05T13:40:50.223Z\",\"level\":\"info\",\"msg\":\"decomposition complete\",\"module\":\"research\",\"data\":{\"subQueryCount\":3,\"samplingUsed\":false,\"queryType\":\"comparison\"}}\n{\"ts\":\"2026-12-05T13:40:50.755Z\",\"level\":\"warn\",\"msg\":\"research engine search failed\",\"module\":\"research\",\"data\":{\"engine\":\"duckduckgo\",\"query\":\"duckdb analytics features performance\",\"error\":\"DDG returned 202 captcha challenge\"}}\n{\"ts\":\"2026-12-05T13:40:50.760Z\",\"level\":\"warn\",\"msg\":\"research engine search failed\",\"module\":\"research\",\"data\":{\"engine\":\"duckduckgo\",\"query\":\"sqlite vs duckdb for analytics\",\"error\":\"DDG returned 202 captcha challenge\"}}\n{\"ts\":\"2026-12-05T13:40:50.793Z\",\"level\":\"warn\",\"msg\":\"research engine search failed\",\"module\":\"research\",\"data\":{\"engine\":\"duckduckgo\",\"query\":\"sqlite analytics features performance\",\"error\":\"DDG returned 202 captcha challenge\"}}\n{\"ts\":\"2026-12-05T13:40:53.790Z\",\"level\":\"info\",\"msg\":\"search phase complete\",\"module\":\"research\",\"data\":{\"totalRaw\":12,\"engines\":[\"bing\"]}}\n{\"ts\":\"2026-12-05T13:40:53.861Z\",\"level\":\"info\",\"msg\":\"Loading rerank model\",\"module\":\"reranker\",\"data\":{\"modelId\":\"Xenova/ms-marco-MiniLM-L-6-v2\"}}\ndtype not specified for \"model\". Using the default dtype (fp32) for this device (cpu).\n{\"ts\":\"2026-12-05T13:40:54.194Z\",\"level\":\"info\",\"msg\":\"rerank provider ready\",\"module\":\"providers\",\"data\":{\"provider\":\"rerank\",\"impl\":\"transformers\",\"modelId\":\"Xenova/ms-marco-MiniLM-L-6-v2\"}}\n{\"ts\":\"2026-12-05T13:40:55.570Z\",\"level\":\"info\",\"msg\":\"anti-bot challenge: escalating to browser (tls tier disabled)\",\"module\":\"fetch\",\"data\":{\"url\":\"https://www.reddit.com/r/BingHomepageQuiz/about/\",\"domain\":\"www.reddit.com\",\"httpStatus\":403,\"signal\":\"status_403\"}}\n{\"ts\":\"2026-12-05T13:40:55.638Z\",\"level\":\"info\",\"msg\":\"extract provider ready\",\"module\":\"providers\",\"data\":{\"provider\":\"extract\",\"impl\":\"v1\"}}\n{\"ts\":\"2026-12-05T13:40:56.670Z\",\"level\":\"info\",\"msg\":\"anti-bot challenge: escalating to browser (tls tier disabled)\",\"module\":\"fetch\",\"data\":{\"url\":\"https://www.reddit.com/r/BingQuizAnswers/hot/\",\"domain\":\"www.reddit.com\",\"httpStatus\":403,\"signal\":\"status_403\"}}\n{\"ts\":\"2026-12-05T13:40:56.817Z\",\"level\":\"warn\",\"msg\":\"bot-protection challenge detected, polling to completion\",\"module\":\"fetch\",\"data\":{\"url\":\"https://www.reddit.com/r/BingHomepageQuiz/about/\",\"statusCode\":403,\"deadlineMs\":15000}}\n{\"ts\":\"2026-12-05T13:40:56.831Z\",\"level\":\"info\",\"msg\":\"bot-protection challenge auto-passed within completion window\",\"module\":\"fetch\",\"data\":{\"url\":\"https://www.reddit.com/r/BingHomepageQuiz/about/\"}}\n{\"ts\":\"2026-12-05T13:40:57.667Z\",\"level\":\"warn\",\"msg\":\"bot-protection challenge detected, polling to completion\",\"module\":\"fetch\",\"data\":{\"url\":\"https://www.reddit.com/r/BingQuizAnswers/hot/\",\"statusCode\":403,\"deadlineMs\":15000}}\n{\"ts\":\"2026-12-05T13:40:57.680Z\",\"level\":\"info\",\"msg\":\"bot-protection challenge auto-passed within completion window\",\"module\":\"fetch\",\"data\":{\"url\":\"https://www.reddit.com/r/BingQuizAnswers/hot/\"}}\n{\"ts\":\"2026-12-05T13:41:03.764Z\",\"level\":\"info\",\"msg\":\"fetch phase complete\",\"module\":\"research\",\"data\":{\"fetched\":4,\"failed\":1}}\n{\"ts\":\"2026-12-05T13:41:03.764Z\",\"level\":\"info\",\"msg\":\"synthesis complete\",\"module\":\"research\",\"data\":{\"samplingUsed\":false,\"reportLength\":1990}}\n{\"ts\":\"2026-12-05T13:41:04.180Z\",\"level\":\"error\",\"msg\":\"local synthesis request failed\",\"module\":\"research\",\"data\":{\"error\":\"{\\\"error\\\":{\\\"code\\\":401,\\\"message\\\":\\\"API key not valid. Please pass a valid API key.\\\",\\\"status\\\":\\\"UNAUTHENTICATED\\\",\\\"details\\\":[{\\\"@type\\\":\\\"type.googleapis.com/google.rpc.ErrorInfo\\\",\\\"reason\\\":\\\"ACCESS_TOKEN_TYPE_UNSUPPORTED\\\",\\\"metadata\\\":{\\\"method\\\":\\\"google.ai.generativelanguage.v1beta.GenerativeService.GenerateContent\\\",\\\"service\\\":\\\"generativelanguage.googleapis.com\\\"}}]}}\"}}\n{\"ts\":\"2026-12-05T13:41:04.180Z\",\"level\":\"warn\",\"msg\":\"local LLM synthesis failed; using heuristic fallback\",\"module\":\"research\",\"data\":{\"error\":\"{\\\"error\\\":{\\\"code\\\":401,\\\"message\\\":\\\"API key not valid. Please pass a valid API key.\\\",\\\"status\\\":\\\"UNAUTHENTICATED\\\",\\\"details\\\":[{\\\"@type\\\":\\\"type.googleapis.com/google.rpc.ErrorInfo\\\",\\\"reason\\\":\\\"ACCESS_TOKEN_TYPE_UNSUPPORTED\\\",\\\"metadata\\\":{\\\"method\\\":\\\"google.ai.generativelanguage.v1beta.GenerativeService.GenerateContent\\\",\\\"service\\\":\\\"generativelanguage.googleapis.com\\\"}}]}}\"}}\n{\"ts\":\"2026-12-05T13:41:04.922Z\",\"level\":\"info\",\"msg\":\"EmbeddingService shut down\",\"module\":\"embedding\"}\n"
+}

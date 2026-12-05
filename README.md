@@ -12,8 +12,8 @@ number, so the goal is stated in things that can be counted on both sides:
 
 | surface | reference | here | what is missing |
 |---|---|---|---|
-| MCP tools | 10 | **8** | `search`, `fetch`, `extract`, `crawl`, `diff`, `find-similar`, `cache`, `watch`; `research`, `agent` absent |
-| CLI commands | 30 | **10** | `mcp search fetch extract crawl diff tools config browser cache`; the one-shot tool verbs and the ops verbs (`doctor status verify tune warmup health init`) |
+| MCP tools | 10 | **9** | `search`, `fetch`, `extract`, `crawl`, `diff`, `find-similar`, `cache`, `watch`, `research`; `agent` absent |
+| CLI commands | 30 | **11** | `mcp search fetch extract crawl diff tools config browser cache watch research`; the one-shot tool verbs and the ops verbs (`doctor status verify tune warmup health init`) |
 | search input | `query: string \| string[]` | **both** | an array fans out and fuses |
 | search engines | 22 across 6 verticals | **22**, six verticals | complete; a default install dispatches the reference's default subset |
 | fetch rungs | `http → tls → browser` + `reddit_api`, plus a cache tier | **2 + cache** | the `tls` rung is declared and refuses (`tls_tier_unavailable`); `reddit_api` absent |
@@ -23,7 +23,7 @@ And parity has three layers, only two of which this egress can measure:
 
 | layer | judge | now |
 |---|---|---|
-| **shape** | Rust output satisfies every field/type/presence rule in `contracts/fields.md` | **119/119 captures** |
+| **shape** | Rust output satisfies every field/type/presence rule in `contracts/fields.md` | **126/126 captures** |
 | **degradation** | both binaries, same moment, same egress: same `status` / `reason` / empty-set behaviour | **13 of 19 fixtures agree**, 6 differ |
 | **ranking** | top-N URL overlap on a healthy SERP | deferred — no clean egress exists, not claimed |
 
@@ -53,6 +53,7 @@ m5-diff               ✓ `diff`: LCS engine, unified/hunks/summary, all 6 captu
 m5a-find-similar      ✓ `find-similar`: cache + web legs, fused, embeddings declared absent
 m6-cache              ✓ `cache`: four verbs, filtered reads, change detection, token budgets
 m6a-watch             ✓ `watch`: SSRF guard, job store, lazy scheduler, webhook delivery
+m7-research           ✓ `research`: decompose, gate, brief, render — no model claimed
 ```
 
 Eleven and a half thousand lines of Rust against the reference's eighty thousand
@@ -326,6 +327,39 @@ that a shared directory stays readable in both directions.
 Run offline: the store, the migrations, the URL normalizer and the timestamps all have
 unit tests, and `cargo test -p ferret-fetch --test cache -- --ignored` exercises the
 rung over a real page.
+
+### `research` returns evidence, and says it is not an answer
+
+```
+ferret research "what is a bloom filter" --depth quick
+```
+
+Four question shapes (comparison, how-to, concept, general) become sub-queries; the original
+phrasing always leads, because the templates rewrite the question and drop specific terms doing it.
+Results are merged **on URL** and re-ranked by how many engines independently vouched for a page —
+not by search's reciprocal-rank fusion, because "do the engines agree" and "what order were they in"
+are different questions.
+
+Then three gates, each of which reports what it dropped in `rejected_sources`: URL shape (a homepage
+or a SERP is not a source), the score floor (inert here — see below), and content that is *both*
+thin and off-topic. The content gate fails open: mediocre sources beat no sources.
+
+What comes back is a **brief**, not an essay — topics, a quoted highlight per source, one finding
+per source with its index, phrases two sources share, the gaps nobody covered. Every `[n]` resolves
+to a line in `### Sources` or is absent.
+
+**No language model is involved**, and the wire says so: `sampling_supported: false`. The
+reference's ladder is host-LLM sampling → local model → deterministic brief; this build has the
+third rung, which is what the reference produces for any MCP client without sampling.
+
+Two honest consequences:
+
+- **The score floor can never fire.** It rejects `score < 0`, which only a cross-encoder's logits
+  reach. Scores here are rank-derived. The reference's own keyless path behaves identically — it is
+  the reranker's absence, not a divergence.
+- **On this host the sources are junk in both implementations.** Every captured research run
+  returned location spam, because the engines answer a datacenter egress that way. Research is
+  where that hurts most: there is no off-query set test in this path, in either implementation.
 
 ### `watch` keeps a promise to look again
 
@@ -728,6 +762,7 @@ core is cheaper than the reverse.
 | 7a | `m5a-find-similar` | two of three legs, fused, embeddings declared absent | ✓ |
 | 7b | `m6-cache` | four verbs, filtered reads, change detection, token budgets | ✓ |
 | 7c | `m6a-watch` | SSRF guard, job store, lazy scheduler, webhook delivery | ✓ |
+| 8a | `m7-research` | decompose, gate, brief, render — no model claimed | ✓ |
 | 8 | `m6-research-agent` | `research`, `agent` | |
 | 9 | `m7-serve-ops` | REST `serve`, SSRF policy, scheduler, `doctor`/`status`/`verify`/`tune` | |
 

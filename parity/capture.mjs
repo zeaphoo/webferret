@@ -169,6 +169,12 @@ function buildSimilarArgs(entry) {
   return args;
 }
 
+function buildResearchArgs(entry) {
+  const args = ['research', entry.question, '--json'];
+  for (const extra of entry.args ?? []) args.push(extra);
+  return args;
+}
+
 function buildWatchArgs(entry) {
   return ['watch', ...(entry.args ?? []), '--json'];
 }
@@ -266,7 +272,7 @@ console.log(`data dir    : ${DATA_DIR}`);
 
 const tools =
   opts.tool === 'all'
-    ? ['search', 'fetch', 'extract', 'crawl', 'diff', 'find-similar', 'cache', 'watch']
+    ? ['search', 'fetch', 'extract', 'crawl', 'diff', 'find-similar', 'cache', 'watch', 'research']
     : [opts.tool];
 const summary = [];
 
@@ -280,6 +286,7 @@ for (const tool of tools) {
     'find-similar': 'similars',
     cache: 'caches',
     watch: 'watches',
+    research: 'researches',
   }[tool];
   const fixturePath = join(HERE, 'fixtures', `${fixtureName}.json`);
   const fixtures = JSON.parse(readFileSync(fixturePath, 'utf8'));
@@ -291,7 +298,8 @@ for (const tool of tools) {
     fixtures.diffs ??
     fixtures.similars ??
     fixtures.caches ??
-    fixtures.watches;
+    fixtures.watches ??
+    fixtures.researches;
   const outDir = join(HERE, 'golden', tool);
   mkdirSync(outDir, { recursive: true });
 
@@ -322,7 +330,9 @@ for (const tool of tools) {
                   ? buildCacheArgs(item)
                   : tool === 'watch'
                     ? buildWatchArgs(item)
-                    : buildFetchArgs(item, opts.fresh);
+                    : tool === 'research'
+                      ? buildResearchArgs(item)
+                      : buildFetchArgs(item, opts.fresh);
     const capture = runCapture(
       entry,
       args,

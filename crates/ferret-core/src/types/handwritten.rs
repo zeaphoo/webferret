@@ -53,3 +53,32 @@ pub struct ImageItem {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub title: Option<String>,
 }
+
+/// One gap a research brief reports.
+///
+/// Two shapes on the wire, with no discriminator: a sentence about a question the sources did
+/// not answer (`Limited coverage for: "…"`), or a named entity no sub-query was planned for. An
+/// untagged enum reads both; a struct would reject one of them, and a `Vec<String>` would lose
+/// the entity's reason.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(untagged)]
+pub enum ResearchGap {
+    Text(String),
+    Entity { entity: String, reason: String },
+}
+
+/// One quoted comparison sentence from a research source.
+///
+/// Hand-written, not capture-derived: the comparison section appears in one capture and both of
+/// its arrays are empty there, because the reference's own search returned decoy pages for that
+/// question and nothing in them paired an entity with a comparison term. The shape below is the
+/// reference's `ComparisonTradeoff`, and the port produces it on real sources.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct ComparisonTradeoff {
+    /// The sentence, quoted from the source.
+    pub text: String,
+    /// 0-based index into the output `sources` array.
+    pub source_index: i64,
+    /// The comparison keyword that made the sentence a tradeoff.
+    pub term: String,
+}

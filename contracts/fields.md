@@ -324,3 +324,77 @@ top of this file.
 | `jobs[].status` | string | 100% | active |
 | `jobs[].url` | string | 100% | https://example.com/watch-me |
 | `notice` | string | 38% | jobs run while `wigolo serve` (or an MCP session) is active |
+### research
+
+Captured runs: 7. Presence is measured against the
+parent's instance count, not against the run count — see the model note at the
+top of this file.
+
+| path | type | presence | sample |
+|---|---|---|---|
+| `brief` | object | 100% |  |
+| `brief.highlights` | array \| object | 100% |  |
+| `brief.highlights[].relevance_score` | number | 100% | -11.459182739257812 |
+| `brief.highlights[].section_heading` | null \| string | 100% | Low Intensity Workout Videos |
+| `brief.highlights[].source_index` | integer | 100% | 1 |
+| `brief.highlights[].source_span` | object | 100% |  |
+| `brief.highlights[].source_span.end` | integer | 100% | 2375 |
+| `brief.highlights[].source_span.start` | integer | 100% | 2285 |
+| `brief.highlights[].source_title` | string | 100% | Workout Videos - Free Home Workout Videos for All Fitness Levels and Goals |
+| `brief.highlights[].source_url` | string | 100% | https://justfit.app/videos |
+| `brief.highlights[].text` | string | 100% | ![chevron](https://justfit.app/img/chevron.png)](https://justfit.app/videos/low-intensity) |
+| `brief.key_finding_sources` | array | 100% |  |
+| `brief.key_findings` | array | 100% |  |
+| `brief.per_source_char_cap` | integer | 100% | 3000 |
+| `brief.query_type` | string | 100% | concept |
+| `brief.sections` | object | 100% |  |
+| `brief.sections.comparison` | object | 40% |  |
+| `brief.sections.comparison.comparison_points` | array | 100% |  |
+| `brief.sections.comparison.entities` | array \| string | 100% | sqlite |
+| `brief.sections.comparison.tradeoffs` | array | 100% |  |
+| `brief.sections.gaps` | array \| string | 100% | Limited coverage for: "what is the postgres visibility map" |
+| `brief.sections.overview` | object | 100% |  |
+| `brief.sections.overview.cross_references` | array \| object | 100% |  |
+| `brief.sections.overview.cross_references[].confidence` | string | 100% | medium |
+| `brief.sections.overview.cross_references[].finding` | string | 100% | blocked network security |
+| `brief.sections.overview.cross_references[].source_indices` | array \| integer | 100% | 0 |
+| `brief.sections.overview.key_findings` | array | 100% |  |
+| `brief.topics` | array \| string | 100% | what is the postgres visibility map |
+| `brief.total_sources_char_cap` | integer | 100% | 40000 |
+| `citations` | array \| object | 100% |  |
+| `citations[].index` | integer | 100% | 1 |
+| `citations[].snippet` | string | 100% | The JSON.parse() static method parses a JSON string, constructing the JavaScript value or… |
+| `citations[].title` | string | 100% | JSON.parse() |
+| `citations[].url` | string | 100% | https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON/par… |
+| `depth` | string | 100% | quick |
+| `error` | string | 29% | Upstream returned HTTP 404 |
+| `evidence` | array \| object | 71% |  |
+| `evidence[].citation_id` | string | 100% | e45760b8112a |
+| `evidence[].excerpt` | string | 100% | I have the JSON data below and I need to parse it using Rust. Using serde, I can access s… |
+| `evidence[].score` | number | 100% | 7.762514114379883 |
+| `evidence[].section_heading` | null \| string | 100% | null |
+| `evidence[].source_span` | object | 100% |  |
+| `evidence[].source_span.end` | integer | 100% | 200 |
+| `evidence[].source_span.start` | integer | 100% | 0 |
+| `evidence[].title` | string | 100% | How to filter a multidimensional array in Rust? |
+| `evidence[].url` | string | 100% | https://stackoverflow.com/questions/78130637/how-to-filter-a-multidimensional-array-in-ru… |
+| `rejected_sources` | array \| object | 57% |  |
+| `rejected_sources[].reason` | string | 100% | negative-score |
+| `rejected_sources[].stage` | string | 100% | score-floor |
+| `rejected_sources[].url` | string | 100% | https://pro.portland.gov/ |
+| `report` | string | 100% | ## what is the postgres visibility map — Research Brief **Summary (heuristic):** no subst… |
+| `response_time_ms` | integer | 71% | 873 |
+| `sampling_supported` | boolean | 100% | false |
+| `sources` | array \| object | 100% |  |
+| `sources[].content_completeness` | object | 18% |  |
+| `sources[].content_completeness.level` | string | 100% | partial |
+| `sources[].content_completeness.reason` | string | 100% | thin_content |
+| `sources[].content_completeness.settled_by` | string | 100% | budget |
+| `sources[].fetch_error` | string | 64% | fetch timeout |
+| `sources[].fetched` | boolean | 100% | true |
+| `sources[].markdown_content` | string | 100% |  |
+| `sources[].relevance_score` | number | 100% | -11.452618598937988 |
+| `sources[].title` | string | 100% | Workout Videos - Free Home Workout Videos for All Fitness Levels and Goals |
+| `sources[].url` | string | 100% | https://justfit.app/videos |
+| `sub_queries` | array \| string | 100% | what is the postgres visibility map |
+| `total_time_ms` | integer | 100% | 873 |

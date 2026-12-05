@@ -36,7 +36,7 @@ context: |
 
   Stage ledger (keep this current; it is the first thing a new change reads)
   --------------------------------------------------------------------------
-    ✓ establish-contracts    contract captured, generated, guarded; 119/119 shape
+    ✓ establish-contracts    contract captured, generated, guarded; 126/126 shape
     ✓ m0-search-fetch-surfaces  search + fetch end to end, managed browser, MCP, CLI
     ✓ m1-engine-sessions     engine transport; ACCEPTANCE UNMET — negative result
                              recorded in that change's design.md, not tuned away
@@ -54,9 +54,10 @@ context: |
     ✓ m5a-find-similar       two of three legs, fused; embeddings declared absent
     ✓ m6-cache               four verbs, filtered reads, change detection, token budgets
     ✓ m6a-watch              SSRF guard, job store, lazy scheduler, webhook delivery
-    → m7-research-agent      `research` and `agent`; both need an LLM, both must name
-                             what they do without one
-      m8-serve-ops           REST serve, SSRF policy, doctor/status/verify
+    ✓ m7-research            decompose, gate, brief, render; no model claimed
+    → m8-agent               the last tool: a planner/executor loop. Needs a model, so
+                             the keyless answer has to be "no" said usefully
+      m9-serve-ops           REST serve, SSRF policy, doctor/status/verify
 
   Ordering principle: the unmeasured thing moves up. Storage precedes more search
   engines not because the gap is larger but because nine remaining behaviours are
@@ -70,6 +71,9 @@ context: |
     receiving decoy SERPs where the port gets real results (its own telemetry shows
     it dropping 7-10 raw results as off_query). Do not "fix" that by reproducing its
     failure, and do not treat the old 15/19 target as live.
+  - `research` has no LLM: the report is a deterministic brief and `sampling_supported`
+    is false. Do not describe it as synthesis. Its sources on this host are decoys in
+    both implementations, so no ranking claim is made for it.
   - Token budgets are counted with `magi-tokenizer`'s cl100k, not `gpt-tokenizer`'s:
     measured one token apart in 42 on the same body, so `max_tokens_out` can cut one
     token earlier. Recorded in `m6-cache`; the budget is still an upper bound.

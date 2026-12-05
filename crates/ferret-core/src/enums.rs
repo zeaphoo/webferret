@@ -115,6 +115,109 @@ pub enum FetchMethod {
     RedditApi,
 }
 
+/// How deep a research call goes.
+///
+/// Also the input's `depth` field: the reference's schema declares the same three values on the
+/// way in and reports the resolved one on the way out, and `depth` is surveyed as a closed set by
+/// the contract.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum ResearchDepth {
+    Quick,
+    #[default]
+    Standard,
+    Comprehensive,
+}
+
+impl ResearchDepth {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Quick => "quick",
+            Self::Standard => "standard",
+            Self::Comprehensive => "comprehensive",
+        }
+    }
+}
+
+/// What kind of question a research call was asked.
+///
+/// The capture proves `concept`, `how-to` and `comparison`; `general` is the fallback for
+/// everything else and appears only when the decomposition found no template to apply.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "kebab-case")]
+#[non_exhaustive]
+pub enum ResearchQueryType {
+    Comparison,
+    /// `how-to` on the wire: the reference's own tag, with a hyphen, not `how_to`.
+    HowTo,
+    Concept,
+    #[default]
+    General,
+}
+
+/// Why a research candidate was dropped.
+///
+/// `ShellContent` comes from the fetch's own verdict, the rest from the three gates. Listed in
+/// full because a caller filtering the audit trail branches on these strings.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "kebab-case")]
+#[non_exhaustive]
+pub enum SourceRejectReason {
+    Homepage,
+    Serp,
+    SocialPromo,
+    LowContent,
+    LowOverlap,
+    NegativeScore,
+    ShellContent,
+}
+
+impl SourceRejectReason {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Homepage => "homepage",
+            Self::Serp => "serp",
+            Self::SocialPromo => "social-promo",
+            Self::LowContent => "low-content",
+            Self::LowOverlap => "low-overlap",
+            Self::NegativeScore => "negative-score",
+            Self::ShellContent => "shell-content",
+        }
+    }
+}
+
+/// Which gate dropped it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "kebab-case")]
+#[non_exhaustive]
+pub enum SourceRejectStage {
+    UrlShape,
+    ContentGate,
+    ScoreFloor,
+    ShellContent,
+}
+
+impl SourceRejectStage {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::UrlShape => "url-shape",
+            Self::ContentGate => "content-gate",
+            Self::ScoreFloor => "score-floor",
+            Self::ShellContent => "shell-content",
+        }
+    }
+}
+
+/// How sure a cross-reference is: two sources agreeing, or three or more.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum ResearchConfidence {
+    High,
+    Medium,
+}
+
 /// Where a watched URL stands.
 ///
 /// The capture proves `active` and `paused`. `errored` is source-derived from the
@@ -174,6 +277,12 @@ pub enum ContentLevel {
     /// Some content, but the page looked like an unrendered shell.
     Partial,
     Full,
+    /// The page's frame arrived and its content never did.
+    ///
+    /// Source-derived: the captures never produced one, because a capture only happens when a
+    /// page settles. The variant exists so a row written by the reference round-trips, and
+    /// because `research` excludes shells from its sources by name.
+    Shell,
 }
 
 /// Why a completeness level was assigned.

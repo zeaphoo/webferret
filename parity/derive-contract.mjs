@@ -48,7 +48,7 @@ const CONTRACTS = join(ROOT, 'contracts');
 const CHECK = process.argv.includes('--check');
 const OUT = CHECK ? mkdtempSync(join(tmpdir(), 'ferret-contract-')) : CONTRACTS;
 
-const TOOLS = ['search', 'fetch', 'extract', 'crawl', 'diff', 'find-similar', 'cache', 'watch'];
+const TOOLS = ['search', 'fetch', 'extract', 'crawl', 'diff', 'find-similar', 'cache', 'watch', 'research'];
 
 // ---------------------------------------------------------------- walk
 
@@ -207,9 +207,50 @@ function loadGolden(tool) {
   return out;
 }
 
+/**
+ * Refuse to derive a contract from an incomplete capture set.
+ *
+ * Found the hard way while adding `research`: the fixtures listed eight questions, five had been
+ * captured, and the inventory described `brief.sections.comparison` as absent entirely and
+ * `sources[].content_completeness` as missing. The generated types were narrower than the wire and
+ * nothing said so. A capture directory holding fewer results than its fixture file lists is a
+ * half-finished run, not an input.
+ */
+function assertCaptureComplete(tools) {
+  const fixtureKey = {
+    search: 'queries',
+    fetch: 'urls',
+    extract: 'extracts',
+    crawl: 'crawls',
+    diff: 'diffs',
+    'find-similar': 'similars',
+    cache: 'caches',
+    watch: 'watches',
+    research: 'researches',
+  };
+  const missing = [];
+  for (const tool of tools) {
+    const key = fixtureKey[tool];
+    const fixtures = JSON.parse(readFileSync(join(HERE, 'fixtures', `${key}.json`), 'utf8'));
+    for (const item of fixtures[key] ?? []) {
+      if (!existsSync(join(HERE, 'golden', tool, `${item.id}.json`))) {
+        missing.push(`${tool}/${item.id}`);
+      }
+    }
+  }
+  if (missing.length > 0) {
+    console.error(`refusing to derive a contract: ${missing.length} fixture(s) not captured`);
+    for (const id of missing.slice(0, 20)) console.error(`  ${id}`);
+    console.error('capture them first: node parity/capture.mjs --tool <tool>');
+    process.exit(1);
+  }
+}
+
 // ---------------------------------------------------------------- analyze
 
 const toolRuns = {};
+assertCaptureComplete(TOOLS);
+
 const accs = {};
 
 for (const tool of TOOLS) {

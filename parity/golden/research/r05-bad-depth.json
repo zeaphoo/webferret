@@ -1,0 +1,43 @@
+{
+  "meta": {
+    "id": "r05-bad-depth",
+    "tool": "research",
+    "args": [
+      "research",
+      "what is rust",
+      "--json",
+      "--depth",
+      "deep"
+    ],
+    "fixture": {
+      "id": "r05-bad-depth",
+      "note": "an unknown depth is refused, naming the three that exist",
+      "question": "what is rust",
+      "args": [
+        "--depth",
+        "deep"
+      ]
+    },
+    "captured_at": "2026-12-05T13:06:52.341Z",
+    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
+    "wigolo_version": "0.3.5",
+    "duration_ms": 1657,
+    "exit_code": 1,
+    "timed_out": false,
+    "spawn_error": null,
+    "parse_error": null,
+    "stdout_bytes": 237
+  },
+  "result": {
+    "report": "",
+    "citations": [],
+    "sources": [],
+    "sub_queries": [],
+    "depth": "standard",
+    "total_time_ms": 0,
+    "sampling_supported": false,
+    "error": "--depth: 'deep' is not valid (allowed: quick, standard, comprehensive)"
+  },
+  "raw_stdout": null,
+  "stderr_tail": "{\"ts\":\"2026-12-05T13:06:52.270Z\",\"level\":\"info\",\"msg\":\"multi-browser pool initialized\",\"module\":\"fetch\",\"data\":{\"types\":[\"chromium\"],\"strategy\":\"round-robin\"}}\n"
+}

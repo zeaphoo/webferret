@@ -945,6 +945,7 @@ dependencies = [
  "ferret-fetch",
  "ferret-http",
  "ferret-mcp",
+ "ferret-research",
  "ferret-search",
  "ferret-store",
  "ferret-tls",
@@ -1027,6 +1028,7 @@ dependencies = [
  "ferret-config",
  "ferret-core",
  "ferret-fetch",
+ "ferret-research",
  "ferret-search",
  "ferret-store",
  "rmcp",
@@ -1045,6 +1047,25 @@ dependencies = [
  "ferret-core",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "ferret-research"
+version = "0.1.0"
+dependencies = [
+ "ferret-config",
+ "ferret-core",
+ "ferret-fetch",
+ "ferret-search",
+ "ferret-store",
+ "futures-util",
+ "regex",
+ "serde",
+ "serde_json",
+ "sha1 0.10.7",
+ "tokio",
+ "tracing",
+ "url",
 ]
 
 [[package]]
