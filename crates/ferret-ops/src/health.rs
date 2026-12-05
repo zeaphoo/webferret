@@ -28,6 +28,7 @@ use ferret_config::Config;
 
 /// The report a daemon serves and `ferret health` prints.
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[serde(rename_all = "snake_case")]
 pub struct HealthReport {
     pub status: &'static str,
     pub searxng: &'static str,

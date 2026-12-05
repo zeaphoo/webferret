@@ -13,7 +13,8 @@ number, so the goal is stated in things that can be counted on both sides:
 | surface | reference | here | what is missing |
 |---|---|---|---|
 | MCP tools | 10 | **10** | complete: `search`, `fetch`, `extract`, `crawl`, `diff`, `find-similar`, `cache`, `watch`, `research`, `agent` |
-| CLI commands | 30 | **16** | `mcp search fetch extract crawl diff tools config browser cache watch research agent doctor status verify health`; missing: `serve init uninstall warmup tune plugin skills auth shutdown daemon` |
+| CLI commands | 30 | **17** | `mcp serve search fetch extract crawl diff tools config browser cache watch research agent doctor status verify health`; missing: `init uninstall warmup tune plugin skills auth shutdown daemon` |
+| transports | stdio MCP + REST + StreamableHTTP + SSE | **stdio MCP + REST** | `/mcp` and `/sse` are documented 404s: stdio is this build's MCP transport |
 | search input | `query: string \| string[]` | **both** | an array fans out and fuses |
 | search engines | 22 across 6 verticals | **22**, six verticals | complete; a default install dispatches the reference's default subset |
 | fetch rungs | `http → tls → browser` + `reddit_api`, plus a cache tier | **2 + cache** | the `tls` rung is declared and refuses (`tls_tier_unavailable`); `reddit_api` absent |
@@ -56,6 +57,7 @@ m6a-watch             ✓ `watch`: SSRF guard, job store, lazy scheduler, webhoo
 m7-research           ✓ `research`: decompose, gate, brief, render — no model claimed
 m8-agent              ✓ `agent`: plan, gather, quote, and say no model was involved
 m9-ops-verbs          ✓ `status`/`health`/`doctor`/`verify`, and the SSRF guard `fetch` was missing
+m9a-rest-serve        ✓ `ferret serve`: the ten tools over REST, one handler behind both surfaces
 ```
 
 Twelve thousand lines of Rust against the reference's eighty thousand
@@ -393,6 +395,35 @@ Three refusals worth knowing, all of them deliberate:
   `anthropic_tags` would misreport which style you received.
 - **`max_pages` over 100** is refused, not clamped: if you asked for 500 you should learn you got
   three.
+
+### `ferret serve` puts the same ten tools on a port
+
+```
+ferret serve --port 0            # prints the URL it bound
+curl -s localhost:PORT/v1/tools | jq
+curl -s -XPOST localhost:PORT/v1/diff -d '{"old":{"markdown":"a\nb"},"new":{"markdown":"a\nB"}}'
+```
+
+REST only. `/mcp` and `/sse` are 404s that say so, at the route and in the startup log — this build's
+MCP transport is stdio, and a route answering a *different* protocol under the same name would look
+like it worked.
+
+The load-bearing part is not the HTTP layer, it is that **one handler sits behind both surfaces**. The
+ten tool bodies moved out of their `#[tool]` methods into functions that return a value and "is this a
+failure"; MCP renders that into a content block, REST into a status and a body. A second copy for REST
+is how the same request comes to mean two things depending on which port it arrived at.
+
+So `/v1/diff` returns byte-for-byte what the reference returns for the same inputs, and a failed
+`search` is a 502 whose body still carries `results`, `reason` and `engine_telemetry` — the status
+tables key on exact codes, never on whether a sentence happens to contain "timeout".
+
+REST is also **testable without a socket**: the router is a function from (method, path, headers, body)
+to (status, headers, body), so the ten captured reference requests are replayed offline. No port, no
+flake, and the diff body compared value for value.
+
+Exposed? `ferret serve --host 0.0.0.0` refuses to start without `FERRET_API_TOKEN` or
+`--allow-unauthenticated`, naming both. Nobody reads startup warnings, and a daemon that learns it was
+exposed from a security advisory was exposed.
 
 ### Four commands that answer questions about the install, not the web
 
@@ -836,7 +867,7 @@ core is cheaper than the reverse.
 | 8a | `m7-research` | decompose, gate, brief, render — no model claimed | ✓ |
 | 9 | `m8-agent` | plan, gather, quote — the ladder's third rung, named | ✓ |
 | 10 | `m9-ops-verbs` | `status`/`health`/`doctor`/`verify`; fetch's missing SSRF guard | ✓ |
-| 11 | `m9a-rest-serve` | the HTTP daemon — 10 requests already captured | → |
+| 11 | `m9a-rest-serve` | the ten tools over REST, one handler behind both surfaces | ✓ |
 | 8 | `m6-research-agent` | `research`, `agent` | |
 | 9 | `m7-serve-ops` | REST `serve`, SSRF policy, scheduler, `doctor`/`status`/`verify`/`tune` | |
 

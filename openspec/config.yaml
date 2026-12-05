@@ -57,11 +57,12 @@ context: |
     ✓ m7-research            decompose, gate, brief, render; no model claimed
     ✓ m8-agent               plan, gather, quote; the ladder's third rung, named
     ✓ m9-ops-verbs           status/health/doctor/verify; fetch's missing SSRF guard
-    → m9a-rest-serve         the HTTP daemon (`ferret serve`): 10 requests already
-                             captured in parity/golden/serve/. Needs the ten tool handlers
-                             lifted out of #[tool] methods first — a refactor, not a wrapper
-      (v0.1 surface complete at ten tools; the remaining work is the serve
-       surface and the ops verbs)
+    ✓ m9a-rest-serve         the ten tools over REST; one handler behind both surfaces
+    → v0.1 close-out          the tool and transport surface is complete: 10 MCP tools,
+                             17 CLI commands, stdio MCP + REST. What remains is
+                             deployment (browser install on a normal connection, a public
+                             repo, CI on GitHub) rather than surface.
+      (v0.1 surface complete: ten tools, two transports, four ops verbs)
 
   Ordering principle: the unmeasured thing moves up. Storage precedes more search
   engines not because the gap is larger but because nine remaining behaviours are
@@ -75,6 +76,9 @@ context: |
     receiving decoy SERPs where the port gets real results (its own telemetry shows
     it dropping 7-10 raw results as off_query). Do not "fix" that by reproducing its
     failure, and do not treat the old 15/19 target as live.
+  - `/mcp` and `/sse` are NOT served by `ferret serve`: the MCP transport is stdio.
+    Both are documented 404s, printed at startup. Do not describe the daemon as an
+    MCP endpoint.
   - `fetch` runs two SSRF guards (literal, then resolved) but NOT on redirect hops,
     and it does not pin the socket to the validated address: rebinding is out of scope, as
     it is in the reference's own docs. Do not describe the guard as complete.

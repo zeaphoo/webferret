@@ -26,7 +26,7 @@ sha2 = "0.10"
 # format, so an evidence item carries the same id in both implementations.
 sha1 = "0.10"
 
-tokio = { version = "1.54", features = ["rt-multi-thread", "macros", "time", "sync", "fs", "io-util"] }
+tokio = { version = "1.54", features = ["rt-multi-thread", "macros", "time", "sync", "fs", "io-util", "signal", "net"] }
 tokio-util = "0.7"
 futures-util = "0.3"
 
@@ -42,6 +42,16 @@ reqwest = { version = "0.13", default-features = false, features = [
 ] }
 bytes = "1"
 url = "2.5"
+
+# The REST daemon's transport. hyper rather than a framework: the router is 200 lines of matched
+# paths and the envelopes are the contract, so a framework's own conventions would be something to
+# fight rather than something to use. `http-body-util` is hyper 1.x's body helper (1.0 moved
+# `BodyExt` out of hyper itself).
+hyper = { version = "1.13", features = ["server", "http1"] }
+hyper-util = { version = "0.1", features = ["tokio", "server", "server-graceful"] }
+http-body-util = "0.1"
+# Constant-time bearer-token comparison for the daemon.
+subtle = "2"
 
 scraper = "0.29"
 # The intent router is a set of patterns ported from the reference; a hand-rolled
@@ -106,6 +116,7 @@ ferret-tls = { path = "crates/ferret-tls" }
 ferret-research = { path = "crates/ferret-research", version = "0.1.0" }
 ferret-agent = { path = "crates/ferret-agent", version = "0.1.0" }
 ferret-ops = { path = "crates/ferret-ops", version = "0.1.0" }
+ferret-serve = { path = "crates/ferret-serve", version = "0.1.0" }
 ferret-store = { path = "crates/ferret-store" }
 ferret-search = { path = "crates/ferret-search" }
 ferret-fetch = { path = "crates/ferret-fetch" }

@@ -9,9 +9,8 @@
 use std::sync::Arc;
 
 use ferret_core::Vertical;
-use ferret_core::surface::{failure_for_mcp, search_for_mcp, search_for_stream};
-use ferret_fetch::{FetchRequest, Fetcher};
-use ferret_search::{SearchRequest, SearchService, fanout};
+use ferret_fetch::Fetcher;
+use ferret_search::SearchService;
 use rmcp::handler::server::wrapper::Parameters;
 use rmcp::model::{CallToolResult, ContentBlock, Implementation, ServerCapabilities, ServerConfig};
 use rmcp::transport::io::stdio;
@@ -116,7 +115,11 @@ pub struct FetchParams {
     pub force_refresh: Option<bool>,
 }
 
-/// The server. Holds only the two services; no tool logic lives here.
+pub mod handlers;
+
+pub use handlers::{Failure, Reply};
+
+/// The server. Holds only the two services; the tool bodies live in [`handlers`].
 #[derive(Clone)]
 pub struct WebferretServer {
     search: Arc<SearchService>,
@@ -379,61 +382,7 @@ impl WebferretServer {
         &self,
         Parameters(params): Parameters<SearchParams>,
     ) -> Result<CallToolResult, ErrorData> {
-        self.sweep_watch();
-
-        let queries = match params.query {
-            QueryInput::One(q) => vec![q],
-            QueryInput::Many(qs) => crate::fanout::normalize_queries(&qs),
-        };
-        if queries.is_empty() {
-            return Err(ErrorData::invalid_params(
-                "query must contain at least one non-empty string",
-                None,
-            ));
-        }
-        let mut request = SearchRequest::over(queries.clone());
-        if let Some(n) = params.max_results {
-            request.max_results = n.clamp(1, 50);
-        }
-        request.engines = params.engines;
-        request.vertical = params.category;
-        request.language = params.language;
-        request.country = params.country;
-        request.force_refresh = params.force_refresh.unwrap_or(false);
-
-        let mut output = self.search.search(request).await;
-
-        // Depth is accepted but only the fast tier exists. Saying so is the whole
-        // point: a caller must not believe it received page text.
-        let requested_depth = params.search_depth.as_deref().unwrap_or("fast");
-        if requested_depth != "fast" && requested_depth != "ultra-fast" {
-            let note = format!(
-                "search_depth={requested_depth} is not implemented yet; this response is \
-                 the fast tier (engines only, no page text). Page reading and reranking \
-                 arrive with the fetch-extract layer."
-            );
-            output.warning = Some(match output.warning {
-                Some(existing) => format!("{existing} {note}"),
-                None => note,
-            });
-        }
-
-        let payload = if params.format.as_deref() == Some("stream_answer") {
-            search_for_stream(&output)
-        } else {
-            search_for_mcp(&output)
-        };
-
-        // `failed` is the only search status that is a tool error; `partial` and
-        // `empty` are successes and must not be flagged.
-        let blocks = vec![ContentBlock::text(
-            serde_json::to_string_pretty(&payload).unwrap_or_else(|_| "{}".into()),
-        )];
-        Ok(if output.status == ferret_core::SearchStatus::Failed {
-            CallToolResult::error(blocks)
-        } else {
-            CallToolResult::success(blocks)
-        })
+        render(self.search_json(params).await)
     }
 
     #[tool(
@@ -445,36 +394,7 @@ impl WebferretServer {
         &self,
         Parameters(params): Parameters<FetchParams>,
     ) -> Result<CallToolResult, ErrorData> {
-        self.sweep_watch();
-
-        let request = FetchRequest {
-            render: params.render_js.unwrap_or(false),
-            force_refresh: params.force_refresh.unwrap_or(false),
-            headers: Vec::new(),
-        };
-        let outcome = self.fetcher.fetch(&params.url, &request).await;
-
-        if let Some(failure) = &outcome.failure {
-            // Over MCP a failure is a stage envelope, not the payload. The payload
-            // is discarded here on purpose.
-            let envelope = failure_for_mcp(failure);
-            return Ok(CallToolResult::error(vec![ContentBlock::text(
-                serde_json::to_string_pretty(&envelope).unwrap_or_else(|_| "{}".into()),
-            )]));
-        }
-
-        let mut payload = serde_json::to_value(&outcome.payload)
-            .map_err(|e| ErrorData::internal_error(e.to_string(), None))?;
-        if let Some(max) = params.max_chars
-            && let Some(md) = payload.get_mut("markdown").and_then(|v| v.as_str())
-        {
-            let clipped: String = md.chars().take(max).collect();
-            payload["markdown"] = serde_json::Value::String(clipped);
-        }
-
-        Ok(CallToolResult::success(vec![ContentBlock::text(
-            serde_json::to_string_pretty(&payload).unwrap_or_else(|_| "{}".into()),
-        )]))
+        render(self.fetch_json(params).await)
     }
 
     #[tool(
@@ -487,68 +407,7 @@ impl WebferretServer {
         &self,
         Parameters(params): Parameters<ExtractParams>,
     ) -> Result<CallToolResult, ErrorData> {
-        self.sweep_watch();
-
-        let request = ferret_fetch::extract_tool::ExtractRequest {
-            url: params.url.clone(),
-            mode: params.mode.unwrap_or_default(),
-            css_selector: params.css_selector,
-            multiple: params.multiple.unwrap_or(false),
-        };
-        let started = std::time::Instant::now();
-
-        // The page is read through the same fetch path as the `fetch` tool, so the
-        // cache, the tiers and the failure vocabulary are shared rather than reinvented.
-        let fetch = self
-            .fetcher
-            .fetch(
-                &params.url,
-                &FetchRequest {
-                    render: false,
-                    force_refresh: params.force_refresh.unwrap_or(false),
-                    headers: Vec::new(),
-                },
-            )
-            .await;
-        if let Some(failure) = &fetch.failure {
-            return Ok(CallToolResult::error(vec![ContentBlock::text(
-                serde_json::to_string_pretty(&failure_for_mcp(failure))
-                    .unwrap_or_else(|_| "{}".into()),
-            )]));
-        }
-
-        // Extraction reads the page's own markup: `metadata` reads `<head>`, which
-        // markdown has none of. A rung that cannot produce HTML (a cached row written
-        // before raw markup was stored) falls back to the extracted text and is honest
-        // about the loss rather than returning an empty metadata object.
-        let html = match fetch.raw_html.clone() {
-            Some(html) => html,
-            None => fetch.payload.markdown.clone(),
-        };
-        let elapsed_ms = started.elapsed().as_millis() as u64;
-        let (extracted, notice) = ferret_fetch::extract_tool::run(&request, &html);
-        let mut payload = ferret_fetch::extract_tool::output_for(
-            &request,
-            extracted,
-            elapsed_ms,
-            &fetch.payload.url,
-        );
-        if let Some(notice) = notice {
-            // `notice` is in the contract as advisory text; an unimplemented mode is
-            // the case it exists for.
-            payload.error = None;
-            payload.mode = request.mode;
-            let mut value = serde_json::to_value(&payload)
-                .map_err(|e| ErrorData::internal_error(e.to_string(), None))?;
-            value["notice"] = serde_json::Value::String(notice);
-            return Ok(CallToolResult::success(vec![ContentBlock::text(
-                serde_json::to_string_pretty(&value).unwrap_or_else(|_| "{}".into()),
-            )]));
-        }
-
-        Ok(CallToolResult::success(vec![ContentBlock::text(
-            serde_json::to_string_pretty(&payload).unwrap_or_else(|_| "{}".into()),
-        )]))
+        render(self.extract_json(params).await)
     }
 
     #[tool(
@@ -560,38 +419,7 @@ impl WebferretServer {
         &self,
         Parameters(params): Parameters<CrawlParams>,
     ) -> Result<CallToolResult, ErrorData> {
-        self.sweep_watch();
-
-        let strategy = match params.strategy.as_deref() {
-            None => ferret_fetch::crawl::Strategy::Bfs,
-            Some(raw) => match ferret_fetch::crawl::Strategy::parse(raw) {
-                Some(s) => s,
-                None => {
-                    return Err(ErrorData::invalid_params(
-                        format!("unknown strategy {raw:?}; expected bfs or dfs"),
-                        None,
-                    ));
-                }
-            },
-        };
-        let mut request = ferret_fetch::crawl::CrawlRequest::new(params.url);
-        request.max_depth = params.max_depth.unwrap_or(2);
-        request.max_pages = params.max_pages.unwrap_or(20);
-        request.strategy = strategy;
-        request.include_patterns = params.include_patterns.unwrap_or_default();
-        request.exclude_patterns = params.exclude_patterns.unwrap_or_default();
-        request.extract_links = params.extract_links.unwrap_or(false);
-        request.force_refresh = params.force_refresh.unwrap_or(false);
-
-        let result = ferret_fetch::crawl::run(&self.fetcher, &request).await;
-        let mut value = serde_json::to_value(&result.output)
-            .map_err(|e| ErrorData::internal_error(e.to_string(), None))?;
-        if let Some(notice) = result.notice {
-            value["notice"] = serde_json::Value::String(notice);
-        }
-        Ok(CallToolResult::success(vec![ContentBlock::text(
-            serde_json::to_string_pretty(&value).unwrap_or_else(|_| "{}".into()),
-        )]))
+        render(self.crawl_json(params).await)
     }
 
     #[tool(
@@ -604,61 +432,7 @@ impl WebferretServer {
         &self,
         Parameters(params): Parameters<DiffParams>,
     ) -> Result<CallToolResult, ErrorData> {
-        self.sweep_watch();
-
-        let granularity = match params.granularity.as_deref() {
-            None => ferret_store::diff::Granularity::Line,
-            Some(raw) => match ferret_store::diff::Granularity::parse(raw) {
-                Some(g) => g,
-                None => {
-                    return Err(ErrorData::invalid_params(
-                        format!("unknown granularity {raw:?}; expected line or word"),
-                        None,
-                    ));
-                }
-            },
-        };
-        let shape = match params.output.as_deref() {
-            None => ferret_store::diff::Shape::Unified,
-            Some(raw) => match ferret_store::diff::Shape::parse(raw) {
-                Some(s) => s,
-                None => {
-                    return Err(ErrorData::invalid_params(
-                        format!("unknown output {raw:?}; expected unified, hunks or summary"),
-                        None,
-                    ));
-                }
-            },
-        };
-
-        let mut notice = granularity.unimplemented();
-        let (Some(old_side), Some(new_side)) = (params.old, params.new) else {
-            return Err(ErrorData::invalid_params(
-                "both old and new are required, each with markdown or url",
-                None,
-            ));
-        };
-        let old = match resolve_side(&self.fetcher, &old_side, "old") {
-            Ok(text) => text,
-            Err(message) => return Err(ErrorData::invalid_params(message, None)),
-        };
-        let new = match resolve_side(&self.fetcher, &new_side, "new") {
-            Ok(text) => text,
-            Err(message) => return Err(ErrorData::invalid_params(message, None)),
-        };
-
-        let diff = ferret_store::diff::compute_diff(shape, granularity, &old, &new);
-        let mut value = serde_json::to_value(ferret_store::diff::to_output(&diff))
-            .map_err(|e| ErrorData::internal_error(e.to_string(), None))?;
-        if notice.is_none() && shape == ferret_store::diff::Shape::Hunks {
-            notice = None;
-        }
-        if let Some(notice) = notice.take() {
-            value["notice"] = serde_json::Value::String(notice.to_string());
-        }
-        Ok(CallToolResult::success(vec![ContentBlock::text(
-            serde_json::to_string_pretty(&value).unwrap_or_else(|_| "{}".into()),
-        )]))
+        render(self.diff_json(params).await)
     }
 
     #[tool(
@@ -671,35 +445,7 @@ impl WebferretServer {
         &self,
         Parameters(params): Parameters<SimilarParams>,
     ) -> Result<CallToolResult, ErrorData> {
-        self.sweep_watch();
-
-        if params.url.is_none() && params.concept.is_none() {
-            return Err(ErrorData::invalid_params(
-                "either url or concept must be provided",
-                None,
-            ));
-        }
-        let mut request = ferret_search::similar::SimilarRequest {
-            url: params.url,
-            concept: params.concept,
-            max_results: params.max_results.unwrap_or(10).clamp(1, 50),
-            include_cache: params.include_cache.unwrap_or(true),
-            include_web: params.include_web.unwrap_or(true),
-            include_domains: params.include_domains.unwrap_or_default(),
-            exclude_domains: params.exclude_domains.unwrap_or_default(),
-        };
-        if request
-            .concept
-            .as_deref()
-            .is_some_and(|c| c.trim().is_empty())
-        {
-            request.concept = None;
-        }
-        let output =
-            ferret_search::similar::run(&request, &self.search, self.fetcher.store()).await;
-        Ok(CallToolResult::success(vec![ContentBlock::text(
-            serde_json::to_string_pretty(&output).unwrap_or_else(|_| "{}".into()),
-        )]))
+        render(self.find_similar_json(params).await)
     }
 
     #[tool(
@@ -711,35 +457,7 @@ impl WebferretServer {
         &self,
         Parameters(params): Parameters<CacheParams>,
     ) -> Result<CallToolResult, ErrorData> {
-        self.sweep_watch();
-
-        let mode = match params.mode.as_deref() {
-            None => ferret_fetch::cache_tool::CacheMode::Fts,
-            Some(raw) => match ferret_fetch::cache_tool::CacheMode::parse(raw) {
-                Some(mode) => mode,
-                None => {
-                    return Err(ErrorData::invalid_params(
-                        format!("unknown mode {raw:?}; expected fts or hybrid"),
-                        None,
-                    ));
-                }
-            },
-        };
-        let request = ferret_fetch::cache_tool::CacheRequest {
-            query: params.query,
-            url_pattern: params.url_pattern,
-            since: params.since,
-            clear: params.clear.unwrap_or(false),
-            stats: params.stats.unwrap_or(false),
-            check_changes: params.check_changes.unwrap_or(false),
-            mode,
-            limit: params.limit,
-            max_tokens_out: params.max_tokens_out,
-        };
-        let output = ferret_fetch::cache_tool::run(&request, &self.fetcher).await;
-        Ok(CallToolResult::success(vec![ContentBlock::text(
-            serde_json::to_string_pretty(&output).unwrap_or_else(|_| "{}".into()),
-        )]))
+        render(self.cache_json(params).await)
     }
 
     #[tool(
@@ -751,37 +469,7 @@ impl WebferretServer {
         &self,
         Parameters(params): Parameters<WatchParams>,
     ) -> Result<CallToolResult, ErrorData> {
-        let request = ferret_fetch::watch::WatchRequest {
-            action: Some(params.action),
-            url: params.url,
-            urls: params.urls,
-            interval_seconds: params.interval_seconds,
-            selector: params.selector,
-            notification: params.notification,
-            job_id: params.job_id,
-        };
-        match ferret_fetch::watch::run(&request, &self.fetcher).await {
-            Ok(outcome) => {
-                let mut value = watch_outcome_json(&outcome);
-                // A mutation without the caveat looks like a silent no-op write.
-                if is_mutation(request.action.as_deref()) {
-                    value["notice"] =
-                        serde_json::Value::String(ferret_fetch::watch::scheduler_caveat().into());
-                }
-                Ok(CallToolResult::success(vec![ContentBlock::text(
-                    serde_json::to_string_pretty(&value).unwrap_or_else(|_| "{}".into()),
-                )]))
-            }
-            Err(refusal) => Ok(CallToolResult::error(vec![ContentBlock::text(
-                serde_json::to_string_pretty(&serde_json::json!({
-                    "error": refusal.code,
-                    "error_reason": refusal.reason,
-                    "stage": refusal.stage,
-                    "hint": refusal.hint,
-                }))
-                .unwrap_or_else(|_| "{}".into()),
-            )])),
-        }
+        render(self.watch_json(params).await)
     }
 
     #[tool(
@@ -794,36 +482,7 @@ impl WebferretServer {
         &self,
         Parameters(params): Parameters<ResearchParams>,
     ) -> Result<CallToolResult, ErrorData> {
-        self.sweep_watch();
-        let config = self.config.clone();
-        let request = ferret_research::ResearchRequest {
-            question: params.question,
-            depth: params.depth,
-            max_sources: params.max_sources,
-            include_domains: params.include_domains.unwrap_or_default(),
-            exclude_domains: params.exclude_domains.unwrap_or_default(),
-            max_tokens_out: params.max_tokens_out,
-            include_full_markdown: params.include_full_markdown.unwrap_or(false),
-        };
-        match ferret_research::run(&request, &self.search, &self.fetcher, &config).await {
-            Ok(output) => Ok(CallToolResult::success(vec![ContentBlock::text(
-                serde_json::to_string_pretty(&research_json(&output))
-                    .unwrap_or_else(|_| "{}".into()),
-            )])),
-            Err(refusal) => Ok(CallToolResult::error(vec![ContentBlock::text(
-                serde_json::to_string_pretty(&serde_json::json!({
-                    "report": "",
-                    "citations": [],
-                    "sources": [],
-                    "sub_queries": [],
-                    "depth": request.depth.clone().unwrap_or_else(|| "standard".into()),
-                    "total_time_ms": 0,
-                    "sampling_supported": false,
-                    "error": refusal.reason,
-                }))
-                .unwrap_or_else(|_| "{}".into()),
-            )])),
-        }
+        render(self.research_tool_json(params).await)
     }
 
     #[tool(
@@ -838,28 +497,93 @@ impl WebferretServer {
         &self,
         Parameters(params): Parameters<AgentParams>,
     ) -> Result<CallToolResult, ErrorData> {
-        self.sweep_watch();
-        let request = ferret_agent::AgentRequest {
-            prompt: params.prompt,
-            urls: params.urls.unwrap_or_default(),
-            max_pages: params.max_pages,
-            max_time_ms: params.max_time_ms,
-            schema: params.schema,
-            max_tokens_out: params.max_tokens_out,
-            include_full_markdown: params.include_full_markdown.unwrap_or(false),
-            stream: params.stream.unwrap_or(false),
-            citation_format: params.citation_format,
-        };
-        if let Err(refusal) = ferret_agent::validate(&request, &self.config) {
-            return Err(ErrorData::invalid_params(
-                refusal.reason.clone(),
-                refusal.hint.map(serde_json::Value::String),
-            ));
+        render(self.agent_json(params).await)
+    }
+}
+
+/// Render a handler's reply into the MCP envelope.
+///
+/// The mapping is the whole reason the handlers return a [`Reply`] instead of a
+/// `CallToolResult`: MCP puts a tool-level failure in a *content block* flagged as an error, so a
+/// client still receives the body that explains it, while an unparseable request is a protocol
+/// error. REST renders the same [`Reply`] as a status code plus a body.
+fn render(reply: Result<Reply, Failure>) -> Result<CallToolResult, ErrorData> {
+    match reply {
+        Ok(reply) => {
+            let blocks = vec![ContentBlock::text(
+                serde_json::to_string_pretty(&reply.value).unwrap_or_else(|_| "{}".into()),
+            )];
+            Ok(if reply.is_error {
+                CallToolResult::error(blocks)
+            } else {
+                CallToolResult::success(blocks)
+            })
         }
-        let output = ferret_agent::run(&request, &self.search, &self.fetcher).await;
-        Ok(CallToolResult::success(vec![ContentBlock::text(
-            serde_json::to_string_pretty(&output.to_wire()).unwrap_or_else(|_| "{}".into()),
-        )]))
+        Err(Failure::InvalidParams { message, data }) => {
+            Err(ErrorData::invalid_params(message, data))
+        }
+        Err(Failure::Internal(message)) => Err(ErrorData::internal_error(message, None)),
+    }
+}
+
+/// Call a tool by name with a JSON body, for a surface that is not MCP.
+///
+/// The body is deserialised into the same `*Params` type the MCP tool registers, so REST cannot
+/// accept a shape the MCP surface would reject: one set of request types, two transports.
+pub async fn call_tool_json(
+    server: &WebferretServer,
+    name: &str,
+    body: serde_json::Value,
+) -> Result<Reply, Failure> {
+    macro_rules! dispatch {
+        ($($tool:literal => $params:ty, $field:ident;)*) => {
+            match name {
+                $(
+                    $tool => {
+                        let params: $params = serde_json::from_value(body).map_err(|e| {
+                            Failure::invalid_params(format!(
+                                "Schema validation failed at {}: {}. Check the request against the \
+                                 tool input schema.",
+                                instance_path(&e),
+                                e
+                            ))
+                        })?;
+                        server.$field(params).await
+                    }
+                )*
+                other => Err(Failure::invalid_params(format!(
+                    "Unknown tool \"{other}\"."
+                ))),
+            }
+        };
+    }
+    dispatch!(
+        "search" => SearchParams, search_json;
+        "fetch" => FetchParams, fetch_json;
+        "extract" => ExtractParams, extract_json;
+        "crawl" => CrawlParams, crawl_json;
+        "diff" => DiffParams, diff_json;
+        "find_similar" => SimilarParams, find_similar_json;
+        "cache" => CacheParams, cache_json;
+        "watch" => WatchParams, watch_json;
+        "research" => ResearchParams, research_tool_json;
+        "agent" => AgentParams, agent_json;
+    )
+}
+
+/// The field a serde error points at, rendered as a JSON pointer so REST's message can name the
+/// same place the reference's ajv message does (`/old`, not `old`).
+fn instance_path(error: &serde_json::Error) -> String {
+    let raw = error.to_string();
+    // serde_json's message is `… at line L column C`; the *field* is what a caller can act on and
+    // the JSON body is what REST already has, so the path is recovered from the parameter type
+    // name when serde does not name a field.
+    match raw.split(" at line ").next() {
+        Some(head) if head.contains("missing field") => {
+            let field = head.split('`').nth(1).unwrap_or("(root)").to_string();
+            format!("/{field}")
+        }
+        _ => "/(root)".to_string(),
     }
 }
 
@@ -1038,7 +762,11 @@ pub fn brief_json(brief: &ferret_research::brief::Brief) -> serde_json::Value {
 }
 
 /// A side of a diff: the inline text, or a URL's cached capture.
-fn resolve_side(fetcher: &Fetcher, side: &DiffSide, label: &str) -> Result<String, String> {
+pub(crate) fn resolve_side(
+    fetcher: &Fetcher,
+    side: &DiffSide,
+    label: &str,
+) -> Result<String, String> {
     if let Some(markdown) = &side.markdown {
         return Ok(markdown.clone());
     }

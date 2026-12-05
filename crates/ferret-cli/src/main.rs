@@ -245,6 +245,18 @@ enum Command {
         #[command(subcommand)]
         action: CacheAction,
     },
+    /// Serve the ten tools over HTTP (REST; MCP stays on stdio)
+    Serve {
+        /// Port to bind. 0 picks a free one
+        #[arg(long, default_value_t = 0)]
+        port: u16,
+        /// Interface to bind
+        #[arg(long)]
+        host: Option<String>,
+        /// Opt into open remote access when no token is configured
+        #[arg(long)]
+        allow_unauthenticated: bool,
+    },
     /// What this install can do: subsystems, cache totals, client wiring
     Status {
         /// Emit one JSON document on stdout
@@ -742,6 +754,54 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
         }
 
         Command::Cache { action } => run_cache(&config, action).await,
+
+        Command::Serve {
+            port,
+            host,
+            allow_unauthenticated,
+        } => {
+            let host = host.unwrap_or_else(|| config.daemon_host.clone());
+            let allow = allow_unauthenticated
+                || std::env::var("FERRET_SERVE_ALLOW_UNAUTHENTICATED").as_deref() == Ok("1");
+            let token = ferret_serve::resolve_token(
+                std::env::var("FERRET_API_TOKEN").ok().as_deref(),
+                std::env::var("FERRET_API_TOKEN_FILE").ok().as_deref(),
+            );
+            // The bind gate runs before the socket opens: a daemon that discovers it is exposed by
+            // reading an advisory is a daemon that was exposed.
+            let token = match ferret_serve::evaluate_bind_gate(&host, token, allow) {
+                ferret_serve::BindGate::Allowed { token } => token,
+                ferret_serve::BindGate::Refused { message } => {
+                    eprintln!("ferret: {message}");
+                    return Ok(ExitCode::from(EXIT_USAGE));
+                }
+            };
+            let auth = ferret_serve::AuthContext {
+                token,
+                bind_is_loopback: ferret_serve::is_loopback_bind(&host),
+                allow_unauthenticated: allow,
+                bind_host: host.clone(),
+            };
+            let fetcher = std::sync::Arc::new(Fetcher::from_config(&config)?);
+            let search = std::sync::Arc::new(build_search(&config));
+            let server = std::sync::Arc::new(ferret_mcp::WebferretServer::with_config(
+                search,
+                std::sync::Arc::clone(&fetcher),
+                config.clone(),
+            ));
+            let health = ferret_serve::HealthSource::for_config(&config);
+            let serving = ferret_serve::serve(&config, &host, port, server, auth.clone(), health)
+                .await
+                .map_err(|e| anyhow::anyhow!("cannot bind {host}:{port}: {e}"))?;
+            // Prose on stderr; stdout belongs to a protocol, not to a log.
+            for line in ferret_serve::router::serve_startup_lines(serving.base_url(), &auth) {
+                eprintln!("[ferret serve] {line}");
+            }
+            tokio::signal::ctrl_c().await?;
+            eprintln!("[ferret serve] shutting down");
+            drop(serving);
+            Ok(ExitCode::SUCCESS)
+        }
 
         Command::Status { json } => {
             let bag = ferret_ops::status(&config);
