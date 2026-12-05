@@ -5,7 +5,14 @@
 //! Nothing here retries, paces or scores — that is the orchestrator's job.
 
 pub mod bing;
+pub mod bing_news;
+pub mod code;
+pub mod crates_io;
 mod duckduckgo;
+pub mod feeds;
+pub mod json;
+pub mod papers;
+pub mod refs;
 mod wikipedia;
 
 pub use bing::{BingEngine, SESSION_HEADERS as BING_SESSION_HEADERS, WARMUP as BING_WARMUP};

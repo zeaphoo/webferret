@@ -19,7 +19,9 @@ pub mod fusion;
 pub mod intent;
 pub mod ledger;
 pub mod orchestrator;
+pub mod patterns;
 pub mod score;
+pub mod verticals;
 
 pub use client::{ClientError, ClientResponse, EngineClient};
 pub use engine::{

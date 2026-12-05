@@ -15,6 +15,25 @@ use std::sync::Arc;
 pub type EngineFuture<'a> = Pin<Box<dyn Future<Output = EngineResult> + Send + 'a>>;
 pub type EngineResult = Result<Vec<RawResult>, EngineFailure>;
 
+/// An `Engine` handed over behind an `Arc`, so a service can hold one adapter and build
+/// entries from it per request without cloning the adapter.
+#[derive(Debug)]
+pub struct Shared(pub Arc<dyn Engine>);
+
+impl Engine for Shared {
+    fn name(&self) -> &'static str {
+        self.0.name()
+    }
+
+    fn prepare(&self) -> PrepareFuture<'_> {
+        self.0.prepare()
+    }
+
+    fn search<'a>(&'a self, query: &'a EngineQuery) -> EngineFuture<'a> {
+        self.0.search(query)
+    }
+}
+
 /// A preparation step that produces nothing: making a transport ready.
 pub type PrepareFuture<'a> = Pin<Box<dyn Future<Output = ()> + Send + 'a>>;
 
@@ -151,6 +170,10 @@ pub struct EngineEntry {
     pub quality: Quality,
     /// True when the engine is only dispatched if the caller names it.
     pub opt_in: bool,
+    /// True when the engine may contribute results but must not outvote the vertical's
+    /// own engines. Recorded rather than dropped: without it a general engine's
+    /// brand-collision answer can dominate a vertical that returned the right pages.
+    pub secondary: bool,
 }
 
 impl EngineEntry {
@@ -160,6 +183,7 @@ impl EngineEntry {
             weight: 1.0,
             quality: Quality::Medium,
             opt_in: false,
+            secondary: false,
         }
     }
 
@@ -173,8 +197,18 @@ impl EngineEntry {
         self
     }
 
+    pub fn with_opt_in(mut self, opt_in: bool) -> Self {
+        self.opt_in = opt_in;
+        self
+    }
+
     pub fn opt_in(mut self) -> Self {
         self.opt_in = true;
+        self
+    }
+
+    pub fn with_secondary(mut self, secondary: bool) -> Self {
+        self.secondary = secondary;
         self
     }
 
@@ -182,9 +216,11 @@ impl EngineEntry {
         self.engine.name()
     }
 
-    /// The effective fusion weight: declared weight shaped by observed quality.
+    /// The effective fusion weight: declared weight shaped by observed quality, and
+    /// damped for a secondary engine so it can add a signal without deciding the answer.
     pub fn effective_weight(&self) -> f64 {
-        self.weight * self.quality.multiplier()
+        let base = self.weight * self.quality.multiplier();
+        if self.secondary { base * 0.5 } else { base }
     }
 }
 
@@ -195,6 +231,13 @@ pub struct EngineQuery {
     pub max_results: usize,
     pub language: Option<String>,
     pub country: Option<String>,
+    /// Inclusive `YYYY-MM-DD` lower bound, from the query's own words ("last 3 days")
+    /// or the caller's filters. `None` means the caller did not ask for a date bound,
+    /// which is not the same as "no bound applies": an engine that cannot filter must
+    /// not silently return undated results as if it had.
+    pub from_date: Option<String>,
+    /// Inclusive upper bound.
+    pub to_date: Option<String>,
 }
 
 impl EngineQuery {
@@ -204,7 +247,16 @@ impl EngineQuery {
             max_results: 10,
             language: None,
             country: None,
+            from_date: None,
+            to_date: None,
         }
+    }
+
+    /// Apply a resolved date bound.
+    pub fn with_dates(mut self, from: Option<String>, to: Option<String>) -> Self {
+        self.from_date = from;
+        self.to_date = to;
+        self
     }
 }
 

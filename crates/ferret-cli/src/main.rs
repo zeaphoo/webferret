@@ -20,8 +20,7 @@ use ferret_fetch::{FetchRequest, Fetcher};
 use ferret_mcp::WebferretServer;
 use ferret_search::{
     BING_SESSION_HEADERS, BING_WARMUP, BingEngine, DUCKDUCKGO_SESSION_HEADERS, DUCKDUCKGO_WARMUP,
-    DuckDuckGoEngine, EngineClient, EngineEntry, Quality, SearchRequest, SearchService,
-    WikipediaEngine,
+    DuckDuckGoEngine, EngineClient, SearchRequest, SearchService, WikipediaEngine,
 };
 
 mod logging;
@@ -338,6 +337,10 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
     }
 }
 
+fn arc<E: ferret_search::Engine + 'static>(engine: E) -> std::sync::Arc<dyn ferret_search::Engine> {
+    std::sync::Arc::new(engine)
+}
+
 fn build_search(config: &Config) -> SearchService {
     let http = ferret_http::HttpClient::new(config).expect("an HTTP client should always build");
     let timeout = std::time::Duration::from_millis(config.engine_timeout_ms);
@@ -361,43 +364,141 @@ fn build_search(config: &Config) -> SearchService {
         }
     };
 
-    // The reference's keyless general pool, and nothing more: Bing, DuckDuckGo and
-    // Wikipedia. Weights mirror it — Wikipedia is deliberately low-weight because
-    // an encyclopedia answers "what is X" and not "how do I fix X".
-    SearchService::new(
-        [
-            EngineEntry::new(DuckDuckGoEngine::new(
-                EngineClient::new(
-                    "duckduckgo",
-                    http.clone(),
-                    session("duckduckgo", DUCKDUCKGO_WARMUP, DUCKDUCKGO_SESSION_HEADERS),
-                ),
-                timeout,
-            ))
-            .with_weight(1.0)
-            .with_quality(Quality::Medium),
-            EngineEntry::new(BingEngine::new(
+    // Every adapter this build has, placed by name. Which ones run for a given query is
+    // the vertical's decision (`ferret_search::verticals`), not this function's: the same
+    // engine carries a different weight in different pools, so the choice has to be made
+    // per request.
+    let adapters: Vec<(&'static str, std::sync::Arc<dyn ferret_search::Engine>)> = vec![
+        // General.
+        (
+            "bing",
+            arc(BingEngine::new(
                 EngineClient::new(
                     "bing",
                     http.clone(),
                     session("bing", BING_WARMUP, BING_SESSION_HEADERS),
                 ),
                 timeout,
-            ))
-            .with_weight(1.0)
-            .with_quality(Quality::Medium),
-            // No session: Wikimedia's own user-agent policy makes impersonation a
-            // needless lie, and the endpoint has no anti-bot layer to get past.
-            EngineEntry::new(WikipediaEngine::new(EngineClient::new(
+            )),
+        ),
+        (
+            "duckduckgo",
+            arc(DuckDuckGoEngine::new(
+                EngineClient::new(
+                    "duckduckgo",
+                    http.clone(),
+                    session("duckduckgo", DUCKDUCKGO_WARMUP, DUCKDUCKGO_SESSION_HEADERS),
+                ),
+                timeout,
+            )),
+        ),
+        // No session: Wikimedia's own user-agent policy makes impersonation a needless
+        // lie, and the endpoint has no anti-bot layer to get past.
+        (
+            "wikipedia",
+            arc(WikipediaEngine::new(EngineClient::new(
                 "wikipedia",
-                http,
+                http.clone(),
                 None,
-            )))
-            .with_weight(0.6)
-            .with_quality(Quality::High),
-        ],
-        config,
-    )
+            ))),
+        ),
+        // News.
+        (
+            "hn-algolia",
+            arc(ferret_search::engines::feeds::HnAlgoliaEngine::new(
+                EngineClient::new("hn-algolia", http.clone(), None),
+                timeout,
+            )),
+        ),
+        (
+            "lobsters",
+            arc(ferret_search::engines::feeds::LobstersEngine::new(
+                EngineClient::new("lobsters", http.clone(), None),
+                timeout,
+            )),
+        ),
+        (
+            "bing_news",
+            arc(ferret_search::engines::bing_news::BingNewsEngine::new(
+                EngineClient::new(
+                    "bing_news",
+                    http.clone(),
+                    session(
+                        "bing_news",
+                        ferret_search::engines::bing_news::WARMUP,
+                        ferret_search::engines::bing_news::SESSION_HEADERS,
+                    ),
+                ),
+                timeout,
+            )),
+        ),
+        // Code.
+        (
+            "stackoverflow",
+            arc(ferret_search::engines::code::StackOverflowEngine::new(
+                EngineClient::new("stackoverflow", http.clone(), None),
+                timeout,
+            )),
+        ),
+        (
+            "devdocs",
+            arc(ferret_search::engines::code::DevDocsEngine::new()),
+        ),
+        (
+            "crates-io",
+            arc(ferret_search::engines::crates_io::CratesIoEngine::new(
+                EngineClient::new("crates-io", http.clone(), None),
+                timeout,
+                config.user_agent.clone(),
+            )),
+        ),
+        // Docs and code both.
+        (
+            "mdn",
+            arc(ferret_search::engines::refs::MdnEngine::new(
+                EngineClient::new("mdn", http.clone(), None),
+                timeout,
+            )),
+        ),
+        // Papers.
+        (
+            "arxiv",
+            arc(ferret_search::engines::papers::ArxivEngine::new(
+                EngineClient::new("arxiv", http.clone(), None),
+                timeout,
+            )),
+        ),
+        (
+            "semantic-scholar",
+            arc(ferret_search::engines::papers::SemanticScholarEngine::new(
+                EngineClient::new("semantic-scholar", http.clone(), None),
+                timeout,
+            )),
+        ),
+        (
+            "openalex",
+            arc(ferret_search::engines::papers::OpenAlexEngine::new(
+                EngineClient::new("openalex", http.clone(), None),
+                timeout,
+            )),
+        ),
+        (
+            "dblp",
+            arc(ferret_search::engines::papers::DblpEngine::new(
+                EngineClient::new("dblp", http.clone(), None),
+                timeout,
+            )),
+        ),
+        (
+            "openreview",
+            arc(ferret_search::engines::papers::OpenReviewEngine::new(
+                EngineClient::new("openreview", http.clone(), None),
+                timeout,
+            )),
+        ),
+    ];
+
+    SearchService::from_pools(adapters, config)
 }
 
 fn build_server(config: &Config) -> anyhow::Result<WebferretServer> {
@@ -596,6 +697,62 @@ fn row_json(row: &ferret_store::CachedContent) -> serde_json::Value {
         "completeness": row.completeness.level,
         "chars": row.markdown.as_deref().map(str::chars).map(Iterator::count).unwrap_or(0),
     })
+}
+
+#[cfg(test)]
+mod pool_tests {
+    use super::*;
+
+    /// Every engine a pool names must exist in this build.
+    ///
+    /// This is a real failure that happened while writing the change: `bing_news` was
+    /// added to the news pool before its adapter was wired, so `pool_for` skipped it and
+    /// the news vertical silently dispatched three engines instead of four. Nothing
+    /// failed — the reference's own telemetry is what revealed it. Hence a test.
+    #[test]
+    fn every_pooled_engine_has_an_adapter() {
+        let config = Config::default();
+        let service = build_search(&config);
+        let built: Vec<&str> = service.engine_names();
+        for vertical in [
+            ferret_core::Vertical::General,
+            ferret_core::Vertical::News,
+            ferret_core::Vertical::Code,
+            ferret_core::Vertical::Docs,
+            ferret_core::Vertical::Papers,
+        ] {
+            for entry in ferret_search::verticals::pool(vertical) {
+                assert!(
+                    built.contains(&entry.name),
+                    "{} names {:?}, which has no adapter in this build",
+                    match vertical {
+                        ferret_core::Vertical::General => "general",
+                        ferret_core::Vertical::News => "news",
+                        ferret_core::Vertical::Code => "code",
+                        ferret_core::Vertical::Docs => "docs",
+                        ferret_core::Vertical::Papers => "papers",
+                        ferret_core::Vertical::Images => "images",
+                    },
+                    entry.name
+                );
+            }
+        }
+    }
+
+    /// The name in the pool is the name the reference reports, and it is not always the
+    /// file name: `bing-news.ts` reports `bing_news`.
+    #[test]
+    fn the_news_pool_reports_the_reference_names() {
+        let names: Vec<&str> = ferret_search::verticals::pool(ferret_core::Vertical::News)
+            .iter()
+            .filter(|e| !e.opt_in)
+            .map(|e| e.name)
+            .collect();
+        assert_eq!(
+            names,
+            vec!["hn-algolia", "lobsters", "bing_news", "duckduckgo"]
+        );
+    }
 }
 
 #[cfg(test)]

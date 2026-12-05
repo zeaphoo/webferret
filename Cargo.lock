@@ -1052,6 +1052,7 @@ dependencies = [
  "ferret-store",
  "ferret-tls",
  "futures-util",
+ "regex",
  "reqwest",
  "scraper",
  "serde",

@@ -30,12 +30,14 @@ use ferret_core::{
 use tokio::task::JoinSet;
 
 use crate::engine::{
-    EngineEntry, EngineFailure, EngineOutcome, EngineQuery, FailureReason, SkipReason, Transport,
+    Engine, EngineEntry, EngineFailure, EngineOutcome, EngineQuery, FailureReason, Shared,
+    SkipReason, Transport,
 };
 use crate::fusion::{self, EngineList};
 use crate::intent;
 use crate::ledger::Ledger;
 use crate::score::is_off_query;
+use crate::verticals;
 
 /// Consecutive failures after which an engine gets the tighter chronic budget.
 const CHRONIC_THRESHOLD: u32 = 3;
@@ -53,6 +55,9 @@ pub struct SearchRequest {
     pub engines: Option<Vec<String>>,
     /// Ignore any stored answer and ask the engines again, then replace it.
     pub force_refresh: bool,
+    /// Resolved from the query by the classifier unless the caller set it.
+    pub from_date: Option<String>,
+    pub to_date: Option<String>,
 }
 
 impl SearchRequest {
@@ -65,13 +70,20 @@ impl SearchRequest {
             country: None,
             engines: None,
             force_refresh: false,
+            from_date: None,
+            to_date: None,
         }
     }
 }
 
 /// The search service: a fixed engine roster, a ledger, and the configured budgets.
 pub struct SearchService {
-    entries: Vec<Arc<EngineEntry>>,
+    /// Every adapter this service can dispatch, by name.
+    adapters: Vec<(&'static str, Arc<dyn Engine>)>,
+    /// True when engines are chosen from a vertical's pool. False for a service built
+    /// from an explicit roster (tests, and any caller that wants exactly these engines),
+    /// where every entry is available in every vertical.
+    pooled: bool,
     ledger: Ledger,
     /// The answer cache, when it is enabled and open. `None` means every search
     /// dispatches, which is a working configuration rather than a failure.
@@ -95,9 +107,24 @@ impl std::fmt::Debug for SearchService {
 }
 
 impl SearchService {
+    /// A service over an explicit roster: every engine runs for every vertical.
     pub fn new(entries: impl IntoIterator<Item = EngineEntry>, cfg: &Config) -> Self {
+        Self::build(
+            entries.into_iter().map(|e| (e.name(), e.engine)).collect(),
+            false,
+            cfg,
+        )
+    }
+
+    /// A service that dispatches each vertical's own pool.
+    pub fn from_pools(adapters: Vec<(&'static str, Arc<dyn Engine>)>, cfg: &Config) -> Self {
+        Self::build(adapters, true, cfg)
+    }
+
+    fn build(adapters: Vec<(&'static str, Arc<dyn Engine>)>, pooled: bool, cfg: &Config) -> Self {
         Self {
-            entries: entries.into_iter().map(Arc::new).collect(),
+            adapters,
+            pooled,
             ledger: Ledger::new(&cfg.data_dir, cfg.rest_base_ms),
             store: if cfg.cache_enabled {
                 match ferret_store::Store::open_with(
@@ -123,7 +150,35 @@ impl SearchService {
     }
 
     pub fn engine_names(&self) -> Vec<&'static str> {
-        self.entries.iter().map(|e| e.name()).collect()
+        self.adapters.iter().map(|(name, _)| *name).collect()
+    }
+
+    /// The pool a vertical dispatches, as entries the pool machinery understands.
+    fn pool_for(&self, vertical: Vertical) -> Vec<Arc<EngineEntry>> {
+        if !self.pooled {
+            return self
+                .adapters
+                .iter()
+                .map(|(_, engine)| Arc::new(EngineEntry::new(Shared(Arc::clone(engine)))))
+                .collect();
+        }
+        verticals::pool(vertical)
+            .iter()
+            .filter_map(|pool_entry| {
+                let engine = self
+                    .adapters
+                    .iter()
+                    .find(|(name, _)| *name == pool_entry.name)
+                    .map(|(_, engine)| Arc::clone(engine))?;
+                Some(Arc::new(
+                    EngineEntry::new(Shared(engine))
+                        .with_weight(pool_entry.weight)
+                        .with_quality(pool_entry.quality)
+                        .with_secondary(pool_entry.secondary)
+                        .with_opt_in(pool_entry.opt_in),
+                ))
+            })
+            .collect()
     }
 
     pub fn ledger(&self) -> &Ledger {
@@ -150,7 +205,7 @@ impl SearchService {
             }
         }
 
-        let roster = self.select_engines(&request);
+        let roster = self.select_engines(&request, vertical);
 
         // Prepare every engine's transport FIRST, and start the clock after. A
         // session's warm-up visits are the cost of having an identity at all, not the
@@ -168,7 +223,7 @@ impl SearchService {
         let outcomes = self.dispatch(&request, &roster).await;
         let elapsed_ms = started.elapsed().as_millis() as u64;
 
-        let output = self.assemble(request, vertical, outcomes, elapsed_ms);
+        let output = self.assemble(request, vertical, outcomes, elapsed_ms, &roster);
         self.store_answer(&output);
         output
     }
@@ -207,15 +262,17 @@ impl SearchService {
     /// A caller-named set wins; otherwise every non-opt-in engine is eligible.
     /// Unknown names are ignored rather than fatal so a stale config does not make
     /// search impossible.
-    fn select_engines(&self, request: &SearchRequest) -> Vec<Arc<EngineEntry>> {
+    fn select_engines(&self, request: &SearchRequest, vertical: Vertical) -> Vec<Arc<EngineEntry>> {
+        let pool = self.pool_for(vertical);
         match &request.engines {
-            Some(names) if !names.is_empty() => self
-                .entries
-                .iter()
+            Some(names) if !names.is_empty() => pool
+                .into_iter()
                 .filter(|e| names.iter().any(|n| n.eq_ignore_ascii_case(e.name())))
-                .cloned()
                 .collect(),
-            _ => self.entries.iter().filter(|e| !e.opt_in).cloned().collect(),
+            // An opt-in engine is only ever dispatched when named: the reference measured
+            // its three long-tail indexes as unreliable by default, and a default query
+            // paying for three challenge pages is a slower answer with nothing in it.
+            _ => pool.into_iter().filter(|e| !e.opt_in).collect(),
         }
     }
 
@@ -259,6 +316,10 @@ impl SearchService {
                 max_results: request.max_results,
                 language: request.language.clone(),
                 country: request.country.clone(),
+                // The date bound comes from the query's own words, resolved once by the
+                // classifier, so every engine in the pool filters on the same range.
+                from_date: request.from_date.clone(),
+                to_date: request.to_date.clone(),
             };
             let id = slot;
             slot += 1;
@@ -339,6 +400,7 @@ impl SearchService {
         vertical: Vertical,
         outcomes: Vec<EngineOutcome>,
         elapsed_ms: u64,
+        roster: &[Arc<EngineEntry>],
     ) -> SearchOutput {
         // Persist health before anything else: a failure discovered here must hold
         // for the next process, not just this call.
@@ -385,7 +447,7 @@ impl SearchService {
             .iter()
             .filter(|o| !o.results.is_empty())
             .filter_map(|o| {
-                let entry = self.entries.iter().find(|e| e.name() == o.engine)?;
+                let entry = roster.iter().find(|e| e.name() == o.engine)?;
                 Some(EngineList {
                     engine: entry.name(),
                     weight: entry.effective_weight(),

@@ -14,7 +14,7 @@ number, so the goal is stated in things that can be counted on both sides:
 |---|---|---|---|
 | MCP tools | 10 | **2** | `search`, `fetch`; `extract`, `crawl`, `cache`, `diff`, `find-similar`, `research`, `agent`, `watch` |
 | CLI commands | 30 | **6** | `mcp search fetch tools config browser`; the one-shot tool verbs and the ops verbs (`doctor status verify tune warmup health init`) |
-| search engines | 22 across 6 verticals | **3**, one vertical | Bing, DuckDuckGo, Wikipedia; `general` only — `news code docs papers images` absent |
+| search engines | 22 across 6 verticals | **15**, five verticals | `images` is empty; `mojeek`/`marginalia`/`mwmbl` (opt-in) and the key-gated `github-code`/`brave` absent |
 | fetch rungs | `http → tls → browser` + `reddit_api`, plus a cache tier | **2 + cache** | the `tls` rung is declared and refuses (`tls_tier_unavailable`); `reddit_api` absent |
 | storage | SQLite, 10 migrations | **live**: schema applied, cache rung serving | `sqlite-vec` (vector search) not loaded |
 
@@ -23,7 +23,7 @@ And parity has three layers, only two of which this egress can measure:
 | layer | judge | now |
 |---|---|---|
 | **shape** | Rust output satisfies every field/type/presence rule in `contracts/fields.md` | **71/71 captures** |
-| **degradation** | both binaries, same moment, same egress: same `status` / `reason` / empty-set behaviour | **7 of 19 fixtures agree**, 12 differ; port 3/3 stable on 17 |
+| **degradation** | both binaries, same moment, same egress: same `status` / `reason` / empty-set behaviour | **10 of 19 fixtures agree**, 9 differ |
 | **ranking** | top-N URL overlap on a healthy SERP | deferred — no clean egress exists, not claimed |
 
 Shape parity is green. Degradation parity is measured and failing on one named
@@ -42,6 +42,7 @@ m0-search-fetch-…     ✓  search + fetch end to end, managed browser, config,
 m1-engine-sessions    ✓  browser-shaped engine transport (negative result, recorded)
 m1a-engine-query-shape ✓ the transport's real defects, found and fixed
 m2-storage-cache      ✓ SQLite store, migrations, cache rung, `ferret cache`
+m3-intent-verticals   ✓ six pools, the classifier, thirteen engines
 ```
 
 Eleven and a half thousand lines of Rust against the reference's eighty thousand
@@ -161,6 +162,31 @@ exactly one JSON document or protocol frames — never a log line.
 | `FERRET_USER_AGENT` | `ferret/<version>` | advertised agent |
 | `FERRET_LOG` | `info` | `tracing` filter; logs always go to stderr |
 
+### Six pools, chosen by the query
+
+A query is classified first, and the classification picks the pool. This is not
+decoration: the engines a `news` query needs have nothing in common with the ones a
+`papers` query needs, and dispatching the general pool for both was the last structural
+disagreement with the reference.
+
+| vertical | engines (weight) |
+|---|---|
+| `general` | bing 1.0, duckduckgo 1.0, wikipedia 0.6 |
+| `news` | hn-algolia 1.2, lobsters 1.0, bing_news 0.9, duckduckgo 0.9 *(secondary)* |
+| `code` | stackoverflow 1.0, devdocs 0.6, duckduckgo 0.8, mdn 0.3, crates-io 0.3 |
+| `docs` | mdn 1.2, devdocs 0.8, bing 0.7, duckduckgo 0.7 |
+| `papers` | arxiv 1.1, semantic-scholar 1.0, openalex 0.8, dblp 0.7, openreview 0.6 |
+| `images` | *(empty in this build — the engines return a result shape this payload has no field for)* |
+
+Two names in that table are worth a second look because they are the kind of detail that
+costs a debugging session: the news engine is **`bing_news`** (underscore, as its adapter
+reports), and `mdn` in the `code` pool is a **secondary at 0.3**, not a primary — a domain
+expert's page and a question's accepted answer are not the same kind of evidence.
+
+`mojeek`, `marginalia`, `mwmbl` and `github-code` are listed in the code as
+`DECLARED_NOT_BUILT` with their reasons rather than silently missing from a pool, and a
+test asserts no pool names an engine this build does not have.
+
 ### The engine lane presents a browser — and asks the right question
 
 Engines are queried through `ferret-tls`: a pinned `wreq`/`wreq-util` profile, a
@@ -210,25 +236,20 @@ Repeated runs tell the truth that single samples cannot: the reference itself
 returned results on two of three identical runs of one query, so `--repeat N` takes
 a modal verdict per side and reports how stable each was.
 
-Current state, `--repeat 3` over all 19 general fixtures: **7 agree, 12 disagree**,
-and the port is 3/3 stable on 17 of the 19. What the 12 are is the interesting part:
+Current state, `--repeat 3` over all 19 general fixtures: **10 agree, 9 disagree** — up
+from 6 before the verticals existed, and the two rows that drove that change now match
+engine for engine (`t01` news 4/4, `m01` code 5/5). What the nine are:
 
-- **10 are the reference receiving decoys.** Its own telemetry shows Bing handing it 7
-  or 10 raw results which its guard then drops as `off_query`, while the port receives
-  on-topic results for the same query in the same minute. Reaching the old target of
-  15/19 from here would mean failing the same way. The target was wrong, not the
-  instrument.
-- **2 are structural**: `t01` and `m01` are array queries, where the reference fans out
-  to 4 and 5 engine dispatches and the port sends 3.
-
-The history is worth keeping because it is the only reason the numbers are trusted:
-the first run took one sample per fixture and reported "7/19"; a repeated run showed
-the reference itself answering unreliably, so the single sample was measuring noise.
-Then a patch of work was built on a hypothesis (`m1-engine-sessions`) that turned out
-to be aimed at the wrong layer, and it closed as a documented negative result rather
-than being quietly retuned. The correction is
-`openspec/changes/m1a-engine-query-shape/`, and it lists six hypotheses that were
-tested and rejected before the real causes surfaced.
+- **5 are the reference receiving decoys**, and the port getting real results for the same
+  query in the same minute. Its telemetry shows Bing handing it results that its own guard
+  drops as `off_query`, while the port's pool answered.
+- **3 are labelling**, and they are ours: when the off-query guard empties an engine's set
+  the pool reason should be `off_query`, and in some outcomes it is recorded as
+  `some_engines_failed` instead. A bounded fix in one function, queued as the next
+  change's first task rather than folded in here, because mixing it in would make the
+  routing measurement unreadable.
+- **1 is the known inversion** on a nonsense query, where Wikipedia's prefix match returns
+  a result the reference does not.
 
 One measured inversion worth knowing: on a nonsense query this port returns a result
 the reference does not, because Wikipedia prefix-matched it. Winning by being less
@@ -435,7 +456,9 @@ core is cheaper than the reverse.
 | 3 | `m1-engine-sessions` | browser-shaped engine transport: pinned TLS profile, per-engine jar, warm-up | ✓ (acceptance unmet) |
 | 3a | `m1a-engine-query-shape` | the query string, preparation outside the query budget, decoy retry | ✓ |
 | 4 | `m2-storage-cache` | SQLite store, migrations run, cache rung live, `ferret cache` | ✓ |
-| 5 | `m3-verticals-fanout` | intent router, `news/code/docs/papers/images`, the remaining 19 engines, multi-query fan-out, array queries | |
+| 5 | `m3-intent-verticals` | classifier ported, six pools, thirteen engines | ✓ |
+| 5a | `m3a-image-and-longtail` | `ddg-image`, `mojeek`/`marginalia`/`mwmbl`, key-gated engines | |
+| 5b | `m3b-array-fanout` | `query: string[]`, concurrent rewrites, RRF across dispatches | |
 | 6 | `m4-extract-crawl` | `extract`, `crawl`, schema/selector extraction | |
 | 7 | `m5-diff-watch-find-similar` | `diff`, `watch`, `find-similar` | |
 | 8 | `m6-research-agent` | `research`, `agent` | |
