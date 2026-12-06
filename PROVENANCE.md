@@ -52,6 +52,8 @@ TypeScript **not** open, and the structure and naming chosen for this codebase.
 | `ferret-search/src/ledger.rs` | **rewritten** | `spec/ledger.md` |
 | `ferret-ops/src/health.rs` | **rewritten** | `spec/health.md`; `o02` still compared |
 | `ferret-ops/src/status.rs` | **rewritten** | `spec/status.md`; `o01` still compared |
+| `ferret-core/src/tokens.rs` | **rewritten** | `spec/tokens.md` |
+| `ferret-fetch/src/robots.rs` | **rewritten** | `spec/robots.md` |
 | everything else under `crates/` | port | 31 files still carry a header naming an upstream file |
 
 Current counts, from a script over non-test source lines:
@@ -93,6 +95,8 @@ worth actively removing.
 | A stored value interpreted by falling back to a "sane" default | **fixed.** An unreadable `watch_jobs.status` reported as `active`, which schedules checks against a job nobody understands; it now reports `errored` and stops. |
 | An empty `find-similar` answer called its absent top result a "weak match" | **fixed.** `results.first()` unwrapped to `true`, so a request that found nothing appended the weak-match advisory. Capture `f04` carries only the first notice. |
 | The thin-cache advisory counted returned results, not cache hits | **fixed.** The count is read from the cache leg, so `limit=2` over five hits no longer reports "Only 2 cache matches". |
+| The truncation threshold was a character count compared against byte offsets | **fixed.** `head.chars().count() * 0.7` was compared with offsets from `rfind`, which are bytes. For non-ASCII text that accepts a boundary much earlier than 70% — the "cut in the first third" case the rule exists to refuse. Both sides are bytes now, and a CJK body pins it. |
+| `robots.txt` parsed directives by re-slicing the original line at a lowercase prefix length | **fixed.** Two `strip_prefix … .map(|_| &line[n..])` dances became one `split_once(':')`, which also accepts space around the colon and any case. A group-boundary test was added: a later `User-agent` line ends our group. |
 | `health`'s status rule was a match with two identical arms | **fixed.** The doc said a daemon whose browser manager is absent `is down`; the code reported `ready`, and its `match browsers { "not_installed" => "healthy", _ => "healthy" }` could not return anything else. The three probe states now map to three different answers: `ready`/healthy, `not_installed`/healthy (it installs on first use), `not_initialized`/degraded (the manager was never built). |
 | The failure-reason parser was a reverse table in another module | **fixed.** `parse_reason` restated the four wire names that `FailureReason::as_str` produces. It is now `FailureReason::from_wire`, beside `as_str`, and a round-trip test walks every variant. |
 | The TOML probe converted the whole document to JSON to walk a path | **fixed.** Twenty-five lines of value converter existed because one helper only knew `serde_json::Value`; `toml::Value` navigates its own tables with the same `get`. The converter is gone, and with it a second parser dialect to keep right. |

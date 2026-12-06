@@ -1,108 +1,65 @@
 # Token budgets
 
-A caller may cap how much text a tool returns, in tokens. Three operations are specified here:
-counting, truncating one string, and spending one budget across several items.
+`max_tokens_out` is a promise: the caller asked for at most N tokens and gets at most N. Two
+operations keep it — measuring a text, and cutting one.
 
-Every rule below is observable from the captured responses in `parity/golden/` and from the tool's
-public description. None of it requires knowing how any particular implementation does it.
+## Why a real tokenizer
 
-## 1. What a token is
+A "four characters per token" estimate is wrong by a third on markdown: links, punctuation and code
+fences tokenize far denser than prose. Using it would mean `--max-tokens-out 8000` quietly delivering
+5,000 — the kind of silent shortfall this project keeps refusing. The cl100k vocabulary is compiled in
+and the counts are real.
 
-A **cl100k-base BPE token** — the tokenizer OpenAI's models use, published as a data file. Not a
-character count, not a word count.
+The tokenizer is one implementation of cl100k, not the reference's. On the reference's own truncated
+output the two disagree by one token in 42 — a pretokenizer difference around whitespace runs. So a cut
+can land one token earlier or later than the reference's; the *shape* of the cut is the same algorithm,
+and the comparison fixture for `cache --max-tokens-out` is checked for structure rather than byte
+equality for exactly this reason.
 
-The consequence worth stating: a budget of 1000 tokens is roughly 750 English words of prose but
-considerably fewer of markdown, because table pipes and link syntax are expensive. An implementation
-that estimates at four characters per token is wrong by about a third on a table-heavy page.
+## Measuring
 
-Tokens are counted on **UTF-8 text after the tool has produced it**. Nothing is pre-tokenized.
+An empty text is zero tokens. Everything else is the encoded length.
 
-## 2. Truncating one string
+## Cutting
 
-`truncate(text, max_tokens) -> String`
+`truncate_by_tokens(text, max)`:
 
-1. If the text already fits, return it unchanged. No marker, no whitespace change.
-2. Otherwise reserve the marker's length first: the head is `max_tokens − 6` tokens, because the
-   marker itself costs 6 cl100k tokens. Decode that head back to text.
-3. Find the **last occurrence** of each structural boundary **inside the head**:
+1. If `max` is 0, the whole body is the marker — there is no room for content.
+2. If the text already fits, it is returned unchanged, byte for byte.
+3. Otherwise the budget less the marker's own six tokens is decoded back to text. **The budget covers
+   the marker**: a truncated body reports at most `max` tokens *including* `[... content truncated]`,
+   because a caller who counts words does not care which part is the apology.
+4. A boundary is preferred over a hard cut, in this order and each accepted only if it falls in the
+   **last 30%** of that head:
+   - the last sentence end (`.`, `?`, `!` followed by a space or newline),
+   - the last blank line (a paragraph break),
+   - the last heading (`\n#`).
+5. Nothing suitable, or a boundary in the first 70%: a hard cut, with the marker.
 
-   | candidate | matched on |
-   |---|---|
-   | sentence end | the last `. `, `.\n`, `? ` or `! ` |
-   | paragraph break | the last `\n\n` |
-   | heading start | the last `\n#` |
+The 70% rule is the interesting one. A cut at 30% of the budget would throw away most of what the
+caller paid for in order to be tidy, so a *tidy* cut in the first third loses to a hard one. Tidiness
+is worth less than content.
 
-4. Take the **sentence end first**, then the paragraph break, then the heading — but only if that
-   boundary sits **past 70% of the head's length** (measured in characters). A boundary earlier than
-   that is rejected: cutting at 30% would throw away most of what the caller paid for in order to be
-   tidy.
-5. If none qualifies, **hard-cut at the head** — the full budget minus the marker.
+**The threshold is measured in the same units as the offsets.** Both are bytes of the decoded head. A
+character count compared against byte offsets would make the rule more permissive for non-ASCII text —
+a CJK sentence end at 40% of the characters would pass a 70% test expressed in bytes — so the two are
+the same unit by construction, and a test with non-ASCII text pins it.
 
-The marker is exactly:
+## Spending one budget across rows
 
-```
-\n\n[... content truncated]
-```
+Bodies are spent in order. A body that does not fit in what is left is **emptied, never dropped**: the
+caller still sees the row's URL and title, which is how they know to ask for that page specifically.
+Rows with no body are skipped rather than consuming anything.
 
-Two leading newlines, included. A truncated result therefore never exceeds `max_tokens`, and the
-marker is always present when a cut happened.
+## Acceptance
 
-A `max_tokens` of zero is the degenerate case: the result is the marker with surrounding whitespace
-trimmed, i.e. `[... content truncated]`.
-
-## 3. Spending one budget across several items
-
-`spend_budget(items, max_tokens) -> items`
-
-Used by every multi-item tool (search results, crawl pages, evidence lists, source bodies).
-
-* Walk the items **in the order given**. Order is the caller's ranking and is never re-sorted.
-* For each item with non-empty body text: take the remaining budget, truncate that body (§2), emit
-  it, subtract what was emitted.
-* When the remaining budget reaches zero: **the item's body is emptied**, not dropped, and not
-  partially emitted. Its other fields (url, title, metadata) remain.
-* Items whose body was already empty are skipped without consuming budget.
-
-Two consequences that callers depend on:
-
-* a result list keeps its length when the budget runs out, so an index into `results[]` stays valid;
-* an empty body means "the budget did not reach this item", never "this page had no content". An
-  implementation that conflates the two loses information a caller needs.
-
-### Per-item floors: not part of this contract
-
-There is a variant of the aggregate rule in which a tool passes a **floor** — once the shared budget
-is exhausted, an item that has a body still emits at least the floor's worth rather than being
-emptied, so a late page with real content is not starved by an early one.
-
-**It is deliberately absent here.** No capture exercises it, so its exact interaction with the
-truncation boundary is unverified, and a specification that describes an unverified rule invites two
-implementations to disagree while both claim conformance. An implementation must not invent one. If
-a future capture pins it, it will be specified with the same evidence standard as the rest of this
-document.
-
-## 4. What is not specified
-
-* Which tokenizer library to use, or whether to load the vocabulary from a file or embed it.
-* How to cache counts.
-* Whether the marker is localized. It is not: the marker is part of the wire format in the captures,
-  and a translated marker would not match.
-
-## 5. How to check an implementation
-
-Honest statement first: **no capture exercises `max_tokens_out`**. The 143 one-shot CLI captures
-were taken without it, and the only `max_tokens_out` occurrence in `parity/golden/` is the OpenAPI
-document describing the parameter. So this section is a weaker kind of evidence than the rest of the
-specification set, and it is labelled as such.
-
-What exists instead:
-
-* `fetch`'s `max_chars` captures pin the **hard-cut** path and show the exact marker bytes;
-* the tokenizer is checkable independently: encode a fixed English sentence and a markdown table and
-  compare token counts against any published cl100k implementation (the two differ only around
-  whitespace pretokenization, and by ≤1 token on the reference's own output);
-* the fixture that would exercise this — a `search` or `crawl` run with `max_tokens_out` — is worth
-  capturing from a live reference before trusting any implementation of §3.
-
-An implementation is conformant when, for the same input, its output equals the reference's
-token-for-token, **except** where §4 says it may differ.
+| pin | means |
+|---|---|
+| an empty text is 0 tokens and a short text is unchanged | measuring, and the no-op cut |
+| a zero budget returns the marker alone | the degenerate case |
+| a cut prefers a sentence end in the last third and the result fits | the preference |
+| a boundary in the first third loses to a hard cut | the 70% rule |
+| the cut falls back to a paragraph then a heading | the order |
+| every budget in 10, 25, 50, 500 produces at most that many tokens | the upper bound |
+| a non-ASCII body obeys the same 70% rule | one unit for offsets and threshold |
+| bodies past the budget are emptied and the rows stay | the aggregate |

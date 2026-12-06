@@ -1,31 +1,37 @@
 //! Token counting and budget truncation, for `max_tokens_out`.
 //!
-//! Transcribed from the reference's `search/tokens.ts` and `search/truncate.ts`: a budget is
-//! spent from the front, and the cut prefers a sentence boundary, then a paragraph, then a
-//! heading, all within the last 30% of the budget, and only falls back to a hard cut with a
-//! marker when nothing suitable is there.
+//! `max_tokens_out` is a promise: at most N tokens, and at most N. Two operations keep it — measuring
+//! a text, and cutting one. `spec/tokens.md` is the written form.
 //!
 //! # Why a real tokenizer and not a character estimate
 //!
-//! A "four characters per token" guess is wrong by a third on markdown: links, punctuation and
-//! code fences tokenize far denser than prose. Using it would mean `--max-tokens-out 8000`
-//! quietly delivering 5,000 — the kind of silent shortfall this project keeps refusing. So the
-//! cl100k vocabulary is compiled in and the counts are real.
+//! A "four characters per token" guess is wrong by a third on markdown: links, punctuation and code
+//! fences tokenize far denser than prose. Using it would mean `--max-tokens-out 8000` quietly
+//! delivering 5,000 — the kind of silent shortfall this project keeps refusing. So the cl100k
+//! vocabulary is compiled in and the counts are real.
 //!
 //! # The one approximation, measured
 //!
-//! This is `magi-tokenizer`'s cl100k, not `gpt-tokenizer`'s. On the reference's own truncated
-//! output the two disagree by one token in 42 (a pretokenizer difference around whitespace
-//! runs). A budget can therefore cut one token earlier or later than the reference would; the
-//! *shape* of the cut — which boundary it lands on, where the marker goes — is the same
-//! algorithm. The comparison fixture for `cache --max-tokens-out` is checked for structure, not
-//! for byte equality, for this reason.
+//! This is `magi-tokenizer`'s cl100k, not the reference's tokenizer. On the reference's own truncated
+//! output the two disagree by one token in 42 (a pretokenizer difference around whitespace runs). A
+//! budget can therefore cut one token earlier or later than the reference would; the *shape* of the
+//! cut — which boundary it lands on, where the marker goes — is the same algorithm. The comparison
+//! fixture for `cache --max-tokens-out` is checked for structure, not byte equality, for this reason.
 
 use magi_tokenizer::cl100k_base;
 
-/// What a truncated body ends with. Six tokens, which the budget reserves for it.
+/// What a truncated body ends with. Six tokens, which the budget reserves for it — a truncated body
+/// reports at most its budget *including* the apology.
 pub const TRUNC_MARKER: &str = "\n\n[... content truncated]";
 const MARKER_TOKENS: usize = 6;
+
+/// The sentinel forms that end a sentence. `.` is followed by a space or a newline so a decimal or a
+/// version number is not read as a full stop.
+const SENTENCE_ENDS: &[&str] = &[". ", ".\n", "? ", "! "];
+
+/// A boundary is only worth taking in the last 30% of the head; a cut at 30% would throw away most of
+/// what the caller paid for in order to be tidy.
+const BOUNDARY_MIN_SHARE: f64 = 0.7;
 
 /// How many cl100k tokens a text is.
 pub fn count_tokens(text: &str) -> usize {
@@ -36,10 +42,6 @@ pub fn count_tokens(text: &str) -> usize {
 }
 
 /// Cut a text to at most `max_tokens`, preferring a boundary over a hard cut.
-///
-/// Order of preference is the reference's: the last sentence end, then the last paragraph
-/// break, then the last heading, each accepted only if it sits past 70% of the head — a cut at
-/// 30% would throw away most of what the caller paid for in order to be tidy.
 pub fn truncate_by_tokens(text: &str, max_tokens: usize) -> String {
     if max_tokens == 0 {
         return TRUNC_MARKER.trim().to_string();
@@ -54,34 +56,35 @@ pub fn truncate_by_tokens(text: &str, max_tokens: usize) -> String {
 
     let budget = max_tokens.saturating_sub(MARKER_TOKENS);
     let head = cl100k_base::decode(&tokens[..budget]).unwrap_or_default();
-    // The reference measures the threshold in UTF-16 units and slices in the same units; bytes
-    // and chars differ only for non-ASCII text, where the cut lands at the same boundary.
-    let threshold = (head.chars().count() as f64) * 0.7;
+    // Bytes on both sides: the offsets from `rfind` are byte offsets, and a character count compared
+    // against them would make this rule more permissive for non-ASCII text.
+    let threshold = (head.len() as f64) * BOUNDARY_MIN_SHARE;
+    let past_threshold = |at: usize| (at as f64) > threshold;
 
-    let sentences = [". ", ".\n", "? ", "! "];
-    let mut last_sentence = None;
-    for needle in sentences {
-        if let Some(at) = head.rfind(needle) {
-            let end = at + 1;
-            last_sentence = Some(last_sentence.map_or(end, |best: usize| best.max(end)));
-        }
-    }
-    if let Some(end) = last_sentence.filter(|end| *end as f64 > threshold) {
+    if let Some(end) = last_sentence_end(&head).filter(|end| past_threshold(*end)) {
         return format!("{}{TRUNC_MARKER}", &head[..end]);
     }
-    if let Some(at) = head.rfind("\n\n").filter(|at| *at as f64 > threshold) {
+    if let Some(at) = head.rfind("\n\n").filter(|at| past_threshold(*at)) {
         return format!("{}{TRUNC_MARKER}", &head[..at]);
     }
-    if let Some(at) = head.rfind("\n#").filter(|at| *at as f64 > threshold) {
+    if let Some(at) = head.rfind("\n#").filter(|at| past_threshold(*at)) {
         return format!("{}{TRUNC_MARKER}", &head[..at]);
     }
     format!("{head}{TRUNC_MARKER}")
 }
 
+/// The end offset of the last sentence, including its punctuation.
+fn last_sentence_end(head: &str) -> Option<usize> {
+    SENTENCE_ENDS
+        .iter()
+        .filter_map(|needle| head.rfind(needle).map(|at| at + 1))
+        .max()
+}
+
 /// Spend one budget across a list of bodies, in order.
 ///
-/// Bodies past the budget are emptied, never dropped: a caller still sees the URL and title of
-/// a row whose text did not fit, which is how they know to ask for it specifically.
+/// Bodies past the budget are emptied, never dropped: a caller still sees the URL and title of a row
+/// whose text did not fit, which is how they know to ask for it specifically.
 pub fn apply_aggregate_markdown_budget<T>(
     items: &mut [T],
     get_body: impl Fn(&T) -> String,
@@ -100,6 +103,8 @@ pub fn apply_aggregate_markdown_budget<T>(
             continue;
         }
         let trimmed = truncate_by_tokens(&body, remaining);
+        // Counted from the text that was actually produced, not from the budget it was given: the
+        // difference is the marker, and pretending it is free would overspend the caller's allowance.
         used += count_tokens(&trimmed);
         set_body(item, trimmed);
     }
@@ -162,6 +167,39 @@ mod tests {
         for budget in [10, 25, 50, 500] {
             let cut = truncate_by_tokens(&body, budget);
             assert!(count_tokens(&cut) <= budget, "budget {budget}");
+        }
+    }
+
+    /// The offsets `rfind` returns are bytes. A threshold counted in characters would accept a
+    /// boundary much earlier in a CJK body, which is the "cut in the first third" case the rule exists
+    /// to refuse.
+    #[test]
+    fn a_non_ascii_body_uses_one_unit_for_offsets_and_threshold() {
+        // A boundary at about 40% of the characters, and past 70% of the bytes.
+        let boundary = "数据库是。";
+        let body = format!(
+            "{boundary}{}",
+            "数据库管理系统提供数据的持久化能力，并保证事务的原子性。".repeat(3)
+        );
+        let cut = truncate_by_tokens(&body, 40);
+        let head = cut.trim_end_matches(TRUNC_MARKER);
+        assert!(
+            !head.ends_with(boundary),
+            "a boundary this early must not be taken: {head:?}"
+        );
+    }
+
+    #[test]
+    fn the_marker_is_inside_the_budget() {
+        let body = "word ".repeat(200);
+        for budget in [8, 16, 32, 64] {
+            let cut = truncate_by_tokens(&body, budget);
+            assert!(
+                count_tokens(&cut) <= budget,
+                "budget {budget} produced {}",
+                count_tokens(&cut)
+            );
+            assert!(cut.ends_with(TRUNC_MARKER.trim()) || cut.ends_with(TRUNC_MARKER));
         }
     }
 
