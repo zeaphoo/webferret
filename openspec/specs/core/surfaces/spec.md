@@ -66,6 +66,18 @@ parsing output.
 - **THEN** the exit code is `2`
 - **AND** the usage text goes to stderr
 
+### Requirement: The tool catalogue is a fixed, asserted set
+
+The build MUST expose a fixed set of tools, and a test MUST assert the size of that set so a tool
+appearing or disappearing is a failing test rather than a quieter catalogue.
+
+#### Scenario: A client lists tools
+
+- **WHEN** any MCP client sends a list-tools request
+- **THEN** it receives the build's tools, each with a name, description and input schema
+- **AND** the count is asserted, with the reason for any difference from the reference named in the
+  assertion message
+
 ### Requirement: MCP tool schemas are derived from the Rust types
 
 Every tool exposed over MCP MUST take an input struct that derives its JSON Schema,

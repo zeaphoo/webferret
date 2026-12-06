@@ -1,8 +1,8 @@
 # Core surfaces
 
-## REMOVED Requirements
+## ADDED Requirements
 
-### Requirement: Ten MCP tools
+### Requirement: The tool catalogue is a fixed, asserted set
 
 The build SHALL expose the reference's tools minus `research` and `agent`, and the tool catalogue
 SHALL be asserted so a tool appearing or disappearing is a failing test.
@@ -14,10 +14,11 @@ SHALL be asserted so a tool appearing or disappearing is a failing test.
   `watch`
 - **AND** the count is asserted with the removal named in the assertion message
 
-#### Scenario: a removed route
+#### Scenario: A removed tool leaves nothing behind
 
-- **WHEN** a client posts to `/v1/research` or `/v1/agent`
+- **WHEN** a client posts to a route whose tool was removed
 - **THEN** the status is 404 `not_found`, like any other route that is not served
+- **AND** no OpenAPI path, clamp row or timeout row names it
 
 ### Requirement: The contract covers every tool
 
