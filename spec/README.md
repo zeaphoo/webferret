@@ -29,6 +29,7 @@ work and may carry any licence its author chooses.
 | `watch.md` | a URL, an interval, and a check that runs on request | **`ferret-store/src/watch.rs`**, **`ferret-fetch/src/watch.rs`** |
 | `serve-openapi.md` | the two discovery documents a REST client needs | **`ferret-serve/src/openapi.rs`** |
 | `serve-routing.md` | path → route, and the order of method / auth / body | **`ferret-serve/src/router.rs`** |
+| `cache-filter.md` | the three cache narrows, FTS sanitising, change detection | **`ferret-store/src/filter.rs`** |
 | `intent.md` | vertical routing, error tokens, date hints | **`ferret-search/src/intent.rs`** |
 | `key-terms.md` | document or concept → terms → an FTS expression | **`ferret-search/src/key_terms.rs`** |
 | `fanout.md` | query lists and the two bounded variants | **`ferret-search/src/fanout.rs`** |

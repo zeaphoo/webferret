@@ -348,7 +348,9 @@ mod tests {
         // The paragraph is cut before tokenising, so a word straddling the cut is cut with it.
         let straddling = format!("{}x tail", "a".repeat(FIRST_PARAGRAPH_MAX_CHARS));
         assert!(
-            !extract_key_terms(&straddling, "").iter().any(|t| t == "tail"),
+            !extract_key_terms(&straddling, "")
+                .iter()
+                .any(|t| t == "tail"),
             "the cut is at the character count, not at the next word boundary"
         );
     }
