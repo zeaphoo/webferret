@@ -51,6 +51,7 @@ TypeScript **not** open, and the structure and naming chosen for this codebase.
 | `ferret-ops/src/agents.rs` | **rewritten** | `spec/agents.md`; the eight clients and their key paths are data |
 | `ferret-search/src/ledger.rs` | **rewritten** | `spec/ledger.md` |
 | `ferret-ops/src/health.rs` | **rewritten** | `spec/health.md`; `o02` still compared |
+| `ferret-ops/src/status.rs` | **rewritten** | `spec/status.md`; `o01` still compared |
 | everything else under `crates/` | port | 31 files still carry a header naming an upstream file |
 
 Current counts, from a script over non-test source lines:

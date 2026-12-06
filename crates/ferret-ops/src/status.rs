@@ -1,7 +1,8 @@
 //! `ferret status`: what this install can do, in one bag.
 //!
-//! Transcribed from the reference's `cli/status.ts` and `cli/tui/status-format.ts`. The JSON shape is
-//! the contract: `{status, version, searxng, reranker, embeddings, cache:{pages,bytes}, agents}`.
+//! The JSON shape is the contract: `{status, version, searxng, reranker, embeddings, cache:{pages,
+//! bytes}, agents}`. `status` answers "what is here"; `doctor` answers "is it broken".
+//! `spec/status.md` is the written form.
 //!
 //! # The subsystem states are honest about absence
 //!
@@ -9,10 +10,9 @@
 //! rather than reporting the reference's success value:
 //!
 //! * `searxng: "pending"` — there is no sidecar and no plan for one; the reference also reports
-//!   `pending` until `warmup` installs it, which is the closest honest value.
-//! * `reranker: "missing"` — no ONNX subprocess (see `m7-research` and `m8-agent`: ranking falls
-//!   back the way the reference does without it).
-//! * `embeddings: "missing"` — `find-similar`'s embedding leg is declared absent (`m5a`).
+//!   `pending` until its warmup installs it, which is the closest honest value.
+//! * `reranker: "missing"` — no cross-encoder, so ranking is fusion and lexical.
+//! * `embeddings: "missing"` — `find-similar` declares its embedding leg absent.
 //!
 //! Reporting `ok` for any of them would make a status bag that reads better than the install.
 
@@ -21,6 +21,10 @@ use std::path::Path;
 use ferret_config::Config;
 
 use crate::agents::{ConnectedAgent, home_dir, read_connected_agents};
+
+/// The states this build can report for a subsystem that is absent.
+const PENDING: &str = "pending";
+const MISSING: &str = "missing";
 
 /// The status bag, in the reference's field order.
 #[derive(Debug, Clone, serde::Serialize)]
@@ -44,18 +48,25 @@ pub struct CacheTotals {
 /// Read the cache totals without creating a database.
 ///
 /// A missing file is `{0, 0}`, not an error and not an empty database created as a side effect of
-/// asking how big it is. `status` is informational; it must not write.
+/// asking how big it is: `status` is informational and must not write.
 pub fn cache_totals(path: &Path) -> CacheTotals {
-    let bytes = std::fs::metadata(path).map(|m| m.len()).unwrap_or(0);
+    let bytes = std::fs::metadata(path)
+        .map(|metadata| metadata.len())
+        .unwrap_or(0);
     if bytes == 0 {
         return CacheTotals { pages: 0, bytes: 0 };
     }
-    // Opening the store applies migrations, which writes. That is acceptable here because the
-    // file already exists — a status call on an installed system is reading a live cache, and a
-    // half-migrated one is exactly what a status command should be willing to touch. The guard
-    // above is what keeps a *fresh* install from being given a database as a side effect.
+    // Opening the store applies migrations, which writes. That is acceptable *here* because the file
+    // already exists: a status call on an installed system reads a live cache, and a half-migrated one
+    // is what a status command should be willing to touch. The check above is what keeps a fresh
+    // install from being handed a database it never asked for.
     let pages = ferret_store::Store::open(path)
-        .map(|store| store.stats().map(|s| s.pages.max(0) as u64).unwrap_or(0))
+        .map(|store| {
+            store
+                .stats()
+                .map(|stats| stats.pages.max(0) as u64)
+                .unwrap_or(0)
+        })
         .unwrap_or(0);
     CacheTotals { pages, bytes }
 }
@@ -72,37 +83,50 @@ pub fn status_with_home(config: &Config, home: &Path) -> StatusBag {
         status: "ok",
         version: env!("CARGO_PKG_VERSION").to_string(),
         // No sidecar, by design: the engines are in-process adapters.
-        searxng: "pending",
-        // No cross-encoder: see `ferret_research::rank` and `ferret_agent::execute`.
-        reranker: "missing",
+        searxng: PENDING,
+        // No cross-encoder.
+        reranker: MISSING,
         // No embedding model: `find-similar` says `embedding_available: false`.
-        embeddings: "missing",
+        embeddings: MISSING,
         cache: cache_totals(&config.cache_path()),
         agents: read_connected_agents(home),
     }
 }
 
-/// The human rendering, in the reference's own words where the subsystem exists.
+/// The human rendering.
 ///
 /// Written to stderr by the CLI: stdout is the machine channel under `--json`, and a status that
 /// interleaved prose with JSON would break the one caller that pipes it.
+///
+/// Every line names something, including the absences. A subsystem this build cannot have is rendered
+/// with `⊘` and its reason, never as a failure and never as a blank.
 pub fn format_status(bag: &StatusBag) -> String {
     let mut out = String::new();
     out.push_str(&format!("webferret v{}\n", bag.version));
-    match bag.searxng {
-        "ready" => out.push_str("✓ Search engine ready (not running — starts on demand)\n"),
-        "failed" => out.push_str("✗ Search engine: failed (see `ferret doctor`)\n"),
-        _ => out.push_str("⊘ Search engine: not installed (built-in engine adapters in use)\n"),
-    }
-    out.push_str(&mark("ML reranker", bag.reranker));
-    out.push_str(&mark("Embeddings", bag.embeddings));
+    out.push_str(&absent_or_ready(
+        "Search engine",
+        bag.searxng,
+        "not installed (built-in engine adapters in use)",
+    ));
+    out.push_str(&absent_or_ready(
+        "ML reranker",
+        bag.reranker,
+        "not installed",
+    ));
+    out.push_str(&absent_or_ready(
+        "Embeddings",
+        bag.embeddings,
+        "not installed",
+    ));
     out.push_str(&format!(
         "  Cache: {} pages, {}\n",
         bag.cache.pages,
         format_bytes(bag.cache.bytes)
     ));
+
     out.push_str("\nConnected agents:\n");
-    let connected: Vec<&ConnectedAgent> = bag.agents.iter().filter(|a| a.configured).collect();
+    let connected: Vec<&ConnectedAgent> =
+        bag.agents.iter().filter(|agent| agent.configured).collect();
     if connected.is_empty() {
         out.push_str(
             "  (none — point your client at `ferret mcp` by hand; `init` is not implemented)\n",
@@ -115,11 +139,12 @@ pub fn format_status(bag: &StatusBag) -> String {
     out
 }
 
-fn mark(label: &str, state: &str) -> String {
-    if state == "ok" {
-        format!("✓ {label} installed\n")
+/// `✓` when the subsystem is present, `⊘` with the reason when it is not.
+fn absent_or_ready(label: &str, state: &str, absent_reason: &str) -> String {
+    if state == "ok" || state == "ready" {
+        format!("✓ {label} ready\n")
     } else {
-        format!("⊘ {label} not installed\n")
+        format!("⊘ {label}: {absent_reason}\n")
     }
 }
 
@@ -127,15 +152,15 @@ fn format_bytes(bytes: u64) -> String {
     const KB: f64 = 1024.0;
     const MB: f64 = KB * 1024.0;
     const GB: f64 = MB * 1024.0;
-    let b = bytes as f64;
-    if b < KB {
+    let size = bytes as f64;
+    if size < KB {
         format!("{bytes} B")
-    } else if b < MB {
-        format!("{:.1} KB", b / KB)
-    } else if b < GB {
-        format!("{:.1} MB", b / MB)
+    } else if size < MB {
+        format!("{:.1} KB", size / KB)
+    } else if size < GB {
+        format!("{:.1} MB", size / MB)
     } else {
-        format!("{:.1} GB", b / GB)
+        format!("{:.1} GB", size / GB)
     }
 }
 
@@ -143,57 +168,77 @@ fn format_bytes(bytes: u64) -> String {
 mod tests {
     use super::*;
 
+    fn scratch(name: &str) -> std::path::PathBuf {
+        let dir = std::env::temp_dir().join(format!("ferret-ops-status-{name}"));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
     fn config(dir: &Path) -> Config {
-        let mut cfg = Config::load_with(&Default::default(), None).expect("config");
-        cfg.data_dir = dir.to_path_buf();
-        cfg
+        let mut config = Config::load_with(&Default::default(), None).expect("config");
+        config.data_dir = dir.to_path_buf();
+        config
+    }
+
+    fn bag(dir: &Path) -> StatusBag {
+        let home = dir.join("home");
+        std::fs::create_dir_all(&home).unwrap();
+        status_with_home(&config(dir), &home)
     }
 
     #[test]
     fn a_fresh_install_reports_what_it_does_not_have() {
-        let dir = std::env::temp_dir().join("ferret-ops-status-fresh");
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).unwrap();
-        let home = dir.join("home");
-        std::fs::create_dir_all(&home).unwrap();
-
-        let bag = status_with_home(&config(&dir), &home);
+        let dir = scratch("fresh");
+        let bag = bag(&dir);
         assert_eq!(bag.status, "ok");
         assert_eq!(bag.cache, CacheTotals { pages: 0, bytes: 0 });
         // Absent subsystems say so, in their own vocabulary.
-        assert_eq!(bag.searxng, "pending");
-        assert_eq!(bag.reranker, "missing");
-        assert_eq!(bag.embeddings, "missing");
-        assert!(bag.agents.iter().all(|a| !a.configured));
+        assert_eq!(bag.searxng, PENDING);
+        assert_eq!(bag.reranker, MISSING);
+        assert_eq!(bag.embeddings, MISSING);
+        assert!(bag.agents.iter().all(|agent| !agent.configured));
         // And the file was not created by asking.
         assert!(!dir.join("cache.db").exists());
     }
 
     #[test]
     fn asking_does_not_create_a_database() {
-        let dir = std::env::temp_dir().join("ferret-ops-status-nocreate");
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).unwrap();
-        let cfg = config(&dir);
-        let _ = status(&cfg);
-        assert!(!cfg.cache_path().exists());
+        let dir = scratch("nocreate");
+        let config = config(&dir);
+        let _ = status(&config);
+        assert!(!config.cache_path().exists());
+    }
+
+    #[test]
+    fn an_existing_cache_is_counted_without_being_replaced() {
+        let dir = scratch("counted");
+        let config = config(&dir);
+        let store = ferret_store::Store::open(&config.cache_path()).expect("store");
+        store
+            .put_content(&ferret_store::NewContent {
+                url: "https://example.com/a".to_string(),
+                markdown: Some("body".to_string()),
+                ..Default::default()
+            })
+            .unwrap();
+        drop(store);
+
+        let totals = cache_totals(&config.cache_path());
+        assert_eq!(totals.pages, 1);
+        assert!(totals.bytes > 0, "the file's size is what is reported");
     }
 
     #[test]
     fn the_rendering_names_the_missing_pieces() {
-        let dir = std::env::temp_dir().join("ferret-ops-status-render");
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).unwrap();
-        let bag = status_with_config_and_home(&dir);
-        let text = format_status(&bag);
-        assert!(text.contains("⊘ ML reranker not installed"), "{text}");
+        let text = format_status(&bag(&scratch("render")));
+        assert!(text.contains("⊘ ML reranker: not installed"), "{text}");
+        assert!(text.contains("⊘ Embeddings: not installed"), "{text}");
+        assert!(
+            text.contains("⊘ Search engine: not installed (built-in engine adapters in use)"),
+            "{text}"
+        );
         assert!(text.contains("(none — point your client"), "{text}");
-    }
-
-    fn status_with_config_and_home(dir: &Path) -> StatusBag {
-        let home = dir.join("home2");
-        std::fs::create_dir_all(&home).unwrap();
-        status_with_home(&config(dir), &home)
     }
 
     #[test]
@@ -201,5 +246,6 @@ mod tests {
         assert_eq!(format_bytes(512), "512 B");
         assert_eq!(format_bytes(2048), "2.0 KB");
         assert_eq!(format_bytes(5 * 1024 * 1024), "5.0 MB");
+        assert_eq!(format_bytes(3 * 1024 * 1024 * 1024), "3.0 GB");
     }
 }
