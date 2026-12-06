@@ -15,7 +15,7 @@
 //! A comparison that silently ignores a field is worse than one that names it, so the
 //! exclusions are spoken rather than skipped:
 //!
-//!     cargo test -p ferret-fetch --test crawl_parity -- --ignored --nocapture
+//!     cargo test -p ferret-fetch --test crawl_snapshot -- --ignored --nocapture
 
 use std::path::PathBuf;
 
@@ -32,12 +32,12 @@ fn repo_root() -> PathBuf {
 async fn the_captured_crawls_reproduce_their_shape() {
     let root = repo_root();
     let fixtures: serde_json::Value = serde_json::from_str(
-        &std::fs::read_to_string(root.join("parity/fixtures/crawls.json")).unwrap(),
+        &std::fs::read_to_string(root.join("testdata/fixtures/crawls.json")).unwrap(),
     )
     .unwrap();
 
     let data_dir = std::env::temp_dir().join(format!(
-        "ferret-crawl-parity-{}-{}",
+        "ferret-crawl-snapshot-{}-{}",
         std::process::id(),
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
@@ -54,11 +54,12 @@ async fn the_captured_crawls_reproduce_their_shape() {
     let mut structural = 0;
     for fixture in fixtures["crawls"].as_array().unwrap() {
         let id = fixture["id"].as_str().unwrap();
-        let golden: serde_json::Value = serde_json::from_str(
-            &std::fs::read_to_string(root.join(format!("parity/golden/crawl/{id}.json"))).unwrap(),
+        let snapshot: serde_json::Value = serde_json::from_str(
+            &std::fs::read_to_string(root.join(format!("testdata/snapshots/crawl/{id}.json")))
+                .unwrap(),
         )
         .unwrap();
-        let expected = &golden["result"];
+        let expected = &snapshot["result"];
 
         let mut request = CrawlRequest::new(fixture["url"].as_str().unwrap());
         for arg in fixture["args"].as_array().into_iter().flatten() {

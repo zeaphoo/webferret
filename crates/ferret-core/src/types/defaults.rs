@@ -1,21 +1,20 @@
-//! `Default` implementations the generated files deliberately do not derive.
+//! `Default` implementations the wire types deliberately do not derive.
 //!
-//! The generator emits no `Default` on structs holding a closed enum, because a
+//! No `Default` is derived on structs holding a closed enum, because a
 //! default for `SearchStatus` would be an invented contract value — `ok` and
 //! `failed` mean different things and neither is "the zero one".
 //!
 //! Two payloads are different: every field is optional, a collection or a primitive
 //! with an obvious empty value, so a `Default` says something true ("nothing has
 //! been observed yet") without inventing a semantic. They are written here rather
-//! than in the generated files so regeneration cannot drop them.
+//! than in the payload files to keep the hand-written defaults together.
 
 use super::extract::ExtractOutput;
 use super::fetch::{ContentCompleteness, FetchOutput, PageMetadata};
 use crate::tristate::TriState;
 
-// `#[allow(clippy::derivable_impls)]`: the derive would have to live in the
-// generated file, where the next `gen-types` run would overwrite it. The impl is
-// hand-written precisely so regeneration cannot delete it.
+// `#[allow(clippy::derivable_impls)]`: written by hand so the default values sit
+// next to the other explicit defaults here, rather than being hidden in a derive.
 #[allow(clippy::derivable_impls)]
 impl Default for PageMetadata {
     fn default() -> Self {

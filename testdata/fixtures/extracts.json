@@ -1,5 +1,5 @@
 {
-  "$comment": "Fixtures for the `extract` tool. Each entry is a URL plus the mode to run. Only the modes this port implements are captured: a golden for a mode nobody has built would put paths in the contract with no implementation behind them, which is the same mistake as claiming parity without measuring it.",
+  "$comment": "Fixtures for the `extract` tool. Each entry is a URL plus the mode to run. Only the modes this port implements are captured: a golden for a mode nobody has built would put paths in the contract with no implementation behind them, which is the same mistake as claiming behaviour without measuring it.",
   "extracts": [
     { "id": "x01", "url": "https://example.com", "mode": "metadata", "kind": "minimal-html" },
     { "id": "x02", "url": "https://www.postgresql.org/docs/current/logical-replication.html", "mode": "metadata", "kind": "docs-page" },

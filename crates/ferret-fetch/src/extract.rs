@@ -18,8 +18,8 @@
 //! `/about` instead of the chapter's own "previous" link).
 //!
 //! Readability comes from `dom_smoothie` and markdown rendering from `htmd`. Neither is the
-//! reference's stack, so the *structure* of the output is contract and the prose is not — divergence
-//! `D-7` in the parity register.
+//! reference's stack, so the *structure* of the output is contract and the prose is not. The
+//! limit is recorded in `spec/extract.md`.
 
 use std::collections::HashSet;
 use std::sync::OnceLock;

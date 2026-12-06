@@ -1,7 +1,7 @@
 //! Two texts, and an honest answer about what changed between them.
 //!
 //! Behaviour is specified in `spec/diff.md` and pinned by the six captures under
-//! `parity/golden/diff/`. This module is *an* implementation of that specification, not the only
+//! `testdata/snapshots/diff/`. This module is *an* implementation of that specification, not the only
 //! possible one: nothing here depends on how the specification came to be written.
 //!
 //! # Shape of the implementation

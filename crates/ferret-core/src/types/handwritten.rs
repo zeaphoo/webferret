@@ -3,7 +3,7 @@
 //! Everything here is **source-derived**: it comes from the reference
 //! implementation (`src/types.ts`) rather than from an observed response,
 //! because no fixture triggered the path. `design.md` D6 and the Risks section
-//! require these to be marked, so the parity check can treat them as
+//! require these to be marked, so the snapshot check can treat them as
 //! unverified rather than silently trusting them.
 //!
 //! When a fixture eventually exercises one of these shapes, move the type into

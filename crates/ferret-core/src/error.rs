@@ -33,7 +33,7 @@ use crate::enums::Stage;
 /// closes the set the port produces, which is a deliberate strengthening: a typo
 /// in a code becomes a compile error instead of a caller's fallback branch never
 /// firing. Deserializing a code the reference emits but this enum lacks fails
-/// loudly, which is the desired behaviour during the parity phase — the fixture
+/// loudly, which is the desired behaviour during the compatibility phase — the fixture
 /// that triggers it is a fixture to add, not a case to swallow.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]

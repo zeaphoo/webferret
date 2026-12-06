@@ -1,7 +1,7 @@
 # `serve`: the socket layer
 
 The router is a function — method, path, headers, body in; status, headers, body out — and this module
-is the only code that knows about sockets. That split is what lets the parity suite replay captured
+is the only code that knows about sockets. That split is what lets the snapshot suite replay captured
 requests offline instead of on a bound port, and it is the reason a test can assert an answer without
 waiting for a port to open.
 

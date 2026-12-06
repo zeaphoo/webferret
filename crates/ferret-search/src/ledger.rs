@@ -175,7 +175,7 @@ impl Ledger {
         Some((reason, rec.remaining_ms(now)))
     }
 
-    /// Every record on disk, for diagnostics and for the parity harness.
+    /// Every record on disk, for diagnostics and for the snapshot tests.
     pub fn snapshot(&self) -> BTreeMap<String, EngineRecord> {
         let mut out = BTreeMap::new();
         let Ok(entries) = std::fs::read_dir(&self.dir) else {

@@ -58,7 +58,7 @@
         "name": "data-dir",
         "status": "ok",
         "fixable": false,
-        "detail": "writable (/home/ubuntu/workspace/agent-webtools/webferret/parity/.reference-baseline)"
+        "detail": "writable (~/.ferret)"
       }
     ],
     "fixes": []

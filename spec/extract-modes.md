@@ -3,7 +3,7 @@
 One page in, structured data out. Three shapes are implemented — `metadata`, `selector`, `tables` —
 and three are not, and say so.
 
-Every rule below is pinned by the eight captures in `parity/golden/extract/`: three metadata runs,
+Every rule below is pinned by the eight captures in `testdata/snapshots/extract/`: three metadata runs,
 three table runs (one of which found tables, two of which found none) and two selector runs.
 
 ## 1. The envelope
@@ -144,6 +144,6 @@ Eight captures, each fetched live and compared on `data` byte for byte:
 | x05 | tables | chrome skipping, header selection, `col_N` synthesis, nested-table handling |
 | x07, x08 | selector | string-versus-array, trimming, first-match |
 
-`cargo test -p ferret-fetch --test extract_parity -- --ignored` runs them, and asserts that **eight**
+`cargo test -p ferret-fetch --test extract_snapshot -- --ignored` runs them, and asserts that **eight**
 were compared — a fixture whose fetch fails is skipped with a message, and seven of eight would
 otherwise read exactly like a pass.

@@ -1,7 +1,7 @@
 # Serve routing
 
 One function decides what a request is, then one function decides whether it may proceed. Everything
-below is pinned by the ten captured requests in `parity/golden/serve/`.
+below is pinned by the ten captured requests in `testdata/snapshots/serve/`.
 
 ## 1. The routes
 

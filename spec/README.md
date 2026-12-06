@@ -14,7 +14,7 @@ from.
 
 These documents are derived from two sources that are not code:
 
-* the 131 captured responses in `parity/golden/`, which are facts about behaviour, and
+* the 131 captured responses in `testdata/snapshots/`, which are facts about behaviour, and
 * the published tool descriptions and error vocabulary.
 
 An implementation written from them, by someone who has not read the TypeScript, is an independent
@@ -64,5 +64,5 @@ verify against the captures, without needing the original.
 ## Licence
 
 The whole repository is **Apache-2.0** — see [`../LICENSE`](../LICENSE). One licence file covers the
-documents here, the implementation, and the captured fixtures under `parity/golden/` (records of
+documents here, the implementation, and the captured fixtures under `testdata/snapshots/` (records of
 program output, redistributed as test fixtures).

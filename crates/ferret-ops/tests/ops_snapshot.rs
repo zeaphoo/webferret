@@ -1,4 +1,4 @@
-//! Ops-output parity against the reference's four captures.
+//! Ops-output snapshots: four captured reports replayed against this build.
 //!
 //! These four commands describe a *machine*, so a value-for-value comparison is only meaningful
 //! where the two machines have the same capability. What is compared here:
@@ -19,9 +19,9 @@ use std::path::PathBuf;
 
 use serde_json::Value;
 
-fn golden(id: &str) -> Value {
+fn snapshot(id: &str) -> Value {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../parity/golden/ops")
+        .join("../../testdata/snapshots/ops")
         .join(format!("{id}.json"));
     let raw = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
     serde_json::from_str(&raw).expect("valid capture")
@@ -57,7 +57,7 @@ fn config(dir: &std::path::Path) -> ferret_config::Config {
 }
 
 fn temp(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("ferret-ops-parity-{name}"));
+    let dir = std::env::temp_dir().join(format!("ferret-ops-snapshot-{name}"));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(dir.join("home")).unwrap();
     dir
@@ -65,7 +65,7 @@ fn temp(name: &str) -> PathBuf {
 
 #[test]
 fn the_status_bag_has_the_reference_s_fields_and_its_honest_states() {
-    let captured = golden("o01-status");
+    let captured = snapshot("o01-status");
     let expected = &captured["result"];
     let dir = temp("status");
     let bag = ferret_ops::status_with_home(&config(&dir), &dir.join("home"));
@@ -116,7 +116,7 @@ fn the_status_bag_has_the_reference_s_fields_and_its_honest_states() {
 
 #[test]
 fn a_daemon_that_is_not_running_is_a_down_report_with_exit_one() {
-    let captured = golden("o02-health-down");
+    let captured = snapshot("o02-health-down");
     assert_eq!(captured["meta"]["exit_code"], 1, "the captured exit code");
 
     let failure = tokio::runtime::Runtime::new()
@@ -146,7 +146,7 @@ fn a_daemon_that_is_not_running_is_a_down_report_with_exit_one() {
 
 #[test]
 fn the_doctor_report_has_the_reference_s_fields_and_names_what_it_skips() {
-    let captured = golden("o03-doctor");
+    let captured = snapshot("o03-doctor");
     let expected = &captured["result"];
     let report = ferret_ops::doctor(&config(&temp("doctor")));
     let mine = serde_json::to_value(&report).expect("serialises");
@@ -224,7 +224,7 @@ fn the_doctor_report_has_the_reference_s_fields_and_names_what_it_skips() {
 
 #[test]
 fn the_verify_report_has_the_reference_s_five_capabilities_in_its_order() {
-    let captured = golden("o04-verify");
+    let captured = snapshot("o04-verify");
     let expected = &captured["result"];
 
     // Built from a service with no engines and a fetcher that cannot reach anything: this test is

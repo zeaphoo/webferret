@@ -2,7 +2,7 @@
 
 Before any engine is chosen, a query is classified into one of six verticals. The vertical decides
 which engines are dispatched, so a misclassification is not a tuning nit — it replaces the whole
-engine set. Two parity disagreements early in this project were exactly that.
+engine set. Two compatibility disagreements early in this project were exactly that.
 
 ## The classification order
 

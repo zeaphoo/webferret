@@ -119,7 +119,7 @@ its reason at startup.
 The router SHALL be a function from (method, path, headers, body) to (status, headers, body), so the
 captured requests can be replayed offline.
 
-#### Scenario: the parity suite
+#### Scenario: the snapshot suite
 
 - **WHEN** the suite runs
 - **THEN** ten captured requests are replayed with no port bound

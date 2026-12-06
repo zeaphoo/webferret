@@ -144,6 +144,25 @@ fast with `browser_unavailable` instead of hanging on a download.
 Start with the MCP snippet above, or run `ferret serve` and use REST. `ferret doctor` will tell you
 which detected clients are wired to the server.
 
+## Testing
+
+The regression corpus lives in `testdata/`:
+
+- `testdata/snapshots/` — captured wire responses for all eight tools
+- `testdata/fixtures/` — replay inputs used by the diff, crawl, and extract tests
+
+Run the complete offline suite:
+
+```bash
+cargo test --workspace
+```
+
+This includes snapshot regression: every captured payload is deserialized through its Rust type,
+re-serialized, and compared value-for-value and key-for-key, so a renamed or dropped field fails the
+build. No network, browser, or model is needed.
+
+The protocol rules and closed value sets are documented in [`docs/protocol.md`](docs/protocol.md).
+
 ## Licence
 
 Apache-2.0. See [`LICENSE`](LICENSE).

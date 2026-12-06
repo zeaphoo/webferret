@@ -3,7 +3,7 @@
 Two texts in, one of three shapes out. A diff is a pure function of its inputs — no network, no
 clock, no locale.
 
-Everything below is pinned by the six captures under `parity/golden/diff/`. Where a rule is stated
+Everything below is pinned by the six captures under `testdata/snapshots/diff/`. Where a rule is stated
 without a capture behind it, it says so.
 
 ## 1. Inputs
@@ -134,7 +134,7 @@ pay for the text.
 
 ## 9. How to check an implementation
 
-`parity/golden/diff/` holds six captures: a modified line plus an addition, an identical pair, a
+`testdata/snapshots/diff/` holds six captures: a modified line plus an addition, an identical pair, a
 diff from empty, section hunks, word granularity on one line, and a removal with the summary shape.
 Conformance is byte equality of the serialized result.
 

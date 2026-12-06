@@ -8,7 +8,7 @@ The wire contract itself: the envelope, the fields that are conditional and must
 ### Requirement: Uniform success shape per tool
 
 Every tool MUST return a JSON object whose top-level fields match the captured
-inventory in `contracts/fields.md` for that tool. Fields observed at 100%
+inventory in `docs/protocol.md` for that tool. Fields observed at 100%
 presence MUST always be present. Fields observed below 100% presence MUST be
 present exactly when the captured triggering condition holds, and MUST be absent
 otherwise — not `null`, absent.
@@ -43,7 +43,7 @@ otherwise — not `null`, absent.
 
 ### Requirement: Closed value sets are enumerated
 
-Every field listed in `contracts/enums.md` MUST accept only the values observed
+Every field listed in `docs/protocol.md` MUST accept only the values observed
 there. A value outside that set is a contract violation, not an extension point:
 adding one requires a spec delta.
 

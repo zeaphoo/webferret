@@ -1,0 +1,117 @@
+# Wire protocol
+
+webferret exposes one tool contract over three transports. The Rust types in
+`crates/ferret-core/src/types/` are authoritative; this document describes the rules that apply to
+all of them and the shapes a client can rely on.
+
+## Transports
+
+| Surface | Entry point | Request | Response |
+|---|---|---|---|
+| CLI | `ferret <tool>` | flags and arguments | one JSON document on stdout |
+| MCP | `ferret mcp` (stdio) | MCP tool call | MCP tool result |
+| REST | `ferret serve` | `POST /v1/<tool>` with a JSON body | JSON payload, or an error envelope |
+
+- **CLI stdout is the payload channel.** Logs and progress go to stderr. Exit codes are `0`
+  success, `1` the tool ran and failed, `2` the invocation was wrong.
+- **REST** binds `127.0.0.1:3333` by default. `GET /health`, `GET /v1/tools`, and
+  `GET /openapi.json` are discovery routes. Set `FERRET_API_TOKEN` to require
+  `Authorization: Bearer <token>`; a non-loopback bind without a token is refused unless
+  explicitly opted into.
+- **MCP** exposes the eight tool names `search`, `fetch`, `extract`, `crawl`, `diff`,
+  `find_similar`, `cache`, and `watch`. Request schemas are served by `ferret tools --json`,
+  `GET /v1/tools`, and the OpenAPI document.
+
+## Envelope rules
+
+1. **A successful call returns the tool payload object.** There is no extra wrapper around it.
+2. **Optional fields are absent when not applicable, not `null`.** Conditional fields are
+   `Option<T>` plus `skip_serializing_if = "Option::is_none"`.
+3. **Nullable-but-required fields are present with `null`.** Examples: a search's
+   `query_understanding.date_hint`, a fetch's `solve_method` when a challenge blocked the page.
+   `Option<Option<T>>` cannot express this distinction, so these use a tri-state field.
+4. **Enums are snake_case strings.** An unknown value is a deserialization error rather than a
+   silent fallback.
+5. **Numbers accept either JSON integers or floats.** A field typed `f64` must accept `1` as well
+   as `0.83`.
+6. **Array order is preserved** where the specification defines it (results, warnings, hunks,
+   crawl pages).
+7. **Cached answers are marked.** `cached: true` and `cached_at` mean the payload was served from
+   the local store; `--force-refresh` bypasses the cache.
+8. **Machine failures and page failures are different.** A page that cannot be read may settle a
+   cache entry; a missing browser engine or an unavailable subsystem must not.
+
+## Errors
+
+MCP and REST use the stage envelope:
+
+```json
+{
+  "ok": false,
+  "error": "invalid_url",
+  "error_reason": "The URL is not absolute",
+  "stage": "fetch",
+  "hint": "Pass an absolute http(s) URL"
+}
+```
+
+`error` is a stable machine code, `stage` names the tool, and `hint` is optional. REST also sets
+an HTTP status. The CLI instead returns the tool's own payload with a prose `error` field, because
+that is the wire shape the CLI contract uses; scripts branch on the exit code.
+
+A `search` whose `status` is `failed` is a failed REST call; `partial` and `empty` are successful
+calls with a degraded payload.
+
+## Tools
+
+| Tool | What a caller gets |
+|---|---|
+| `search` | `status`, `reason`, `results[]` with score components and evidence, `engine_telemetry[]`, `engine_warnings[]`, `query_understanding`. Accepts one query or an array. |
+| `fetch` | `url`, `title`, `markdown`, `metadata`, `links`, `images`, `fetch_method`, `cached`, `content_completeness`, and failure fields when the page could not be read. |
+| `extract` | `mode` plus `data`: metadata, one selector match (or several), or tables. Unimplemented modes are refused by name. |
+| `crawl` | `pages[]` with each page's extracted content, plus the bounded traversal result. |
+| `diff` | A unified diff, hunks, or a summary. Pure function of its two inputs; no network. |
+| `find_similar` | `results[]` fused from the local full-text index and a web search, with the method reported. |
+| `cache` | Stats, page listings, full-text search, clear, and change checks over the local store. |
+| `watch` | `job` or `jobs[]` with status, interval, last check, and any change report. |
+
+## Field presence
+
+The snapshots under `testdata/snapshots/` are the observed corpus. The contract rule is:
+
+- a field present in **100%** of captured parent instances is required;
+- a field present in less than 100% is **conditional** and absent when it has no value;
+- an empty array is still a present, required field.
+
+`cargo test --workspace` checks every captured payload deserializes into its Rust type,
+re-serializes, and keeps the same key set. A renamed, dropped, or invented field fails the build.
+Changing the contract therefore means changing the snapshots and the types together.
+
+## Closed value sets
+
+These are the value sets observed in the corpus. Rust enums may also contain source-derived
+variants for cases no capture triggered; those are documented next to the variant.
+
+| Tool | Path | Observed values |
+|---|---|---|
+| search | `status` | `partial`, `failed` (also `ok`, `empty`) |
+| search | `reason` | `some_engines_failed`, `off_query`, `all_engines_failed` (also `no_results`) |
+| search | `query_understanding.intent` | `code`, `docs`, `general`, `images`, `news`, `papers` |
+| search | `engine_telemetry[].outcome` | `ok`, `error` (also `skipped`) |
+| search | `engine_warnings[].code` | `error`, `timeout`, `off_query`, `http_429`, `http_400` |
+| search | `results[].fetch_failed` | `stage_timeout`, `timeout`, `total_timeout` |
+| fetch | `fetch_method` | `browser`, `http` (also `cache`, `tls_impersonation`, `reddit_api`) |
+| fetch | `content_completeness.level` | `partial`, `full` (also `shell`) |
+| fetch | `content_completeness.reason` | `thin_content`, `content_verified` |
+| fetch | `content_completeness.settled_by` | `budget`, `probe` |
+| extract | `mode` | `metadata`, `tables`, `selector` (also `schema`, `structured`, `brand`) |
+| diff | `hunks[].change_type` | `added`, `removed`, `modified` |
+| watch | `jobs[].status` | `active`, `paused` (also `errored`) |
+
+## Compatibility
+
+- Adding an optional field is compatible.
+- Renaming or removing a field is a breaking change: update the snapshots, the types, and this
+  document in one change.
+- `ferret tools --json`, `GET /v1/tools`, and `GET /openapi.json` always describe the current
+  schemas.

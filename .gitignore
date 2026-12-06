@@ -1,5 +1,2 @@
-# Optional, machine-specific path to the reference build used by the live parity harness
-parity/reference-entry.txt
-
 node_modules/
 target/

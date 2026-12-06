@@ -175,7 +175,7 @@ impl SessionResponse {
 /// How many times an origin is visited before it is queried.
 ///
 /// Two. Measured on Bing from this host, one query per fresh session — the shape a
-/// one-shot CLI and the parity harness both produce — with the query string correct:
+/// one-shot CLI and the snapshot tests both produce — with the query string correct:
 ///
 /// | visits before the query | parsed | on-topic |
 /// |---|---|---|

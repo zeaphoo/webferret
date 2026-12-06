@@ -1,9 +1,8 @@
-//! Generated skeleton — see `cargo run -p xtask --bin gen-types`.
+//! Wire types for the `extract` tool.
 //!
-//! Hand-corrected after generation: numeric domains, source-derived
-//! types for paths the capture never populated, and doc comments.
-//! Regenerating overwrites this file; do not hand-edit without
-//! re-running the generator first.
+//! Derived from the captured snapshots and maintained by hand. Numeric domains and
+//! types for paths the capture never populated are chosen from the source contract;
+//! comments above conditional fields record their observed presence.
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};

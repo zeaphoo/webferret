@@ -2,15 +2,15 @@
 //!
 //! This crate owns the only thing a caller can depend on: the shape of the JSON
 //! that crosses the boundary. It is derived from a capture of the reference
-//! implementation (see `webferret/contracts/`), not designed, so it has no
+//! implementation (see `docs/protocol.md`), not designed, so it has no
 //! freedom to be nicer than what already exists.
 //!
 //! Three modules matter:
 //!
 //! - [`types`] — the successful payload of every tool, mirroring
-//!   `contracts/fields.md`. Conditional fields are `Option<T>` plus
+//!   `docs/protocol.md`. Conditional fields are `Option<T>` plus
 //!   `skip_serializing_if`, because the capture shows absent keys, never `null`.
-//! - [`enums`] — the closed value sets from `contracts/enums.md`.
+//! - [`enums`] — the closed value sets from `docs/protocol.md`.
 //! - [`error`] — one internal failure type and the two projections the reference
 //!   actually ships: a prose `error` over the CLI, a machine code plus
 //!   `error_reason` over MCP.
@@ -26,7 +26,6 @@
 //!   delta.
 //! - A machine failure and a page failure never share a code.
 
-pub mod divergences;
 pub mod enums;
 pub mod error;
 pub mod surface;
@@ -34,7 +33,6 @@ pub mod tokens;
 pub mod tristate;
 pub mod types;
 
-pub use divergences::{DIVERGENCES, Divergence, find as find_divergence};
 pub use enums::*;
 pub use error::*;
 pub use surface::*;

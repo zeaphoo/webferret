@@ -30,23 +30,14 @@ jobs:
       - name: clippy
         run: cargo clippy --workspace --all-targets -- -D warnings
 
-      - name: unit + contract tests
+      # Unit tests, contract tests, and snapshot regression: every captured
+      # payload must deserialize into its Rust type, round-trip, and keep the
+      # same key set. Needs no network, no browser and no model.
+      - name: unit + contract + snapshot tests
         run: cargo test --workspace
 
-      # Shape parity: every captured reference response must deserialize into the
-      # Rust types, round-trip byte-identically, and keep the same key set.
-      # Needs no network, no browser and no model.
-      - name: shape parity (blocking)
-        run: cargo run -q -p ferret-parity -- check
-
-      # A contract file edited by hand stops matching what the derivation
-      # produces. This is the guard that makes "generated" mean generated.
-      - name: contract is reproducible
-        run: node parity/derive-contract.mjs --check
-
-  # The cache schema must remain byte-identical to the reference. Split into its
-  # own job because it needs the reference checkout, which the job above
-  # deliberately does not.
+  # The cache schema is copied verbatim. Split into its own job so a schema
+  # regression is reported separately from the offline test suite.
   schema:
     name: cache schema is verbatim
     runs-on: ubuntu-latest
@@ -56,7 +47,6 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
 
-      # The self-digest half of the guard needs nothing external; this job proves
-      # it runs in CI while the reference-comparison half is skipped by design.
+      # A local edit to a copied migration changes its digest and fails here.
       - name: copied migrations match their digests
         run: cargo test -p ferret-core --test migrations copied_migrations_match_their_digests

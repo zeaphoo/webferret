@@ -1,4 +1,4 @@
-//! Comparison against the captured `watch` goldens.
+//! Comparison against the captured `watch` snapshots.
 //!
 //! Eleven of the thirteen fixtures run offline: they create, list, pause and delete jobs, and
 //! refuse four bad inputs. The two that need the network — the first check and the second — live
@@ -7,7 +7,7 @@
 //! # What "match" means for this tool
 //!
 //! `created_at` is `Date.now()` and `staleness_seconds` is a function of the current time, so a
-//! golden cannot be reproduced byte for byte and pretending otherwise would make this test fail
+//! snapshot cannot be reproduced byte for byte and pretending otherwise would make this test fail
 //! for the wrong reason. What is compared is everything that is *not* a clock reading: the
 //! refusal sentences (four of them, character for character), the fingerprint id, the job's
 //! identity between `job` and `jobs[0]`, idempotency, status transitions, and staleness's
@@ -22,14 +22,14 @@ use ferret_config::Config;
 use ferret_fetch::Fetcher;
 use ferret_fetch::watch::{self, WatchRequest};
 
-fn golden_dir() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../parity/golden/watch")
+fn snapshot_dir() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/snapshots/watch")
 }
 
-fn golden(id: &str) -> serde_json::Value {
-    let path = golden_dir().join(format!("{id}.json"));
+fn snapshot(id: &str) -> serde_json::Value {
+    let path = snapshot_dir().join(format!("{id}.json"));
     let raw = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
-    let record: serde_json::Value = serde_json::from_str(&raw).expect("golden json");
+    let record: serde_json::Value = serde_json::from_str(&raw).expect("snapshot json");
     record
         .get("result")
         .cloned()
@@ -49,7 +49,7 @@ fn fetcher(dir: &Path) -> Fetcher {
 
 fn scratch(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!(
-        "ferret-watch-parity-{}-{}",
+        "ferret-watch-snapshot-{}-{}",
         name,
         std::process::id()
     ));
@@ -105,7 +105,7 @@ async fn the_offline_fixtures_agree() {
             },
         ),
     ] {
-        let record = golden(id);
+        let record = snapshot(id);
         let expected = record["error"].as_str().expect("an error string");
         let refusal = watch::run(&request, &fetcher)
             .await
@@ -126,7 +126,7 @@ async fn the_offline_fixtures_agree() {
     )
     .await
     .expect("create");
-    let w01 = golden("w01-create");
+    let w01 = snapshot("w01-create");
     let job = created.job.as_ref().expect("a single create reports `job`");
     assert_eq!(created.jobs.len(), 1);
     assert_eq!(job.url, w01["job"]["url"]);
@@ -155,7 +155,7 @@ async fn the_offline_fixtures_agree() {
     )
     .await
     .expect("create again");
-    let w02 = golden("w02-create-idempotent");
+    let w02 = snapshot("w02-create-idempotent");
     assert_eq!(
         again.job.as_ref().unwrap().id,
         w02["job"]["id"].as_str().unwrap()
@@ -169,7 +169,7 @@ async fn the_offline_fixtures_agree() {
 
     // --- list: oldest first --------------------------------------------------
     let listed = watch::run(&request("list"), &fetcher).await.expect("list");
-    let w03 = golden("w03-list");
+    let w03 = snapshot("w03-list");
     assert_eq!(listed.jobs.len(), 1);
     assert_eq!(listed.jobs[0].id, w03["jobs"][0]["id"]);
     assert!(
@@ -182,17 +182,17 @@ async fn the_offline_fixtures_agree() {
     let refusal = watch::run(&WatchRequest::default(), &fetcher)
         .await
         .expect_err("no action is refused");
-    // The golden's `error` is the reference's *usage text*, which belongs to its CLI, not to the
+    // The snapshot's `error` is the reference's *usage text*, which belongs to its CLI, not to the
     // tool: the tool says which field is missing. Both refuse; the sentence differs on purpose.
-    let w13 = golden("w13-no-verb");
+    let w13 = snapshot("w13-no-verb");
     assert_eq!(w13["jobs"].as_array().map(Vec::len), Some(0));
     assert_eq!(refusal.reason, "watch input requires \"action\"");
     compared += 1;
 
     // --- pause, then delete --------------------------------------------------
-    // The goldens paused and deleted the *second* captured job (`watch-check`), so this creates
+    // The snapshots paused and deleted the *second* captured job (`watch-check`), so this creates
     // the same job rather than reusing the first one: the ids in the comparison are then the
-    // goldens' own, not a coincidence of ordering.
+    // snapshots' own, not a coincidence of ordering.
     let second_job = watch::run(
         &WatchRequest {
             url: Some("https://example.com/watch-check".to_string()),
@@ -207,8 +207,8 @@ async fn the_offline_fixtures_agree() {
     .expect("job");
     assert_eq!(
         second_job.id,
-        golden("w08-check-first")["job"]["id"].as_str().unwrap(),
-        "the same triple gives the same id, and the golden says which"
+        snapshot("w08-check-first")["job"]["id"].as_str().unwrap(),
+        "the same triple gives the same id, and the snapshot says which"
     );
     compared += 1;
 
@@ -224,7 +224,7 @@ async fn the_offline_fixtures_agree() {
     assert_eq!(paused.jobs[0].status.as_str(), "paused");
     assert_eq!(
         paused.jobs[0].status.as_str(),
-        golden("w11-pause")["jobs"][0]["status"]
+        snapshot("w11-pause")["jobs"][0]["status"]
     );
     compared += 1;
 
@@ -237,7 +237,7 @@ async fn the_offline_fixtures_agree() {
     )
     .await
     .expect("delete");
-    assert_eq!(deleted.jobs[0].id, golden("w12-delete")["jobs"][0]["id"]);
+    assert_eq!(deleted.jobs[0].id, snapshot("w12-delete")["jobs"][0]["id"]);
     let remaining = watch::run(&request("list"), &fetcher)
         .await
         .expect("list")
@@ -288,14 +288,14 @@ async fn a_first_check_is_a_baseline_and_the_second_is_not_a_change() {
         "the hash is recorded; the check reported {:?}",
         report.error
     );
-    // The hash itself is **not** compared with the golden. It is a sha256 of a live page, so it
+    // The hash itself is **not** compared with the snapshot. It is a sha256 of a live page, so it
     // is a fact about the moment the capture ran and not a property of the implementation: by the
     // time this test was written, `https://example.com/watch-check` answered 404 where it had
-    // answered with a body, and the two hashes had nothing to say to each other. What the golden
+    // answered with a body, and the two hashes had nothing to say to each other. What the snapshot
     // does pin is the shape — a first check reports `changed: false` and a hash — and that is
     // what is asserted.
     assert_eq!(
-        golden("w09-check-baseline")["changes_since_last"][0]["changed"],
+        snapshot("w09-check-baseline")["changes_since_last"][0]["changed"],
         serde_json::json!(false)
     );
     assert_eq!(first.jobs[0].last_content_hash, report.current_hash);

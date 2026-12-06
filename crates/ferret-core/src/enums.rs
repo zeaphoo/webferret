@@ -1,4 +1,4 @@
-//! Closed value sets, from `contracts/enums.md`.
+//! Closed value sets, from `docs/protocol.md`.
 //!
 //! Every type here is a value domain the capture observed to be closed. Adding a
 //! variant is a contract change and needs a spec delta in
@@ -154,7 +154,7 @@ pub enum ExtractMode {
 
 /// What a diff hunk did.
 ///
-/// A closed set in `contracts/enums.md`, so it is an enum rather than a string: a caller
+/// A closed set in `docs/protocol.md`, so it is an enum rather than a string: a caller
 /// switching on it should get a compile error when the set grows, not a silent branch miss.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]

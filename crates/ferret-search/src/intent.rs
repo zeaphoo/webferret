@@ -12,7 +12,7 @@
 //!   issue trackers, not in a manual, and the token is a symptom rather than a request for examples.
 //!
 //! An earlier version of this file was conservative on purpose ("leaving `general` needs a strong
-//! signal"). That is a defensible engineering position and the wrong one for a parity port: the
+//! signal"). That is a defensible engineering position and the wrong one for a compatibility-focused port: the
 //! reference's thresholds decide which pool answers, so every deviation is a whole engine set.
 
 use std::sync::OnceLock;

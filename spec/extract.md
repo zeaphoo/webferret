@@ -93,8 +93,8 @@ unjoinable reference is kept as it was.
 
 ## Not covered
 
-- **Prose parity.** A different extraction stack produces different markdown from the same page. This
-  is divergence `D-7` in the parity register: shape is compared, text is not.
+- **Prose comparison.** A different extraction stack produces different markdown from the same page.
+  Shape is contract; the extracted text is not compared byte for byte.
 - **The caps.** The reference caps neither array; this build does, so a page with 475 links reports
   200.
 

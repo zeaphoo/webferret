@@ -4,10 +4,10 @@
 //! comparison that matters is "does this port produce the same `data` for the same URL
 //! and mode". It needs the network, so it is `#[ignore]`d and run deliberately:
 //!
-//!     cargo test -p ferret-fetch --test extract_parity -- --ignored
+//!     cargo test -p ferret-fetch --test extract_snapshot -- --ignored
 //!
 //! A difference here is not automatically a defect: a page that changed since the
-//! capture will differ, and the fixture's `captured_at` is in the golden. The test reports
+//! capture will differ, and the fixture's `captured_at` is in the snapshot. The test reports
 //! which field differs so the reader can judge.
 
 use std::path::PathBuf;
@@ -26,7 +26,7 @@ fn mode_of(name: &str) -> ExtractMode {
         "metadata" => ExtractMode::Metadata,
         "tables" => ExtractMode::Tables,
         "selector" => ExtractMode::Selector,
-        other => panic!("golden names a mode this test does not know: {other}"),
+        other => panic!("snapshot names a mode this test does not know: {other}"),
     }
 }
 
@@ -35,12 +35,12 @@ fn mode_of(name: &str) -> ExtractMode {
 async fn the_captured_extractions_reproduce() {
     let root = repo_root();
     let fixtures: serde_json::Value = serde_json::from_str(
-        &std::fs::read_to_string(root.join("parity/fixtures/extracts.json")).unwrap(),
+        &std::fs::read_to_string(root.join("testdata/fixtures/extracts.json")).unwrap(),
     )
     .unwrap();
 
     let data_dir = std::env::temp_dir().join(format!(
-        "ferret-extract-parity-{}-{}",
+        "ferret-extract-snapshot-{}-{}",
         std::process::id(),
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
@@ -57,12 +57,12 @@ async fn the_captured_extractions_reproduce() {
     let mut mismatched = 0;
     for fixture in fixtures["extracts"].as_array().unwrap() {
         let id = fixture["id"].as_str().unwrap();
-        let golden: serde_json::Value = serde_json::from_str(
-            &std::fs::read_to_string(root.join(format!("parity/golden/extract/{id}.json")))
+        let snapshot: serde_json::Value = serde_json::from_str(
+            &std::fs::read_to_string(root.join(format!("testdata/snapshots/extract/{id}.json")))
                 .unwrap(),
         )
         .unwrap();
-        let Some(expected) = golden["result"].get("data") else {
+        let Some(expected) = snapshot["result"].get("data") else {
             continue;
         };
         let mode = mode_of(fixture["mode"].as_str().unwrap());

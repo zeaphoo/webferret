@@ -3,7 +3,7 @@
 //! Behaviour is specified in `spec/serve-routing.md`. The shape is deliberate: [`Router::handle`]
 //! takes a method, a path, headers and a body and returns a status, headers and a body, so the whole
 //! HTTP surface is testable **without binding a port** — the ten captured requests are replayed
-//! offline by `tests/serve_parity.rs`.
+//! offline by `tests/serve_snapshot.rs`.
 //!
 //! # Two decisions, in this order
 //!

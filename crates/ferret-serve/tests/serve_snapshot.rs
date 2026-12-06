@@ -1,6 +1,6 @@
-//! Serve-surface parity: the reference's ten captured HTTP requests, replayed against this router.
+//! Serve-surface snapshots: ten captured HTTP requests replayed against this router.
 //!
-//! This is the one parity suite that is fully offline *and* fully by value, and it is offline because
+//! This is the one snapshot suite that is fully offline *and* fully by value, and it is offline because
 //! the router is a function: [`ferret_serve::Router::handle`] takes a method, path, headers and body
 //! and returns a status, headers and body. No port is bound, so no test can fail because a port was
 //! taken or a machine was slow.
@@ -28,15 +28,15 @@ use ferret_config::Config;
 use ferret_serve::{HealthSource, Request, Response, Router, TOOLS, auth::AuthContext};
 use serde_json::Value;
 
-fn golden(id: &str) -> Value {
+fn snapshot(id: &str) -> Value {
     let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../parity/golden/serve")
+        .join("../../testdata/snapshots/serve")
         .join(format!("{id}.json"));
     let raw = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
     serde_json::from_str(&raw).expect("valid capture")
 }
 
-const TOKEN: &str = "parity-capture-token";
+const TOKEN: &str = "snapshot-capture-token";
 
 /// Tools the reference serves and this build does not.
 ///
@@ -54,7 +54,7 @@ fn router(with_token: bool) -> Router {
     // this the same way.)
     static SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     let dir = std::env::temp_dir().join(format!(
-        "ferret-serve-parity-{}-{}",
+        "ferret-serve-snapshot-{}-{}",
         std::process::id(),
         SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
     ));
@@ -92,7 +92,7 @@ fn router(with_token: bool) -> Router {
 
 /// Replay one capture.
 async fn replay(router: &Router, id: &str) -> (Value, Response) {
-    let capture = golden(id);
+    let capture = snapshot(id);
     let meta = &capture["meta"];
     let method = meta["method"].as_str().expect("method").to_string();
     let path = meta["path"].as_str().expect("path").to_string();
@@ -333,7 +333,7 @@ async fn the_four_refusals_carry_the_reference_s_codes_and_text() {
     compared += 1;
 
     // s08 — a token is configured and the request has none.
-    let capture = golden("s08-missing-token");
+    let capture = snapshot("s08-missing-token");
     let response = router
         .handle(Request {
             method: "GET".to_string(),
@@ -363,9 +363,9 @@ async fn every_capture_is_replayed_and_every_documented_difference_is_recorded()
     // A guard against a capture silently disappearing, and against the difference list becoming
     // decoration.
     let dir =
-        std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../parity/golden/serve");
+        std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../testdata/snapshots/serve");
     let count = std::fs::read_dir(&dir)
-        .expect("serve goldens")
+        .expect("serve snapshots")
         .filter(|e| {
             e.as_ref()
                 .is_ok_and(|e| e.path().extension().is_some_and(|x| x == "json"))

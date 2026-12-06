@@ -33,12 +33,10 @@ context: |
   against whichever of those it claims, never against "the port feels complete".
 
   v0.1 is DONE when:
-    1. all 8 MCP tools answer, with shapes matching contracts/fields.md;
-    2. shape parity holds over all 119 captures (it holds now — it must not regress);
-    3. degradation parity is measured and its residual is documented per origin;
-    4. a cache directory is interchangeable with the reference's.
-  Ranking parity stays deferred until a clean egress exists; it is never a
-  completion criterion here, and no threshold may be invented for it.
+    1. all 8 MCP tools answer, with shapes matching docs/protocol.md;
+    2. snapshot regression holds over every captured payload (it holds now — it
+       must not regress);
+    3. a cache directory is interchangeable with the reference's.
 
   Stage ledger (keep this current; it is the first thing a new change reads)
   --------------------------------------------------------------------------
@@ -47,8 +45,8 @@ context: |
     ✓ m1-engine-sessions     engine transport; ACCEPTANCE UNMET — negative result
                              recorded in that change's design.md, not tuned away
     ✓ m1a-engine-query-shape the same lane's real defects: query string, preparation
-                             outside the query budget, decoy retry. Parity is now
-                             blocked by the REFERENCE receiving decoys, not by us.
+                             outside the query budget, decoy retry. The gap is now the
+                             REFERENCE receiving decoys, not our transport.
     ✓ m2-storage-cache       SQLite store, cache rungs, `ferret cache` inspector
     ✓ m3-intent-verticals    intent router ported; 6 pools, 13 engines
     ✓ m3a-off-query-set      off-query set test ported clause for clause; 12 -> 13/19
@@ -73,15 +71,16 @@ context: |
   Ordering principle: the unmeasured thing moves up. Storage precedes more search
   engines not because the gap is larger but because nine remaining behaviours are
   invisible until a cache exists to compare against. The original plan had storage
-  in m1; the first live parity run moved it, because the engine lane was failing on
+  in m1; the first live reference run moved it, because the engine lane was failing on
   transport, not storage, and that had to be measured before more was built on it.
 
   Known-imperfect-but-shipped
   ---------------------------
-  - Degradation parity is 13/19, and 5 of the 6 disagreements are the reference
-    receiving decoy SERPs where the port gets real results (its own telemetry shows
-    it dropping 7-10 raw results as off_query). Do not "fix" that by reproducing its
-    failure, and do not treat the old 15/19 target as live.
+  - The last live comparison (before the harness was removed) was 13/19, and 5 of
+    the 6 disagreements are the reference receiving decoy SERPs where the port gets
+    real results (its own telemetry shows it dropping 7-10 raw results as off_query).
+    Do not "fix" that by reproducing its failure, and do not treat the old 15/19
+    target as live.
   - `/mcp` and `/sse` are NOT served by `ferret serve`: the MCP transport is stdio.
     Both are documented 404s, printed at startup. Do not describe the daemon as an
     MCP endpoint.
@@ -100,28 +99,27 @@ context: |
   - The fetch ladder's TLS rung is declared and refuses (tls_tier_unavailable)
     even though ferret-tls exists for the engine lane. Wiring it into fetch is
     m2 work; do not report it as implemented.
-  - search/engine-sessions passes its own tests and does not move the parity
-    number. Its residual hypothesis is connection reuse across warm-up and query.
+  - search/engine-sessions passes its own tests and does not move the live
+    comparison number. Its residual hypothesis is connection reuse across warm-up and query.
 
   The baseline
   ------------
-  webferret/contracts/ is GENERATED from a real capture of the reference binary
-  (`node parity/derive-contract.mjs`). It is the authority on the wire format.
-  Never hand-edit it; change the fixture set or the derivation script instead.
+  The wire contract is described in docs/protocol.md and pinned by the snapshots
+  under testdata/snapshots/. The snapshots are the authority: every captured
+  payload must deserialize, round-trip, and keep its key set.
 
-  - contracts/fields.md   every observed field path, its type and presence rate
-  - contracts/enums.md     the 13 fields that are genuine closed sets
-  - contracts/report.md    capture statistics and the findings that shaped design
-  - parity/golden/         the raw captures the above are derived from
+  - docs/protocol.md       transports, envelope rules, tools, presence, enums
+  - testdata/snapshots/   the captured payloads used by the regression tests
+  - testdata/fixtures/    replay inputs for the diff, crawl and extract tests
 
   Hard constraints
   ----------------
   - Response JSON must stay field-for-field compatible with the captured shapes.
     Renaming or removing a field is a breaking change and needs an explicit spec
     delta. Adding an optional field is not.
-  - A field below 100% presence in contracts/fields.md is CONDITIONAL. Model it
-    as Option<T> with the same triggering condition. Never make it required.
-  - Every closed value set in contracts/enums.md becomes a Rust enum with
+  - A field below 100% presence in the captures is CONDITIONAL. Model it as
+    Option<T> with the same triggering condition. Never make it required.
+  - Every closed value set in docs/protocol.md becomes a Rust enum with
     #[serde(rename_all = "snake_case")], not a String.
   - The error envelope is fixed: { ok, error, error_reason, stage, hint? }.
     New error codes require a spec delta in core/response-contract.
@@ -134,16 +132,13 @@ context: |
   - SQLite table and column names are copied verbatim from the reference so a
     cache directory is interchangeable between the two implementations.
 
-  Parity layers (from contracts/report.md)
-  ----------------------------------------
-  - Shape parity: offline, mandatory, blocking. Rust output must satisfy the
-    derived contract. This is testable with no network and must never regress.
-  - Degradation parity: both runtimes, same moment, same egress. Compares
-    status/reason/engine_warnings/empty-set behaviour. Fair even from a captcha'd
-    datacenter IP, because both face the same wall.
-  - Ranking parity: top-N URL overlap. Only measurable under degraded conditions
-    here. Deferred, not faked. Do not set a ranking threshold that this
-    environment cannot validate.
+  Regression layers
+  -----------------
+  - Snapshot regression: offline, mandatory, blocking. Every payload under
+    testdata/snapshots/ must deserialize into its Rust type, round-trip, and keep
+    the same key set. `cargo test --workspace` runs it and must never regress.
+  - Live comparison against an external build is not part of this tree. Any such
+    comparison is run by hand and is not a CI gate.
 
   Environment facts an agent cannot infer
   ---------------------------------------
@@ -189,8 +184,8 @@ rules:
   proposal:
     - Name the reference module this change mirrors, with its path
     - State what is explicitly NOT covered
-    - State which parity layer (shape / degradation / ranking) the change is
-      accountable for
+    - State which test layer (snapshot regression / contract / unit) the change
+      is accountable for
   specs:
     - Write observable behaviour only. Crate layout, trait signatures and module
       boundaries belong in design.md.
@@ -199,13 +194,13 @@ rules:
     - Each task must name the command or test that proves it done
     - Order tasks so the offline-testable ones come first
   design:
-    - Record divergences from the reference explicitly, with the reason. Silent
-      divergence is a defect.
+    - Record intentional behaviour differences in the relevant spec, with the
+      reason. Silent divergence is a defect.
 
 operations:
   apply:
     guidance:
-      - Run the shape-parity check before claiming a change is complete
+      - Run `cargo test --workspace` before claiming a change is complete
   archive:
     guidance:
-      - Summarise any divergence from the reference before archiving
+      - Summarise any intentional behaviour difference before archiving

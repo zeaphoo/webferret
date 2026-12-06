@@ -3,7 +3,7 @@
 A job is a URL, an interval, and a promise to look again. There is no scheduler process: a check runs
 when a caller asks for it, or when another tool call notices the job is overdue.
 
-Thirteen captures pin this tool (`parity/golden/watch/`). Eleven are offline — create, list, pause,
+Thirteen captures pin this tool (`testdata/snapshots/watch/`). Eleven are offline — create, list, pause,
 delete and four refusals — and two reached the network.
 
 ## 1. The job

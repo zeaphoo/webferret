@@ -1,11 +1,11 @@
 //! Every captured diff, compared in full.
 //!
-//! This is the only parity test in the project that needs no network at all: a diff is a
+//! This is the only snapshot test in the project that needs no network at all: a diff is a
 //! pure function of two strings, and the fixtures carry those strings. So the comparison is
 //! the whole payload, not a selection of fields — a difference here is a defect in the
 //! engine and cannot be blamed on a page.
 //!
-//!     cargo test -p ferret-store --test diff_parity
+//!     cargo test -p ferret-store --test diff_snapshot
 
 use std::path::PathBuf;
 
@@ -19,7 +19,7 @@ fn repo_root() -> PathBuf {
 fn the_captured_diffs_reproduce_exactly() {
     let root = repo_root();
     let fixtures: serde_json::Value = serde_json::from_str(
-        &std::fs::read_to_string(root.join("parity/fixtures/diffs.json")).unwrap(),
+        &std::fs::read_to_string(root.join("testdata/fixtures/diffs.json")).unwrap(),
     )
     .unwrap();
 
@@ -27,11 +27,12 @@ fn the_captured_diffs_reproduce_exactly() {
     let mut mismatched = 0;
     for fixture in fixtures["diffs"].as_array().unwrap() {
         let id = fixture["id"].as_str().unwrap();
-        let golden: serde_json::Value = serde_json::from_str(
-            &std::fs::read_to_string(root.join(format!("parity/golden/diff/{id}.json"))).unwrap(),
+        let snapshot: serde_json::Value = serde_json::from_str(
+            &std::fs::read_to_string(root.join(format!("testdata/snapshots/diff/{id}.json")))
+                .unwrap(),
         )
         .unwrap();
-        let Some(expected) = golden.get("result").filter(|v| !v.is_null()) else {
+        let Some(expected) = snapshot.get("result").filter(|v| !v.is_null()) else {
             continue;
         };
 

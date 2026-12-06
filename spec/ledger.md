@@ -57,7 +57,7 @@ disagree.
 
 ## Snapshot
 
-Every readable record on disk, keyed by engine, for diagnostics and for the parity harness. Files whose
+Every readable record on disk, keyed by engine, for diagnostics and for the snapshot tests. Files whose
 name does not end in `.json` are skipped, which is what keeps a half-written temporary file out of the
 snapshot.
 

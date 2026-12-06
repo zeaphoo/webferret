@@ -50,7 +50,7 @@ pub struct BrowserSession {
     driver: tokio::task::JoinHandle<()>,
     /// Held for its `Drop`: the directory is removed with the session.
     _profile: TempProfile,
-    /// Recorded at launch, for diagnostics and the parity harness.
+    /// Recorded at launch, for diagnostics and the snapshot tests.
     pub user_agent: Option<String>,
 }
 

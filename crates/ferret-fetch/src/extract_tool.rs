@@ -1,7 +1,7 @@
 //! The `extract` tool: structured data out of a page, by mode.
 //!
 //! Behaviour is specified in `spec/extract-modes.md` and pinned by the eight captures in
-//! `parity/golden/extract/`. Three modes are implemented — `metadata`, `selector`, `tables` — and
+//! `testdata/snapshots/extract/`. Three modes are implemented — `metadata`, `selector`, `tables` — and
 //! three are recognised and refused **by name**, because a `schema` call answered with metadata is
 //! worse than one that says it cannot: a caller parsing against its own schema would get a document
 //! that validates nowhere and explains nothing.
