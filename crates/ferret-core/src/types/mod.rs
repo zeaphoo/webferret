@@ -10,7 +10,6 @@
 //! Only the root payloads are re-exported at the top level. Reach into
 //! [`search`], [`fetch`] or [`extract`] for their nested types.
 
-pub mod agent;
 pub mod cache;
 pub mod crawl;
 mod defaults;
@@ -19,19 +18,16 @@ pub mod extract;
 pub mod fetch;
 pub mod find_similar;
 pub mod handwritten;
-pub mod research;
 pub mod search;
 pub mod watch;
 
 pub use handwritten::*;
 
-pub use agent::AgentOutput;
 pub use cache::CacheOutput;
 pub use crawl::CrawlOutput;
 pub use diff::DiffOutput;
 pub use extract::ExtractOutput;
 pub use fetch::FetchOutput;
 pub use find_similar::FindSimilarOutput;
-pub use research::ResearchOutput;
 pub use search::SearchOutput;
 pub use watch::{WatchJob, WatchOutput};

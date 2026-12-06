@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-05T14:50:31.420Z",
+  "generated_at": "2026-12-06T02:44:24.531Z",
   "source": "reference capture (0.3.5)",
   "presence_model": "instance-based: presence = instances where the key exists / instances of the parent. A zero denominator yields 1.0 (always present).",
   "tools": {
@@ -34,14 +34,6 @@
     "watch": {
       "runs": 13,
       "parsed": 13
-    },
-    "research": {
-      "runs": 7,
-      "parsed": 7
-    },
-    "agent": {
-      "runs": 7,
-      "parsed": 7
     }
   },
   "fields": [
@@ -155,686 +147,6 @@
         "\"next\" documentation",
         "next api reference",
         "\"Phoenix\" framework deployment"
-      ]
-    },
-    {
-      "path": "brief",
-      "types": [
-        "object"
-      ],
-      "types_by_tool": {
-        "research": [
-          "object"
-        ]
-      },
-      "presence": {
-        "research": 1
-      },
-      "samples_by_tool": {
-        "research": []
-      },
-      "samples": []
-    },
-    {
-      "path": "brief.highlights",
-      "types": [
-        "array",
-        "object"
-      ],
-      "types_by_tool": {
-        "research": [
-          "array",
-          "object"
-        ]
-      },
-      "presence": {
-        "research": 1
-      },
-      "samples_by_tool": {
-        "research": []
-      },
-      "samples": []
-    },
-    {
-      "path": "brief.highlights[].relevance_score",
-      "types": [
-        "number"
-      ],
-      "types_by_tool": {
-        "research": [
-          "number"
-        ]
-      },
-      "presence": {
-        "research": 1
-      },
-      "samples_by_tool": {
-        "research": [
-          "-11.459182739257812",
-          "-11.47126293182373",
-          "-11.473577499389648",
-          "-11.478137016296387"
-        ]
-      },
-      "samples": [
-        "-11.459182739257812",
-        "-11.47126293182373",
-        "-11.473577499389648",
-        "-11.478137016296387"
-      ]
-    },
-    {
-      "path": "brief.highlights[].section_heading",
-      "types": [
-        "null",
-        "string"
-      ],
-      "types_by_tool": {
-        "research": [
-          "null",
-          "string"
-        ]
-      },
-      "presence": {
-        "research": 1
-      },
-      "samples_by_tool": {
-        "research": [
-          "Low Intensity Workout Videos",
-          "Body Sculpting Workout Videos",
-          "Cardio Workout Videos",
-          "Join Seville"
-        ]
-      },
-      "samples": [
-        "Low Intensity Workout Videos",
-        "Body Sculpting Workout Videos",
-        "Cardio Workout Videos",
-        "Join Seville"
-      ]
-    },
-    {
-      "path": "brief.highlights[].source_index",
-      "types": [
-        "integer"
-      ],
-      "types_by_tool": {
-        "research": [
-          "integer"
-        ]
-      },
-      "presence": {
-        "research": 1
-      },
-      "samples_by_tool": {
-        "research": [
-          "1",
-          "3",
-          "4",
-          "2"
-        ]
-      },
-      "samples": [
-        "1",
-        "3",
-        "4",
-        "2"
-      ]
-    },
-    {
-      "path": "brief.highlights[].source_span",
-      "types": [
-        "object"
-      ],
-      "types_by_tool": {
-        "research": [
-          "object"
-        ]
-      },
-      "presence": {
-        "research": 1
-      },
-      "samples_by_tool": {
-        "research": []
-      },
-      "samples": []
-    },
-    {
-      "path": "brief.highlights[].source_span.end",
-      "types": [
-        "integer"
-      ],
-      "types_by_tool": {
-        "research": [
-          "integer"
-        ]
-      },
-      "presence": {
-        "research": 1
-      },
-      "samples_by_tool": {
-        "research": [
-          "2375",
-          "138",
-          "1290",
-          "1575"
-        ]
-      },
-      "samples": [
-        "2375",
-        "138",
-        "1290",
-        "1575"
-      ]
-    },
-    {
-      "path": "brief.highlights[].source_span.start",
-      "types": [
-        "integer"
-      ],
-      "types_by_tool": {
-        "research": [
-          "integer"
-        ]
-      },
-      "presence": {
-        "research": 1
-      },
-      "samples_by_tool": {
-        "research": [
-          "2285",
-          "47",
-          "1207",
-          "1508"
-        ]
-      },
-      "samples": [
-        "2285",
-        "47",
-        "1207",
-        "1508"
-      ]
-    },
-    {
-      "path": "brief.highlights[].source_title",
-      "types": [
-        "string"
-      ],
-      "types_by_tool": {
-        "research": [
-          "string"
-        ]
-      },
-      "presence": {
-        "research": 1
-      },
-      "samples_by_tool": {
-        "research": [
-          "Workout Videos - Free Home Workout Videos for All Fitness Levels and Goals",
-          "Seville Golf & Country Club | Premier Private Club in Phoenix, AZ",
-          "Domino's Home Page - Domino's Pizza, Order Pizza Online for Delivery",
-          "Fakultet elektrotehnike, Univerzitet u Tuzli"
-        ]
-      },
-      "samples": [
-        "Workout Videos - Free Home Workout Videos for All Fitness Levels and Goals",
-        "Seville Golf & Country Club | Premier Private Club in Phoenix, AZ",
-        "Domino's Home Page - Domino's Pizza, Order Pizza Online for Delivery",
-        "Fakultet elektrotehnike, Univerzitet u Tuzli"
-      ]
-    },
-    {
-      "path": "brief.highlights[].source_url",
-      "types": [
-        "string"
-      ],
-      "types_by_tool": {
-        "research": [
-          "string"
-        ]
-      },
-      "presence": {
-        "research": 1
-      },
-      "samples_by_tool": {
-        "research": [
-          "https://justfit.app/videos",
-          "https://www.invitedclubs.com/clubs/seville-golf-country-club",
-          "https://www.dominos.com/en/pages/order/menu?#!/menu/category/viewall/",
-          "https://groups.google.com/a/fet.ba/g/oglasi"
-        ]
-      },
-      "samples": [
-        "https://justfit.app/videos",
-        "https://www.invitedclubs.com/clubs/seville-golf-country-club",
-        "https://www.dominos.com/en/pages/order/menu?#!/menu/category/viewall/",
-        "https://groups.google.com/a/fet.ba/g/oglasi"
-      ]
-    },
-    {
-      "path": "brief.highlights[].text",
-      "types": [
-        "string"
-      ],
-      "types_by_tool": {
-        "research": [
-          "string"
-        ]
-      },
-      "presence": {
-        "research": 1
-      },
-      "samples_by_tool": {
-        "research": [
-          "![chevron](https://justfit.app/img/chevron.png)](https://justfit.app/videos/low-intensity)",
-          "![chevron](https://justfit.app/img/chevron.png)](https://justfit.app/videos/body-sculptin…",
-          "![chevron](https://justfit.app/img/chevron.png)](https://justfit.app/videos/cardio)",
-          "[Energized Euphoria](https://justfit.app/videos/energized-euphoria)"
-        ]
-      },
-      "samples": [
-        "![chevron](https://justfit.app/img/chevron.png)](https://justfit.app/videos/low-intensity)",
-        "![chevron](https://justfit.app/img/chevron.png)](https://justfit.app/videos/body-sculptin…",
-        "![chevron](https://justfit.app/img/chevron.png)](https://justfit.app/videos/cardio)",
-        "[Energized Euphoria](https://justfit.app/videos/energized-euphoria)"
-      ]
-    },
-    {
-      "path": "brief.key_finding_sources",
-      "types": [
-        "array"
-      ],
-      "types_by_tool": {
-        "research": [
-          "array"
-        ]
-      },
-      "presence": {
-        "research": 1
-      },
-      "samples_by_tool": {
-        "research": []
-      },
-      "samples": []
-    },
-    {
-      "path": "brief.key_findings",
-      "types": [
-        "array"
-      ],
-      "types_by_tool": {
-        "research": [
-          "array"
-        ]
-      },
-      "presence": {
-        "research": 1
-      },
-      "samples_by_tool": {
-        "research": []
-      },
-      "samples": []
-    },
-    {
-      "path": "brief.per_source_char_cap",
-      "types": [
-        "integer"
-      ],
-      "types_by_tool": {
-        "research": [
-          "integer"
-        ]
-      },
-      "presence": {
-        "research": 1
-      },
-      "samples_by_tool": {
-        "research": [
-          "3000"
-        ]
-      },
-      "samples": [
-        "3000"
-      ]
-    },
-    {
-      "path": "brief.query_type",
-      "types": [
-        "string"
-      ],
-      "types_by_tool": {
-        "research": [
-          "string"
-        ]
-      },
-      "presence": {
-        "research": 1
-      },
-      "samples_by_tool": {
-        "research": [
-          "concept",
-          "how-to",
-          "comparison"
-        ]
-      },
-      "samples": [
-        "concept",
-        "how-to",
-        "comparison"
-      ]
-    },
-    {
-      "path": "brief.sections",
-      "types": [
-        "object"
-      ],
-      "types_by_tool": {
-        "research": [
-          "object"
-        ]
-      },
-      "presence": {
-        "research": 1
-      },
-      "samples_by_tool": {
-        "research": []
-      },
-      "samples": []
-    },
-    {
-      "path": "brief.sections.comparison",
-      "types": [
-        "object"
-      ],
-      "types_by_tool": {
-        "research": [
-          "object"
-        ]
-      },
-      "presence": {
-        "research": 0.4
-      },
-      "samples_by_tool": {
-        "research": []
-      },
-      "samples": []
-    },
-    {
-      "path": "brief.sections.comparison.comparison_points",
-      "types": [
-        "array"
-      ],
-      "types_by_tool": {
-        "research": [
-          "array"
-        ]
-      },
-      "presence": {
-        "research": 1
-      },
-      "samples_by_tool": {
-        "research": []
-      },
-      "samples": []
-    },
-    {
-      "path": "brief.sections.comparison.entities",
-      "types": [
-        "array",
-        "string"
-      ],
-      "types_by_tool": {
-        "research": [
-          "array",
-          "string"
-        ]
-      },
-      "presence": {
-        "research": 1
-      },
-      "samples_by_tool": {
-        "research": [
-          "sqlite",
-          "duckdb"
-        ]
-      },
-      "samples": [
-        "sqlite",
-        "duckdb"
-      ]
-    },
-    {
-      "path": "brief.sections.comparison.tradeoffs",
-      "types": [
-        "array"
-      ],
-      "types_by_tool": {
-        "research": [
-          "array"
-        ]
-      },
-      "presence": {
-        "research": 1
-      },
-      "samples_by_tool": {
-        "research": []
-      },
-      "samples": []
-    },
-    {
-      "path": "brief.sections.gaps",
-      "types": [
-        "array",
-        "string"
-      ],
-      "types_by_tool": {
-        "research": [
-          "array",
-          "string"
-        ]
-      },
-      "presence": {
-        "research": 1
-      },
-      "samples_by_tool": {
-        "research": [
-          "Limited coverage for: \"what is the postgres visibility map\"",
-          "Limited coverage for: \"the postgres visibility map definition overview\"",
-          "Limited coverage for: \"the postgres visibility map how it works architecture\"",
-          "Limited coverage for: \"how to run sqlite in wal mode\""
-        ]
-      },
-      "samples": [
-        "Limited coverage for: \"what is the postgres visibility map\"",
-        "Limited coverage for: \"the postgres visibility map definition overview\"",
-        "Limited coverage for: \"the postgres visibility map how it works architecture\"",
-        "Limited coverage for: \"how to run sqlite in wal mode\""
-      ]
-    },
-    {
-      "path": "brief.sections.overview",
-      "types": [
-        "object"
-      ],
-      "types_by_tool": {
-        "research": [
-          "object"
-        ]
-      },
-      "presence": {
-        "research": 1
-      },
-      "samples_by_tool": {
-        "research": []
-      },
-      "samples": []
-    },
-    {
-      "path": "brief.sections.overview.cross_references",
-      "types": [
-        "array",
-        "object"
-      ],
-      "types_by_tool": {
-        "research": [
-          "array",
-          "object"
-        ]
-      },
-      "presence": {
-        "research": 1
-      },
-      "samples_by_tool": {
-        "research": []
-      },
-      "samples": []
-    },
-    {
-      "path": "brief.sections.overview.cross_references[].confidence",
-      "types": [
-        "string"
-      ],
-      "types_by_tool": {
-        "research": [
-          "string"
-        ]
-      },
-      "presence": {
-        "research": 1
-      },
-      "samples_by_tool": {
-        "research": [
-          "medium"
-        ]
-      },
-      "samples": [
-        "medium"
-      ]
-    },
-    {
-      "path": "brief.sections.overview.cross_references[].finding",
-      "types": [
-        "string"
-      ],
-      "types_by_tool": {
-        "research": [
-          "string"
-        ]
-      },
-      "presence": {
-        "research": 1
-      },
-      "samples_by_tool": {
-        "research": [
-          "blocked network security",
-          "security continue reddit",
-          "reddit account developer",
-          "developer token think"
-        ]
-      },
-      "samples": [
-        "blocked network security",
-        "security continue reddit",
-        "reddit account developer",
-        "developer token think"
-      ]
-    },
-    {
-      "path": "brief.sections.overview.cross_references[].source_indices",
-      "types": [
-        "array",
-        "integer"
-      ],
-      "types_by_tool": {
-        "research": [
-          "array",
-          "integer"
-        ]
-      },
-      "presence": {
-        "research": 1
-      },
-      "samples_by_tool": {
-        "research": [
-          "0",
-          "1",
-          "6"
-        ]
-      },
-      "samples": [
-        "0",
-        "1",
-        "6"
-      ]
-    },
-    {
-      "path": "brief.sections.overview.key_findings",
-      "types": [
-        "array"
-      ],
-      "types_by_tool": {
-        "research": [
-          "array"
-        ]
-      },
-      "presence": {
-        "research": 1
-      },
-      "samples_by_tool": {
-        "research": []
-      },
-      "samples": []
-    },
-    {
-      "path": "brief.topics",
-      "types": [
-        "array",
-        "string"
-      ],
-      "types_by_tool": {
-        "research": [
-          "array",
-          "string"
-        ]
-      },
-      "presence": {
-        "research": 1
-      },
-      "samples_by_tool": {
-        "research": [
-          "what is the postgres visibility map",
-          "the postgres visibility map definition overview",
-          "the postgres visibility map how it works architecture",
-          "how to run sqlite in wal mode"
-        ]
-      },
-      "samples": [
-        "what is the postgres visibility map",
-        "the postgres visibility map definition overview",
-        "the postgres visibility map how it works architecture",
-        "how to run sqlite in wal mode"
-      ]
-    },
-    {
-      "path": "brief.total_sources_char_cap",
-      "types": [
-        "integer"
-      ],
-      "types_by_tool": {
-        "research": [
-          "integer"
-        ]
-      },
-      "presence": {
-        "research": 1
-      },
-      "samples_by_tool": {
-        "research": [
-          "40000"
-        ]
-      },
-      "samples": [
-        "40000"
       ]
     },
     {
@@ -1161,19 +473,13 @@
         "search": [
           "array",
           "object"
-        ],
-        "research": [
-          "array",
-          "object"
         ]
       },
       "presence": {
-        "search": 0.0975609756097561,
-        "research": 1
+        "search": 0.0975609756097561
       },
       "samples_by_tool": {
-        "search": [],
-        "research": []
+        "search": []
       },
       "samples": []
     },
@@ -1213,23 +519,13 @@
       "types_by_tool": {
         "search": [
           "integer"
-        ],
-        "research": [
-          "integer"
         ]
       },
       "presence": {
-        "search": 1,
-        "research": 1
+        "search": 1
       },
       "samples_by_tool": {
         "search": [
-          "1",
-          "2",
-          "3",
-          "4"
-        ],
-        "research": [
           "1",
           "2",
           "3",
@@ -1251,14 +547,10 @@
       "types_by_tool": {
         "search": [
           "string"
-        ],
-        "research": [
-          "string"
         ]
       },
       "presence": {
-        "search": 1,
-        "research": 1
+        "search": 1
       },
       "samples_by_tool": {
         "search": [
@@ -1266,12 +558,6 @@
           "I am new to Rust. I am trying to parse a JSON file and store the data as objects in rust.…",
           "How can I force serde to parse a JSON Number as a Rust u16 type? Below I parse a JSON fil…",
           "I have the JSON data below and I need to parse it using Rust. Using serde, I can access s…"
-        ],
-        "research": [
-          "## Body Sculpting Workout Videos View all [ Back Workout Videos Quick Back Workout 76 Cal…",
-          "You've been blocked by network security. To continue, log in to your Reddit account or us…",
-          "## A New Chapter at Seville The Sports Club transformation is complete, bringing new ener…",
-          "## Discover The World Of Domino's ### North America * Canada * Mexico * United States ###…"
         ]
       },
       "samples": [
@@ -1289,14 +575,10 @@
       "types_by_tool": {
         "search": [
           "string"
-        ],
-        "research": [
-          "string"
         ]
       },
       "presence": {
-        "search": 1,
-        "research": 1
+        "search": 1
       },
       "samples_by_tool": {
         "search": [
@@ -1304,12 +586,6 @@
           "How to parse this JSON file in Rust using serde?",
           "Force Rust serde to deserialize JSON Number to u16",
           "How to filter a multidimensional array in Rust?"
-        ],
-        "research": [
-          "Workout Videos - Free Home Workout Videos for All Fitness Levels and Goals",
-          "BingQuizAnswers - Reddit",
-          "BingHomepageQuiz - Reddit",
-          "Seville Golf & Country Club | Premier Private Club in Phoenix, AZ"
         ]
       },
       "samples": [
@@ -1327,14 +603,10 @@
       "types_by_tool": {
         "search": [
           "string"
-        ],
-        "research": [
-          "string"
         ]
       },
       "presence": {
-        "search": 1,
-        "research": 1
+        "search": 1
       },
       "samples_by_tool": {
         "search": [
@@ -1342,12 +614,6 @@
           "https://stackoverflow.com/questions/75553500/how-to-parse-this-json-file-in-rust-using-se…",
           "https://stackoverflow.com/questions/79509762/force-rust-serde-to-deserialize-json-number-…",
           "https://stackoverflow.com/questions/78130637/how-to-filter-a-multidimensional-array-in-ru…"
-        ],
-        "research": [
-          "https://justfit.app/videos",
-          "https://www.reddit.com/r/BingQuizAnswers/hot/",
-          "https://www.reddit.com/r/BingHomepageQuiz/about/",
-          "https://www.invitedclubs.com/clubs/seville-golf-country-club"
         ]
       },
       "samples": [
@@ -1842,30 +1108,6 @@
       ]
     },
     {
-      "path": "depth",
-      "types": [
-        "string"
-      ],
-      "types_by_tool": {
-        "research": [
-          "string"
-        ]
-      },
-      "presence": {
-        "research": 1
-      },
-      "samples_by_tool": {
-        "research": [
-          "quick",
-          "standard"
-        ]
-      },
-      "samples": [
-        "quick",
-        "standard"
-      ]
-    },
-    {
       "path": "embedding_available",
       "types": [
         "boolean"
@@ -2348,21 +1590,13 @@
         ],
         "watch": [
           "string"
-        ],
-        "research": [
-          "string"
-        ],
-        "agent": [
-          "string"
         ]
       },
       "presence": {
         "fetch": 0.2,
         "extract": 0.25,
         "cache": 0.1,
-        "watch": 0.38461538461538464,
-        "research": 0.2857142857142857,
-        "agent": 0.2857142857142857
+        "watch": 0.38461538461538464
       },
       "samples_by_tool": {
         "fetch": [
@@ -2382,14 +1616,6 @@
           "url resolves to a loopback / private IPv4 (127.0.0.1)",
           "url uses a forbidden protocol (file:)",
           "watch job not found: no-such-job"
-        ],
-        "research": [
-          "--depth: 'deep' is not valid (allowed: quick, standard, comprehensive)",
-          "max_sources must be at most 50"
-        ],
-        "agent": [
-          "max_pages must be at most 100",
-          "max_time_ms must be at most 600000"
         ]
       },
       "samples": [
@@ -2417,29 +1643,17 @@
         "find-similar": [
           "array",
           "object"
-        ],
-        "research": [
-          "array",
-          "object"
-        ],
-        "agent": [
-          "array",
-          "object"
         ]
       },
       "presence": {
         "search": 0.0975609756097561,
         "fetch": 0.7333333333333333,
-        "find-similar": 0.8333333333333334,
-        "research": 0.7142857142857143,
-        "agent": 0.42857142857142855
+        "find-similar": 0.8333333333333334
       },
       "samples_by_tool": {
         "search": [],
         "fetch": [],
-        "find-similar": [],
-        "research": [],
-        "agent": []
+        "find-similar": []
       },
       "samples": []
     },
@@ -2457,20 +1671,12 @@
         ],
         "find-similar": [
           "string"
-        ],
-        "research": [
-          "string"
-        ],
-        "agent": [
-          "string"
         ]
       },
       "presence": {
         "search": 1,
         "fetch": 1,
-        "find-similar": 1,
-        "research": 1,
-        "agent": 1
+        "find-similar": 1
       },
       "samples_by_tool": {
         "search": [
@@ -2490,18 +1696,6 @@
           "5547e2fbcb29",
           "93fb7d01cdaa",
           "7053882e7332"
-        ],
-        "research": [
-          "d7c3b2b217a4",
-          "f5904cd18d24",
-          "884992c307a5",
-          "6f7d634b0fba"
-        ],
-        "agent": [
-          "7ab753b66670",
-          "26f9dd4436c6",
-          "51c3528bb4f3",
-          "3a47502c3b48"
         ]
       },
       "samples": [
@@ -2525,20 +1719,12 @@
         ],
         "find-similar": [
           "string"
-        ],
-        "research": [
-          "string"
-        ],
-        "agent": [
-          "string"
         ]
       },
       "presence": {
         "search": 1,
         "fetch": 1,
-        "find-similar": 1,
-        "research": 1,
-        "agent": 1
+        "find-similar": 1
       },
       "samples_by_tool": {
         "search": [
@@ -2558,17 +1744,6 @@
           "The remainder of this section outlines various failover, replication, and load balancing …",
           "React's primary goal is to minimize the bugs that occur when developers are building UIs.…",
           "* [Previous](https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Framewor…"
-        ],
-        "research": [
-          "![chevron](https://justfit.app/img/chevron.png)](https://justfit.app/videos/low-intensity)",
-          "Shop your local Walmart for a wide selection of items in electronics, home furniture & ap…",
-          "EXTREME meaning: 1. very large in amount or degree: 2. very severe or bad: 3. Extreme bel…",
-          "EXTREME definition: 1. very large in amount or degree: 2. very severe or bad: 3. Extreme …"
-        ],
-        "agent": [
-          "[Wikimedia Status](https://www.wikimediastatus.net/) [![Wikimedia Foundation](https://www…",
-          "To continue, log in to your Reddit account or use your developer token If you think you'v…",
-          "[DexScan](https://dex.coinmarketcap.com/token/all/)"
         ]
       },
       "samples": [
@@ -2581,7 +1756,6 @@
     {
       "path": "evidence[].score",
       "types": [
-        "integer",
         "number"
       ],
       "types_by_tool": {
@@ -2593,20 +1767,12 @@
         ],
         "find-similar": [
           "number"
-        ],
-        "research": [
-          "number"
-        ],
-        "agent": [
-          "integer"
         ]
       },
       "presence": {
         "search": 1,
         "fetch": 1,
-        "find-similar": 1,
-        "research": 1,
-        "agent": 1
+        "find-similar": 1
       },
       "samples_by_tool": {
         "search": [
@@ -2626,15 +1792,6 @@
           "-6.437282562255859",
           "-10.401535034179688",
           "-7.269455909729004"
-        ],
-        "research": [
-          "-11.459182739257812",
-          "-11.340548515319824",
-          "-11.367820739746094",
-          "-11.356372833251953"
-        ],
-        "agent": [
-          "1"
         ]
       },
       "samples": [
@@ -2662,22 +1819,12 @@
         "find-similar": [
           "null",
           "string"
-        ],
-        "research": [
-          "null",
-          "string"
-        ],
-        "agent": [
-          "null",
-          "string"
         ]
       },
       "presence": {
         "search": 1,
         "fetch": 1,
-        "find-similar": 1,
-        "research": 1,
-        "agent": 1
+        "find-similar": 1
       },
       "samples_by_tool": {
         "search": [
@@ -2697,16 +1844,6 @@
           "[Hello React](https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Framewo…",
           "Getting started with React",
           "What Is Ownership?"
-        ],
-        "research": [
-          "Low Intensity Workout Videos",
-          "null",
-          "Join Seville",
-          "Europe"
-        ],
-        "agent": [
-          "Error",
-          "null"
         ]
       },
       "samples": [
@@ -2730,27 +1867,17 @@
         ],
         "find-similar": [
           "object"
-        ],
-        "research": [
-          "object"
-        ],
-        "agent": [
-          "object"
         ]
       },
       "presence": {
         "search": 1,
         "fetch": 1,
-        "find-similar": 1,
-        "research": 1,
-        "agent": 1
+        "find-similar": 1
       },
       "samples_by_tool": {
         "search": [],
         "fetch": [],
-        "find-similar": [],
-        "research": [],
-        "agent": []
+        "find-similar": []
       },
       "samples": []
     },
@@ -2768,20 +1895,12 @@
         ],
         "find-similar": [
           "integer"
-        ],
-        "research": [
-          "integer"
-        ],
-        "agent": [
-          "integer"
         ]
       },
       "presence": {
         "search": 1,
         "fetch": 1,
-        "find-similar": 1,
-        "research": 1,
-        "agent": 1
+        "find-similar": 1
       },
       "samples_by_tool": {
         "search": [
@@ -2801,17 +1920,6 @@
           "2843",
           "2263",
           "417"
-        ],
-        "research": [
-          "2375",
-          "142",
-          "121",
-          "124"
-        ],
-        "agent": [
-          "196",
-          "208",
-          "259"
         ]
       },
       "samples": [
@@ -2835,20 +1943,12 @@
         ],
         "find-similar": [
           "integer"
-        ],
-        "research": [
-          "integer"
-        ],
-        "agent": [
-          "integer"
         ]
       },
       "presence": {
         "search": 1,
         "fetch": 1,
-        "find-similar": 1,
-        "research": 1,
-        "agent": 1
+        "find-similar": 1
       },
       "samples_by_tool": {
         "search": [
@@ -2868,17 +1968,6 @@
           "2744",
           "1882",
           "30"
-        ],
-        "research": [
-          "2285",
-          "0",
-          "44",
-          "2547"
-        ],
-        "agent": [
-          "35",
-          "44",
-          "208"
         ]
       },
       "samples": [
@@ -2902,20 +1991,12 @@
         ],
         "find-similar": [
           "string"
-        ],
-        "research": [
-          "string"
-        ],
-        "agent": [
-          "string"
         ]
       },
       "presence": {
         "search": 1,
         "fetch": 1,
-        "find-similar": 1,
-        "research": 1,
-        "agent": 1
+        "find-similar": 1
       },
       "samples_by_tool": {
         "search": [
@@ -2935,17 +2016,6 @@
           "Chapter 26. High Availability, Load Balancing, and Replication",
           "Getting started with React",
           ""
-        ],
-        "research": [
-          "Workout Videos - Free Home Workout Videos for All Fitness Levels and Goals",
-          "Walmart Supercenter 1100 S Dupree Ave, Brownsville, TN 38012 ...",
-          "EXTREME | definition in the Cambridge English Dictionary",
-          "EXTREME | English meaning - Cambridge Dictionary"
-        ],
-        "agent": [
-          "Wikimedia Error",
-          "",
-          "BTC to EUR: Convert Bitcoin to Euro"
         ]
       },
       "samples": [
@@ -2969,20 +2039,12 @@
         ],
         "find-similar": [
           "string"
-        ],
-        "research": [
-          "string"
-        ],
-        "agent": [
-          "string"
         ]
       },
       "presence": {
         "search": 1,
         "fetch": 1,
-        "find-similar": 1,
-        "research": 1,
-        "agent": 1
+        "find-similar": 1
       },
       "samples_by_tool": {
         "search": [
@@ -3002,18 +2064,6 @@
           "https://www.postgresql.org/docs/current/high-availability.html",
           "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Frameworks_libraries/…",
           "https://arxiv.org/pdf/1706.03762"
-        ],
-        "research": [
-          "https://justfit.app/videos",
-          "https://www.superpages.com/brownsville-tn/bpp/walmart-supercenter-480069315",
-          "https://dictionary.cambridge.org/us/dictionary/english/extreme",
-          "https://dictionary.cambridge.org/dictionary/english/extreme"
-        ],
-        "agent": [
-          "https://en.wikipedia.org/wiki/Map",
-          "https://en.wikipedia.org/wiki/Bloom_filter",
-          "https://www.reddit.com/r/AskAnAmerican/comments/11ga10d/whats_so_bad_about_walmart/",
-          "https://en.wikipedia.org/wiki/SQLite"
         ]
       },
       "samples": [
@@ -4556,32 +3606,6 @@
       ]
     },
     {
-      "path": "pages_fetched",
-      "types": [
-        "integer"
-      ],
-      "types_by_tool": {
-        "agent": [
-          "integer"
-        ]
-      },
-      "presence": {
-        "agent": 1
-      },
-      "samples_by_tool": {
-        "agent": [
-          "1",
-          "2",
-          "0"
-        ]
-      },
-      "samples": [
-        "1",
-        "2",
-        "0"
-      ]
-    },
-    {
       "path": "queries_executed",
       "types": [
         "array",
@@ -4870,136 +3894,6 @@
       ]
     },
     {
-      "path": "rejected_sources",
-      "types": [
-        "array",
-        "object"
-      ],
-      "types_by_tool": {
-        "research": [
-          "array",
-          "object"
-        ]
-      },
-      "presence": {
-        "research": 0.5714285714285714
-      },
-      "samples_by_tool": {
-        "research": []
-      },
-      "samples": []
-    },
-    {
-      "path": "rejected_sources[].reason",
-      "types": [
-        "string"
-      ],
-      "types_by_tool": {
-        "research": [
-          "string"
-        ]
-      },
-      "presence": {
-        "research": 1
-      },
-      "samples_by_tool": {
-        "research": [
-          "negative-score",
-          "shell-content",
-          "low-overlap",
-          "low-content"
-        ]
-      },
-      "samples": [
-        "negative-score",
-        "shell-content",
-        "low-overlap",
-        "low-content"
-      ]
-    },
-    {
-      "path": "rejected_sources[].stage",
-      "types": [
-        "string"
-      ],
-      "types_by_tool": {
-        "research": [
-          "string"
-        ]
-      },
-      "presence": {
-        "research": 1
-      },
-      "samples_by_tool": {
-        "research": [
-          "score-floor",
-          "shell-content",
-          "content-gate"
-        ]
-      },
-      "samples": [
-        "score-floor",
-        "shell-content",
-        "content-gate"
-      ]
-    },
-    {
-      "path": "rejected_sources[].url",
-      "types": [
-        "string"
-      ],
-      "types_by_tool": {
-        "research": [
-          "string"
-        ]
-      },
-      "presence": {
-        "research": 1
-      },
-      "samples_by_tool": {
-        "research": [
-          "https://pro.portland.gov/",
-          "https://www.loc8nearme.com/tennessee/brownsville/walmart/840984/",
-          "https://www.portland.gov/operating-business-portland",
-          "https://www.superpages.com/brownsville-tn/bpp/walmart-supercenter-480069315"
-        ]
-      },
-      "samples": [
-        "https://pro.portland.gov/",
-        "https://www.loc8nearme.com/tennessee/brownsville/walmart/840984/",
-        "https://www.portland.gov/operating-business-portland",
-        "https://www.superpages.com/brownsville-tn/bpp/walmart-supercenter-480069315"
-      ]
-    },
-    {
-      "path": "report",
-      "types": [
-        "string"
-      ],
-      "types_by_tool": {
-        "research": [
-          "string"
-        ]
-      },
-      "presence": {
-        "research": 1
-      },
-      "samples_by_tool": {
-        "research": [
-          "## what is the postgres visibility map — Research Brief **Summary (heuristic):** no subst…",
-          "## how to run sqlite in wal mode — Research Brief **Summary (heuristic):** no substantive…",
-          "## sqlite vs duckdb for analytics — Research Brief **Summary (heuristic):** no substantiv…",
-          "## what is a bloom filter — Research Brief **Summary (heuristic):** no substantive findin…"
-        ]
-      },
-      "samples": [
-        "## what is the postgres visibility map — Research Brief **Summary (heuristic):** no subst…",
-        "## how to run sqlite in wal mode — Research Brief **Summary (heuristic):** no substantive…",
-        "## sqlite vs duckdb for analytics — Research Brief **Summary (heuristic):** no substantiv…",
-        "## what is a bloom filter — Research Brief **Summary (heuristic):** no substantive findin…"
-      ]
-    },
-    {
       "path": "response_time_ms",
       "types": [
         "integer"
@@ -5019,12 +3913,6 @@
         ],
         "find-similar": [
           "integer"
-        ],
-        "research": [
-          "integer"
-        ],
-        "agent": [
-          "integer"
         ]
       },
       "presence": {
@@ -5032,9 +3920,7 @@
         "fetch": 0.8,
         "extract": 0.75,
         "crawl": 1,
-        "find-similar": 1,
-        "research": 0.7142857142857143,
-        "agent": 0.7142857142857143
+        "find-similar": 1
       },
       "samples_by_tool": {
         "search": [
@@ -5066,18 +3952,6 @@
           "564",
           "389",
           "1856"
-        ],
-        "research": [
-          "17013",
-          "19006",
-          "14672",
-          "6298"
-        ],
-        "agent": [
-          "19322",
-          "11480",
-          "8637",
-          "9200"
         ]
       },
       "samples": [
@@ -5085,34 +3959,6 @@
         "3528",
         "8466",
         "3531"
-      ]
-    },
-    {
-      "path": "result",
-      "types": [
-        "string"
-      ],
-      "types_by_tool": {
-        "agent": [
-          "string"
-        ]
-      },
-      "presence": {
-        "agent": 1
-      },
-      "samples_by_tool": {
-        "agent": [
-          "## Results: what is a visibility map in postgres Gathered from 1 source(s): ### [1] Wikim…",
-          "## Results: summarise this page Gathered from 2 source(s): ### [1] Wikimedia Error **URL:…",
-          "## Results: summarise https://en.wikipedia.org/wiki/SQLite and note the journal modes Gat…",
-          ""
-        ]
-      },
-      "samples": [
-        "## Results: what is a visibility map in postgres Gathered from 1 source(s): ### [1] Wikim…",
-        "## Results: summarise this page Gathered from 2 source(s): ### [1] Wikimedia Error **URL:…",
-        "## Results: summarise https://en.wikipedia.org/wiki/SQLite and note the journal modes Gat…",
-        ""
       ]
     },
     {
@@ -5964,35 +4810,6 @@
       ]
     },
     {
-      "path": "sampling_supported",
-      "types": [
-        "boolean"
-      ],
-      "types_by_tool": {
-        "research": [
-          "boolean"
-        ],
-        "agent": [
-          "boolean"
-        ]
-      },
-      "presence": {
-        "research": 1,
-        "agent": 1
-      },
-      "samples_by_tool": {
-        "research": [
-          "false"
-        ],
-        "agent": [
-          "false"
-        ]
-      },
-      "samples": [
-        "false"
-      ]
-    },
-    {
       "path": "search_hits",
       "types": [
         "integer"
@@ -6090,316 +4907,6 @@
         "https://www.postgresql.org/docs/current/logical-replication.html",
         "https://developer.mozilla.org/en-US/docs/Web/API/AbortController",
         "https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html"
-      ]
-    },
-    {
-      "path": "sources",
-      "types": [
-        "array",
-        "object"
-      ],
-      "types_by_tool": {
-        "research": [
-          "array",
-          "object"
-        ],
-        "agent": [
-          "array",
-          "object"
-        ]
-      },
-      "presence": {
-        "research": 1,
-        "agent": 1
-      },
-      "samples_by_tool": {
-        "research": [],
-        "agent": []
-      },
-      "samples": []
-    },
-    {
-      "path": "sources[].content_completeness",
-      "types": [
-        "object"
-      ],
-      "types_by_tool": {
-        "research": [
-          "object"
-        ]
-      },
-      "presence": {
-        "research": 0.18181818181818182
-      },
-      "samples_by_tool": {
-        "research": []
-      },
-      "samples": []
-    },
-    {
-      "path": "sources[].content_completeness.level",
-      "types": [
-        "string"
-      ],
-      "types_by_tool": {
-        "research": [
-          "string"
-        ]
-      },
-      "presence": {
-        "research": 1
-      },
-      "samples_by_tool": {
-        "research": [
-          "partial"
-        ]
-      },
-      "samples": [
-        "partial"
-      ]
-    },
-    {
-      "path": "sources[].content_completeness.reason",
-      "types": [
-        "string"
-      ],
-      "types_by_tool": {
-        "research": [
-          "string"
-        ]
-      },
-      "presence": {
-        "research": 1
-      },
-      "samples_by_tool": {
-        "research": [
-          "thin_content"
-        ]
-      },
-      "samples": [
-        "thin_content"
-      ]
-    },
-    {
-      "path": "sources[].content_completeness.settled_by",
-      "types": [
-        "string"
-      ],
-      "types_by_tool": {
-        "research": [
-          "string"
-        ]
-      },
-      "presence": {
-        "research": 1
-      },
-      "samples_by_tool": {
-        "research": [
-          "budget"
-        ]
-      },
-      "samples": [
-        "budget"
-      ]
-    },
-    {
-      "path": "sources[].fetch_error",
-      "types": [
-        "string"
-      ],
-      "types_by_tool": {
-        "research": [
-          "string"
-        ],
-        "agent": [
-          "string"
-        ]
-      },
-      "presence": {
-        "research": 0.6363636363636364,
-        "agent": 0.36363636363636365
-      },
-      "samples_by_tool": {
-        "research": [
-          "fetch timeout",
-          "Cannot read properties of null (reading '@type')",
-          "HTTP 429 from https://en.wikipedia.org/wiki/The_Office_(American_TV_series)",
-          "HTTP 429 from https://en.wikipedia.org/wiki/The_Office"
-        ],
-        "agent": [
-          "fetch timeout",
-          "fetch failed"
-        ]
-      },
-      "samples": [
-        "fetch timeout",
-        "Cannot read properties of null (reading '@type')",
-        "HTTP 429 from https://en.wikipedia.org/wiki/The_Office_(American_TV_series)",
-        "HTTP 429 from https://en.wikipedia.org/wiki/The_Office"
-      ]
-    },
-    {
-      "path": "sources[].fetched",
-      "types": [
-        "boolean"
-      ],
-      "types_by_tool": {
-        "research": [
-          "boolean"
-        ],
-        "agent": [
-          "boolean"
-        ]
-      },
-      "presence": {
-        "research": 1,
-        "agent": 1
-      },
-      "samples_by_tool": {
-        "research": [
-          "true",
-          "false"
-        ],
-        "agent": [
-          "false",
-          "true"
-        ]
-      },
-      "samples": [
-        "true",
-        "false"
-      ]
-    },
-    {
-      "path": "sources[].markdown_content",
-      "types": [
-        "string"
-      ],
-      "types_by_tool": {
-        "research": [
-          "string"
-        ],
-        "agent": [
-          "string"
-        ]
-      },
-      "presence": {
-        "research": 1,
-        "agent": 1
-      },
-      "samples_by_tool": {
-        "research": [
-          ""
-        ],
-        "agent": [
-          ""
-        ]
-      },
-      "samples": [
-        ""
-      ]
-    },
-    {
-      "path": "sources[].relevance_score",
-      "types": [
-        "number"
-      ],
-      "types_by_tool": {
-        "research": [
-          "number"
-        ]
-      },
-      "presence": {
-        "research": 1
-      },
-      "samples_by_tool": {
-        "research": [
-          "-11.452618598937988",
-          "-11.358232498168945",
-          "-11.366655311584474",
-          "-11.371992073059083"
-        ]
-      },
-      "samples": [
-        "-11.452618598937988",
-        "-11.358232498168945",
-        "-11.366655311584474",
-        "-11.371992073059083"
-      ]
-    },
-    {
-      "path": "sources[].title",
-      "types": [
-        "string"
-      ],
-      "types_by_tool": {
-        "research": [
-          "string"
-        ],
-        "agent": [
-          "string"
-        ]
-      },
-      "presence": {
-        "research": 1,
-        "agent": 1
-      },
-      "samples_by_tool": {
-        "research": [
-          "Workout Videos - Free Home Workout Videos for All Fitness Levels and Goals",
-          "Walmart Supercenter 1100 S Dupree Ave, Brownsville, TN 38012 ...",
-          "EXTREME | definition in the Cambridge English Dictionary",
-          "EXTREME | English meaning - Cambridge Dictionary"
-        ],
-        "agent": [
-          "",
-          "Wikimedia Error",
-          "BTC to EUR: Convert Bitcoin to Euro"
-        ]
-      },
-      "samples": [
-        "Workout Videos - Free Home Workout Videos for All Fitness Levels and Goals",
-        "Walmart Supercenter 1100 S Dupree Ave, Brownsville, TN 38012 ...",
-        "EXTREME | definition in the Cambridge English Dictionary",
-        "EXTREME | English meaning - Cambridge Dictionary"
-      ]
-    },
-    {
-      "path": "sources[].url",
-      "types": [
-        "string"
-      ],
-      "types_by_tool": {
-        "research": [
-          "string"
-        ],
-        "agent": [
-          "string"
-        ]
-      },
-      "presence": {
-        "research": 1,
-        "agent": 1
-      },
-      "samples_by_tool": {
-        "research": [
-          "https://justfit.app/videos",
-          "https://www.superpages.com/brownsville-tn/bpp/walmart-supercenter-480069315",
-          "https://dictionary.cambridge.org/us/dictionary/english/extreme",
-          "https://dictionary.cambridge.org/dictionary/english/extreme"
-        ],
-        "agent": [
-          "https://www.mass.gov/info-details/massmapper-interactive-map",
-          "https://en.wikipedia.org/wiki/Map",
-          "https://www.resetera.com/threads/i-tracked-down-the-company-ruining-restaurants-by-more-p…",
-          "https://en.wikipedia.org/wiki/Bloom_filter"
-        ]
-      },
-      "samples": [
-        "https://justfit.app/videos",
-        "https://www.superpages.com/brownsville-tn/bpp/walmart-supercenter-480069315",
-        "https://dictionary.cambridge.org/us/dictionary/english/extreme",
-        "https://dictionary.cambridge.org/dictionary/english/extreme"
       ]
     },
     {
@@ -6530,140 +5037,6 @@
       "samples": [
         "partial",
         "failed"
-      ]
-    },
-    {
-      "path": "steps",
-      "types": [
-        "array",
-        "object"
-      ],
-      "types_by_tool": {
-        "agent": [
-          "array",
-          "object"
-        ]
-      },
-      "presence": {
-        "agent": 1
-      },
-      "samples_by_tool": {
-        "agent": []
-      },
-      "samples": []
-    },
-    {
-      "path": "steps[].action",
-      "types": [
-        "string"
-      ],
-      "types_by_tool": {
-        "agent": [
-          "string"
-        ]
-      },
-      "presence": {
-        "agent": 1
-      },
-      "samples_by_tool": {
-        "agent": [
-          "plan",
-          "search",
-          "fetch",
-          "synthesize"
-        ]
-      },
-      "samples": [
-        "plan",
-        "search",
-        "fetch",
-        "synthesize"
-      ]
-    },
-    {
-      "path": "steps[].detail",
-      "types": [
-        "string"
-      ],
-      "types_by_tool": {
-        "agent": [
-          "string"
-        ]
-      },
-      "presence": {
-        "agent": 1
-      },
-      "samples_by_tool": {
-        "agent": [
-          "Generated 5 searches, 0 URLs (keyword extraction)",
-          "Searched 5 queries, found 50 results",
-          "Fetched 1/3 pages",
-          "Produced 342 char result (evidence fallback)"
-        ]
-      },
-      "samples": [
-        "Generated 5 searches, 0 URLs (keyword extraction)",
-        "Searched 5 queries, found 50 results",
-        "Fetched 1/3 pages",
-        "Produced 342 char result (evidence fallback)"
-      ]
-    },
-    {
-      "path": "steps[].time_ms",
-      "types": [
-        "integer"
-      ],
-      "types_by_tool": {
-        "agent": [
-          "integer"
-        ]
-      },
-      "presence": {
-        "agent": 1
-      },
-      "samples_by_tool": {
-        "agent": [
-          "0",
-          "1916",
-          "15003",
-          "2401"
-        ]
-      },
-      "samples": [
-        "0",
-        "1916",
-        "15003",
-        "2401"
-      ]
-    },
-    {
-      "path": "sub_queries",
-      "types": [
-        "array",
-        "string"
-      ],
-      "types_by_tool": {
-        "research": [
-          "array",
-          "string"
-        ]
-      },
-      "presence": {
-        "research": 1
-      },
-      "samples_by_tool": {
-        "research": [
-          "what is the postgres visibility map",
-          "the postgres visibility map definition overview",
-          "the postgres visibility map how it works architecture",
-          "how to run sqlite in wal mode"
-        ]
-      },
-      "samples": [
-        "what is the postgres visibility map",
-        "the postgres visibility map definition overview",
-        "the postgres visibility map how it works architecture",
-        "how to run sqlite in wal mode"
       ]
     },
     {
@@ -6849,19 +5222,11 @@
         ],
         "find-similar": [
           "integer"
-        ],
-        "research": [
-          "integer"
-        ],
-        "agent": [
-          "integer"
         ]
       },
       "presence": {
         "search": 1,
-        "find-similar": 1,
-        "research": 1,
-        "agent": 1
+        "find-similar": 1
       },
       "samples_by_tool": {
         "search": [
@@ -6875,18 +5240,6 @@
           "36",
           "1856",
           "15"
-        ],
-        "research": [
-          "16778",
-          "18956",
-          "14463",
-          "6273"
-        ],
-        "agent": [
-          "19322",
-          "11480",
-          "8636",
-          "0"
         ]
       },
       "samples": [
@@ -6958,40 +5311,22 @@
       "types_by_tool": {
         "search": [
           "string"
-        ],
-        "agent": [
-          "string"
         ]
       },
       "presence": {
-        "search": 0.3902439024390244,
-        "agent": 0.14285714285714285
+        "search": 0.3902439024390244
       },
       "samples_by_tool": {
         "search": [
           "all engines failed or no results"
-        ],
-        "agent": [
-          "fetch failed for all 1 candidate page(s); no content available for synthesis"
         ]
       },
       "samples": [
-        "all engines failed or no results",
-        "fetch failed for all 1 candidate page(s); no content available for synthesis"
+        "all engines failed or no results"
       ]
     }
   ],
   "enums": [
-    {
-      "tool": "research",
-      "path": "brief.query_type",
-      "values": [
-        "concept",
-        "how-to",
-        "comparison"
-      ],
-      "count": 5
-    },
     {
       "tool": "fetch",
       "path": "content_completeness.level",
@@ -7018,15 +5353,6 @@
         "probe"
       ],
       "count": 4
-    },
-    {
-      "tool": "research",
-      "path": "depth",
-      "values": [
-        "quick",
-        "standard"
-      ],
-      "count": 7
     },
     {
       "tool": "search",
@@ -7101,27 +5427,6 @@
       "count": 41
     },
     {
-      "tool": "research",
-      "path": "rejected_sources[].reason",
-      "values": [
-        "negative-score",
-        "shell-content",
-        "low-overlap",
-        "low-content"
-      ],
-      "count": 67
-    },
-    {
-      "tool": "research",
-      "path": "rejected_sources[].stage",
-      "values": [
-        "score-floor",
-        "shell-content",
-        "content-gate"
-      ],
-      "count": 67
-    },
-    {
       "tool": "search",
       "path": "results[].fetch_failed",
       "values": [
@@ -7139,17 +5444,6 @@
         "failed"
       ],
       "count": 41
-    },
-    {
-      "tool": "agent",
-      "path": "steps[].action",
-      "values": [
-        "plan",
-        "search",
-        "fetch",
-        "synthesize"
-      ],
-      "count": 20
     }
   ]
 }

@@ -239,26 +239,6 @@ mod enums {
             "hunks[].change_type" => parse::<DiffChangeType>(wire_value).map(|v| {
                 let _ = round_trip!(DiffChangeType, v);
             }),
-            "steps[].action" => parse::<AgentStepAction>(wire_value).map(|v| {
-                let _ = round_trip!(AgentStepAction, v);
-            }),
-            "depth" => parse::<ResearchDepth>(wire_value).map(|v| {
-                let _ = round_trip!(ResearchDepth, v);
-            }),
-            "brief.query_type" => parse::<ResearchQueryType>(wire_value).map(|v| {
-                let _ = round_trip!(ResearchQueryType, v);
-            }),
-            "brief.sections.overview.cross_references[].confidence" => {
-                parse::<ResearchConfidence>(wire_value).map(|v| {
-                    let _ = round_trip!(ResearchConfidence, v);
-                })
-            }
-            "rejected_sources[].reason" => parse::<SourceRejectReason>(wire_value).map(|v| {
-                let _ = round_trip!(SourceRejectReason, v);
-            }),
-            "rejected_sources[].stage" => parse::<SourceRejectStage>(wire_value).map(|v| {
-                let _ = round_trip!(SourceRejectStage, v);
-            }),
             "jobs[].status" => parse::<WatchJobStatus>(wire_value).map(|v| {
                 let _ = round_trip!(WatchJobStatus, v);
             }),

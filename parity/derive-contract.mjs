@@ -48,7 +48,7 @@ const CONTRACTS = join(ROOT, 'contracts');
 const CHECK = process.argv.includes('--check');
 const OUT = CHECK ? mkdtempSync(join(tmpdir(), 'ferret-contract-')) : CONTRACTS;
 
-const TOOLS = ['search', 'fetch', 'extract', 'crawl', 'diff', 'find-similar', 'cache', 'watch', 'research', 'agent'];
+const TOOLS = ['search', 'fetch', 'extract', 'crawl', 'diff', 'find-similar', 'cache', 'watch'];
 
 // ---------------------------------------------------------------- walk
 
@@ -210,11 +210,10 @@ function loadGolden(tool) {
 /**
  * Refuse to derive a contract from an incomplete capture set.
  *
- * Found the hard way while adding `research`: the fixtures listed eight questions, five had been
- * captured, and the inventory described `brief.sections.comparison` as absent entirely and
- * `sources[].content_completeness` as missing. The generated types were narrower than the wire and
- * nothing said so. A capture directory holding fewer results than its fixture file lists is a
- * half-finished run, not an input.
+ * Found the hard way while a tool was being added: the fixtures listed eight questions, five had been
+ * captured, and the inventory described a field as absent entirely. The generated types were narrower
+ * than the wire and nothing said so. A capture directory holding fewer results than its fixture file
+ * lists is a half-finished run, not an input.
  */
 function assertCaptureComplete(tools) {
   const fixtureKey = {
@@ -226,8 +225,6 @@ function assertCaptureComplete(tools) {
     'find-similar': 'similars',
     cache: 'caches',
     watch: 'watches',
-    research: 'researches',
-    agent: 'agents',
   };
   const missing = [];
   for (const tool of tools) {

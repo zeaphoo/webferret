@@ -169,20 +169,8 @@ function buildSimilarArgs(entry) {
   return args;
 }
 
-function buildResearchArgs(entry) {
-  const args = ['research', entry.question, '--json'];
-  for (const extra of entry.args ?? []) args.push(extra);
-  return args;
-}
-
 function buildWatchArgs(entry) {
   return ['watch', ...(entry.args ?? []), '--json'];
-}
-
-function buildAgentArgs(entry) {
-  const args = ['agent', entry.prompt, '--json'];
-  for (const extra of entry.args ?? []) args.push(extra);
-  return args;
 }
 
 // Ops verbs (`status`, `health`, `doctor`, `verify`) are not tools: they take flags, not a
@@ -290,7 +278,7 @@ console.log(`data dir    : ${DATA_DIR}`);
 
 const tools =
   opts.tool === 'all'
-    ? ['search', 'fetch', 'extract', 'crawl', 'diff', 'find-similar', 'cache', 'watch', 'research', 'agent']
+    ? ['search', 'fetch', 'extract', 'crawl', 'diff', 'find-similar', 'cache', 'watch']
     : [opts.tool];
 const summary = [];
 
@@ -304,8 +292,6 @@ for (const tool of tools) {
     'find-similar': 'similars',
     cache: 'caches',
     watch: 'watches',
-    research: 'researches',
-    agent: 'agents',
     ops: 'ops',
   }[tool];
   const fixturePath = join(HERE, 'fixtures', `${fixtureName}.json`);
@@ -319,8 +305,6 @@ for (const tool of tools) {
     fixtures.similars ??
     fixtures.caches ??
     fixtures.watches ??
-    fixtures.researches ??
-    fixtures.agents ??
     fixtures.ops;
   const outDir = join(HERE, 'golden', tool);
   mkdirSync(outDir, { recursive: true });
@@ -352,10 +336,6 @@ for (const tool of tools) {
                   ? buildCacheArgs(item)
                   : tool === 'watch'
                     ? buildWatchArgs(item)
-                    : tool === 'research'
-                      ? buildResearchArgs(item)
-                      : tool === 'agent'
-                        ? buildAgentArgs(item)
                         : tool === 'ops'
                         ? buildOpsArgs(item)
                         : buildFetchArgs(item, opts.fresh);

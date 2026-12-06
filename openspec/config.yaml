@@ -27,8 +27,8 @@ context: |
   against whichever of those it claims, never against "the port feels complete".
 
   v0.1 is DONE when:
-    1. all 10 MCP tools answer, with shapes matching contracts/fields.md;
-    2. shape parity holds over all 133 captures (it holds now — it must not regress);
+    1. all 8 MCP tools answer, with shapes matching contracts/fields.md;
+    2. shape parity holds over all 119 captures (it holds now — it must not regress);
     3. degradation parity is measured and its residual is documented per origin;
     4. a cache directory is interchangeable with the reference's.
   Ranking parity stays deferred until a clean egress exists; it is never a
@@ -58,11 +58,12 @@ context: |
     ✓ m8-agent               plan, gather, quote; the ladder's third rung, named
     ✓ m9-ops-verbs           status/health/doctor/verify; fetch's missing SSRF guard
     ✓ m9a-rest-serve         the ten tools over REST; one handler behind both surfaces
-    → v0.1 close-out          the tool and transport surface is complete: 10 MCP tools,
-                             17 CLI commands, stdio MCP + REST. What remains is
-                             deployment (browser install on a normal connection, a public
-                             repo, CI on GitHub) rather than surface.
-      (v0.1 surface complete: ten tools, two transports, four ops verbs)
+    ✓ m10-drop-research-agent  `research` and `agent` removed: 10 tools -> 8, 133 -> 119 captures
+    → provenance              8 tools, 15 CLI commands, stdio MCP + REST. The surface is
+                             settled; what is left is the licence question: 46% of the
+                             source still carries a "transcribed from" header. See spec/
+                             for the permissive half and the rewrite plan.
+      (surface settled: eight tools, two transports, four ops verbs)
 
   Ordering principle: the unmeasured thing moves up. Storage precedes more search
   engines not because the gap is larger but because nine remaining behaviours are
@@ -82,17 +83,12 @@ context: |
   - `fetch` runs two SSRF guards (literal, then resolved) but NOT on redirect hops,
     and it does not pin the socket to the validated address: rebinding is out of scope, as
     it is in the reference's own docs. Do not describe the guard as complete.
-  - `agent` has no LLM either, and its answer is the reference's own last rung: a
-    listing with `sampling_supported: false`. Never describe it as synthesis. Its
-    captures are decoy pages too (justfit.app, a forumnailsgilbert appointment
-    page), so its source lists are compared for shape only.
-  - Two `lexical_alignment` functions coexist on purpose: `ferret_search::score`'s is
-    the off-query guard whose threshold produced 13/19; `ferret_agent::rank`'s is the
-    reference's brand-collision measure. Merging them would move a recorded number
-    without evidence. Recorded in `m8-agent` D3.
-  - `research` has no LLM: the report is a deterministic brief and `sampling_supported`
-    is false. Do not describe it as synthesis. Its sources on this host are decoys in
-    both implementations, so no ranking claim is made for it.
+  - `research` and `agent` are GONE (`m10-drop-research-agent`). Eight tools. Do not
+    re-add either without re-reading that change: both were among the most explicitly
+    transcribed code in the tree, and brief.rs reproduced an upstream off-by-one on
+    purpose.
+  - No tool in this build calls a language model. `verify` reports `synthesis` as
+    `skipped` for that reason, not `failed`.
   - Token budgets are counted with `magi-tokenizer`'s cl100k, not `gpt-tokenizer`'s:
     measured one token apart in 42 on the same body, so `max_tokens_out` can cut one
     token earlier. Recorded in `m6-cache`; the budget is still an upper bound.

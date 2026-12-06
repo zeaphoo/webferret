@@ -24,9 +24,8 @@ use ferret_fetch::FetchRequest;
 use ferret_search::SearchRequest;
 
 use crate::{
-    AgentParams, CacheParams, CrawlParams, DiffParams, ExtractParams, FetchParams, QueryInput,
-    ResearchParams, SearchParams, SimilarParams, WatchParams, WebferretServer, is_mutation,
-    research_json, resolve_side, watch_outcome_json,
+    CacheParams, CrawlParams, DiffParams, ExtractParams, FetchParams, QueryInput, SearchParams,
+    SimilarParams, WatchParams, WebferretServer, is_mutation, resolve_side, watch_outcome_json,
 };
 
 /// A tool's answer: the payload a caller sees, and whether it is a failure.
@@ -434,57 +433,5 @@ impl WebferretServer {
                 "hint": refusal.hint,
             }))),
         }
-    }
-
-    pub async fn research_tool_json(&self, params: ResearchParams) -> Result<Reply, Failure> {
-        self.sweep_watch();
-        let config = self.config.clone();
-        let request = ferret_research::ResearchRequest {
-            question: params.question,
-            depth: params.depth,
-            max_sources: params.max_sources,
-            include_domains: params.include_domains.unwrap_or_default(),
-            exclude_domains: params.exclude_domains.unwrap_or_default(),
-            max_tokens_out: params.max_tokens_out,
-            include_full_markdown: params.include_full_markdown.unwrap_or(false),
-        };
-        match ferret_research::run(&request, &self.search, &self.fetcher, &config).await {
-            Ok(output) => Ok(Reply::ok(research_json(&output))),
-            Err(refusal) => Ok(Reply::error(serde_json::json!({
-                "report": "",
-                "citations": [],
-                "sources": [],
-                "sub_queries": [],
-                "depth": request.depth.clone().unwrap_or_else(|| "standard".into()),
-                "total_time_ms": 0,
-                "sampling_supported": false,
-                "error": refusal.reason,
-            }))),
-        }
-    }
-
-    pub async fn agent_json(&self, params: AgentParams) -> Result<Reply, Failure> {
-        self.sweep_watch();
-        let request = ferret_agent::AgentRequest {
-            prompt: params.prompt,
-            urls: params.urls.unwrap_or_default(),
-            max_pages: params.max_pages,
-            max_time_ms: params.max_time_ms,
-            schema: params.schema,
-            max_tokens_out: params.max_tokens_out,
-            include_full_markdown: params.include_full_markdown.unwrap_or(false),
-            stream: params.stream.unwrap_or(false),
-            citation_format: params.citation_format,
-        };
-        if let Err(refusal) = ferret_agent::validate(&request, &self.config) {
-            return Err(Failure::invalid_params_with_data(
-                refusal.reason.clone(),
-                refusal.hint.map(serde_json::Value::String),
-            ));
-        }
-        let output = ferret_agent::run(&request, &self.search, &self.fetcher).await;
-        Ok(Reply::ok(
-            serde_json::to_value(output.to_wire()).map_err(|e| Failure::internal(e.to_string()))?,
-        ))
     }
 }

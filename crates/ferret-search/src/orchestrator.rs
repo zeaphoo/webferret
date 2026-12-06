@@ -312,15 +312,17 @@ impl SearchService {
 
     /// Every engine's own list for one query, unmerged and unfused.
     ///
-    /// This is what `research` needs and what `search` deliberately does not expose: research
-    /// merges on URL, keeps each page's highest score and counts how many engines agreed, which
-    /// is a different question from "in what order did they come back". Handing back
-    /// [`EngineOutcome`]s keeps the engine attribution the merge needs, and keeps the failure
-    /// reasons so a sub-query that reached nothing can say why.
+    /// Every engine's own list for one query, unmerged and unfused — what `search` deliberately
+    /// does not expose.
     ///
-    /// The pool is chosen by the caller's vertical, and opt-in engines stay out unless named —
-    /// the same rules `search` uses, so research cannot quietly reach an engine a search would
-    /// not.
+    /// It was added for `research`, which merged on URL instead of fusing by rank. That tool has
+    /// been removed, so nothing in-tree calls this today: it is kept because the diagnostic example
+    /// (`bing_probe`) uses it and because a merge-on-URL reader is the obvious shape for the next
+    /// one. An unused public function with a test is cheap; rediscovering the attribution problem
+    /// is not.
+    ///
+    /// The pool is chosen by the caller's vertical, and opt-in engines stay out unless named — the
+    /// same rules `search` uses, so this cannot quietly reach an engine a search would not.
     pub async fn raw_pool(
         &self,
         query: &str,

@@ -14,7 +14,7 @@
 //! | `GET /health` | the liveness report, unauthenticated |
 //! | `GET /v1/tools` | the discovery index |
 //! | `GET /openapi.json`, `GET /v1/openapi.json` | the OpenAPI 3.1 document |
-//! | `POST /v1/{tool}` | the ten tools, by the reference's names |
+//! | `POST /v1/{tool}` | every tool, by the reference's names (`research` and `agent` were removed) |
 //!
 //! Everything else is a 404, including `/` — there is no HTML landing page, and the reference does
 //! not have one either. `/mcp` (StreamableHTTP) and `/sse` are **not served**: this build's MCP
@@ -50,8 +50,6 @@ pub const TOOLS: &[&str] = &[
     "cache",
     "extract",
     "find_similar",
-    "research",
-    "agent",
     "diff",
     "watch",
 ];
@@ -376,8 +374,6 @@ fn tool_stage(tool: &str) -> &'static str {
         "fetch" | "extract" | "crawl" => "fetch",
         "search" | "find_similar" => "search",
         "cache" => "cache",
-        "agent" => "agent",
-        "research" => "research",
         "watch" => "watch",
         _ => "dispatch",
     }
@@ -418,7 +414,7 @@ mod tests {
 
     #[test]
     fn the_tool_list_is_the_reference_s_and_uses_its_underscore() {
-        assert_eq!(TOOLS.len(), 10);
+        assert_eq!(TOOLS.len(), 8);
         assert!(TOOLS.contains(&"find_similar"));
         assert!(!TOOLS.contains(&"find-similar"));
         // And every route a caller can reach is a name in this list.

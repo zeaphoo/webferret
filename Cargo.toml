@@ -113,8 +113,6 @@ ferret-core = { path = "crates/ferret-core" }
 ferret-config = { path = "crates/ferret-config" }
 ferret-http = { path = "crates/ferret-http" }
 ferret-tls = { path = "crates/ferret-tls" }
-ferret-research = { path = "crates/ferret-research", version = "0.1.0" }
-ferret-agent = { path = "crates/ferret-agent", version = "0.1.0" }
 ferret-ops = { path = "crates/ferret-ops", version = "0.1.0" }
 ferret-serve = { path = "crates/ferret-serve", version = "0.1.0" }
 ferret-store = { path = "crates/ferret-store" }

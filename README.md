@@ -12,8 +12,8 @@ number, so the goal is stated in things that can be counted on both sides:
 
 | surface | reference | here | what is missing |
 |---|---|---|---|
-| MCP tools | 10 | **10** | complete: `search`, `fetch`, `extract`, `crawl`, `diff`, `find-similar`, `cache`, `watch`, `research`, `agent` |
-| CLI commands | 30 | **17** | `mcp serve search fetch extract crawl diff tools config browser cache watch research agent doctor status verify health`; missing: `init uninstall warmup tune plugin skills auth shutdown daemon` |
+| MCP tools | 10 | **8** | `research` and `agent` were built and then **removed** (`m10-drop-research-agent`): both were the most explicitly transcribed code in the tree |
+| CLI commands | 30 | **15** | `mcp serve search fetch extract crawl diff tools config browser cache watch doctor status verify health`; missing: `init uninstall warmup tune plugin skills auth shutdown daemon` |
 | transports | stdio MCP + REST + StreamableHTTP + SSE | **stdio MCP + REST** | `/mcp` and `/sse` are documented 404s: stdio is this build's MCP transport |
 | search input | `query: string \| string[]` | **both** | an array fans out and fuses |
 | search engines | 22 across 6 verticals | **22**, six verticals | complete; a default install dispatches the reference's default subset |
@@ -24,7 +24,7 @@ And parity has three layers, only two of which this egress can measure:
 
 | layer | judge | now |
 |---|---|---|
-| **shape** | Rust output satisfies every field/type/presence rule in `contracts/fields.md` | **133/133 captures** |
+| **shape** | Rust output satisfies every field/type/presence rule in `contracts/fields.md` | **119/119 captures** |
 | **degradation** | both binaries, same moment, same egress: same `status` / `reason` / empty-set behaviour | **13 of 19 fixtures agree**, 6 differ |
 | **ranking** | top-N URL overlap on a healthy SERP | deferred — no clean egress exists, not claimed |
 
@@ -54,10 +54,11 @@ m5-diff               ✓ `diff`: LCS engine, unified/hunks/summary, all 6 captu
 m5a-find-similar      ✓ `find-similar`: cache + web legs, fused, embeddings declared absent
 m6-cache              ✓ `cache`: four verbs, filtered reads, change detection, token budgets
 m6a-watch             ✓ `watch`: SSRF guard, job store, lazy scheduler, webhook delivery
-m7-research           ✓ `research`: decompose, gate, brief, render — no model claimed
-m8-agent              ✓ `agent`: plan, gather, quote, and say no model was involved
+m7-research           ✓ built, then REMOVED (see m10)
+m8-agent              ✓ built, then REMOVED (see m10)
 m9-ops-verbs          ✓ `status`/`health`/`doctor`/`verify`, and the SSRF guard `fetch` was missing
-m9a-rest-serve        ✓ `ferret serve`: the ten tools over REST, one handler behind both surfaces
+m9a-rest-serve        ✓ `ferret serve`: the tools over REST, one handler behind both surfaces
+m10-drop-research-…   ✓ `research` and `agent` removed: 10 tools → 8, 133 → 119 captures
 ```
 
 Twelve thousand lines of Rust against the reference's eighty thousand
@@ -332,71 +333,22 @@ Run offline: the store, the migrations, the URL normalizer and the timestamps al
 unit tests, and `cargo test -p ferret-fetch --test cache -- --ignored` exercises the
 rung over a real page.
 
-### `research` returns evidence, and says it is not an answer
+### Two tools were built, then removed
 
-```
-ferret research "what is a bloom filter" --depth quick
-```
+`research` (decompose a question, gate the sources, return a cited brief) and `agent` (plan
+searches, fetch, quote) shipped in `m7`/`m8` and were deleted in `m10`.
 
-Four question shapes (comparison, how-to, concept, general) become sub-queries; the original
-phrasing always leads, because the templates rewrite the question and drop specific terms doing it.
-Results are merged **on URL** and re-ranked by how many engines independently vouched for a page —
-not by search's reciprocal-rank fusion, because "do the engines agree" and "what order were they in"
-are different questions.
+The reason is provenance, and it agrees with the product: both were ports of the reference's
+`src/research/` and `src/agent/` directories — the module headers named eight upstream files between
+them, and `brief.rs` reproduced an upstream off-by-one index **deliberately**, with a test holding it
+in place. A tool that markets itself as "the answer without a model" is also hard to maintain
+honestly, and every capture either tool produced came back as decoy pages.
 
-Then three gates, each of which reports what it dropped in `rejected_sources`: URL shape (a homepage
-or a SERP is not a source), the score floor (inert here — see below), and content that is *both*
-thin and off-topic. The content gate fails open: mediocre sources beat no sources.
+Nothing replaced them. `search` and `fetch` remain, and combining them is the caller's job. The
+archived records of having built them stay in `openspec/changes/archive/`, because deleting a
+capability is not a reason to delete the record of the decision.
 
-What comes back is a **brief**, not an essay — topics, a quoted highlight per source, one finding
-per source with its index, phrases two sources share, the gaps nobody covered. Every `[n]` resolves
-to a line in `### Sources` or is absent.
-
-**No language model is involved**, and the wire says so: `sampling_supported: false`. The
-reference's ladder is host-LLM sampling → local model → deterministic brief; this build has the
-third rung, which is what the reference produces for any MCP client without sampling.
-
-Two honest consequences:
-
-- **The score floor can never fire.** It rejects `score < 0`, which only a cross-encoder's logits
-  reach. Scores here are rank-derived. The reference's own keyless path behaves identically — it is
-  the reranker's absence, not a divergence.
-- **On this host the sources are junk in both implementations.** Every captured research run
-  returned location spam, because the engines answer a datacenter egress that way. Research is
-  where that hurts most: there is no off-query set test in this path, in either implementation.
-
-### `agent` gathers, and says who did not write the answer
-
-```
-ferret agent "what is a bloom filter" --max-pages 2
-```
-
-The reference's tenth tool is the one that most needs a language model, and its ladder is: your LLM
-key, then the MCP client's own model, then a local model, then a deterministic listing of what was
-gathered. This build has the fourth rung.
-
-That rung is not a stub — it is the reference's own fallback, the answer it gives any MCP client
-without sampling. What matters is not the absence of a model but not impersonating one, so the
-response says `sampling_supported: false` and the result opens with the reference's own
-`## Results:` heading. You can tell prose a model composed from prose a program assembled.
-
-What it actually does is decide work without a model: content words, the halves of a long question,
-adjacent word pairs, the rare words, plus every URL you typed. Then it searches, merges results **on
-URL**, re-ranks them with the reference's own brand-collision multipliers — `next.co.uk` scoring a
-`next.js` query is a real capture, not a hypothetical — fetches within budget, and quotes one passage
-per source with a citation id derived from the URL and offset.
-
-Three refusals worth knowing, all of them deliberate:
-
-- **`schema`** returns free text plus a `warning` naming `extract --mode schema`. The grid matcher
-  behind structured extraction is not ported, and a typed object that does not match the schema is
-  worse than prose that says so.
-- **`citation_format` other than `numbered`** is refused by name. Rendering numbered citations under
-  `anthropic_tags` would misreport which style you received.
-- **`max_pages` over 100** is refused, not clamped: if you asked for 500 you should learn you got
-  three.
-
-### `ferret serve` puts the same ten tools on a port
+### `ferret serve` puts the same tools on a port
 
 ```
 ferret serve --port 0            # prints the URL it bound
@@ -864,13 +816,15 @@ core is cheaper than the reverse.
 | 7a | `m5a-find-similar` | two of three legs, fused, embeddings declared absent | ✓ |
 | 7b | `m6-cache` | four verbs, filtered reads, change detection, token budgets | ✓ |
 | 7c | `m6a-watch` | SSRF guard, job store, lazy scheduler, webhook delivery | ✓ |
-| 8a | `m7-research` | decompose, gate, brief, render — no model claimed | ✓ |
-| 9 | `m8-agent` | plan, gather, quote — the ladder's third rung, named | ✓ |
+| 8a | `m7-research` | decompose, gate, brief, render — no model claimed | ✓ then removed |
+| 9 | `m8-agent` | plan, gather, quote — the ladder's third rung, named | ✓ then removed |
 | 10 | `m9-ops-verbs` | `status`/`health`/`doctor`/`verify`; fetch's missing SSRF guard | ✓ |
-| 11 | `m9a-rest-serve` | the ten tools over REST, one handler behind both surfaces | ✓ |
-| 8 | `m6-research-agent` | `research`, `agent` | |
-| 9 | `m7-serve-ops` | REST `serve`, SSRF policy, scheduler, `doctor`/`status`/`verify`/`tune` | |
+| 11 | `m9a-rest-serve` | the tools over REST, one handler behind both surfaces | ✓ |
+| 12 | `m10-drop-research-agent` | `research` and `agent` deleted, with their shared modules | ✓ |
+| — | `provenance` | the licence question: 46% of the tree still carries a `transcribed from` header | → |
 
-Ordering principle: **the unmeasured thing moves up.** Storage is next not because
-it is the largest gap but because nine of the remaining behaviours are invisible
-until a cache exists to compare against.
+Ordering principle: **the unmeasured thing moves up**, and a decision that can be
+corrected is worth more than one that cannot. Storage preceded more search engines
+because nine behaviours were invisible until a cache existed to compare against;
+`research` and `agent` were removed because shipping them cost more honesty than
+they returned.

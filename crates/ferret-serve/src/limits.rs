@@ -37,12 +37,13 @@ pub fn body_cap_for(tool: &str) -> usize {
 
 /// The per-route deadline, base and scaled by `FERRET_SERVE_TIMEOUT_SCALE`.
 ///
-/// The bases are the reference's: reading one page and one query are quick, a crawl and a research
-/// run are not, and a single number would either cut off every crawl or let every search hang.
+/// The bases are the reference's, minus the entries for tools this build does not serve: reading
+/// one page and one query are quick, a crawl is not, and a single number would either cut off every
+/// crawl or let every search hang.
 pub fn deadline_ms_for(tool: &str) -> u64 {
     let base = match tool {
         "search" | "cache" | "diff" | "find_similar" => 60_000,
-        "crawl" | "research" | "agent" => 300_000,
+        "crawl" => 300_000,
         _ => 120_000,
     };
     let scale = std::env::var("FERRET_SERVE_TIMEOUT_SCALE")
@@ -86,12 +87,6 @@ pub const CLAMP_TABLE: &[Clamp] = &[
         tool: "crawl",
         field: "max_depth",
         max: 5,
-        is_array: false,
-    },
-    Clamp {
-        tool: "agent",
-        field: "max_time_ms",
-        max: 240_000,
         is_array: false,
     },
     Clamp {

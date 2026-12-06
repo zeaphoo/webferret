@@ -16,9 +16,8 @@
 //!
 //! `synthesis` is the interesting one. The reference's probe fails on a machine without a provider
 //! key and passes on one with it, because synthesis is a capability it has. This build has no
-//! synthesis at all — `research` returns a brief and `agent` returns a listing, both saying
-//! `sampling_supported: false` — so the honest result is `skipped` with the reason, not `fail`. A
-//! `fail` would tell an operator to fix something that does not exist.
+//! synthesis at all — no tool here calls a model — so the honest result is `skipped` with the
+//! reason, not `fail`. A `fail` would tell an operator to fix something that does not exist.
 
 use std::path::Path;
 
@@ -186,8 +185,8 @@ pub async fn verify(
     // synthesis: not a capability of this build. Named.
     capabilities.push(Capability::skipped(
         "synthesis",
-        "no LLM in this build — `research` returns a cited brief and `agent` returns a listing, \
-         both with `sampling_supported: false`. Nothing to probe, so nothing to fix",
+        "no LLM in this build — no tool calls a model, so there is nothing to probe and nothing \
+         to fix",
     ));
 
     // mcp-wiring: the same client probe `status` uses.

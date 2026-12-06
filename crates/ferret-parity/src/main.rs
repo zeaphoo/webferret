@@ -251,8 +251,6 @@ fn main() -> Result<()> {
         "find-similar",
         "cache",
         "watch",
-        "research",
-        "agent",
     ] {
         let dir = root.join("parity/golden").join(tool);
         if !dir.is_dir() {
@@ -442,32 +440,6 @@ fn check_file(
         }
         "watch" => {
             match serde_json::from_value::<ferret_core::types::watch::WatchOutput>(golden.clone()) {
-                Ok(v) => serde_json::to_value(&v)?,
-                Err(e) => {
-                    failures.push(Failure {
-                        file: id.to_string(),
-                        kind: "deserialize",
-                        detail: e.to_string(),
-                    });
-                    return Ok(());
-                }
-            }
-        }
-        "research" => match serde_json::from_value::<ferret_core::types::research::ResearchOutput>(
-            golden.clone(),
-        ) {
-            Ok(v) => serde_json::to_value(&v)?,
-            Err(e) => {
-                failures.push(Failure {
-                    file: id.to_string(),
-                    kind: "deserialize",
-                    detail: e.to_string(),
-                });
-                return Ok(());
-            }
-        },
-        "agent" => {
-            match serde_json::from_value::<ferret_core::types::agent::AgentOutput>(golden.clone()) {
                 Ok(v) => serde_json::to_value(&v)?,
                 Err(e) => {
                     failures.push(Failure {

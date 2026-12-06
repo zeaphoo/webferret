@@ -78,8 +78,6 @@ fn main() -> Result<()> {
         "find-similar",
         "cache",
         "watch",
-        "research",
-        "agent",
     ] {
         let code = generate(&inventory, tool)?;
         // A tool name with a hyphen in it is not a Rust module name.
@@ -341,43 +339,6 @@ const TOOL_STRUCT_NAMES: &[(&str, &str, &str)] = &[
     ("find-similar", "results[]", "SimilarResult"),
     ("find-similar", "results[].match_signals", "MatchSignals"),
     ("find-similar", "", "FindSimilarOutput"),
-    ("research", "", "ResearchOutput"),
-    ("research", "sources[]", "ResearchSource"),
-    ("research", "citations[]", "ResearchCitation"),
-    ("research", "rejected_sources[]", "RejectedSource"),
-    ("research", "brief", "ResearchBrief"),
-    ("research", "brief.highlights[]", "BriefHighlight"),
-    ("research", "brief.highlights[].source_span", "SourceSpan"),
-    ("research", "brief.sections", "BriefSections"),
-    ("research", "brief.sections.comparison", "BriefComparison"),
-    (
-        "research",
-        "brief.sections.comparison.tradeoffs[]",
-        "ComparisonTradeoff",
-    ),
-    (
-        "research",
-        "brief.sections.overview.cross_references[]",
-        "CrossReference",
-    ),
-    ("research", "brief.sections.overview", "BriefOverview"),
-    (
-        "research",
-        "brief.sections.overview.cross_references[]",
-        "CrossReference",
-    ),
-    (
-        "research",
-        "brief.sections.comparison.tradeoffs[]",
-        "ComparisonTradeoff",
-    ),
-    // `agent` reports its own evidence and sources; the shared names would otherwise hand it
-    // search's `SearchResultItem` for `sources[]` and the wrong root struct.
-    ("agent", "", "AgentOutput"),
-    ("agent", "sources[]", "AgentSource"),
-    ("agent", "steps[]", "AgentStep"),
-    ("agent", "evidence[]", "EvidenceItem"),
-    ("agent", "evidence[].source_span", "SourceSpan"),
     ("watch", "", "WatchOutput"),
     ("watch", "jobs[]", "WatchJob"),
     ("watch", "job", "WatchJob"),
@@ -408,8 +369,6 @@ fn struct_name(path: &str, tool: &str) -> Result<String> {
                 "diff" => "DiffOutput",
                 "cache" => "CacheOutput",
                 "watch" => "WatchOutput",
-                "research" => "ResearchOutput",
-                "agent" => "AgentOutput",
                 other => other,
             },
         ),
@@ -503,37 +462,6 @@ const TYPE_OVERRIDES: &[(&str, &str, &str)] = &[
         "results[].freshness_signal.confidence",
         "FreshnessConfidence",
     ),
-    // Empty in every capture, so the walker had no element to type. The reference's own types
-    // say what they are; the source wins over the capture, which is the whole reason this table
-    // exists.
-    ("research", "brief.key_findings", "Vec<String>"),
-    ("research", "brief.key_finding_sources", "Vec<i64>"),
-    (
-        "research",
-        "brief.sections.overview.key_findings",
-        "Vec<String>",
-    ),
-    (
-        "research",
-        "brief.sections.overview.cross_references",
-        "Vec<CrossReference>",
-    ),
-    // A gap is either a country-sized hole (`Limited coverage for: …`) or a named entity no
-    // sub-query covered. One capture saw only the first shape; the type has to hold both.
-    ("research", "brief.sections.gaps", "Vec<ResearchGap>"),
-    (
-        "research",
-        "rejected_sources[].reason",
-        "SourceRejectReason",
-    ),
-    ("research", "rejected_sources[].stage", "SourceRejectStage"),
-    ("research", "brief.query_type", "ResearchQueryType"),
-    (
-        "research",
-        "brief.sections.overview.cross_references[].confidence",
-        "ResearchConfidence",
-    ),
-    ("agent", "steps[].action", "AgentStepAction"),
     ("fetch", "fetch_method", "FetchMethod"),
     ("watch", "jobs[].status", "WatchJobStatus"),
     ("watch", "job.status", "WatchJobStatus"),
@@ -581,44 +509,15 @@ const TYPE_OVERRIDES: &[(&str, &str, &str)] = &[
 /// with a method when one cleared it. `Option<Option<T>>` cannot express that in
 /// serde — it maps `null` to the outer `None`, collapsing absent into null — so
 /// the field uses [`TriState`] and supplies its own attributes.
-const EXACT_TYPES: &[(&str, &str, &str, &str)] = &[
-    (
-        "fetch",
-        "solve_method",
-        "TriState<SolveMethod>",
-        "TriState::is_absent",
-    ),
-    // Present-and-null in one capture, present-with-a-value in another: the same three-state
-    // problem as `solve_method`, and `Option` would collapse "absent" into "null".
-    (
-        "research",
-        "sources[].content_completeness",
-        "TriState<crate::types::fetch::ContentCompleteness>",
-        "TriState::is_absent",
-    ),
-    // The capture cannot prove this one and is actively misleading about it: every agent capture
-    // went through the keyless path, where the score is the source's `relevance_score` of `1.0`,
-    // and `JSON.stringify(1.0)` is `1`. Seven instances of `1` typed the field `integer`. The
-    // reference declares `score: number` and its reranked path emits `7.762514114379883`, so the
-    // honest type is a float and the capture is what is narrow here, not the wire.
-    ("agent", "evidence[].score", "f64", ""),
-];
+const EXACT_TYPES: &[(&str, &str, &str, &str)] = &[(
+    "fetch",
+    "solve_method",
+    "TriState<SolveMethod>",
+    "TriState::is_absent",
+)];
 
 /// Doc-comment overrides for fields whose generic wording would be misleading.
 const COMMENT_OVERRIDES: &[(&str, &str, &str)] = &[
-    (
-        "agent",
-        "evidence[].score",
-        "the reference's `number`, typed `integer` by seven keyless captures — every one of them \
-     scored the fallback's `relevance_score` of `1.0`, and `JSON.stringify(1.0)` is `1`. See \
-     EXACT_TYPES: the field is a float, which is what a reranked reference emits",
-    ),
-    (
-        "agent",
-        "warning",
-        "OPTIONAL-BY-SOURCE: a partial failure the caller can act on — every fetch failing, or \
-     a requested `schema` that could not be honoured. Absent when the run went as asked",
-    ),
     (
         "cache",
         "changes[].error",
@@ -646,20 +545,10 @@ const COMMENT_OVERRIDES: &[(&str, &str, &str)] = &[
 /// declared `WatchJob` twice in one module, and the singleton's fields were narrower only
 /// because no captured single-URL create had been checked yet: a presence statistic dressed up
 /// as a type. The richest node wins, which is the array element.
-const DUPLICATE_STRUCT_PATHS: &[(&str, &str)] = &[
-    ("watch", "job"),
-    // Research reports a span twice — in a highlight and in an evidence item — and it is one
-    // shape. The first path wins; the second field points at the same struct.
-    ("research", "evidence[].source_span"),
-];
+const DUPLICATE_STRUCT_PATHS: &[(&str, &str)] = &[("watch", "job")];
 
 /// Paths whose subtree must not become structs, because the field is a union.
-const PRUNED_SUBTREES: &[(&str, &str)] = &[
-    ("extract", "data"),
-    // `research.sources[].content_completeness` is the fetch tier's type, used verbatim, so the
-    // walker's own struct for that subtree is an orphan with a name synthesised from its path.
-    ("research", "sources[].content_completeness"),
-];
+const PRUNED_SUBTREES: &[(&str, &str)] = &[("extract", "data")];
 
 /// Fields the capture never saw, but the reference's source emits.
 ///
@@ -802,12 +691,6 @@ const FORCE_OPTIONAL: &[(&str, &str)] = &[
     // Same type, same reasoning: a check that found a change has no `current_hash` absence,
     // but a check that failed has no hash at all.
     ("watch", "changes_since_last[].current_hash"),
-    // The two refusal captures carry no `brief` at all: a refused call has nothing to brief.
-    ("research", "brief"),
-    // Only a comparison question produces one, and only two captures were comparisons.
-    ("research", "brief.sections.comparison"),
-    // Absent when no candidate was rejected, which is the common case.
-    ("research", "rejected_sources"),
     // The capture's only fts5-bearing rows all came from the cache leg, so the field looks
     // required. A search-only result has no cache rank, and the reference's type says
     // `fts5_rank?: number`.

@@ -1,0 +1,38 @@
+# The specification set
+
+This directory is **behaviour, written down** — the part of webferret that is unambiguously
+original work, and the part that can be licensed permissively.
+
+## Why it exists
+
+`crates/` is a Rust port of [wigolo](https://github.com/KnockOutEZ/wigolo) (TypeScript,
+AGPL-3.0-only). A port is a derivative work: the language changed, the expression did not. So the
+implementation stays AGPL-3.0, and stays that way until either its author grants other terms or it
+is replaced by an implementation written from these documents.
+
+These documents are a different asset. They describe **what the tools do** — inputs, outputs,
+refusal sentences, invariants, ordering — in terms any implementation can satisfy. They are derived
+from two sources that are not code:
+
+* the 147 captured responses in `parity/golden/`, which are facts about behaviour, and
+* the published tool descriptions and error vocabulary.
+
+An implementation written from these, by someone who has not read the TypeScript, is an independent
+work and may carry any licence its author chooses.
+
+## What is here
+
+| file | covers |
+|---|---|
+| `tokens.md` | token budgets: counting, truncation, aggregate spending |
+| `dedup.md` | merging engine results on URL, and what a score means |
+| `highlights.md` | how a page becomes a quotable excerpt with an offset |
+
+Each is written to be sufficient and no more: an implementer should be able to build from it and
+verify against the captures, without needing the original.
+
+## Licence
+
+The documents in this directory are licensed **Apache-2.0** (see `LICENSE`). They are original
+prose describing observable behaviour. The captures under `parity/golden/` are records of program
+output and are redistributed as test fixtures.

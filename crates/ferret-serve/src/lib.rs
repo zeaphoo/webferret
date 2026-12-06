@@ -1,4 +1,4 @@
-//! `ferret serve`: the same ten tools over HTTP.
+//! `ferret serve`: the same tools over HTTP.
 //!
 //! The reference's `serve` has three transports (REST, StreamableHTTP MCP, SSE) and an optional
 //! Firecrawl shim. This build ships **REST only**, and says so: `/mcp` and `/sse` are 404s with a
@@ -15,8 +15,8 @@
 //! * a tool-level failure is a 4xx/5xx with the body (MCP: an error-flagged block),
 //! * an unparseable request is `400 invalid_input` with `stage: validate` (MCP: a protocol error).
 //!
-//! A second copy of those 500 lines for REST is exactly how the two surfaces come to disagree about
-//! what a tool does.
+//! A second copy of those lines for REST is exactly how the two surfaces come to disagree about what
+//! a tool does.
 //!
 //! # The router is a function, the socket is a wrapper
 //!

@@ -113,35 +113,6 @@ const RESPONSE_FIELDS: &[(&str, &[(&str, &str)])] = &[
         ],
     ),
     (
-        "research",
-        &[
-            ("report", "string"),
-            ("citations", "array"),
-            ("sources", "array"),
-            ("sub_queries", "array"),
-            ("depth", "string"),
-            ("total_time_ms", "number"),
-            ("sampling_supported", "boolean"),
-            ("brief", "object"),
-            ("response_time_ms", "number"),
-            ("error", "string"),
-        ],
-    ),
-    (
-        "agent",
-        &[
-            ("result", "string"),
-            ("sources", "array"),
-            ("pages_fetched", "number"),
-            ("steps", "array"),
-            ("total_time_ms", "number"),
-            ("sampling_supported", "boolean"),
-            ("warning", "string"),
-            ("response_time_ms", "number"),
-            ("error", "string"),
-        ],
-    ),
-    (
         "diff",
         &[
             ("changed", "boolean"),
@@ -189,8 +160,6 @@ fn request_schema_for(tool: &str) -> Value {
         "find_similar" => serde_json::to_value(schemars::schema_for!(ferret_mcp::SimilarParams)),
         "cache" => serde_json::to_value(schemars::schema_for!(ferret_mcp::CacheParams)),
         "watch" => serde_json::to_value(schemars::schema_for!(ferret_mcp::WatchParams)),
-        "research" => serde_json::to_value(schemars::schema_for!(ferret_mcp::ResearchParams)),
-        "agent" => serde_json::to_value(schemars::schema_for!(ferret_mcp::AgentParams)),
         _ => Ok(json!({"type": "object"})),
     }
     .unwrap_or_else(|_| json!({"type": "object"}));
@@ -317,8 +286,6 @@ fn summary_for(tool: &str) -> &'static str {
         "cache" => "The local cache as a surface.",
         "extract" => "Structured extraction from one URL.",
         "find_similar" => "Find pages similar to a URL or a concept.",
-        "research" => "Research a question into a cited brief.",
-        "agent" => "Gather data for a prompt and report what was found.",
         "diff" => "Compare two texts and report what changed.",
         "watch" => "Watch a URL for changes.",
         _ => "A tool.",
@@ -353,15 +320,6 @@ fn description_for(tool: &str) -> String {
             "Full-text over the local cache fused by reciprocal rank with a web \
                            search. `embedding_available` is always false in this build: there is \
                            no embedding index."
-        }
-        "research" => {
-            "Decompose, fan out, gate the sources, and return a cited brief. No LLM is \
-                       involved and `sampling_supported` says so."
-        }
-        "agent" => {
-            "Plan searches, fetch pages, report one quotable piece of evidence per source. \
-                    No LLM: `sampling_supported` is always false, so a caller can tell prose \
-                    composed by a model from prose assembled by a program."
         }
         "diff" => {
             "A unified diff, hunks, or a summary. Runs offline: a pure function of the two \
@@ -471,9 +429,7 @@ pub fn document() -> Value {
                 "Local-first web intelligence over REST. Exposes the webferret tools — {} — as \
                  POST /v1/{{tool}} endpoints. Results are structured JSON. Core work (search / \
                  fetch / crawl / extract / cache) needs no API keys; a managed Chrome for Testing \
-                 build handles JS-rendered pages. No language model is involved anywhere: research \
-                 returns a cited brief and agent returns a listing, both saying so in \
-                 `sampling_supported`.",
+                 build handles JS-rendered pages. No language model is involved anywhere.",
                 TOOLS.join(", ")
             ),
         },
@@ -582,9 +538,6 @@ mod tests {
             ["schema"]["properties"];
         assert_eq!(crawl["max_pages"]["maximum"], 200);
         assert_eq!(crawl["max_depth"]["maximum"], 5);
-        let agent = &doc["paths"]["/v1/agent"]["post"]["requestBody"]["content"]["application/json"]
-            ["schema"]["properties"];
-        assert_eq!(agent["max_time_ms"]["maximum"], 240_000);
         // `search.query` is a union; the bound is on the array branch.
         let search = &doc["paths"]["/v1/search"]["post"]["requestBody"]["content"]["application/json"]
             ["schema"]["properties"]["query"];
@@ -606,13 +559,13 @@ mod tests {
         let diff = &doc["paths"]["/v1/diff"]["post"]["requestBody"]["content"]["application/json"]
             ["schema"];
         assert_eq!(diff["type"], "object");
-        let research = &doc["paths"]["/v1/research"]["post"]["requestBody"]["content"]["application/json"]
+        let fetch = &doc["paths"]["/v1/fetch"]["post"]["requestBody"]["content"]["application/json"]
             ["schema"];
         assert!(
-            research["required"]
+            fetch["required"]
                 .as_array()
-                .is_some_and(|r| r.contains(&json!("question"))),
-            "{research}"
+                .is_some_and(|r| r.contains(&json!("url"))),
+            "{fetch}"
         );
     }
 

@@ -5,11 +5,9 @@
 
 | tool | path | observed values | occurrences |
 |---|---|---|---|
-| research | `brief.query_type` | `concept`, `how-to`, `comparison` | 5 |
 | fetch | `content_completeness.level` | `partial`, `full` | 4 |
 | fetch | `content_completeness.reason` | `thin_content`, `content_verified` | 4 |
 | fetch | `content_completeness.settled_by` | `budget`, `probe` | 4 |
-| research | `depth` | `quick`, `standard` | 7 |
 | search | `engine_telemetry[].outcome` | `ok`, `error` | 142 |
 | search | `engine_warnings[].code` | `error`, `timeout`, `off_query`, `http_429`, `http_400` | 78 |
 | fetch | `fetch_method` | `browser`, `http` | 24 |
@@ -17,8 +15,5 @@
 | extract | `mode` | `metadata`, `tables`, `selector` | 8 |
 | search | `query_understanding.intent` | `code`, `docs`, `general`, `images`, `news`, `papers` | 41 |
 | search | `reason` | `some_engines_failed`, `off_query`, `all_engines_failed` | 41 |
-| research | `rejected_sources[].reason` | `negative-score`, `shell-content`, `low-overlap`, `low-content` | 67 |
-| research | `rejected_sources[].stage` | `score-floor`, `shell-content`, `content-gate` | 67 |
 | search | `results[].fetch_failed` | `stage_timeout`, `timeout`, `total_timeout` | 24 |
 | search | `status` | `partial`, `failed` | 41 |
-| agent | `steps[].action` | `plan`, `search`, `fetch`, `synthesize` | 20 |

@@ -38,6 +38,14 @@ fn golden(id: &str) -> Value {
 
 const TOKEN: &str = "parity-capture-token";
 
+/// Tools the reference serves and this build does not.
+///
+/// `research` and `agent` were removed deliberately (openspec: `m10-drop-research-agent`), so the
+/// captured index and the captured OpenAPI path set are both supersets of what is served here. The
+/// comparison below subtracts exactly this list — a test that hand-edited eleven expected rows would
+/// stop noticing the day a twelfth moved.
+const REMOVED_TOOLS: &[&str] = &["research", "agent"];
+
 /// A router over an empty engine roster and a cache-less fetcher: every assertion here is about the
 /// envelope around a tool call, so the tools themselves must be reachable but never busy.
 fn router(with_token: bool) -> Router {
@@ -51,10 +59,9 @@ fn router(with_token: bool) -> Router {
     let http = ferret_http::HttpClient::new(&config).expect("client");
     let fetcher = Arc::new(ferret_fetch::Fetcher::new(http, &config));
     let search = Arc::new(ferret_search::SearchService::new(Vec::new(), &config));
-    let server = Arc::new(ferret_mcp::WebferretServer::with_config(
+    let server = Arc::new(ferret_mcp::WebferretServer::new(
         search,
         Arc::clone(&fetcher),
-        config.clone(),
     ));
     let auth = AuthContext {
         token: if with_token {
@@ -149,16 +156,28 @@ async fn the_health_probe_has_the_reference_s_fields() {
 }
 
 #[tokio::test]
-async fn the_tool_index_lists_the_reference_s_ten_in_its_order() {
+async fn the_tool_index_is_the_reference_s_minus_the_removed_tools() {
     let (capture, response) = replay(&router(false), "s02-tools").await;
     assert_eq!(response.status, 200);
     let mine = parsed(&response);
     let expected = &capture["result"];
     let mine_items = mine.as_array().expect("an array");
-    let expected_items = expected.as_array().expect("captured array");
+    let expected_items: Vec<&Value> = expected
+        .as_array()
+        .expect("captured array")
+        .iter()
+        .filter(|row| {
+            let name = row["name"].as_str().unwrap_or("");
+            !REMOVED_TOOLS.contains(&name)
+        })
+        .collect();
 
     let mut compared = 0;
-    assert_eq!(mine_items.len(), expected_items.len(), "one row per tool");
+    assert_eq!(
+        mine_items.len(),
+        expected_items.len(),
+        "every reference tool that was not removed"
+    );
     compared += 1;
     for (a, b) in mine_items.iter().zip(expected_items.iter()) {
         assert_eq!(a["name"], b["name"], "names and their order");
@@ -181,7 +200,14 @@ async fn the_openapi_document_has_the_reference_s_routes_and_error_schema() {
     let mut compared = 0;
     // The path set, and the method on each.
     let mine_paths: std::collections::BTreeSet<String> = keys(&mine["paths"]);
-    let expected_paths: std::collections::BTreeSet<String> = keys(&expected["paths"]);
+    let expected_paths: std::collections::BTreeSet<String> = keys(&expected["paths"])
+        .into_iter()
+        .filter(|path| {
+            !REMOVED_TOOLS
+                .iter()
+                .any(|tool| path == &format!("/v1/{tool}"))
+        })
+        .collect();
     assert_eq!(mine_paths, expected_paths, "the served path set");
     compared += 1;
     for path in &expected_paths {
