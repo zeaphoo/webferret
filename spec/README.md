@@ -24,11 +24,13 @@ work and may carry any licence its author chooses.
 
 | file | covers | rewritten from it |
 |---|---|---|
+| `serve-errors.md` | the envelope and the status classification | **`ferret-serve/src/errors.rs`** |
 | `tokens.md` | token budgets: counting, truncation, aggregate spending | — (port) |
 | `diff.md` | two texts in, a unified diff / hunks / summary out | **`ferret-store/src/diff.rs`** |
 | `watch.md` | a URL, an interval, and a check that runs on request | **`ferret-store/src/watch.rs`**, **`ferret-fetch/src/watch.rs`** |
 | `serve-openapi.md` | the two discovery documents a REST client needs | **`ferret-serve/src/openapi.rs`** |
 | `serve-routing.md` | path → route, and the order of method / auth / body | **`ferret-serve/src/router.rs`** |
+| `serve-errors.md` | the envelope and the status classification | **`ferret-serve/src/errors.rs`** |
 | `tokens.md` | measuring, cutting, and spending one budget across rows | **`ferret-core/src/tokens.rs`** |
 | `robots.md` | what a crawler honours, and what it does not | **`ferret-fetch/src/robots.rs`** |
 | `status.md` | the status bag and its absent-subsystem vocabulary | **`ferret-ops/src/status.rs`** |

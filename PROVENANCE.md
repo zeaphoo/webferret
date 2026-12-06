@@ -54,6 +54,7 @@ TypeScript **not** open, and the structure and naming chosen for this codebase.
 | `ferret-ops/src/status.rs` | **rewritten** | `spec/status.md`; `o01` still compared |
 | `ferret-core/src/tokens.rs` | **rewritten** | `spec/tokens.md` |
 | `ferret-fetch/src/robots.rs` | **rewritten** | `spec/robots.md` |
+| `ferret-serve/src/errors.rs` | **rewritten** | `spec/serve-errors.md`; 8/8 serve captures still compared |
 | everything else under `crates/` | port | 31 files still carry a header naming an upstream file |
 
 Current counts, from a script over non-test source lines:
@@ -95,6 +96,7 @@ worth actively removing.
 | A stored value interpreted by falling back to a "sane" default | **fixed.** An unreadable `watch_jobs.status` reported as `active`, which schedules checks against a job nobody understands; it now reports `errored` and stops. |
 | An empty `find-similar` answer called its absent top result a "weak match" | **fixed.** `results.first()` unwrapped to `true`, so a request that found nothing appended the weak-match advisory. Capture `f04` carries only the first notice. |
 | The thin-cache advisory counted returned results, not cache hits | **fixed.** The count is read from the cache leg, so `limit=2` over five hits no longer reports "Only 2 cache matches". |
+| The 503 table named a code nothing in this build produces | **fixed.** `status_for_failure` mapped `browser_engine_unavailable` to 503 while the code this build emits is `browser_unavailable`, so a host with no browser answered **500** instead of 503 — while the OpenAPI document promised the 503 class. The classes now come from `ErrorCode` itself: the machine-failure class for 503, the enum's page-failure class for 502 at the fetch stage, and its caller-error variants for 400. The wire code is turned back into the enum through the enum's own serialisation, so the names have one definition. |
 | The truncation threshold was a character count compared against byte offsets | **fixed.** `head.chars().count() * 0.7` was compared with offsets from `rfind`, which are bytes. For non-ASCII text that accepts a boundary much earlier than 70% — the "cut in the first third" case the rule exists to refuse. Both sides are bytes now, and a CJK body pins it. |
 | `robots.txt` parsed directives by re-slicing the original line at a lowercase prefix length | **fixed.** Two `strip_prefix … .map(|_| &line[n..])` dances became one `split_once(':')`, which also accepts space around the colon and any case. A group-boundary test was added: a later `User-agent` line ends our group. |
 | `health`'s status rule was a match with two identical arms | **fixed.** The doc said a daemon whose browser manager is absent `is down`; the code reported `ready`, and its `match browsers { "not_installed" => "healthy", _ => "healthy" }` could not return anything else. The three probe states now map to three different answers: `ready`/healthy, `not_installed`/healthy (it installs on first use), `not_initialized`/degraded (the manager was never built). |

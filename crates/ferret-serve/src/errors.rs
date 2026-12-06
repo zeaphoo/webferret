@@ -1,22 +1,31 @@
 //! The error envelope every non-2xx response carries.
 //!
-//! Transcribed from the reference's `daemon/rest/errors.ts`. One shape:
+//! One shape:
 //!
 //! ```json
 //! { "ok": false, "error": "<what happened>", "error_reason": "<machine code>",
 //!   "stage": "<where>", "hint": "<what to do>" }
 //! ```
 //!
+//! `error` is prose and free to be reworded; `error_reason` and `stage` are what a client branches on.
+//! Note the inversion against the MCP surface, where `error` holds the *code*: both are the reference's
+//! conventions, and a client written for one is not written for the other. `spec/serve-errors.md` is
+//! the written form.
+//!
 //! # Status is keyed on codes, never on prose
 //!
-//! The reference's comment is worth copying verbatim in spirit: a reason sentence containing
-//! "timeout" must not become a 504, and 504 only ever comes from the route-deadline path. Every
-//! mapping in this file is a `match` on an exact code or an exact stage. A substring scan over free
-//! text is how an error vocabulary turns into a guessing game.
+//! A reason sentence containing "timeout" must not become a 504, and 504 comes only from the route
+//! deadline. Every mapping below is a `match` on an exact code or an exact stage; a substring scan over
+//! free text is how an error vocabulary turns into a guessing game.
+//!
+//! Two of the classes are read from the code **enum** rather than restated here: 503 is exactly
+//! `ferret_core`'s machine-failure class, and the 400/502 split for page failures uses the enum's own
+//! predicates. The code string is turned back into the enum through the enum's serialisation, so the
+//! wire names have one definition — a `&[&str]` list here once mapped `browser_engine_unavailable`, a
+//! name nothing in this build produces, while the code that *is* produced fell through to 500.
 
+use ferret_core::ErrorCode;
 use serde_json::Value;
-#[cfg(test)]
-use serde_json::json;
 
 /// One refusal, with everything a response needs.
 #[derive(Debug, Clone, PartialEq)]
@@ -25,6 +34,55 @@ pub struct HttpError {
     pub body: Value,
     /// Headers the status needs to be actionable (`Allow` on a 405, `Retry-After` on a 429).
     pub headers: Vec<(&'static str, String)>,
+}
+
+/// A refusal before it becomes a response.
+///
+/// A struct rather than six positional parameters: `(400, "invalid_json", "Request body is not valid
+/// JSON", Some("parse"), …)` is a call where two adjacent strings are swapped without a type error.
+struct Refusal {
+    status: u16,
+    reason: &'static str,
+    text: String,
+    stage: Option<&'static str>,
+    hint: Option<String>,
+    headers: Vec<(&'static str, String)>,
+}
+
+impl Refusal {
+    fn new(status: u16, reason: &'static str, text: impl Into<String>) -> Self {
+        Self {
+            status,
+            reason,
+            text: text.into(),
+            stage: None,
+            hint: None,
+            headers: Vec::new(),
+        }
+    }
+
+    fn stage(mut self, stage: &'static str) -> Self {
+        self.stage = Some(stage);
+        self
+    }
+
+    fn hint(mut self, hint: impl Into<String>) -> Self {
+        self.hint = Some(hint.into());
+        self
+    }
+
+    fn header(mut self, name: &'static str, value: impl Into<String>) -> Self {
+        self.headers.push((name, value.into()));
+        self
+    }
+
+    fn into_http(self) -> HttpError {
+        HttpError {
+            status: self.status,
+            body: envelope(self.reason, &self.text, self.stage, self.hint.as_deref()),
+            headers: self.headers,
+        }
+    }
 }
 
 /// Build an envelope. Field order matches the reference's so a diff of two bodies reads cleanly.
@@ -42,188 +100,147 @@ pub fn envelope(reason: &str, error: &str, stage: Option<&str>, hint: Option<&st
     Value::Object(body)
 }
 
-fn error(
-    status: u16,
-    reason: &str,
-    text: &str,
-    stage: Option<&str>,
-    hint: Option<&str>,
-    headers: Vec<(&'static str, String)>,
-) -> HttpError {
-    HttpError {
-        status,
-        body: envelope(reason, text, stage, hint),
-        headers,
-    }
-}
-
 pub fn invalid_json() -> HttpError {
-    error(
-        400,
-        "invalid_json",
-        "Request body is not valid JSON",
-        Some("parse"),
-        Some("Send a JSON object matching the tool input schema."),
-        Vec::new(),
-    )
+    Refusal::new(400, "invalid_json", "Request body is not valid JSON")
+        .stage("parse")
+        .hint("Send a JSON object matching the tool input schema.")
+        .into_http()
 }
 
 pub fn invalid_input(detail: &str) -> HttpError {
-    error(
-        400,
-        "invalid_input",
-        detail,
-        Some("validate"),
-        None,
-        Vec::new(),
-    )
+    Refusal::new(400, "invalid_input", detail)
+        .stage("validate")
+        .into_http()
 }
 
-/// A clamp violation is a 400 with its own sentence: the bound is serve-mode policy, not the tool's
-/// own default, and a caller needs to know which of the two it hit.
+/// A clamp violation is a 400 with its own sentence: the bound is serve-mode policy, not the tool's own
+/// default, and a caller needs to know which of the two it hit.
 pub fn clamp_violation(field: &str, max: usize, is_array: bool) -> HttpError {
     let unit = if is_array { "item count" } else { "value" };
-    error(
+    Refusal::new(
         400,
         "invalid_input",
-        &format!("Field \"{field}\" exceeds the serve-mode maximum {unit}."),
-        Some("validate"),
-        Some(&format!(
-            "The \"{field}\" {unit} is capped at {max} in serve mode."
-        )),
-        Vec::new(),
+        format!("Field \"{field}\" exceeds the serve-mode maximum {unit}."),
     )
+    .stage("validate")
+    .hint(format!(
+        "The \"{field}\" {unit} is capped at {max} in serve mode."
+    ))
+    .into_http()
 }
 
 pub fn unauthorized(hint: &str) -> HttpError {
-    error(
-        401,
-        "unauthorized",
-        "Missing or invalid bearer token",
-        None,
-        Some(hint),
-        Vec::new(),
-    )
+    Refusal::new(401, "unauthorized", "Missing or invalid bearer token")
+        .hint(hint)
+        .into_http()
 }
 
 pub fn forbidden(reason: &str, hint: &str) -> HttpError {
-    error(
-        403,
-        reason,
-        "Request forbidden",
-        None,
-        Some(hint),
-        Vec::new(),
-    )
+    // The reason is a runtime value (`host_not_allowed`, `origin_not_allowed`), so it borrows the
+    // envelope rather than the builder.
+    HttpError {
+        status: 403,
+        body: envelope(reason, "Request forbidden", None, Some(hint)),
+        headers: Vec::new(),
+    }
 }
 
 pub fn not_found() -> HttpError {
-    error(
-        404,
-        "not_found",
-        "No such route",
-        None,
-        Some("See GET /v1/tools for the available endpoints."),
-        Vec::new(),
-    )
+    Refusal::new(404, "not_found", "No such route")
+        .hint("See GET /v1/tools for the available endpoints.")
+        .into_http()
 }
 
 pub fn method_not_allowed(allow: &str) -> HttpError {
-    error(
-        405,
-        "method_not_allowed",
-        &format!("Method not allowed; use {allow}"),
-        None,
-        None,
-        vec![("Allow", allow.to_string())],
-    )
+    HttpError {
+        status: 405,
+        body: envelope(
+            "method_not_allowed",
+            &format!("Method not allowed; use {allow}"),
+            None,
+            None,
+        ),
+        headers: vec![("Allow", allow.to_string())],
+    }
 }
 
 pub fn body_too_large(cap_bytes: usize) -> HttpError {
-    error(
-        413,
-        "body_too_large",
-        "Request body exceeds the size cap",
-        None,
-        Some(&format!(
+    Refusal::new(413, "body_too_large", "Request body exceeds the size cap")
+        .hint(format!(
             "The body cap for this route is {cap_bytes} bytes. Set FERRET_SERVE_MAX_BODY_BYTES to \
              raise it."
-        )),
-        Vec::new(),
-    )
+        ))
+        .into_http()
 }
 
 pub fn too_many_requests() -> HttpError {
-    error(
+    Refusal::new(
         429,
         "too_many_requests",
         "The server has too many in-flight requests",
-        None,
-        Some("Retry after a short delay; concurrency is bounded by FERRET_SERVE_MAX_CONCURRENCY."),
-        vec![("Retry-After", "5".to_string())],
     )
+    .hint("Retry after a short delay; concurrency is bounded by FERRET_SERVE_MAX_CONCURRENCY.")
+    .header("Retry-After", "5")
+    .into_http()
 }
 
 pub fn internal_error() -> HttpError {
-    error(
-        500,
-        "internal_error",
-        "Internal server error",
-        None,
-        None,
-        Vec::new(),
-    )
+    Refusal::new(500, "internal_error", "Internal server error").into_http()
 }
 
 pub fn route_timeout(tool: &str) -> HttpError {
-    error(
+    Refusal::new(
         504,
         "route_timeout",
-        &format!("The {tool} route exceeded its deadline"),
-        Some("dispatch"),
-        Some("Reduce the request scope or raise FERRET_SERVE_TIMEOUT_SCALE."),
-        Vec::new(),
+        format!("The {tool} route exceeded its deadline"),
     )
+    .stage("dispatch")
+    .hint("Reduce the request scope or raise FERRET_SERVE_TIMEOUT_SCALE.")
+    .into_http()
 }
 
 /// Status for a tool-level failure, from its machine code and stage.
 ///
-/// The tables are the reference's, and each entry is there because a caller keys on the distinction:
+/// The classes come from `ferret_core`'s own predicates where they exist, so a subsystem that gains a
+/// failure code gains its status by being in a class rather than by being added to a list here:
 ///
-/// * **503** — a subsystem is unavailable (`browser_engine_unavailable`, and the search backend's own
-///   name). Retrying later is the only sane response.
-/// * **502** — the upstream answered badly. The request was fine; the web was not.
-/// * **400** — the caller's input was semantically wrong in a way the schema could not see
-///   (`invalid_url`, `unsupported_scheme`). Retrying unchanged will fail again.
-/// * **500** — everything else. A bug, a disk, a panic we caught.
+/// * **503** — the machine-failure class: this host cannot do it (browser, TLS tier, model). Retrying
+///   later is the only sane response.
+/// * **502** — a page failure at the fetch stage: the request was fine, the web was not.
+/// * **400** — the caller's own mistake in a way a schema cannot see (`invalid_url`,
+///   `unsupported_scheme`). Retrying unchanged will fail again.
+/// * **500** — everything else: a bug, a disk, a panic we caught.
 pub fn status_for_failure(code: &str, stage: &str) -> u16 {
-    const UNAVAILABLE: &[&str] = &["browser_engine_unavailable", "search_backend_unavailable"];
-    const UPSTREAM: &[&str] = &[
-        "blocked_by_challenge",
-        "fetch_failed",
-        "upstream_error",
-        "http_error",
-        "response_too_large",
-    ];
-    const SEMANTIC: &[&str] = &[
-        "invalid_url",
-        "invalid_input",
-        "invalid_schema",
-        "invalid_mode",
-        "missing_required_field",
-        "unsupported_scheme",
-    ];
-
-    if UNAVAILABLE.contains(&code) {
-        return 503;
+    if let Some(code) = error_code(code) {
+        if code.is_machine_failure() {
+            return 503;
+        }
+        if matches!(
+            code,
+            ErrorCode::InvalidUrl | ErrorCode::InvalidInput | ErrorCode::InvalidFormat
+        ) {
+            return 400;
+        }
+        // A page failure *and* the tool-level "the fetch did not complete" code. The latter is not
+        // in the page-failure class on purpose — the cache rule uses that class to decide what may be
+        // stored, and storing a failed fetch would make a fixed site look broken for a whole TTL — but
+        // it is still the far side answering badly.
+        if stage == "fetch" && (code.is_page_failure() || code == ErrorCode::FetchFailed) {
+            return 502;
+        }
+        return 500;
     }
-    if stage == "fetch" && (UPSTREAM.contains(&code) || is_http_status_code(code)) {
+    // A code this build does not know: an upstream status the fetch tier spelled as `http_404`, or a
+    // failure from a newer surface. Both are the far side answering badly.
+    if stage == "fetch" && is_http_status_code(code) {
         return 502;
     }
-    if SEMANTIC.contains(&code) {
-        return 400;
-    }
     500
+}
+
+/// The enum variant a wire code names, through the enum's own serialisation.
+fn error_code(raw: &str) -> Option<ErrorCode> {
+    serde_json::from_value(Value::String(raw.to_string())).ok()
 }
 
 /// `http_404` and friends: an upstream status the fetch tier coded for a caller.
@@ -234,8 +251,8 @@ fn is_http_status_code(code: &str) -> bool {
     rest.len() == 3 && rest.chars().all(|c| c.is_ascii_digit())
 }
 
-/// `search` reports `ok: true` with a `status`. A `failed` search is an upstream failure (502); a
-/// body with no status falls back to "an `error` string means 500".
+/// `search` reports `ok: true` with a `status`. A `failed` search is an upstream failure (502); a body
+/// with no status falls back to "an `error` string means 500".
 pub fn status_for_search_data(data: &Value) -> Option<u16> {
     if let Some(status) = data.get("status") {
         return if status == "failed" { Some(502) } else { None };
@@ -243,7 +260,7 @@ pub fn status_for_search_data(data: &Value) -> Option<u16> {
     if data
         .get("error")
         .and_then(Value::as_str)
-        .is_some_and(|e| !e.is_empty())
+        .is_some_and(|error| !error.is_empty())
     {
         return Some(500);
     }
@@ -252,8 +269,8 @@ pub fn status_for_search_data(data: &Value) -> Option<u16> {
 
 /// A tool-level failure as the response it becomes.
 ///
-/// `error_reason` is the machine code and `error` the sentence — the inverse of the envelope
-/// convention, which is what the reference's `StageResult` does and what its dispatch code unwraps.
+/// `error_reason` is the machine code and `error` the sentence — the inverse of the MCP envelope's
+/// convention, which is what the reference's stage result does and what its dispatch code unwraps.
 pub fn from_stage_failure(code: &str, reason: &str, stage: &str, hint: Option<&str>) -> HttpError {
     HttpError {
         status: status_for_failure(code, stage),
@@ -262,8 +279,8 @@ pub fn from_stage_failure(code: &str, reason: &str, stage: &str, hint: Option<&s
     }
 }
 
-/// The `search`-failed body: the envelope merged over the full search response, so a caller keeps
-/// the `results`, `status`, `reason` and telemetry that explain the failure.
+/// The `search`-failed body: the envelope merged over the full search response, so a caller keeps the
+/// `results`, `status`, `reason` and telemetry that explain the failure.
 pub fn search_failed(value: Value, reason: &str) -> HttpError {
     let sentence = match reason {
         "all_engines_failed" => "Every search engine failed",
@@ -288,6 +305,7 @@ pub fn search_failed(value: Value, reason: &str) -> HttpError {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::json;
 
     #[test]
     fn the_envelope_has_the_reference_s_field_order_and_no_empty_extras() {
@@ -314,16 +332,55 @@ mod tests {
     }
 
     #[test]
-    fn the_status_tables_are_exact() {
+    fn the_machine_failure_class_is_a_503() {
+        // The codes this build actually emits. The old table named
+        // `browser_engine_unavailable`, which nothing produces, while `browser_unavailable`
+        // fell through to 500.
+        for code in [
+            "browser_unavailable",
+            "tls_tier_unavailable",
+            "playwright_fetch_failed",
+            "model_unavailable",
+        ] {
+            assert_eq!(status_for_failure(code, "fetch"), 503, "{code}");
+        }
+    }
+
+    #[test]
+    fn the_classes_are_read_from_the_code_enum() {
         assert_eq!(
-            status_for_failure("browser_engine_unavailable", "fetch"),
-            503
+            status_for_failure("http_404", "fetch"),
+            502,
+            "an upstream status"
         );
-        assert_eq!(status_for_failure("http_404", "fetch"), 502);
-        assert_eq!(status_for_failure("http_40", "fetch"), 500);
+        assert_eq!(
+            status_for_failure("http_40", "fetch"),
+            500,
+            "not a status code"
+        );
         assert_eq!(status_for_failure("invalid_url", "validate"), 400);
-        // The upstream table only applies at the fetch stage.
-        assert_eq!(status_for_failure("fetch_failed", "search"), 500);
+        assert_eq!(status_for_failure("invalid_format", "validate"), 400);
+        // A page failure is a 502 only where a page is being fetched.
+        assert_eq!(status_for_failure("http_status", "fetch"), 502);
+        assert_eq!(status_for_failure("http_status", "search"), 500);
+        // An unknown code is not a class.
+        assert_eq!(status_for_failure("something_new", "fetch"), 500);
+    }
+
+    #[test]
+    fn every_wire_code_names_a_variant() {
+        // The round trip is what the status mapping relies on; a renamed variant that is not renamed
+        // on the wire would show up here rather than as a wrong status.
+        for code in [
+            ferret_core::ErrorCode::InvalidUrl,
+            ferret_core::ErrorCode::BrowserUnavailable,
+            ferret_core::ErrorCode::HttpStatus,
+        ] {
+            let wire = serde_json::to_value(code).unwrap();
+            let wire = wire.as_str().unwrap();
+            assert_eq!(error_code(wire), Some(code), "{wire}");
+        }
+        assert_eq!(error_code("not_a_code"), None);
     }
 
     #[test]
