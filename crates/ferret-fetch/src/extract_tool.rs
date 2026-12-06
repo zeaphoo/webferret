@@ -95,6 +95,17 @@ pub enum Extracted {
 }
 
 impl Extracted {
+    /// The mode this result came from, as a name. Colocated with the enum so a new variant cannot
+    /// be added without this match being looked at.
+    pub fn kind(&self) -> &'static str {
+        match self {
+            Extracted::Metadata(_) => "a metadata result",
+            Extracted::Selector(_) => "a selector result",
+            Extracted::Tables(_) => "a tables result",
+            Extracted::Nothing(_) => "nothing",
+        }
+    }
+
     /// The `data` value and the optional `error` the reference pairs with it.
     pub fn into_data(self) -> (Value, Option<String>) {
         match self {

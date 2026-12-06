@@ -822,8 +822,7 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
         Command::Verify { json } => {
             let fetcher = Fetcher::from_config(&config)?;
             let search = build_search(&config);
-            let report =
-                ferret_ops::verify(&config, &search, &fetcher, &ferret_ops::home_dir()).await;
+            let report = ferret_ops::verify(&search, &fetcher, &ferret_ops::home_dir()).await;
             if json {
                 print_json(&serde_json::to_value(&report)?)?;
             } else {

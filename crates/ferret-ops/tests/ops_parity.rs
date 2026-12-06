@@ -236,12 +236,7 @@ fn the_verify_report_has_the_reference_s_five_capabilities_in_its_order() {
     let dir = temp("verify-home");
     let report = tokio::runtime::Runtime::new()
         .unwrap()
-        .block_on(ferret_ops::verify(
-            &cfg,
-            &search,
-            &fetcher,
-            &dir.join("home"),
-        ));
+        .block_on(ferret_ops::verify(&search, &fetcher, &dir.join("home")));
     let mine = serde_json::to_value(&report).expect("serialises");
 
     let mut compared = 0;
