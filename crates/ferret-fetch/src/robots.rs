@@ -1,7 +1,7 @@
 //! `robots.txt`.
 //!
 //! A crawler that ignores `robots.txt` is not an incomplete crawler, it is a rude one, so this is not
-//! deferrable the way sitemaps are. `spec/robots.md` is the written form.
+//! deferrable the way sitemaps are. `docs/spec/robots.md` is the written form.
 //!
 //! Three rules matter and all three are kept from the reference:
 //!

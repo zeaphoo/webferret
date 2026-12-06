@@ -2,7 +2,7 @@
 //!
 //! One question, one test: a set of results that shares almost nothing with the query came from
 //! an engine that answered something else, and must be dropped before ranking treats it as an
-//! answer. `spec/off-query.md` is the written form of the test; this file is one implementation of
+//! answer. `docs/spec/off-query.md` is the written form of the test; this file is one implementation of
 //! it, and the two are meant to be read together.
 //!
 //! It is deliberately abstemious — it abstains whenever it cannot judge, which is most of the time.
@@ -44,7 +44,7 @@ const NUMERONYM_MIN_GAP: usize = 5;
 
 /// Words that carry no evidence, in six languages, plus the parts every URL shares.
 ///
-/// This is a chosen set, not a derived one: see `spec/off-query.md` § Not covered for
+/// This is a chosen set, not a derived one: see `docs/spec/off-query.md` § Not covered for
 /// why no substitute list is used.
 const STOPWORDS: &[&str] = &[
     // en

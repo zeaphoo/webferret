@@ -1,6 +1,6 @@
 //! The `watch` tool: a URL, an interval, and a check that runs when someone asks.
 //!
-//! Behaviour is specified in `spec/watch.md`; the thirteen captures under `testdata/snapshots/watch/`
+//! Behaviour is specified in `docs/spec/watch.md`; the thirteen captures under `testdata/snapshots/watch/`
 //! pin it, eleven of them without a network.
 //!
 //! # Lazy execution, said out loud

@@ -1,6 +1,6 @@
 //! The two documents a client discovers the API with: `/v1/tools` and `/openapi.json`.
 //!
-//! Behaviour is specified in `spec/serve-openapi.md`. The rule that matters, and the reason this
+//! Behaviour is specified in `docs/spec/serve-openapi.md`. The rule that matters, and the reason this
 //! module is not a hand-written document: **nothing here restates a fact the server already
 //! knows.**
 //!

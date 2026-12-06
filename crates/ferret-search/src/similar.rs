@@ -1,7 +1,7 @@
 //! `find-similar`: pages that resemble a page, or a concept.
 //!
 //! Two retrievers answer — full-text over the local store, and an ordinary web search — and their
-//! ranked lists are fused by reciprocal rank. `spec/find-similar.md` is the written form of the
+//! ranked lists are fused by reciprocal rank. `docs/spec/find-similar.md` is the written form of the
 //! behaviour; this file follows it.
 //!
 //! The concept implies a third retriever this build does not have: an embedding index. Absence is

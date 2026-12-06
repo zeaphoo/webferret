@@ -1,7 +1,7 @@
 //! `ferret verify`: the end-to-end smoke check, one capability per line.
 //!
 //! The contract is the exit code: `0` when nothing hard-failed, `1` otherwise, and **`skipped` counts
-//! as passing** — a capability this build does not have is not a broken install. `spec/verify.md` is
+//! as passing** — a capability this build does not have is not a broken install. `docs/spec/verify.md` is
 //! the written form.
 //!
 //! # The five capabilities, and which of them can pass here

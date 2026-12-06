@@ -1,7 +1,7 @@
 //! Bing News: Bing's news vertical, reached through the ordinary `/search` endpoint.
 //!
 //! Same origin and session shape as the web adapter; different query parameters, different markup, and
-//! its own pool entry with its own weight. `spec/bing-news.md` is the written form.
+//! its own pool entry with its own weight. `docs/spec/bing-news.md` is the written form.
 //!
 //! Kept as its own adapter rather than a flag on the web engine: the two parse differently, and an
 //! engine whose identity depends on a parameter cannot be compared with another implementation **by

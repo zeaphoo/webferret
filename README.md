@@ -162,6 +162,7 @@ re-serialized, and compared value-for-value and key-for-key, so a renamed or dro
 build. No network, browser, or model is needed.
 
 The protocol rules and closed value sets are documented in [`docs/protocol.md`](docs/protocol.md).
+Behaviour specifications for each subsystem live in [`docs/spec/`](docs/spec/).
 
 ## Licence
 

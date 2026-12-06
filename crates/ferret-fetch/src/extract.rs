@@ -1,7 +1,7 @@
 //! Extraction: one HTML body, five outputs.
 //!
 //! A fetch produces a title, a markdown body, metadata, links and images from a single body, and they
-//! must agree about what the page said. `spec/extract.md` is the written form.
+//! must agree about what the page said. `docs/spec/extract.md` is the written form.
 //!
 //! # How many parses, exactly
 //!
@@ -19,7 +19,7 @@
 //!
 //! Readability comes from `dom_smoothie` and markdown rendering from `htmd`. Neither is the
 //! reference's stack, so the *structure* of the output is contract and the prose is not. The
-//! limit is recorded in `spec/extract.md`.
+//! limit is recorded in `docs/spec/extract.md`.
 
 use std::collections::HashSet;
 use std::sync::OnceLock;

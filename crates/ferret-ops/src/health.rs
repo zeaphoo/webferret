@@ -7,7 +7,7 @@
 //! ```
 //!
 //! A boolean would have to be read as "is it up", and "up" is exactly the question three different
-//! failures answer differently. `spec/health.md` is the written form.
+//! failures answer differently. `docs/spec/health.md` is the written form.
 //!
 //! # Why `browsers` distinguishes `not_installed` from `not_initialized`
 //!

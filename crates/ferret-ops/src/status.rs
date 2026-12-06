@@ -2,7 +2,7 @@
 //!
 //! The JSON shape is the contract: `{status, version, searxng, reranker, embeddings, cache:{pages,
 //! bytes}, agents}`. `status` answers "what is here"; `doctor` answers "is it broken".
-//! `spec/status.md` is the written form.
+//! `docs/spec/status.md` is the written form.
 //!
 //! # The subsystem states are honest about absence
 //!

@@ -1,6 +1,6 @@
 //! Watched URLs: the `watch_jobs` table.
 //!
-//! Behaviour is specified in `spec/watch.md` §1. Two details decide whether a directory written by
+//! Behaviour is specified in `docs/spec/watch.md` §1. Two details decide whether a directory written by
 //! another implementation can be read here, and both are the kind that fail silently:
 //!
 //! * **The id is a hash of the job's identity**, not a counter: `sha256(url \0 interval \0 selector)`

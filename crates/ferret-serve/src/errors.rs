@@ -9,7 +9,7 @@
 //!
 //! `error` is prose and free to be reworded; `error_reason` and `stage` are what a client branches on.
 //! Note the inversion against the MCP surface, where `error` holds the *code*: both are the reference's
-//! conventions, and a client written for one is not written for the other. `spec/serve-errors.md` is
+//! conventions, and a client written for one is not written for the other. `docs/spec/serve-errors.md` is
 //! the written form.
 //!
 //! # Status is keyed on codes, never on prose

@@ -12,7 +12,7 @@ waiting for a port to open.
 2. **Accepts**, one task per connection, HTTP/1.1.
 3. **Translates** an incoming request into the router's vocabulary: method string, path *with* query,
    headers flattened to owned strings, and the body read under a cap.
-4. **Caps the body** by route, before reading it (see [`spec/serve-openapi.md`](serve-openapi.md) and
+4. **Caps the body** by route, before reading it (see [`serve-openapi.md`](serve-openapi.md) and
    `limits`). A body over the cap is a `413`; a body that cannot be read at all is the same `400`
    an unparseable one gets, because from the caller's side the request never arrived.
 5. **Translates back**: status, content type, any stored headers, body bytes.

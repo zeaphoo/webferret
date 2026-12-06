@@ -2,7 +2,7 @@
 //!
 //! A fetch takes a URL from a caller and asks a server to open a socket to it, so the caller chooses
 //! the target — including the machine's own services, its private network, and cloud instance
-//! metadata. `spec/ssrf.md` is the written policy; this file implements it.
+//! metadata. `docs/spec/ssrf.md` is the written policy; this file implements it.
 //!
 //! Three guards, and they differ in **one** dimension: what the caller's choice of target means.
 //!

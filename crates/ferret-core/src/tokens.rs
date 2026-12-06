@@ -1,7 +1,7 @@
 //! Token counting and budget truncation, for `max_tokens_out`.
 //!
 //! `max_tokens_out` is a promise: at most N tokens, and at most N. Two operations keep it — measuring
-//! a text, and cutting one. `spec/tokens.md` is the written form.
+//! a text, and cutting one. `docs/spec/tokens.md` is the written form.
 //!
 //! # Why a real tokenizer and not a character estimate
 //!

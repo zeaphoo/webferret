@@ -3,7 +3,7 @@
 //! This build can install exactly one thing (a browser), so the probe set is small — and every
 //! subsystem the reference probes and this build does not have says so rather than being omitted. A
 //! doctor that reports nothing about a subsystem the reference reports on reads like a subsystem that
-//! works. `spec/doctor.md` is the written form.
+//! works. `docs/spec/doctor.md` is the written form.
 
 use std::path::Path;
 

@@ -20,7 +20,7 @@
 //! # The router is a function, the socket is a wrapper
 //!
 //! [`router::Router::handle`] takes a method, path, headers and body and returns a status, headers and
-//! body. This module is the only code that knows about sockets. `spec/serve-runtime.md` is the written
+//! body. This module is the only code that knows about sockets. `docs/spec/serve-runtime.md` is the written
 //! form of that split.
 
 pub mod auth;

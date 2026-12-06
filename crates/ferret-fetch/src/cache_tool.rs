@@ -2,7 +2,7 @@
 //!
 //! Four verbs share one entry point, because the tool schema is one tool with flags, and a response
 //! carries **exactly one** of `results`, `stats`, `cleared` or `changes` — or an `error`. Which one a
-//! caller gets is the precedence in [`Verb::of`]; the rest is `spec/cache-tool.md`.
+//! caller gets is the precedence in [`Verb::of`]; the rest is `docs/spec/cache-tool.md`.
 //!
 //! # The one thing this port does that the reference's CLI does not
 //!

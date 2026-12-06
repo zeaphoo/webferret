@@ -1,6 +1,6 @@
 //! Key terms: turning a document or a concept into a query a cache index can answer.
 //!
-//! `spec/key-terms.md` is the written form. The rules are simple and the risk is all in the tail: a
+//! `docs/spec/key-terms.md` is the written form. The rules are simple and the risk is all in the tail: a
 //! full-text query is an OR of these terms, so a long tail of weak ones turns "find pages about X"
 //! into "find pages containing any word from paragraph three". Hence the source priority and the
 //! cap, rather than a flat bag of words.

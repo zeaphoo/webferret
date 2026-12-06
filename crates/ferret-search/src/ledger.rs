@@ -8,7 +8,7 @@
 //! A corrupt or unreadable record is a fresh record, logged at debug. An engine whose health cannot be
 //! read is an engine with no known failures, which is the safe direction: it gets tried, and a real
 //! failure re-records itself. Treating it as resting would let one corrupt file silence an engine
-//! indefinitely. `spec/ledger.md` is the written form.
+//! indefinitely. `docs/spec/ledger.md` is the written form.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};

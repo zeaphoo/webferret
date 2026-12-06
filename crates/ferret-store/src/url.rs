@@ -3,7 +3,7 @@
 //! The unique index is on the **normalised** URL. Two implementations that disagree about what "the
 //! same page" means end up with two rows for one page, and neither can read the other's cache — so this
 //! is one of the few places where reproducing a quirk is the cheaper choice than improving on it.
-//! `spec/url-normalisation.md` is the written form, including the quirk.
+//! `docs/spec/url-normalisation.md` is the written form, including the quirk.
 
 use ::url::Url;
 

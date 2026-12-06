@@ -1,6 +1,6 @@
 //! Two texts, and an honest answer about what changed between them.
 //!
-//! Behaviour is specified in `spec/diff.md` and pinned by the six captures under
+//! Behaviour is specified in `docs/spec/diff.md` and pinned by the six captures under
 //! `testdata/snapshots/diff/`. This module is *an* implementation of that specification, not the only
 //! possible one: nothing here depends on how the specification came to be written.
 //!

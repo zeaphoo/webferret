@@ -3,7 +3,7 @@
 //! `status` and `verify` both want one row per known client. The question a caller actually has is
 //! "why can't my agent see the tools", and the answer is either "it's wired" or "here is the file to
 //! add it to". This build has no `init`, so it never writes those files; it reports what it finds.
-//! `spec/agents.md` is the written form.
+//! `docs/spec/agents.md` is the written form.
 
 use std::path::{Path, PathBuf};
 

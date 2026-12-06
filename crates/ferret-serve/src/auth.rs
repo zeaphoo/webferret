@@ -1,6 +1,6 @@
 //! Who may call the daemon, and on what host.
 //!
-//! Two gates, and the pair exists because they cover different mistakes. `spec/serve-auth.md` is the
+//! Two gates, and the pair exists because they cover different mistakes. `docs/spec/serve-auth.md` is the
 //! written form:
 //!
 //! * **The bind gate** runs before the socket opens. A non-loopback bind with no token and no explicit

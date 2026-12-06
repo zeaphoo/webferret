@@ -2,7 +2,7 @@
 //!
 //! A query is classified into one of six verticals before any engine is chosen, and the vertical
 //! decides the engine set — so a misclassification does not tune the answer, it replaces it.
-//! `spec/intent.md` is the written form of every rule and its order; this file follows it.
+//! `docs/spec/intent.md` is the written form of every rule and its order; this file follows it.
 //!
 //! The order is the algorithm, and three of its consequences are worth stating where the code is:
 //!
@@ -168,7 +168,7 @@ impl Shape {
     }
 }
 
-/// The ordered rules of `spec/intent.md`, as one function.
+/// The ordered rules of `docs/spec/intent.md`, as one function.
 ///
 /// One `if`/`else if` chain rather than a table of closures: the conditions are pairs and negations
 /// of each other (`language && verb`, `docs && !error`), and a table would hide which of them must

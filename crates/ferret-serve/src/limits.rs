@@ -3,7 +3,7 @@
 //! Everything here is **transport policy, not tool logic** — the tool layer's own defaults and caps
 //! are untouched, and a search that asks for 50 results still gets 50. What this adds is the ability
 //! to say no to a *request*: a 5 MB body, a crawl that would run for an hour, a seventeenth concurrent
-//! call. `spec/serve-limits.md` is the written form.
+//! call. `docs/spec/serve-limits.md` is the written form.
 //!
 //! # One clamp table
 //!

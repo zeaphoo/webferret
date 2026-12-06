@@ -1,6 +1,6 @@
 //! One browser session: launch, navigate, settle, hand back the rendered HTML, close.
 //!
-//! Scoped to what the fetch ladder needs and nothing more. `spec/browser-session.md` is the written
+//! Scoped to what the fetch ladder needs and nothing more. `docs/spec/browser-session.md` is the written
 //! form; this file follows it.
 //!
 //! Two things here are load-bearing rather than incidental: the profile is **temporary and
