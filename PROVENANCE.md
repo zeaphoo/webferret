@@ -48,6 +48,7 @@ TypeScript **not** open, and the structure and naming chosen for this codebase.
 | `ferret-serve/src/lib.rs` | **rewritten** | `spec/serve-runtime.md`; 8/8 offline serve captures |
 | `ferret-serve/src/limits.rs` | **rewritten** | `spec/serve-limits.md`; the body cap now actually bounds the read |
 | `ferret-serve/src/auth.rs` | **rewritten** | `spec/serve-auth.md` |
+| `ferret-ops/src/agents.rs` | **rewritten** | `spec/agents.md`; the eight clients and their key paths are data |
 | everything else under `crates/` | port | 31 files still carry a header naming an upstream file |
 
 Current counts, from a script over non-test source lines:
@@ -89,6 +90,7 @@ worth actively removing.
 | A stored value interpreted by falling back to a "sane" default | **fixed.** An unreadable `watch_jobs.status` reported as `active`, which schedules checks against a job nobody understands; it now reports `errored` and stops. |
 | An empty `find-similar` answer called its absent top result a "weak match" | **fixed.** `results.first()` unwrapped to `true`, so a request that found nothing appended the weak-match advisory. Capture `f04` carries only the first notice. |
 | The thin-cache advisory counted returned results, not cache hits | **fixed.** The count is read from the cache leg, so `limit=2` over five hits no longer reports "Only 2 cache matches". |
+| The TOML probe converted the whole document to JSON to walk a path | **fixed.** Twenty-five lines of value converter existed because one helper only knew `serde_json::Value`; `toml::Value` navigates its own tables with the same `get`. The converter is gone, and with it a second parser dialect to keep right. |
 | The bearer scheme was matched case-sensitively | **fixed.** HTTP auth schemes are case-insensitive, so `Authorization: bearer x` was refused as unauthenticated — a client bug nobody can debug. The scheme is now compared case-insensitively and requires a separator (`Bearerx` is not a credential). |
 | `is_loopback_bind` parsed dotted-quads by hand | **fixed.** It accepted `127.0.0.999` and would have to grow with the address family. It now parses an `IpAddr` (bracket-tolerant) and asks it. |
 | The body cap was checked after the whole body had been read | **fixed.** `read_capped` collected the entire request body and then compared its length, while its own doc comment claimed the cap "has to stop the transfer, not measure it". A 2 GB upload was fully buffered before being refused. It now checks the size hint, then counts frames as they arrive and stops. |
