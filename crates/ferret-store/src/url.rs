@@ -1,17 +1,16 @@
-//! Cache keys.
+//! Cache keys: what counts as "the same page".
 //!
-//! The normalization is ported from the reference line for line, quirks included,
-//! because the unique index is on the *normalized* URL: two implementations that
-//! disagree about what "the same page" means end up with two rows for one page and
-//! neither can read the other's cache.
+//! The unique index is on the **normalised** URL. Two implementations that disagree about what "the
+//! same page" means end up with two rows for one page, and neither can read the other's cache — so this
+//! is one of the few places where reproducing a quirk is the cheaper choice than improving on it.
+//! `spec/url-normalisation.md` is the written form, including the quirk.
 
 use ::url::Url;
 
 /// Query parameters that identify a campaign rather than a page.
 ///
-/// The reference's list, verbatim. Anything `utm_`-prefixed is also dropped, which
-/// makes most of the explicit `utm_*` entries redundant — they are kept anyway so the
-/// two lists stay comparable side by side.
+/// Anything `utm_`-prefixed is dropped as well, which makes the explicit `utm_*` entries redundant —
+/// they are kept so that a reader comparing this list with the reference's sees the same rows.
 const TRACKING_PARAMS: &[&str] = &[
     "utm_source",
     "utm_medium",
@@ -26,12 +25,11 @@ const TRACKING_PARAMS: &[&str] = &[
     "mc_eid",
 ];
 
-/// The reference's normalization: scheme and host lowercased, a leading `www.`
-/// stripped, tracking parameters removed, the rest sorted, and a trailing slash
-/// dropped.
+/// Scheme and host lowercased, one leading `www.` stripped, campaign parameters removed, the rest
+/// sorted, and a trailing slash dropped.
 ///
-/// Returns the input unchanged when it is not a URL this can parse — a store that
-/// refuses to cache an odd URL is worse than one that caches it under its own spelling.
+/// Returns the input unchanged when it cannot be parsed — a store that refuses to cache an odd URL is
+/// worse than one that caches it under its own spelling.
 pub fn normalize(raw: &str) -> String {
     let Ok(mut parsed) = Url::parse(raw) else {
         return raw.to_string();
@@ -60,8 +58,12 @@ pub fn normalize(raw: &str) -> String {
         }
     }
 
+    // The trailing slash is decided from the **end of the serialised URL**, not from the path. That is
+    // the reference's rule, and it is why `/path/?a=1` keeps its slash while `/path/` does not: the
+    // serialised form ends with `1`, not with `/`. Kept, because the unique index is shared with
+    // captures taken against the other implementation.
     let mut out = parsed.to_string();
-    let path = parsed.path().to_string();
+    let path = parsed.path();
     if path != "/" && out.ends_with('/') {
         out.pop();
     } else if path == "/" && parsed.query().is_none() && parsed.fragment().is_none() {
@@ -142,6 +144,17 @@ mod tests {
             normalize("https://example.com/a"),
             normalize("http://example.com/a"),
             "the scheme is part of the identity: an http page is not the https one"
+        );
+    }
+
+    #[test]
+    fn a_fragment_is_not_a_page() {
+        // `#top` and `#install` are the same document; the reference keeps the fragment anyway, so
+        // these are two keys. Asserted rather than assumed, because it is the kind of thing a reader
+        // would expect to be normalised away.
+        assert_ne!(
+            normalize("https://example.com/a#top"),
+            normalize("https://example.com/a#install")
         );
     }
 

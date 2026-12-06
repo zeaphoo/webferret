@@ -55,6 +55,7 @@ TypeScript **not** open, and the structure and naming chosen for this codebase.
 | `ferret-core/src/tokens.rs` | **rewritten** | `spec/tokens.md` |
 | `ferret-fetch/src/robots.rs` | **rewritten** | `spec/robots.md` |
 | `ferret-serve/src/errors.rs` | **rewritten** | `spec/serve-errors.md`; 8/8 serve captures still compared |
+| `ferret-store/src/url.rs` | **rewritten** | `spec/url-normalisation.md`; the cache keys are unchanged |
 | everything else under `crates/` | port | 31 files still carry a header naming an upstream file |
 
 Current counts, from a script over non-test source lines:
