@@ -49,7 +49,15 @@ const REMOVED_TOOLS: &[&str] = &["research", "agent"];
 /// A router over an empty engine roster and a cache-less fetcher: every assertion here is about the
 /// envelope around a tool call, so the tools themselves must be reachable but never busy.
 fn router(with_token: bool) -> Router {
-    let dir = std::env::temp_dir().join("ferret-serve-parity");
+    // A directory per call: every test builds its own router, they run in parallel, and a shared
+    // path meant one test's cleanup deleted another's store mid-request. (The cache tests learned
+    // this the same way.)
+    static SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let dir = std::env::temp_dir().join(format!(
+        "ferret-serve-parity-{}-{}",
+        std::process::id(),
+        SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+    ));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("temp dir");
     let mut config = Config::load_with(&Default::default(), None).expect("config");
