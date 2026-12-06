@@ -26,6 +26,7 @@ work and may carry any licence its author chooses.
 |---|---|---|
 | `tokens.md` | token budgets: counting, truncation, aggregate spending | — (port) |
 | `diff.md` | two texts in, a unified diff / hunks / summary out | **`ferret-store/src/diff.rs`** |
+| `watch.md` | a URL, an interval, and a check that runs on request | **`ferret-store/src/watch.rs`**, **`ferret-fetch/src/watch.rs`** |
 
 Each is written to be sufficient and no more: an implementer should be able to build from it and
 verify against the captures, without needing the original.

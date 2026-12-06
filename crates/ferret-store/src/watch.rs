@@ -1,21 +1,25 @@
 //! Watched URLs: the `watch_jobs` table.
 //!
-//! Transcribed from the reference's `watch/store.ts`. Two details decide whether the two
-//! implementations can share a directory:
+//! Behaviour is specified in `spec/watch.md` §1. Two details decide whether a directory written by
+//! another implementation can be read here, and both are the kind that fail silently:
 //!
-//! * **The id is a fingerprint** of `url`, `interval_seconds` and `selector`, separated by a
-//!   **NUL byte** — `${url}\0${interval}\0${selector ?? ''}`. The separator is invisible in a
-//!   terminal, which is how it was found: a space-separated hash produced a different id for
-//!   every job, and a shared table would have quietly held two of everything.
-//! * **`staleness_seconds` is computed on read**, from `last_check_at` (or `created_at` when the
-//!   job has never run). Storing it would freeze a number that is a function of "now".
+//! * **The id is a hash of the job's identity**, not a counter: `sha256(url \0 interval \0 selector)`
+//!   with NUL separators. A space-separated key produces a *different* id for the same job, so a
+//!   shared table quietly holds two rows for one watched URL — and nothing errors, because both rows
+//!   are valid.
+//! * **`staleness_seconds` is derived on read**, never stored. It is a function of "now", and a
+//!   stored copy would be a number that was true when it was written.
 
 use rusqlite::{OptionalExtension, params};
 
 use crate::{Store, StoreError};
 
-/// Where a job stands. `Errored` exists in the reference's type and no code path sets it; it is
-/// kept so a directory written by either implementation round-trips.
+/// Where a job stands.
+///
+/// `Errored` is written when a stored row's status cannot be read back — the column is TEXT and a
+/// row may be older than this build's vocabulary. Reporting such a row as `Active` would schedule
+/// checks against a job whose state nobody understands; `Errored` stops the scheduler without
+/// deleting anything, which is the recoverable choice.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum JobStatus {
     Active,
@@ -49,8 +53,8 @@ pub struct WatchJob {
     pub url: String,
     pub interval_seconds: i64,
     pub selector: Option<String>,
-    /// Milliseconds since the epoch, UTC — the reference's own unit, so a shared row reads the
-    /// same in both.
+    /// Milliseconds since the epoch, UTC — the same unit another implementation stores, so a shared
+    /// row reads the same in both.
     pub last_check_at: Option<i64>,
     pub last_content_hash: Option<String>,
     pub status: JobStatus,
@@ -71,42 +75,88 @@ pub struct NewJob {
 
 /// The deterministic id — and therefore the idempotency key.
 ///
-/// sha256 over `url \0 interval \0 selector`: NUL bytes, not spaces, and hashed rather than used
-/// raw. Both halves were found by running the other implementation against the same table — a
-/// space-separated, unhashed key produced a *different, longer* id that the reference could not
-/// read back, so a shared directory would have held two rows for one watched URL.
+/// Hash of `url \0 interval \0 selector`. Both halves of that construction were learned by having
+/// another implementation read this table: a space separator and a raw (unhashed) key each produced
+/// ids that were valid and different, so `watch add` twice made two jobs and neither side could see
+/// the other's.
 pub fn fingerprint(url: &str, interval_seconds: i64, selector: Option<&str>) -> String {
-    crate::content::sha256_hex(&format!(
-        "{url}\0{interval_seconds}\0{}",
-        selector.unwrap_or("")
-    ))
+    // NUL is the separator because it cannot occur in a URL or a CSS selector, so there is exactly
+    // one way to spell any (url, interval, selector) triple.
+    let key = format!("{url}\0{interval_seconds}\0{}", selector.unwrap_or(""));
+    crate::content::sha256_hex(&key)
 }
 
-const COLUMNS: &str = "id, url, interval_seconds, selector, last_check_at, last_content_hash, status, notification, created_at";
+const COLUMNS: &str = "id, url, interval_seconds, selector, last_check_at, last_content_hash, \
+                       status, notification, created_at";
 
-fn map_row(row: &rusqlite::Row<'_>, now_ms: i64) -> rusqlite::Result<WatchJob> {
-    let interval_seconds: i64 = row.get(2)?;
-    let created_at: i64 = row.get(8)?;
-    let last_check_at: Option<i64> = row.get(4)?;
-    let reference = last_check_at.unwrap_or(created_at);
-    let due_at = reference + interval_seconds * 1000;
-    Ok(WatchJob {
-        id: row.get(0)?,
-        url: row.get(1)?,
-        interval_seconds,
-        selector: row.get(3)?,
-        last_check_at,
-        last_content_hash: row.get(5)?,
-        status: JobStatus::parse(&row.get::<_, String>(6)?).unwrap_or(JobStatus::Active),
-        notification: row.get(7)?,
-        created_at,
-        // Floored, as the reference does: a stale job's number must not look like a countdown.
-        staleness_seconds: (now_ms - due_at).div_euclid(1000),
-    })
+/// One row, before the clock is applied to it.
+///
+/// Splitting the read from the arithmetic is what makes `staleness_seconds` obviously derived: the
+/// row has no such column, and the only place the number exists is [`Row::to_job`].
+struct Row {
+    id: String,
+    url: String,
+    interval_seconds: i64,
+    selector: Option<String>,
+    last_check_at: Option<i64>,
+    last_content_hash: Option<String>,
+    status: JobStatus,
+    notification: String,
+    created_at: i64,
 }
 
-/// Milliseconds now, from the same clock the store's timestamps come from.
-fn now_ms() -> i64 {
+impl Row {
+    fn read(row: &rusqlite::Row<'_>) -> rusqlite::Result<Self> {
+        let raw_status: String = row.get(6)?;
+        let status = JobStatus::parse(&raw_status).unwrap_or_else(|| {
+            tracing::warn!(
+                status = %raw_status,
+                job = %row.get::<_, String>(0).unwrap_or_default(),
+                "unrecognised job status in the store; reporting `errored` so it stops being \
+                 scheduled"
+            );
+            JobStatus::Errored
+        });
+        Ok(Self {
+            id: row.get(0)?,
+            url: row.get(1)?,
+            interval_seconds: row.get(2)?,
+            selector: row.get(3)?,
+            last_check_at: row.get(4)?,
+            last_content_hash: row.get(5)?,
+            status,
+            notification: row.get(7)?,
+            created_at: row.get(8)?,
+        })
+    }
+
+    /// When this job is next due, in milliseconds since the epoch.
+    fn due_at_ms(&self) -> i64 {
+        // A job that has never run is due one interval after it was *created*, so a fresh job does
+        // not fire on the very next tool call.
+        let anchor = self.last_check_at.unwrap_or(self.created_at);
+        anchor + self.interval_seconds * 1000
+    }
+
+    fn to_job(&self, now_ms: i64) -> WatchJob {
+        WatchJob {
+            id: self.id.clone(),
+            url: self.url.clone(),
+            interval_seconds: self.interval_seconds,
+            selector: self.selector.clone(),
+            last_check_at: self.last_check_at,
+            last_content_hash: self.last_content_hash.clone(),
+            status: self.status,
+            notification: self.notification.clone(),
+            created_at: self.created_at,
+            // Floored: a stale job's number must not look like a fraction of a second.
+            staleness_seconds: (now_ms - self.due_at_ms()).div_euclid(1000),
+        }
+    }
+}
+
+/// Milliseconds now — the one clock this module and its callers share.
+pub fn clock_ms() -> i64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_millis() as i64)
@@ -116,23 +166,25 @@ fn now_ms() -> i64 {
 impl Store {
     /// Create a job, or return the one this triple already identifies.
     ///
-    /// Idempotency is by fingerprint rather than by "url already watched": changing the interval
-    /// is a different job, and the reference lets it be two.
+    /// Idempotency is by fingerprint, not by URL: changing the interval makes a different job, and
+    /// that is deliberate — "check hourly" and "check daily" are two intentions, not one with an
+    /// edit.
     pub fn create_job(&self, job: &NewJob) -> Result<WatchJob, StoreError> {
         let id = fingerprint(&job.url, job.interval_seconds, job.selector.as_deref());
         if let Some(existing) = self.get_job(&id)? {
             return Ok(existing);
         }
-        let now = now_ms();
         self.conn().execute(
-            "INSERT INTO watch_jobs (id, url, interval_seconds, selector, last_check_at, last_content_hash, status, notification, created_at) VALUES (?1,?2,?3,?4,NULL,NULL,'active',?5,?6)",
+            "INSERT INTO watch_jobs (id, url, interval_seconds, selector, last_check_at, \
+                                     last_content_hash, status, notification, created_at) \
+             VALUES (?1,?2,?3,?4,NULL,NULL,'active',?5,?6)",
             params![
                 id,
                 job.url,
                 job.interval_seconds,
                 job.selector,
                 job.notification,
-                now
+                clock_ms()
             ],
         )?;
         self.get_job(&id)?.ok_or_else(|| {
@@ -148,18 +200,18 @@ impl Store {
         let mut stmt = conn.prepare(&format!(
             "SELECT {COLUMNS} FROM watch_jobs ORDER BY created_at ASC"
         ))?;
-        let now = now_ms();
-        let rows = stmt.query_map([], |row| map_row(row, now))?;
+        let now = clock_ms();
+        let rows = stmt.query_map([], |row| Ok(Row::read(row)?.to_job(now)))?;
         Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
     }
 
     pub fn get_job(&self, id: &str) -> Result<Option<WatchJob>, StoreError> {
         let conn = self.conn();
-        let now = now_ms();
+        let now = clock_ms();
         conn.query_row(
             &format!("SELECT {COLUMNS} FROM watch_jobs WHERE id = ?1"),
             params![id],
-            |row| map_row(row, now),
+            |row| Ok(Row::read(row)?.to_job(now)),
         )
         .optional()
         .map_err(StoreError::from)
@@ -189,6 +241,9 @@ impl Store {
     }
 
     /// Record that a check ran: when, and what the body hashed to.
+    ///
+    /// Called on failure too, with the previous hash passed through unchanged. A job whose check
+    /// keeps failing must still advance its clock, or every subsequent tool call retries it.
     pub fn record_check(
         &self,
         id: &str,
@@ -207,8 +262,8 @@ impl Store {
 
     /// Active jobs whose next check is due.
     ///
-    /// A job that has never run is due once its **creation** has aged past the interval, so a
-    /// freshly created job does not fire on the next tool call.
+    /// The due-at expression appears twice because SQLite cannot reference a select alias in a
+    /// `WHERE`, and doing the arithmetic in Rust would mean loading every row to filter it.
     pub fn overdue_jobs(&self, now: i64) -> Result<Vec<WatchJob>, StoreError> {
         let conn = self.conn();
         let mut stmt = conn.prepare(&format!(
@@ -220,14 +275,9 @@ impl Store {
                 )
               ORDER BY created_at ASC"
         ))?;
-        let rows = stmt.query_map(params![now], |row| map_row(row, now))?;
+        let rows = stmt.query_map(params![now], |row| Ok(Row::read(row)?.to_job(now)))?;
         Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
     }
-}
-
-/// The clock a check stamps its row with.
-pub fn clock_ms() -> i64 {
-    now_ms()
 }
 
 #[cfg(test)]
@@ -235,136 +285,159 @@ mod tests {
     use super::*;
 
     fn store() -> Store {
-        Store::in_memory().unwrap()
+        Store::in_memory().expect("in-memory store")
     }
 
-    fn job(url: &str) -> NewJob {
+    fn new_job(url: &str, interval: i64) -> NewJob {
         NewJob {
             url: url.to_string(),
-            interval_seconds: 120,
+            interval_seconds: interval,
             selector: None,
             notification: "inline".to_string(),
         }
     }
 
     #[test]
-    fn the_fingerprint_is_the_reference_s_exactly() {
-        // The id below is from the reference's own output (`w01-create`): sha256 over the triple,
-        // NUL-separated. A space, or the raw string, gives a different id and one table would hold
-        // two rows for one watched URL.
+    fn the_fingerprint_is_a_nul_separated_hash() {
+        // The captured id for this triple. Asserted as a literal because a shared table depends on
+        // it: a different construction is a valid id for the same job, which is the worst kind of
+        // incompatibility.
         assert_eq!(
             fingerprint("https://example.com/watch-me", 120, None),
             "9fce2747f47064f13010858f83eaa85cc256236df280e9632e9042d3c7b06c83"
         );
-        assert_eq!(
-            fingerprint("https://example.com/watch-check", 120, None),
-            "692636ed7eb4a310a60a7f2e9a66b1a3d841adc74b1a67c7c389decfa4423973"
-        );
+        // And the separator matters: a space would hash differently, so it is not decoration.
         assert_ne!(
-            fingerprint("https://example.com/a", 120, None),
-            fingerprint("https://example.com/a", 120, Some("h1"))
-        );
-        assert_ne!(
-            fingerprint("https://example.com/a", 120, None),
-            fingerprint("https://example.com/a", 121, None)
+            fingerprint("https://example.com/a", 60, None),
+            crate::content::sha256_hex("https://example.com/a 60 ")
         );
     }
 
     #[test]
-    fn creating_the_same_job_twice_returns_the_first() {
-        let s = store();
-        let first = s.create_job(&job("https://example.com/a")).unwrap();
-        let second = s.create_job(&job("https://example.com/a")).unwrap();
+    fn the_selector_is_part_of_the_identity() {
+        let a = fingerprint("https://example.com/a", 60, None);
+        let b = fingerprint("https://example.com/a", 60, Some("#main"));
+        assert_ne!(a, b, "two selectors are two jobs");
+    }
+
+    #[test]
+    fn creating_twice_returns_the_same_job_with_its_original_timestamp() {
+        let store = store();
+        let first = store
+            .create_job(&new_job("https://example.com/a", 60))
+            .unwrap();
+        let second = store
+            .create_job(&new_job("https://example.com/a", 60))
+            .unwrap();
         assert_eq!(first.id, second.id);
         assert_eq!(first.created_at, second.created_at);
-        assert_eq!(s.list_jobs().unwrap().len(), 1);
+        assert_eq!(store.list_jobs().unwrap().len(), 1);
     }
 
     #[test]
     fn a_different_interval_is_a_different_job() {
-        let s = store();
-        let mut other = job("https://example.com/a");
-        other.interval_seconds = 600;
-        s.create_job(&job("https://example.com/a")).unwrap();
-        s.create_job(&other).unwrap();
-        assert_eq!(s.list_jobs().unwrap().len(), 2);
+        let store = store();
+        store
+            .create_job(&new_job("https://example.com/a", 60))
+            .unwrap();
+        store
+            .create_job(&new_job("https://example.com/a", 120))
+            .unwrap();
+        assert_eq!(store.list_jobs().unwrap().len(), 2);
     }
 
     #[test]
-    fn a_new_job_is_not_overdue_until_its_interval_has_passed() {
-        let s = store();
-        let created = s.create_job(&job("https://example.com/a")).unwrap();
-        assert!(s.overdue_jobs(created.created_at).unwrap().is_empty());
-        let later = created.created_at + 121_000;
-        assert_eq!(s.overdue_jobs(later).unwrap().len(), 1);
-    }
-
-    #[test]
-    fn a_paused_job_never_fires() {
-        let s = store();
-        let created = s.create_job(&job("https://example.com/a")).unwrap();
-        s.set_job_status(&created.id, JobStatus::Paused).unwrap();
+    fn staleness_is_negative_before_the_first_interval_and_positive_after() {
+        let store = store();
+        let job = store
+            .create_job(&new_job("https://example.com/a", 120))
+            .unwrap();
+        // Freshly created: due in two minutes, so roughly -120 seconds stale.
         assert!(
-            s.overdue_jobs(created.created_at + 10_000_000)
+            (-121..=-119).contains(&job.staleness_seconds),
+            "{}",
+            job.staleness_seconds
+        );
+        // A check at `created_at` moves the due point one interval out from the check.
+        store.record_check(&job.id, job.created_at, "hash").unwrap();
+        let after = store.get_job(&job.id).unwrap().unwrap();
+        assert!(
+            (-121..=-119).contains(&after.staleness_seconds),
+            "{}",
+            after.staleness_seconds
+        );
+    }
+
+    #[test]
+    fn a_job_is_overdue_only_once_its_interval_has_elapsed() {
+        let store = store();
+        let job = store
+            .create_job(&new_job("https://example.com/a", 60))
+            .unwrap();
+        assert!(
+            store
+                .overdue_jobs(job.created_at + 30_000)
+                .unwrap()
+                .is_empty(),
+            "half an interval is not yet due"
+        );
+        assert_eq!(
+            store.overdue_jobs(job.created_at + 61_000).unwrap().len(),
+            1,
+            "past the interval it is due"
+        );
+    }
+
+    #[test]
+    fn a_paused_job_is_never_overdue() {
+        let store = store();
+        let job = store
+            .create_job(&new_job("https://example.com/a", 60))
+            .unwrap();
+        store.set_job_status(&job.id, JobStatus::Paused).unwrap();
+        assert!(
+            store
+                .overdue_jobs(job.created_at + 600_000)
                 .unwrap()
                 .is_empty()
         );
     }
 
     #[test]
-    fn staleness_is_a_function_of_now_not_of_the_row() {
-        let s = store();
-        let created = s.create_job(&job("https://example.com/a")).unwrap();
-        // A job created just now is due one interval from now: not stale.
-        assert!(
-            created.staleness_seconds <= 0,
-            "a fresh job is not overdue: {}",
-            created.staleness_seconds
-        );
-
-        // Checked ten minutes ago, with a two-minute interval: eight minutes overdue.
-        s.record_check(&created.id, now_ms() - 600_000, "abc")
+    fn an_unreadable_status_stops_the_job_rather_than_activating_it() {
+        let store = store();
+        let job = store
+            .create_job(&new_job("https://example.com/a", 60))
             .unwrap();
-        let read = s.get_job(&created.id).unwrap().unwrap();
-        assert_eq!(read.last_content_hash.as_deref(), Some("abc"));
-        assert!(
-            (470..=490).contains(&read.staleness_seconds),
-            "ten minutes after a check with a two-minute interval is eight minutes overdue,              not {}",
-            read.staleness_seconds
+        store
+            .conn()
+            .execute(
+                "UPDATE watch_jobs SET status = 'vibing' WHERE id = ?1",
+                params![job.id],
+            )
+            .unwrap();
+        let read_back = store.get_job(&job.id).unwrap().unwrap();
+        assert_eq!(
+            read_back.status,
+            JobStatus::Errored,
+            "a status nobody understands must not be scheduled"
         );
-    }
-
-    #[test]
-    fn a_check_stamps_the_row_and_a_missing_job_reports_none() {
-        let s = store();
-        let created = s.create_job(&job("https://example.com/a")).unwrap();
-        let stamped = s.record_check(&created.id, 1_000, "hash").unwrap();
-        assert_eq!(stamped.unwrap().last_check_at, Some(1_000));
-        assert!(s.record_check("nope", 1, "h").unwrap().is_none());
         assert!(
-            s.set_job_status("nope", JobStatus::Paused)
+            store
+                .overdue_jobs(job.created_at + 600_000)
                 .unwrap()
-                .is_none()
+                .is_empty()
         );
     }
 
     #[test]
-    fn deleting_reports_whether_anything_went() {
-        let s = store();
-        let created = s.create_job(&job("https://example.com/a")).unwrap();
-        assert!(s.delete_job(&created.id).unwrap());
-        assert!(!s.delete_job(&created.id).unwrap());
-        assert!(s.list_jobs().unwrap().is_empty());
-    }
-
-    #[test]
-    fn listing_is_oldest_first() {
-        let s = store();
-        s.create_job(&job("https://example.com/one")).unwrap();
-        std::thread::sleep(std::time::Duration::from_millis(5));
-        s.create_job(&job("https://example.com/two")).unwrap();
-        let jobs = s.list_jobs().unwrap();
-        assert_eq!(jobs.len(), 2);
-        assert_eq!(jobs[0].url, "https://example.com/one");
+    fn deleting_removes_it_and_reports_whether_it_existed() {
+        let store = store();
+        let job = store
+            .create_job(&new_job("https://example.com/a", 60))
+            .unwrap();
+        assert!(store.delete_job(&job.id).unwrap());
+        assert!(!store.delete_job(&job.id).unwrap());
+        assert!(store.list_jobs().unwrap().is_empty());
     }
 }

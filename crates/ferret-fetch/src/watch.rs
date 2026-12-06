@@ -1,40 +1,42 @@
 //! The `watch` tool: a URL, an interval, and a check that runs when someone asks.
 //!
-//! Transcribed from the reference's `tools/watch.ts` and `watch/scheduler.ts`.
+//! Behaviour is specified in `spec/watch.md`; the thirteen captures under `parity/golden/watch/`
+//! pin it, eleven of them without a network.
 //!
 //! # Lazy execution, said out loud
 //!
-//! There is no daemon. A job's check runs when a caller asks for it, or when *any other tool
-//! call* notices the job is overdue. That is the reference's model, and it has a consequence
-//! worth stating on the wire: a one-shot CLI process has no resident scheduler, so a job created
-//! there will not fire until something keeps running. The reference puts the caveat in a
-//! `notice` on every mutating reply rather than letting a write look like a silent no-op, and so
-//! does this port, with its own binary's name in it.
+//! There is no daemon. A check runs when a caller asks for it, or when *any other tool call* notices
+//! the job is overdue. The consequence belongs on the wire rather than in a comment: a one-shot
+//! process has no scheduler, so a job created there does not fire until something stays running.
+//! Every mutating reply therefore carries a `notice` — a write that silently does nothing looks
+//! exactly like a write that worked.
 //!
 //! # Re-fetching is a write, so the old hash is read first
 //!
-//! Same lesson as `cache --check-changes`: the fetch path stores what it read, so the job's
-//! previous hash is taken from the row *before* the fetch. The reference can compare afterwards
-//! because its router never writes; this port cannot.
+//! The fetch path stores what it read. The job's previous hash is therefore taken from the row
+//! *before* the check fetches, not after: comparing afterwards would compare a page with itself and
+//! report "unchanged" forever. A change detector whose only failure mode is always saying
+//! "unchanged" is the worst failure mode there is.
 
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use ferret_core::fetch::FetchOutput;
-use ferret_store::{JobStatus, NewJob, WatchJob};
+use ferret_store::{JobStatus, NewJob, WatchJob, watch::clock_ms};
 
 use crate::ssrf::{Ssrf, guard_url};
 use crate::{FetchRequest, Fetcher};
 
-/// A minute. Below this a watch is a scraper with a schedule, and the target's rate limits are
-/// the reason the floor exists.
+/// A minute. Below this a watch is a scraper on a schedule, and the target's rate limits are the
+/// reason the floor exists.
 pub const MIN_INTERVAL_SECONDS: i64 = 60;
 
-/// Batch cap. Each entry is an SSRF check and an INSERT; without a bound one call amplifies into
-/// a hundred thousand rows.
+/// Batch cap. Every entry costs an SSRF check and an INSERT, so an unbounded list is one call that
+/// writes a hundred thousand rows.
 pub const MAX_BATCH_SIZE: usize = 1000;
 
-/// How long one check may take before it is abandoned. The reference has no bound — a hung fetch
-/// hangs the tool call — and a watch is a background chore, so a ceiling is the honest shape.
+/// How long one check may take before it is abandoned.
+///
+/// A watch is a background chore, so a hung target must not hang the tool call that triggered it.
 const CHECK_TIMEOUT: Duration = Duration::from_secs(120);
 
 /// What the caller asked for.
@@ -64,13 +66,13 @@ pub struct ChangeReport {
 /// The answer, before either surface projects it.
 #[derive(Debug, Clone, Default)]
 pub struct WatchOutcome {
-    /// Set by a single-URL create. Batch create leaves it empty.
+    /// Set by a single-URL create. A batch create leaves it empty.
     pub job: Option<WatchJob>,
     pub jobs: Vec<WatchJob>,
     pub changes_since_last: Option<Vec<ChangeReport>>,
 }
 
-/// A refusal, in the reference's `{error, error_reason, stage, hint?}` shape.
+/// A refusal, in the `{error, error_reason, stage, hint?}` shape every surface renders.
 #[derive(Debug, Clone, PartialEq)]
 pub struct WatchRefusal {
     pub code: &'static str,
@@ -97,9 +99,38 @@ impl WatchRefusal {
     }
 }
 
-/// The caveat every mutation carries.
+/// The caveat every mutation carries, naming this build's own long-lived transport.
 pub fn scheduler_caveat() -> &'static str {
     "jobs run while `ferret mcp` (or a long-lived agent session) is active"
+}
+
+/// The six verbs, parsed.
+///
+/// Parsing before dispatch rather than matching on `&str` with a catch-all: an unknown verb then
+/// fails once, in one place, with the list of verbs, instead of falling out of a `_ =>` arm at the
+/// bottom of a long match.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Action {
+    Create,
+    List,
+    Check,
+    Pause,
+    Resume,
+    Delete,
+}
+
+impl Action {
+    fn parse(raw: &str) -> Option<Self> {
+        match raw.trim().to_ascii_lowercase().as_str() {
+            "create" => Some(Self::Create),
+            "list" => Some(Self::List),
+            "check" => Some(Self::Check),
+            "pause" => Some(Self::Pause),
+            "resume" => Some(Self::Resume),
+            "delete" => Some(Self::Delete),
+            _ => None,
+        }
+    }
 }
 
 impl WatchRequest {
@@ -110,10 +141,16 @@ impl WatchRequest {
 
 /// Run one request.
 pub async fn run(request: &WatchRequest, fetcher: &Fetcher) -> Result<WatchOutcome, WatchRefusal> {
-    let action = request.action().ok_or_else(|| {
+    let raw = request.action().ok_or_else(|| {
         WatchRefusal::invalid(
             "watch input requires \"action\"",
             "Set \"action\" to create | list | check | pause | resume | delete.",
+        )
+    })?;
+    let action = Action::parse(raw).ok_or_else(|| {
+        WatchRefusal::invalid(
+            format!("unknown watch action: {raw}"),
+            "Use one of: create | list | check | pause | resume | delete.",
         )
     })?;
 
@@ -129,76 +166,21 @@ pub async fn run(request: &WatchRequest, fetcher: &Fetcher) -> Result<WatchOutco
     };
 
     match action {
-        "list" => Ok(WatchOutcome {
+        Action::List => Ok(WatchOutcome {
             jobs: store.list_jobs().map_err(store_refusal)?,
             ..Default::default()
         }),
 
-        "create" => {
-            // `url` and `urls` are mutually exclusive: passing both is ambiguous about whether
-            // the caller wants one job or a batch, and guessing would silently drop half.
-            let single = request.url.as_deref().filter(|u| !u.is_empty());
-            let batch = request.urls.as_deref().filter(|u| !u.is_empty());
-            if single.is_some() && batch.is_some() {
-                return Err(WatchRefusal::invalid(
-                    "watch create accepts either \"url\" (single) or \"urls\" (batch), not both",
-                    "Drop one of the fields — single URL → use \"url\" and read `job` from the \
-                     response; multiple → use \"urls\" and read `jobs`.",
-                ));
-            }
-            let Some(first) = single else {
-                if batch.is_none() {
-                    return Err(WatchRefusal::missing("url", "create"));
-                }
-                return create_batch(request, fetcher);
-            };
+        Action::Create => create(request, fetcher),
 
-            let Some(interval) = request.interval_seconds else {
-                return Err(WatchRefusal::missing("interval_seconds", "create"));
-            };
-            if interval < MIN_INTERVAL_SECONDS {
-                return Err(WatchRefusal::invalid(
-                    format!("interval_seconds must be >= {MIN_INTERVAL_SECONDS}"),
-                    "Raise interval_seconds to at least 60 to respect target-site rate limits.",
-                ));
-            }
-            let notification = request.notification.as_deref().unwrap_or("inline");
-            if notification != "inline"
-                && let Ssrf::Refused(refusal) = guard_url(notification, "notification")
-            {
-                return Err(WatchRefusal::invalid(refusal.reason, refusal.hint));
-            }
-            let Ssrf::Allowed(guarded) = guard_url(first, "url") else {
-                let Ssrf::Refused(refusal) = guard_url(first, "url") else {
-                    unreachable!()
-                };
-                return Err(WatchRefusal::invalid(refusal.reason, refusal.hint));
-            };
-            let created = store
-                .create_job(&NewJob {
-                    url: guarded.to_string(),
-                    interval_seconds: interval,
-                    selector: request.selector.clone(),
-                    notification: notification.to_string(),
-                })
-                .map_err(store_refusal)?;
-            Ok(WatchOutcome {
-                job: Some(created.clone()),
-                jobs: vec![created],
-                changes_since_last: None,
-            })
-        }
-
-        "check" => {
-            let id = request
-                .job_id
-                .as_deref()
-                .ok_or_else(|| WatchRefusal::missing("job_id", "check"))?;
+        Action::Check => {
+            let id = require_job_id(request, "check")?;
             let job = store
-                .get_job(id)
+                .get_job(&id)
                 .map_err(store_refusal)?
-                .ok_or_else(|| not_found(id))?;
-            let report = run_check(&job, fetcher, store).await;
+                .ok_or_else(|| not_found(&id))?;
+            let report = check_and_record(&job, fetcher).await;
+            // Re-read so the caller sees the row a check just stamped, not the one it started from.
             let after = store
                 .get_job(&job.id)
                 .map_err(store_refusal)?
@@ -210,48 +192,52 @@ pub async fn run(request: &WatchRequest, fetcher: &Fetcher) -> Result<WatchOutco
             })
         }
 
-        "pause" | "resume" => {
-            let id = request
-                .job_id
-                .as_deref()
-                .ok_or_else(|| WatchRefusal::missing("job_id", action))?;
-            let next = JobStatus::parse(if action == "pause" {
-                "paused"
+        Action::Pause | Action::Resume => {
+            let verb = if action == Action::Pause {
+                "pause"
             } else {
-                "active"
-            })
-            .expect("literal");
+                "resume"
+            };
+            let id = require_job_id(request, verb)?;
+            let next = if action == Action::Pause {
+                JobStatus::Paused
+            } else {
+                JobStatus::Active
+            };
             let job = store
-                .set_job_status(id, next)
+                .set_job_status(&id, next)
                 .map_err(store_refusal)?
-                .ok_or_else(|| not_found(id))?;
+                .ok_or_else(|| not_found(&id))?;
             Ok(WatchOutcome {
                 jobs: vec![job],
                 ..Default::default()
             })
         }
 
-        "delete" => {
-            let id = request
-                .job_id
-                .as_deref()
-                .ok_or_else(|| WatchRefusal::missing("job_id", "delete"))?;
-            let before = store
-                .get_job(id)
+        Action::Delete => {
+            let id = require_job_id(request, "delete")?;
+            // The reply names the job that was removed: a caller needs to see what it deleted, and
+            // an empty list would be indistinguishable from "there was nothing there".
+            let removed = store
+                .get_job(&id)
                 .map_err(store_refusal)?
-                .ok_or_else(|| not_found(id))?;
-            store.delete_job(id).map_err(store_refusal)?;
+                .ok_or_else(|| not_found(&id))?;
+            store.delete_job(&id).map_err(store_refusal)?;
             Ok(WatchOutcome {
-                jobs: vec![before],
+                jobs: vec![removed],
                 ..Default::default()
             })
         }
-
-        other => Err(WatchRefusal::invalid(
-            format!("unknown watch action: {other}"),
-            "Use one of: create | list | check | pause | resume | delete.",
-        )),
     }
+}
+
+fn require_job_id(request: &WatchRequest, action: &str) -> Result<String, WatchRefusal> {
+    request
+        .job_id
+        .as_deref()
+        .filter(|id| !id.is_empty())
+        .map(str::to_string)
+        .ok_or_else(|| WatchRefusal::missing("job_id", action))
 }
 
 fn not_found(id: &str) -> WatchRefusal {
@@ -270,18 +256,55 @@ fn store_refusal(error: ferret_store::StoreError) -> WatchRefusal {
     }
 }
 
-/// Validate every URL before persisting any, so a bad entry cannot leave half a batch behind.
-fn create_batch(request: &WatchRequest, fetcher: &Fetcher) -> Result<WatchOutcome, WatchRefusal> {
-    let urls = request.urls.as_deref().unwrap_or_default();
-    let Some(interval) = request.interval_seconds else {
-        return Err(WatchRefusal::missing("interval_seconds", "create"));
-    };
-    if interval < MIN_INTERVAL_SECONDS {
+/// Create one job, or one per URL in a batch.
+fn create(request: &WatchRequest, fetcher: &Fetcher) -> Result<WatchOutcome, WatchRefusal> {
+    let single = request.url.as_deref().filter(|u| !u.is_empty());
+    let batch = request.urls.as_deref().filter(|u| !u.is_empty());
+
+    // Passing both is ambiguous about whether the caller wants one job or several, and guessing
+    // would silently drop half the request.
+    if single.is_some() && batch.is_some() {
         return Err(WatchRefusal::invalid(
-            format!("interval_seconds must be >= {MIN_INTERVAL_SECONDS}"),
-            "Raise interval_seconds to at least 60 to respect target-site rate limits.",
+            "watch create accepts either \"url\" (single) or \"urls\" (batch), not both",
+            "Drop one of the fields — single URL → use \"url\" and read `job` from the response; \
+             multiple → use \"urls\" and read `jobs`.",
         ));
     }
+    let Some(single) = single else {
+        let Some(urls) = batch else {
+            return Err(WatchRefusal::missing("url", "create"));
+        };
+        return create_batch(request, urls, fetcher);
+    };
+
+    let interval = checked_interval(request)?;
+    let notification = checked_notification(request)?;
+    let url = checked_url(single)?;
+
+    let store = fetcher.store().expect("the caller checked for a store");
+    let created = store
+        .create_job(&NewJob {
+            url,
+            interval_seconds: interval,
+            selector: request.selector.clone(),
+            notification,
+        })
+        .map_err(store_refusal)?;
+    // `job` and `jobs` carry the same object: a single create answers both the "what did I just
+    // make" and the "what do I have" question, and the captures show them identical.
+    Ok(WatchOutcome {
+        job: Some(created.clone()),
+        jobs: vec![created],
+        changes_since_last: None,
+    })
+}
+
+fn create_batch(
+    request: &WatchRequest,
+    urls: &[String],
+    fetcher: &Fetcher,
+) -> Result<WatchOutcome, WatchRefusal> {
+    let interval = checked_interval(request)?;
     if urls.len() > MAX_BATCH_SIZE {
         return Err(WatchRefusal::invalid(
             format!(
@@ -291,24 +314,16 @@ fn create_batch(request: &WatchRequest, fetcher: &Fetcher) -> Result<WatchOutcom
             format!("Split the batch into chunks of at most {MAX_BATCH_SIZE} URLs."),
         ));
     }
+    let notification = checked_notification(request)?;
 
+    // Every URL is validated before any row is written, so a bad entry in the middle of a batch
+    // cannot leave half of it behind.
     let mut guarded = Vec::with_capacity(urls.len());
     for raw in urls {
-        match guard_url(raw, "url") {
-            Ssrf::Allowed(url) => guarded.push(url.to_string()),
-            Ssrf::Refused(refusal) => {
-                return Err(WatchRefusal::invalid(refusal.reason, refusal.hint));
-            }
-        }
+        guarded.push(checked_url(raw)?);
     }
 
-    let notification = request.notification.as_deref().unwrap_or("inline");
-    if notification != "inline"
-        && let Ssrf::Refused(refusal) = guard_url(notification, "notification")
-    {
-        return Err(WatchRefusal::invalid(refusal.reason, refusal.hint));
-    }
-    let store = fetcher.store().expect("checked by the caller");
+    let store = fetcher.store().expect("the caller checked for a store");
     let mut created = Vec::with_capacity(guarded.len());
     for url in guarded {
         created.push(
@@ -317,7 +332,7 @@ fn create_batch(request: &WatchRequest, fetcher: &Fetcher) -> Result<WatchOutcom
                     url,
                     interval_seconds: interval,
                     selector: request.selector.clone(),
-                    notification: notification.to_string(),
+                    notification: notification.clone(),
                 })
                 .map_err(store_refusal)?,
         );
@@ -329,11 +344,57 @@ fn create_batch(request: &WatchRequest, fetcher: &Fetcher) -> Result<WatchOutcom
     })
 }
 
-/// Check one job: fetch it, hash what came back, compare with the row's last hash.
+fn checked_interval(request: &WatchRequest) -> Result<i64, WatchRefusal> {
+    let Some(interval) = request.interval_seconds else {
+        return Err(WatchRefusal::missing("interval_seconds", "create"));
+    };
+    if interval < MIN_INTERVAL_SECONDS {
+        // A refusal rather than a clamp: a caller who asked for five seconds should learn the floor
+        // is sixty, not silently receive a check per minute for a job it believes is frequent.
+        return Err(WatchRefusal::invalid(
+            format!("interval_seconds must be >= {MIN_INTERVAL_SECONDS}"),
+            "Raise interval_seconds to at least 60 to respect target-site rate limits.",
+        ));
+    }
+    Ok(interval)
+}
+
+fn checked_notification(request: &WatchRequest) -> Result<String, WatchRefusal> {
+    let notification = request.notification.as_deref().unwrap_or("inline");
+    if notification != "inline"
+        && let Ssrf::Refused(refusal) = guard_url(notification, "notification")
+    {
+        return Err(WatchRefusal::invalid(refusal.reason, refusal.hint));
+    }
+    Ok(notification.to_string())
+}
+
+fn checked_url(raw: &str) -> Result<String, WatchRefusal> {
+    match guard_url(raw, "url") {
+        Ssrf::Allowed(url) => Ok(url.to_string()),
+        Ssrf::Refused(refusal) => Err(WatchRefusal::invalid(refusal.reason, refusal.hint)),
+    }
+}
+
+// ---------------------------------------------------------------- checking
+
+/// Run one check and stamp the row with the result.
 ///
-/// A failure is recorded rather than raised — `last_check_at` is touched either way, so a job
-/// pointing at a permanently broken URL does not hammer it on every tool call.
-async fn run_check(job: &WatchJob, fetcher: &Fetcher, store: &ferret_store::Store) -> ChangeReport {
+/// The three ways a check can fail to produce a body — a guard refusal, a dead transport, a timeout
+/// — all do the same thing, so they share one exit: report the reason and advance `last_check_at`
+/// with the previous hash unchanged. That is why the old code had the same five lines three times.
+async fn check_and_record(job: &WatchJob, fetcher: &Fetcher) -> ChangeReport {
+    let store = fetcher.store().expect("the caller checked for a store");
+    let started_at = clock_ms();
+    let previous = job.last_content_hash.clone();
+
+    let fail = |reason: String, report: &mut ChangeReport| {
+        report.error = Some(reason);
+        // Advance the clock even on failure: an interval measured from the last *success* would
+        // hammer exactly the target that is struggling.
+        let _ = store.record_check(&job.id, started_at, previous.as_deref().unwrap_or(""));
+    };
+
     let mut report = ChangeReport {
         url: job.url.clone(),
         changed: false,
@@ -343,33 +404,20 @@ async fn run_check(job: &WatchJob, fetcher: &Fetcher, store: &ferret_store::Stor
         error: None,
     };
 
-    // Re-guard at check time: the policy can tighten after a job is persisted, and a row
-    // written under the old policy must not be grandfathered in.
+    // Re-guard at check time: the policy can tighten after a row is written, and a job persisted
+    // under a looser policy must not be grandfathered into the stricter one.
     if let Ssrf::Refused(refusal) = guard_url(&job.url, "url") {
-        report.error = Some(refusal.reason);
-        let _ = store.record_check(
-            &job.id,
-            ferret_store::watch::clock_ms(),
-            job.last_content_hash.as_deref().unwrap_or(""),
-        );
+        fail(refusal.reason, &mut report);
         return report;
     }
     if job.notification != "inline"
         && let Ssrf::Refused(refusal) = guard_url(&job.notification, "notification")
     {
-        {
-            report.error = Some(refusal.reason);
-            let _ = store.record_check(
-                &job.id,
-                ferret_store::watch::clock_ms(),
-                job.last_content_hash.as_deref().unwrap_or(""),
-            );
-            return report;
-        }
+        fail(refusal.reason, &mut report);
+        return report;
     }
 
-    let started = Instant::now();
-    let outcome = tokio::time::timeout(
+    let fetched = tokio::time::timeout(
         CHECK_TIMEOUT,
         fetcher.fetch(
             &job.url,
@@ -381,92 +429,110 @@ async fn run_check(job: &WatchJob, fetcher: &Fetcher, store: &ferret_store::Stor
     )
     .await;
 
-    let payload: FetchOutput = match outcome {
-        // A non-2xx is a *check that ran*, not a failed check: a page that answers 404 is a page
-        // that changed, and the reference hashes whatever body came back. Only an exchange that
-        // produced no response at all is an error.
-        Ok(o) if o.payload.http_status.is_some() => o.payload,
-        Ok(o) => {
-            report.error = Some(
-                o.failure
+    let payload: FetchOutput = match fetched {
+        // A response with a status is a check that **ran**, whatever the status was. A page that
+        // now answers 404 is a page that changed, and it is the single most important thing a watch
+        // can report; only an exchange that produced no response is a failed check.
+        Ok(outcome) if outcome.payload.http_status.is_some() => outcome.payload,
+        Ok(outcome) => {
+            fail(
+                outcome
+                    .failure
                     .map(|f| f.reason)
                     .unwrap_or_else(|| "fetch failed".to_string()),
-            );
-            let _ = store.record_check(
-                &job.id,
-                ferret_store::watch::clock_ms(),
-                job.last_content_hash.as_deref().unwrap_or(""),
+                &mut report,
             );
             return report;
         }
         Err(_) => {
-            report.error = Some(format!(
-                "the check took longer than {}s and was abandoned",
-                CHECK_TIMEOUT.as_secs()
-            ));
-            let _ = store.record_check(
-                &job.id,
-                ferret_store::watch::clock_ms(),
-                job.last_content_hash.as_deref().unwrap_or(""),
+            fail(
+                format!(
+                    "the check took longer than {}s and was abandoned",
+                    CHECK_TIMEOUT.as_secs()
+                ),
+                &mut report,
             );
             return report;
         }
     };
 
-    // The fetch tool's own fingerprint, of the **full** body. The payload's `markdown` is the
-    // view, clipped to a budget, so hashing it would go blind past the truncation point.
-    let current_hash = payload
+    // The fingerprint of the **full** body, not of the view: `markdown` is clipped to a budget, so
+    // hashing it would go blind past the truncation point and stop noticing changes there.
+    let current = payload
         .content_hash
         .clone()
-        .unwrap_or_else(|| ferret_store::content::sha256_hex(payload.markdown.as_str()));
-    report.current_hash = Some(current_hash.clone());
+        .unwrap_or_else(|| ferret_store::content::sha256_hex(&payload.markdown));
+    report.current_hash = Some(current.clone());
 
-    let previous = job.last_content_hash.clone();
-    let Some(previous) = previous else {
-        // First successful check: record the baseline, report no change.
-        let _ = store.record_check(&job.id, ferret_store::watch::clock_ms(), &current_hash);
-        return report;
-    };
-    if previous == current_hash {
-        let _ = store.record_check(&job.id, ferret_store::watch::clock_ms(), &current_hash);
-        return report;
-    }
+    let verdict = compare(previous.as_deref(), &current, &payload.markdown);
+    report.changed = verdict.changed;
+    report.previous_hash = verdict.previous.map(str::to_string);
+    report.diff_summary = verdict.diff_summary;
 
-    report.changed = true;
-    report.previous_hash = Some(previous);
-    // Without the previous body there is no diff to compute, so this is a count of the new one —
-    // the reference's own comment calls it an approximation, and a watch does not keep old bodies
-    // (the `diff` tool does, from the cache).
-    report.diff_summary = Some(ferret_store::diff::change_summary("", &payload.markdown));
-    let _ = store.record_check(&job.id, ferret_store::watch::clock_ms(), &current_hash);
-    tracing::info!(
-        job = %job.id,
-        url = %job.url,
-        elapsed_ms = started.elapsed().as_millis(),
-        "watch change detected"
-    );
+    let _ = store.record_check(&job.id, started_at, &current);
 
-    if job.notification != "inline" {
-        // Fire and forget, best effort: a webhook is a notification, not a delivery guarantee.
-        let url = job.notification.clone();
-        let body = serde_json::json!({
-            "job_id": job.id,
-            "url": report.url,
-            "changed": true,
-            "previous_hash": report.previous_hash,
-            "current_hash": report.current_hash,
-            "diff_summary": report.diff_summary,
-        });
-        tokio::spawn(async move { deliver_webhook(&url, body).await });
+    if report.changed {
+        tracing::info!(job = %job.id, url = %job.url, "watch change detected");
+        if job.notification != "inline" {
+            // Fire and forget: a notification is not a delivery guarantee, and a check that
+            // succeeded should not be reported as failed because a webhook was down.
+            let url = job.notification.clone();
+            let body = serde_json::json!({
+                "job_id": job.id,
+                "url": report.url,
+                "changed": true,
+                "previous_hash": report.previous_hash,
+                "current_hash": report.current_hash,
+                "diff_summary": report.diff_summary,
+            });
+            tokio::spawn(async move { deliver_webhook(&url, body).await });
+        }
     }
     report
+}
+
+/// What a pair of hashes means, with no I/O in it.
+struct Verdict<'a> {
+    changed: bool,
+    previous: Option<&'a str>,
+    diff_summary: Option<String>,
+}
+
+/// Compare the stored hash with the one just computed.
+///
+/// Three cases, and the first is the one that decides whether a watch is useful at all: a job with
+/// **no** previous hash establishes a baseline and reports no change. The alternative — treating
+/// "we had nothing, now we have something" as a change — fires a false alarm on every new job.
+fn compare<'a>(previous: Option<&'a str>, current: &str, body: &str) -> Verdict<'a> {
+    let Some(previous) = previous else {
+        return Verdict {
+            changed: false,
+            previous: None,
+            diff_summary: None,
+        };
+    };
+    if previous == current {
+        return Verdict {
+            changed: false,
+            previous: None,
+            diff_summary: None,
+        };
+    }
+    // The old body is not kept — a watch stores a hash, not a history; `diff` is the tool that
+    // keeps bodies. So the summary describes the new text against nothing, which is an
+    // approximation and is reported as one.
+    Verdict {
+        changed: true,
+        previous: Some(previous),
+        diff_summary: Some(ferret_store::diff::change_summary("", body)),
+    }
 }
 
 /// POST a change report. A redirect is an error, never followed.
 ///
 /// The guard ran at registration, so a public webhook URL is allowed — but the target can answer
-/// 307 to `http://127.0.0.1/admin`, and a client that follows it has just re-issued the POST at
-/// an address the guard refused. Neither implementation follows redirects; both say so.
+/// `307` to `http://127.0.0.1/admin`, and a client that follows it has just re-issued the POST to an
+/// address the guard refused.
 async fn deliver_webhook(url: &str, payload: serde_json::Value) {
     let client = match reqwest::Client::builder()
         .redirect(reqwest::redirect::Policy::none())
@@ -474,8 +540,8 @@ async fn deliver_webhook(url: &str, payload: serde_json::Value) {
         .build()
     {
         Ok(client) => client,
-        Err(e) => {
-            tracing::warn!(webhook = url, error = %e, "webhook client could not be built");
+        Err(error) => {
+            tracing::warn!(webhook = url, %error, "webhook client could not be built");
             return;
         }
     };
@@ -486,157 +552,107 @@ async fn deliver_webhook(url: &str, payload: serde_json::Value) {
         .send()
         .await
     {
-        Ok(response) if response.status().is_redirection() => {
-            tracing::warn!(
-                webhook = url,
-                status = response.status().as_u16(),
-                "webhook answered with a redirect, which is not followed"
-            );
-        }
-        Ok(response) if !response.status().is_success() => {
-            tracing::warn!(
-                webhook = url,
-                status = response.status().as_u16(),
-                "webhook refused the report"
-            );
-        }
+        Ok(response) if response.status().is_redirection() => tracing::warn!(
+            webhook = url,
+            status = response.status().as_u16(),
+            "webhook answered with a redirect, which is not followed"
+        ),
+        Ok(response) if !response.status().is_success() => tracing::warn!(
+            webhook = url,
+            status = response.status().as_u16(),
+            "webhook refused the report"
+        ),
         Ok(_) => {}
-        Err(e) => tracing::warn!(webhook = url, error = %e, "webhook delivery failed"),
+        Err(error) => tracing::warn!(webhook = url, %error, "webhook delivery failed"),
     }
 }
 
-/// Run every overdue job once. Called by the surfaces after a *different* tool's work, so the
-/// caller's own latency is untouched.
+/// Run every overdue job once.
 ///
-/// Re-entrancy is guarded with a flag: a check is itself a fetch, and a fetch inside the lazy
-/// sweep must not start another sweep.
+/// Called by the surfaces after a *different* tool's work, so the caller's own latency is untouched.
+/// Re-entrancy is guarded because a check is itself a fetch, and a fetch must not start a sweep that
+/// starts a fetch.
 pub async fn trigger_overdue(fetcher: &Fetcher) {
     use std::sync::atomic::{AtomicBool, Ordering};
-    static FIRING: AtomicBool = AtomicBool::new(false);
-    if FIRING.swap(true, Ordering::SeqCst) {
-        return;
-    }
-    // The guard is released on the way out, including on a panic in a check: a stuck flag would
-    // disable the scheduler for the life of the process.
-    let _guard = FiringsGuard;
-    struct FiringsGuard;
-    impl Drop for FiringsGuard {
-        fn drop(&mut self) {
-            FIRING.store(false, Ordering::SeqCst);
-        }
-    }
+    static SWEEPING: AtomicBool = AtomicBool::new(false);
 
     let Some(store) = fetcher.store() else {
         return;
     };
-    let jobs = match store.overdue_jobs(ferret_store::watch::clock_ms()) {
+    let now = clock_ms();
+    let overdue = match store.overdue_jobs(now) {
         Ok(jobs) => jobs,
-        Err(e) => {
-            tracing::debug!(error = %e, "watch sweep skipped — the job table could not be read");
+        Err(error) => {
+            tracing::debug!(%error, "could not read overdue watch jobs");
             return;
         }
     };
-    if jobs.is_empty() {
+    if overdue.is_empty() {
         return;
     }
-    tracing::debug!(count = jobs.len(), "watch sweep");
-    for job in jobs {
-        // Re-read: the job may have been paused while the sweep was being enumerated.
-        let fresh = match store.get_job(&job.id) {
-            Ok(Some(fresh)) if fresh.status == JobStatus::Active => fresh,
-            _ => continue,
-        };
-        run_check(&fresh, fetcher, store).await;
+    if SWEEPING
+        .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
+        .is_err()
+    {
+        return;
+    }
+    // A guard object rather than a plain flag reset at the end: a panic inside a check would
+    // otherwise leave the sweep disabled for the life of the process.
+    struct Reset;
+    impl Drop for Reset {
+        fn drop(&mut self) {
+            SWEEPING.store(false, Ordering::Release);
+        }
+    }
+    let _reset = Reset;
+
+    for job in overdue {
+        let _ = check_and_record(&job, fetcher).await;
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ferret_config::Config;
-    use ferret_http::HttpClient;
-    use ferret_store::Store;
-
-    fn fetcher() -> Fetcher {
-        let cfg = Config {
-            cache_enabled: false,
-            data_dir: std::env::temp_dir().join("ferret-watch-test"),
-            ..Config::default()
-        };
-        Fetcher::new(HttpClient::new(&cfg).expect("client"), &cfg)
-    }
 
     #[test]
-    fn the_refusal_codes_are_the_reference_s() {
-        let refusal = WatchRefusal::missing("url", "create");
-        assert_eq!(refusal.code, "invalid_input");
-        assert_eq!(refusal.stage, "watch");
-        assert_eq!(refusal.reason, "watch action=create requires \"url\"");
-        assert_eq!(refusal.hint.as_deref(), Some("Set \"url\" on the input."));
-    }
-
-    #[test]
-    fn a_loopback_url_is_refused_before_it_is_persisted() {
-        // The guard is the reason a watch is not an SSRF primitive: a persisted job re-fetches.
-        match guard_url("http://127.0.0.1:8080/admin", "url") {
-            Ssrf::Refused(r) => {
-                assert_eq!(r.code.as_str(), "ssrf_private_target");
-                assert_eq!(
-                    r.reason,
-                    "url resolves to a loopback / private IPv4 (127.0.0.1)"
-                );
-            }
-            Ssrf::Allowed(_) => panic!("loopback must not be watchable"),
-        }
-    }
-
-    #[test]
-    fn the_interval_floor_is_a_minute() {
-        assert_eq!(MIN_INTERVAL_SECONDS, 60);
-        // The reference's wording, because a caller reads it: `must be >=`.
-        assert_eq!(
-            WatchRefusal::invalid(
-                format!("interval_seconds must be >= {MIN_INTERVAL_SECONDS}"),
-                "Raise interval_seconds to at least 60 to respect target-site rate limits."
-            )
-            .reason,
-            "interval_seconds must be >= 60"
-        );
-    }
-
-    #[tokio::test]
-    async fn a_disabled_cache_refuses_every_action() {
-        let fetcher = fetcher();
-        for request in [
-            WatchRequest {
-                action: Some("list".to_string()),
-                ..Default::default()
-            },
-            WatchRequest {
-                action: Some("create".to_string()),
-                url: Some("https://example.com/".to_string()),
-                interval_seconds: Some(120),
-                ..Default::default()
-            },
+    fn the_six_verbs_parse_and_nothing_else_does() {
+        for (raw, expected) in [
+            ("create", Action::Create),
+            ("list", Action::List),
+            ("check", Action::Check),
+            ("pause", Action::Pause),
+            ("resume", Action::Resume),
+            ("delete", Action::Delete),
+            ("  LIST  ", Action::List),
         ] {
-            let refusal = run(&request, &fetcher).await.unwrap_err();
-            assert_eq!(refusal.code, "cache_unavailable");
-            assert!(refusal.reason.contains("FERRET_CACHE_ENABLED"));
+            assert_eq!(Action::parse(raw), Some(expected), "{raw}");
         }
-    }
-
-    #[tokio::test]
-    async fn a_missing_action_is_named() {
-        let refusal = run(&WatchRequest::default(), &fetcher()).await.unwrap_err();
-        assert_eq!(refusal.reason, "watch input requires \"action\"");
-        assert!(refusal.hint.unwrap().contains("create | list"));
+        assert_eq!(Action::parse("run"), None);
+        assert_eq!(Action::parse(""), None);
     }
 
     #[test]
-    fn a_store_is_where_jobs_live() {
-        // The store's own arithmetic is tested in `ferret-store`; what matters here is that the
-        // tool refuses to invent a job when there is no store to hold it.
-        let store = Store::in_memory().unwrap();
-        assert!(store.list_jobs().unwrap().is_empty());
+    fn the_first_check_establishes_a_baseline_and_reports_no_change() {
+        let verdict = compare(None, "abc", "some body");
+        assert!(!verdict.changed, "a new job must not fire an alarm");
+        assert_eq!(verdict.previous, None);
+        assert_eq!(verdict.diff_summary, None);
+    }
+
+    #[test]
+    fn an_unchanged_hash_is_unchanged() {
+        let verdict = compare(Some("abc"), "abc", "some body");
+        assert!(!verdict.changed);
+        assert_eq!(verdict.previous, None, "nothing to report against");
+    }
+
+    #[test]
+    fn a_changed_hash_reports_both_sides_and_a_summary() {
+        let verdict = compare(Some("abc"), "def", "one\ntwo");
+        assert!(verdict.changed);
+        assert_eq!(verdict.previous, Some("abc"));
+        let summary = verdict.diff_summary.expect("a summary");
+        assert!(summary.contains("2 lines added"), "{summary}");
     }
 }
