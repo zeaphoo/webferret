@@ -31,6 +31,7 @@ TypeScript **not** open, and the structure and naming chosen for this codebase.
 | `ferret-serve/src/openapi.rs` | **rewritten** | `spec/serve-openapi.md`; the document is now built from the wire types |
 | `ferret-serve/src/router.rs` | **rewritten** | `spec/serve-routing.md`; 8/8 offline serve captures |
 | `ferret-fetch/src/extract_tool.rs` | **rewritten** | `spec/extract-modes.md`; 8/8 captures still byte-exact |
+| `ferret-search/src/off_query.rs` | **rewritten** | `spec/off-query.md`; stopword table stays (recorded below), logic re-specified |
 | everything else under `crates/` | port | 31 files still carry a header naming an upstream file |
 
 Current counts, from a script over non-test source lines:
