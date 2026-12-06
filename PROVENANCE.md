@@ -38,6 +38,7 @@ TypeScript **not** open, and the structure and naming chosen for this codebase.
 | `ferret-search/src/key_terms.rs` | **rewritten** | `spec/key-terms.md`; the 118-word stopword list stays (recorded below) |
 | `ferret-search/src/fanout.rs` | **rewritten** | `spec/fanout.md` |
 | `ferret-store/src/filter.rs` | **rewritten** | `spec/cache-filter.md`; the cache captures still pass |
+| `ferret-fetch/src/ssrf.rs` | **rewritten** | `spec/ssrf.md`; the pinned refusal strings in the watch captures are byte-exact |
 | everything else under `crates/` | port | 31 files still carry a header naming an upstream file |
 
 Current counts, from a script over non-test source lines:
@@ -79,6 +80,8 @@ worth actively removing.
 | A stored value interpreted by falling back to a "sane" default | **fixed.** An unreadable `watch_jobs.status` reported as `active`, which schedules checks against a job nobody understands; it now reports `errored` and stops. |
 | An empty `find-similar` answer called its absent top result a "weak match" | **fixed.** `results.first()` unwrapped to `true`, so a request that found nothing appended the weak-match advisory. Capture `f04` carries only the first notice. |
 | The thin-cache advisory counted returned results, not cache hits | **fixed.** The count is read from the cache leg, so `limit=2` over five hits no longer reports "Only 2 cache matches". |
+| The same loopback target was allowed in one spelling and refused in another | **fixed.** `http://127.0.0.1/` was allowed by `fetch` while `http://[::ffff:127.0.0.1]/` was refused, because IPv6 was classified as "some private IPv6". An embedded IPv4 is now unwrapped and classified as itself. |
+| Link-local was `metadata` for IPv4 and `private_target` for IPv6 | **fixed.** `fe80::/10` carries instance metadata too; the code is now the same in both families. |
 | A stray quote in a cache query matched nothing instead of searching | **fixed.** `foo "bar` was emitted as `foo """bar"`, which FTS5 reads as a broken phrase: the caller saw "no results" when their query had been mangled. An odd number of quotes is now stripped before tokenising. |
 | Change detection read the hash, the status and the body in two queries | **fixed.** Read together: an edit between the two would compare a hash against a body it never had. |
 | `has_date_bound` was a parameter every caller passed `false` to | **fixed.** A caller who sets `from`/`to` now routes to the news pool, as the reference's `hasDateBound` does. The parameter existed and was named; nothing could make it true. |
