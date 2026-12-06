@@ -29,6 +29,9 @@ work and may carry any licence its author chooses.
 | `watch.md` | a URL, an interval, and a check that runs on request | **`ferret-store/src/watch.rs`**, **`ferret-fetch/src/watch.rs`** |
 | `serve-openapi.md` | the two discovery documents a REST client needs | **`ferret-serve/src/openapi.rs`** |
 | `serve-routing.md` | path → route, and the order of method / auth / body | **`ferret-serve/src/router.rs`** |
+| `intent.md` | vertical routing, error tokens, date hints | **`ferret-search/src/intent.rs`** |
+| `key-terms.md` | document or concept → terms → an FTS expression | **`ferret-search/src/key_terms.rs`** |
+| `fanout.md` | query lists and the two bounded variants | **`ferret-search/src/fanout.rs`** |
 | `find-similar.md` | two retriever legs, reciprocal-rank fusion, and the advisory | **`ferret-search/src/similar.rs`** |
 | `off-query.md` | when a whole engine answer is about something else | **`ferret-search/src/off_query.rs`** |
 | `extract-modes.md` | metadata, selector and tables — and the three modes that refuse | **`ferret-fetch/src/extract_tool.rs`** |

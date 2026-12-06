@@ -33,6 +33,10 @@ TypeScript **not** open, and the structure and naming chosen for this codebase.
 | `ferret-fetch/src/extract_tool.rs` | **rewritten** | `spec/extract-modes.md`; 8/8 captures still byte-exact |
 | `ferret-search/src/off_query.rs` | **rewritten** | `spec/off-query.md`; stopword table stays (recorded below), logic re-specified |
 | `ferret-search/src/similar.rs` | **rewritten** | `spec/find-similar.md`; 6 captures by shape, scoring rules by test |
+| `ferret-search/src/intent.rs` | **rewritten** | `spec/intent.md`; the error-token regexes stay (they are the rule), the router is re-derived |
+| `ferret-search/src/patterns.rs` | **rewritten** | no global pattern cache; callers hold their compiled patterns |
+| `ferret-search/src/key_terms.rs` | **rewritten** | `spec/key-terms.md`; the 118-word stopword list stays (recorded below) |
+| `ferret-search/src/fanout.rs` | **rewritten** | `spec/fanout.md` |
 | everything else under `crates/` | port | 31 files still carry a header naming an upstream file |
 
 Current counts, from a script over non-test source lines:
@@ -74,6 +78,8 @@ worth actively removing.
 | A stored value interpreted by falling back to a "sane" default | **fixed.** An unreadable `watch_jobs.status` reported as `active`, which schedules checks against a job nobody understands; it now reports `errored` and stops. |
 | An empty `find-similar` answer called its absent top result a "weak match" | **fixed.** `results.first()` unwrapped to `true`, so a request that found nothing appended the weak-match advisory. Capture `f04` carries only the first notice. |
 | The thin-cache advisory counted returned results, not cache hits | **fixed.** The count is read from the cache leg, so `limit=2` over five hits no longer reports "Only 2 cache matches". |
+| `has_date_bound` was a parameter every caller passed `false` to | **fixed.** A caller who sets `from`/`to` now routes to the news pool, as the reference's `hasDateBound` does. The parameter existed and was named; nothing could make it true. |
+| Quoting a compound term sliced the original with offsets from a lowercased copy | **fixed.** Correct only while lowercasing preserves byte length, which it does not — `İ` becomes three bytes. The words are now located in the original string. |
 | A CSS selector re-parsed inside a loop inside a loop | **fixed.** `row_only_wraps_table` parsed `"table"` once per cell; the selectors are now parsed once per call. |
 | A `meta` content of two spaces treated as a value | **fixed.** Trimmed, and whitespace-only treated as absent — consistent with `title` and `keywords`, and with this mode's "absent means absent" rule. |
 | Route handling interleaved with parameter checks, with one copy of the method guard per route | **restructured.** A route is classified once, into a closed enum, then each route decides method → auth → body. |

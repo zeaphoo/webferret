@@ -232,7 +232,10 @@ impl SearchService {
 
     /// Run one search end to end.
     pub async fn search(&self, request: SearchRequest) -> SearchOutput {
-        let vertical = intent::resolve(&request.query, false, request.vertical);
+        // A caller who set `from`/`to` has bounded the result set by date, which routes to the news
+        // pool even when the query text says nothing about time.
+        let date_bound = request.from_date.is_some() || request.to_date.is_some();
+        let vertical = intent::resolve(&request.query, date_bound, request.vertical);
 
         // A stored answer, if there is one. Deliberately before engine selection:
         // a cache hit must not depend on which engines are configured today, and
@@ -1178,7 +1181,11 @@ fn replay(answer: ferret_store::search::CachedAnswer, request: &SearchRequest) -
         search_time_ms: 0,
         fetch_time_ms: 0,
         query_understanding: QueryUnderstanding {
-            intent: crate::intent::resolve(&answer.query, false, request.vertical),
+            intent: crate::intent::resolve(
+                &answer.query,
+                request.from_date.is_some() || request.to_date.is_some(),
+                request.vertical,
+            ),
             entities: Vec::new(),
             date_hint: None,
             language: request.language.clone().unwrap_or_else(|| "en".to_string()),

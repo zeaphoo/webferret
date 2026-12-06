@@ -1,16 +1,36 @@
-//! Key terms, for turning a concept into a query a cache index can answer.
+//! Key terms: turning a document or a concept into a query a cache index can answer.
 //!
-//! Ported from the reference's `key-terms.ts`. The priorities are its: title words first,
-//! then headings, then bold text, then the opening paragraph — capped at 20 terms. The
-//! ranking matters because a FTS5 query is an OR of these terms, and a long tail of weak
-//! ones is what turns "find pages about X" into "find pages containing any word from
-//! paragraph three".
+//! `spec/key-terms.md` is the written form. The rules are simple and the risk is all in the tail: a
+//! full-text query is an OR of these terms, so a long tail of weak ones turns "find pages about X"
+//! into "find pages containing any word from paragraph three". Hence the source priority and the
+//! cap, rather than a flat bag of words.
 
-use crate::patterns::Regex;
+use std::collections::HashSet;
+use std::sync::OnceLock;
+
+use crate::patterns::Pattern;
 
 const MAX_TERMS: usize = 20;
 const FIRST_PARAGRAPH_MAX_CHARS: usize = 200;
 
+/// Markup that is removed before splitting.
+///
+/// Order matters: a fenced block is removed before inline code, so a fence's own backticks cannot be
+/// left behind as an empty-code span boundary.
+const STRIP: &[&str] = &[
+    r"https?://[^\s)]+",
+    r"```[\s\S]*?```",
+    r"`[^`]+`",
+    r"(?m)^#{1,6}\s+",
+    r"\*{1,3}|_{1,3}",
+];
+
+/// The heading levels a document's terms are drawn from.
+const HEADING: &str = r"(?m)^#{1,3}\s+(.+)$";
+/// A bold phrase, markers included; they are trimmed off the match.
+const BOLD: &str = r"\*\*(.+?)\*\*";
+
+/// A curated English stopword set. Data, not logic: see `PROVENANCE.md`.
 const STOPWORDS: &[&str] = &[
     "a",
     "an",
@@ -135,56 +155,78 @@ const STOPWORDS: &[&str] = &[
     "if",
 ];
 
+fn strip_patterns() -> &'static Vec<Pattern> {
+    static PATTERNS: OnceLock<Vec<Pattern>> = OnceLock::new();
+    PATTERNS.get_or_init(|| STRIP.iter().map(|p| Pattern::insensitive(p)).collect())
+}
+
+fn heading_pattern() -> &'static Pattern {
+    static PATTERN: OnceLock<Pattern> = OnceLock::new();
+    PATTERN.get_or_init(|| Pattern::insensitive(HEADING))
+}
+
+fn bold_pattern() -> &'static Pattern {
+    static PATTERN: OnceLock<Pattern> = OnceLock::new();
+    PATTERN.get_or_init(|| Pattern::insensitive(BOLD))
+}
+
+fn stopwords() -> &'static HashSet<&'static str> {
+    static SET: OnceLock<HashSet<&'static str>> = OnceLock::new();
+    SET.get_or_init(|| STOPWORDS.iter().copied().collect())
+}
+
 /// Words worth searching for, in priority order, de-duplicated, capped.
 pub fn extract_key_terms(content: &str, title: &str) -> Vec<String> {
     if content.trim().is_empty() && title.trim().is_empty() {
         return Vec::new();
     }
-    let mut all: Vec<String> = Vec::new();
-    all.extend(tokenize(title));
-    all.extend(tokenize(&headings(content).join(" ")));
-    all.extend(tokenize(&bold_text(content).join(" ")));
-    all.extend(tokenize(&first_paragraph(content)));
-
-    let mut out: Vec<String> = Vec::new();
-    for word in all {
-        if word.chars().count() > 1 && !is_stopword(&word) && !out.contains(&word) {
-            out.push(word);
-            if out.len() >= MAX_TERMS {
-                break;
-            }
-        }
-    }
-    out
+    let sources = [
+        title.to_string(),
+        headings(content).join(" "),
+        bold_text(content).join(" "),
+        first_paragraph(content),
+    ];
+    collect(sources.iter().flat_map(|source| tokenize(source)))
 }
 
 /// A concept on its own: the same tokenisation, without a document to read.
 pub fn concept_terms(concept: &str) -> Vec<String> {
+    collect(
+        tokenize(concept)
+            .into_iter()
+            .filter(|word| word.chars().count() > 1),
+    )
+}
+
+/// Take words in priority order until the cap, skipping stopwords, repeats and one-character
+/// tokens.
+fn collect(words: impl Iterator<Item = String>) -> Vec<String> {
+    let mut seen: HashSet<String> = HashSet::new();
     let mut out: Vec<String> = Vec::new();
-    for word in tokenize(concept) {
-        if !is_stopword(&word) && !out.contains(&word) {
-            out.push(word);
-            if out.len() >= MAX_TERMS {
-                break;
-            }
+    for word in words {
+        if word.chars().count() <= 1
+            || stopwords().contains(word.as_str())
+            || !seen.insert(word.clone())
+        {
+            continue;
+        }
+        out.push(word);
+        if out.len() >= MAX_TERMS {
+            break;
         }
     }
     out
 }
 
-fn is_stopword(word: &str) -> bool {
-    STOPWORDS.contains(&word)
-}
-
 /// The FTS5 expression for a term list: OR-ed, with quoting characters removed.
 ///
-/// An empty list yields an empty expression, which the caller must read as "no query"
-/// rather than as "match everything".
+/// An empty list yields an empty expression, which the caller must read as "no query" rather than
+/// as "match everything".
 pub fn fts_query(terms: &[String]) -> String {
     terms
         .iter()
-        .map(|t| t.replace(['\'', '"', '(', ')'], ""))
-        .filter(|t| !t.is_empty())
+        .map(|term| term.replace(['\'', '"', '(', ')'], ""))
+        .filter(|term| !term.is_empty())
         .collect::<Vec<_>>()
         .join(" OR ")
 }
@@ -194,48 +236,41 @@ fn tokenize(text: &str) -> Vec<String> {
         return Vec::new();
     }
     let mut cleaned = text.to_string();
-    // URLs, fenced code, inline code, heading markers and emphasis markers are not words.
-    for pattern in [
-        r"https?://[^\s)]+",
-        r"```[\s\S]*?```",
-        r"`[^`]+`",
-        r"(?m)^#{1,6}\s+",
-        r"\*{1,3}|_{1,3}",
-    ] {
-        cleaned = Regex::new(pattern).replace_all(&cleaned, "");
+    for pattern in strip_patterns() {
+        cleaned = pattern.replace_all(&cleaned, "");
     }
     cleaned
         .to_lowercase()
         .split(|c: char| !c.is_ascii_alphanumeric() && c != '-')
-        .filter(|w| w.len() > 1 && w.chars().any(|c| c.is_ascii_alphabetic()))
+        .filter(|word| word.len() > 1 && word.chars().any(|c| c.is_ascii_alphabetic()))
         .map(str::to_string)
         .collect()
 }
 
 fn headings(content: &str) -> Vec<String> {
-    Regex::new(r"(?m)^#{1,3}\s+(.+)$")
-        .captures_all(content)
+    heading_pattern()
+        .all(content)
         .into_iter()
         .map(|line| line.trim_start_matches('#').trim().to_string())
         .collect()
 }
 
 fn bold_text(content: &str) -> Vec<String> {
-    Regex::new(r"\*\*(.+?)\*\*").captures_all(content)
+    bold_pattern()
+        .all(content)
+        .into_iter()
+        .map(|phrase| phrase.trim_matches('*').to_string())
+        .collect()
 }
 
+/// The first line that is prose: not empty, not a heading, not a fence.
 fn first_paragraph(content: &str) -> String {
-    let mut collected: Vec<&str> = Vec::new();
-    for line in content.lines() {
-        let trimmed = line.trim();
-        if trimmed.is_empty() || trimmed.starts_with('#') || trimmed.starts_with("```") {
-            continue;
-        }
-        collected.push(trimmed);
-        break;
-    }
-    let joined = collected.join(" ");
-    joined.chars().take(FIRST_PARAGRAPH_MAX_CHARS).collect()
+    let line = content
+        .lines()
+        .map(str::trim)
+        .find(|line| !line.is_empty() && !line.starts_with('#') && !line.starts_with("```"))
+        .unwrap_or_default();
+    line.chars().take(FIRST_PARAGRAPH_MAX_CHARS).collect()
 }
 
 #[cfg(test)]
@@ -263,7 +298,7 @@ mod tests {
             "```rust\nlet x = 1;\n```\nThe **real** content",
             "# Heading",
         );
-        assert!(!terms.iter().any(|t| t == "rust"), "{terms:?}");
+        assert!(!terms.iter().any(|term| term == "rust"), "{terms:?}");
         assert!(terms.contains(&"heading".to_string()));
         assert!(terms.contains(&"real".to_string()));
     }
@@ -271,7 +306,7 @@ mod tests {
     #[test]
     fn a_url_contributes_nothing() {
         let terms = extract_key_terms("see https://example.com/a/b for more", "Title");
-        assert!(!terms.iter().any(|t| t == "example" || t == "com"));
+        assert!(!terms.iter().any(|term| term == "example" || term == "com"));
     }
 
     #[test]
@@ -292,11 +327,35 @@ mod tests {
             "ab OR cd"
         );
         assert_eq!(fts_query(&[]), "", "an empty term list is no query at all");
+        assert_eq!(
+            fts_query(&["()".to_string()]),
+            "",
+            "and a term of syntax alone is no term"
+        );
     }
 
     #[test]
     fn an_empty_input_has_no_terms() {
         assert!(extract_key_terms("", "").is_empty());
         assert!(concept_terms("   ").is_empty());
+    }
+
+    #[test]
+    fn the_opening_paragraph_is_capped() {
+        let long = "word ".repeat(200);
+        let terms = extract_key_terms(&long, "");
+        assert!(terms.len() <= MAX_TERMS);
+        // The paragraph is cut before tokenising, so a word straddling the cut is cut with it.
+        let straddling = format!("{}x tail", "a".repeat(FIRST_PARAGRAPH_MAX_CHARS));
+        assert!(
+            !extract_key_terms(&straddling, "").iter().any(|t| t == "tail"),
+            "the cut is at the character count, not at the next word boundary"
+        );
+    }
+
+    #[test]
+    fn a_hyphenated_term_survives_as_one_word() {
+        let terms = concept_terms("sqlite-vec index");
+        assert!(terms.contains(&"sqlite-vec".to_string()), "{terms:?}");
     }
 }
