@@ -22,11 +22,10 @@ work and may carry any licence its author chooses.
 
 ## What is here
 
-| file | covers |
-|---|---|
-| `tokens.md` | token budgets: counting, truncation, aggregate spending |
-| `dedup.md` | merging engine results on URL, and what a score means |
-| `highlights.md` | how a page becomes a quotable excerpt with an offset |
+| file | covers | rewritten from it |
+|---|---|---|
+| `tokens.md` | token budgets: counting, truncation, aggregate spending | — (port) |
+| `diff.md` | two texts in, a unified diff / hunks / summary out | **`ferret-store/src/diff.rs`** |
 
 Each is written to be sufficient and no more: an implementer should be able to build from it and
 verify against the captures, without needing the original.

@@ -821,7 +821,7 @@ core is cheaper than the reverse.
 | 10 | `m9-ops-verbs` | `status`/`health`/`doctor`/`verify`; fetch's missing SSRF guard | ✓ |
 | 11 | `m9a-rest-serve` | the tools over REST, one handler behind both surfaces | ✓ |
 | 12 | `m10-drop-research-agent` | `research` and `agent` deleted, with their shared modules | ✓ |
-| — | `provenance` | the licence question: 46% of the tree still carries a `transcribed from` header | → |
+| 13 | `provenance` | `spec/` + `PROVENANCE.md`; the diff engine re-derived from spec | → 33 of 34 modules still ports |
 
 Ordering principle: **the unmeasured thing moves up**, and a decision that can be
 corrected is worth more than one that cannot. Storage preceded more search engines

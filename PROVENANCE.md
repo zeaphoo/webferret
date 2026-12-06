@@ -1,0 +1,95 @@
+# Provenance
+
+What in this repository is original, what is a port, and what has been rewritten.
+
+## The situation, stated plainly
+
+`crates/` began as a Rust port of [wigolo](https://github.com/KnockOutEZ/wigolo) (TypeScript,
+`AGPL-3.0-only`). A port of that kind is a derivative work: the language changed, the expression
+largely did not. The repository therefore carries `AGPL-3.0-only` (see `LICENSE`), and it carries it
+honestly rather than as a formality.
+
+Two things are being done about it, and this file tracks both:
+
+1. **Code that is not needed is deleted.** Deleting code needs no permission and no rewrite. The
+   `m10-drop-research-agent` change removed two crates — 5,752 source lines and the most explicitly
+   transcribed modules in the tree.
+2. **Code that is needed is re-derived from specification**, not from the TypeScript. The documents
+   in `spec/` describe observable behaviour; an implementation written from them is new work. This
+   file records which modules have been through that.
+
+## Status per module
+
+`rewritten` means: written against `spec/<topic>.md` and the captured responses, with the
+TypeScript **not** open, and the structure and naming chosen for this codebase.
+
+| module | status | note |
+|---|---|---|
+| `ferret-store/src/diff.rs` | **rewritten** | `spec/diff.md`; 6/6 captures still byte-exact |
+| everything else under `crates/` | port | 33 files still carry a header naming an upstream file |
+
+Current counts, from a script over non-test source lines:
+
+| | lines |
+|---|---|
+| total source | ~30,800 |
+| files whose header declares an upstream source | ~7,450 (24%) |
+
+The percentage is a **lower bound** on what is derived: several adapters (`engines/*.rs`,
+`extract.rs`, `crawl.rs`) were ported without a header saying so.
+
+## The residual risk, which is not zero
+
+The rewrites are done by someone who has read the original. That is **not** clean-room, and calling
+it that would be false. What can be said truthfully:
+
+* the specification was written from **captures and observable behaviour**, not from the source;
+* the implementation was written from the specification, with different data structures where the
+  old ones existed, and a different decomposition where it made the code better;
+* **behaviour** — which is not copyrightable — is deliberately identical, and checked by the
+  captures;
+* where the old code carried a **defect**, the rewrite fixes it rather than preserving it (see the
+  first entry under "Fingerprints" below), which is both better software and less resemblance.
+
+What cannot be said: that the result owes nothing to the original's structure. A reviewer with the
+TypeScript in hand will find the same problem solved the same way in places, because it is the same
+problem and the natural solution is often one.
+
+## Fingerprints
+
+These are the characteristics that mark a piece of code as copied rather than re-derived — the ones
+worth actively removing.
+
+| fingerprint | treatment |
+|---|---|
+| A bug reproduced on purpose, with a test holding it in place | **fixed.** A rewrite keeps the contract the captures pin and nothing else; a defect is not part of a contract. |
+| `Box::leak` in `diff.rs`'s line splitter — leaked the whole document on every call | **fixed.** Replaced with owned normalisation and borrowed slices. |
+| Curated lists (host blocklists, stopword tables, brand registries, dictionary-host patterns) | **not yet addressed.** "Which entries" is expression, not idea. Re-deriving them independently would change behaviour the captures pin; leaving them is what keeps the port honest about being a port. |
+| Constant groups (`1500/6000`, `500/50`, `0.6`, `RRF_K`, consensus boosts) | **not yet addressed.** Same reasoning, smaller stakes: a single number is not protectable, a table of them edges toward the protectable. |
+| A header naming the upstream file and line range | **removed on rewrite.** A rewritten module's header explains the behaviour, not where the old code lived. |
+| Function-level decomposition mirroring the original | **changed where it improves the code.** `diff.rs` went from per-line ops with three copies of the pairing rule to a segment list with one; a rewrite that keeps the original's shape has not been rewritten. |
+
+## What makes the remainder permissively licensable
+
+Nothing, yet. The route is:
+
+1. write `spec/<topic>.md` from captures and observable behaviour (original prose, Apache-2.0 —
+   see `spec/LICENSE`);
+2. rewrite the module from it, with the captures as the acceptance test;
+3. record it in the table above;
+4. when the table has no `port` rows left, the implementation may be licensed on its own terms,
+   because then it will be its own work.
+
+`spec/`, `contracts/`, `parity/` and `xtask` are already original: they describe behaviour, capture
+it, or generate from it, and none of them has an upstream counterpart.
+
+## Why the language does not settle it
+
+The TypeScript is 80,490 lines in `src/` and this is ~30,800, so this is plainly not a
+line-by-line rendering of the whole. But a per-module comparison points the other way: where a
+module was in fact ported, the Rust is consistently *larger* — 1.6× for the two removed tools,
+because ownership, explicit errors and real types cost lines.
+
+That is the correct picture: byte-level translation is not what happened, and translation is not a
+requirement for a derivative work. The parts that were ported are marked, and they are being
+replaced one module at a time.
