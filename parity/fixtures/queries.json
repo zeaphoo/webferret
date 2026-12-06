@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "captured_with": "wigolo 0.3.5",
+  "captured_with": "reference 0.3.5",
   "notes": [
     "tier=fast  -> --search-depth=fast (engines only, no content fetch, no rerank)",
     "tier=full  -> --search-depth=balanced (full pipeline: rerank + content fetch + evidence)",

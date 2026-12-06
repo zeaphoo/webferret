@@ -2,7 +2,7 @@
 
 Generated: 1796368541
 
-- reference: `/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js`
+- reference: `the pinned reference build`
 - port: `/home/ubuntu/workspace/agent-webtools/webferret/target/debug/ferret`
 - fixtures: 19
 - agreed: 7

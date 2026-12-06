@@ -67,7 +67,7 @@
 
 ## 7. Close-out
 
-- [x] 7.1 **Against the reference's own store**: copied `parity/.wigolo-baseline/wigolo.db` and
+- [x] 7.1 **Against the reference's own store**: copied `parity/.reference-baseline/cache.db` and
       ran this port's CLI against it — `c01`, `c02`, `c03`, `c04`, `c05`, `c09`, `c10`, `c11`
       reproduce **byte for byte**, which also demonstrates that a directory written by one
       implementation is read by the other

@@ -38,7 +38,7 @@ exempts `url_cache` writes on the `search` path.
 
 **Consequence now that storage exists (`m2-storage-cache`):** the same race means
 the reference's one-shot CLI never *reads* its search cache either, so
-`wigolo search` always dispatches while `ferret search` serves a stored answer on
+`webferret search` always dispatches while `ferret search` serves a stored answer on
 the second identical query. Wall time differs by an order of magnitude and result
 items carry `cached_at` on the port's side only. Anything comparing the two must
 pass `--force-refresh` to both; the parity harness does, and its report header
@@ -54,7 +54,7 @@ reference **installs one inside the request**. Observed in
 `parity/golden/search/d03.json`:
 
 ```
-[wigolo warmup] Installing browser engine (chromium)...
+[webferret warmup] Installing browser engine (chromium)...
 ```
 
 The call then exceeded a 120 s budget and had to be re-captured with a 240 s
@@ -146,9 +146,9 @@ detection is measured within one implementation, not across two.
 
 ---
 
-## D-6. The database file is `cache.db`, not `wigolo.db`
+## D-6. The database file is `cache.db`, not `cache.db`
 
-**Reference:** `<data dir>/wigolo.db`.
+**Reference:** `<data dir>/cache.db`.
 
 **Port:** `<data dir>/cache.db`.
 

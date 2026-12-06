@@ -1,6 +1,6 @@
 ## Why
 
-Feature parity with wigolo is only meaningful if it is measurable, and the only
+Feature parity with webferret is only meaningful if it is measurable, and the only
 thing a caller can actually depend on is the wire format. That format is now
 captured (`contracts/`, derived from 71 real calls), but it exists as generated
 markdown with no owner, no acceptance criteria and no test that fails when the

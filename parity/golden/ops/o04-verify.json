@@ -15,8 +15,7 @@
       ]
     },
     "captured_at": "2026-12-05T15:27:14.417Z",
-    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
-    "wigolo_version": "0.3.5",
+    "reference_version": "0.3.5",
     "duration_ms": 2341,
     "exit_code": 1,
     "timed_out": false,
@@ -31,7 +30,7 @@
       {
         "capability": "search",
         "status": "fail",
-        "detail": "search returned 0 results — check internet connectivity or WIGOLO_SEARCH env var"
+        "detail": "search returned 0 results — check internet connectivity or the configured search engines"
       },
       {
         "capability": "fetch",
@@ -51,7 +50,7 @@
       {
         "capability": "mcp-wiring",
         "status": "fail",
-        "detail": "MCP wiring missing for: Cursor (config file not found at /home/ubuntu/.cursor/mcp.json — re-run `wigolo init` to create it); VS Code (Copilot) (config file not found at /home/ubuntu/.config/Code/User/mcp.json — re-run `wigolo init` to create it); Zed (could not parse config file: Unexpected token '/', \"// Zed set\"... is not valid JSON — re-run `wigolo init`); Gemini CLI (wigolo entry missing at mcpServers.wigolo — re-run `wigolo init` to repair); Windsurf (config file not found at /home/ubuntu/.codeium/windsurf/mcp_config.json — re-run `wigolo init` to create it); Codex (OpenAI CLI) (wigolo entry missing at [mcp_servers.wigolo] — re-run `wigolo init` to repair); Antigravity (config file not found at /home/ubuntu/.gemini/config/mcp_config.json — re-run `wigolo init` to create it)"
+        "detail": "MCP wiring missing for: Cursor (config file not found at /home/ubuntu/.cursor/mcp.json — re-run `webferret init` to create it); VS Code (Copilot) (config file not found at /home/ubuntu/.config/Code/User/mcp.json — re-run `webferret init` to create it); Zed (could not parse config file: Unexpected token '/', \"// Zed set\"... is not valid JSON — re-run `webferret init`); Gemini CLI (webferret entry missing at mcpServers.webferret — re-run `webferret init` to repair); Windsurf (config file not found at /home/ubuntu/.codeium/windsurf/mcp_config.json — re-run `webferret init` to create it); Codex (OpenAI CLI) (webferret entry missing at [mcp_servers.webferret] — re-run `webferret init` to repair); Antigravity (config file not found at /home/ubuntu/.gemini/config/mcp_config.json — re-run `webferret init` to create it)"
       }
     ],
     "mcpWiringResults": [
@@ -60,56 +59,56 @@
         "agentName": "Cursor",
         "configPath": "/home/ubuntu/.cursor/mcp.json",
         "status": "fail",
-        "detail": "config file not found at /home/ubuntu/.cursor/mcp.json — re-run `wigolo init` to create it"
+        "detail": "config file not found at /home/ubuntu/.cursor/mcp.json — re-run `webferret init` to create it"
       },
       {
         "agentId": "vscode",
         "agentName": "VS Code (Copilot)",
         "configPath": "/home/ubuntu/.config/Code/User/mcp.json",
         "status": "fail",
-        "detail": "config file not found at /home/ubuntu/.config/Code/User/mcp.json — re-run `wigolo init` to create it"
+        "detail": "config file not found at /home/ubuntu/.config/Code/User/mcp.json — re-run `webferret init` to create it"
       },
       {
         "agentId": "zed",
         "agentName": "Zed",
         "configPath": "/home/ubuntu/.config/zed/settings.json",
         "status": "fail",
-        "detail": "could not parse config file: Unexpected token '/', \"// Zed set\"... is not valid JSON — re-run `wigolo init`"
+        "detail": "could not parse config file: Unexpected token '/', \"// Zed set\"... is not valid JSON — re-run `webferret init`"
       },
       {
         "agentId": "gemini-cli",
         "agentName": "Gemini CLI",
         "configPath": "/home/ubuntu/.gemini/settings.json",
         "status": "fail",
-        "detail": "wigolo entry missing at mcpServers.wigolo — re-run `wigolo init` to repair"
+        "detail": "webferret entry missing at mcpServers.webferret — re-run `webferret init` to repair"
       },
       {
         "agentId": "windsurf",
         "agentName": "Windsurf",
         "configPath": "/home/ubuntu/.codeium/windsurf/mcp_config.json",
         "status": "fail",
-        "detail": "config file not found at /home/ubuntu/.codeium/windsurf/mcp_config.json — re-run `wigolo init` to create it"
+        "detail": "config file not found at /home/ubuntu/.codeium/windsurf/mcp_config.json — re-run `webferret init` to create it"
       },
       {
         "agentId": "codex",
         "agentName": "Codex (OpenAI CLI)",
         "configPath": "/home/ubuntu/.codex/config.toml",
         "status": "fail",
-        "detail": "wigolo entry missing at [mcp_servers.wigolo] — re-run `wigolo init` to repair"
+        "detail": "webferret entry missing at [mcp_servers.webferret] — re-run `webferret init` to repair"
       },
       {
         "agentId": "opencode",
         "agentName": "OpenCode",
         "configPath": "/home/ubuntu/.config/opencode/opencode.json",
         "status": "pass",
-        "detail": "wigolo entry found"
+        "detail": "webferret entry found"
       },
       {
         "agentId": "antigravity",
         "agentName": "Antigravity",
         "configPath": "/home/ubuntu/.gemini/config/mcp_config.json",
         "status": "fail",
-        "detail": "config file not found at /home/ubuntu/.gemini/config/mcp_config.json — re-run `wigolo init` to create it"
+        "detail": "config file not found at /home/ubuntu/.gemini/config/mcp_config.json — re-run `webferret init` to create it"
       }
     ],
     "allPassed": false,

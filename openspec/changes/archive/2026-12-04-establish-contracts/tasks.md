@@ -103,14 +103,14 @@
 - [x] 5.2 Document the regeneration workflow in `README.md`: change fixtures or
   the derivation script, regenerate, commit both golden and contract together.
   Verify: the README section names both commands
-  (`node parity/capture.mjs`, `node parity/derive-contract.mjs`) and states that
-  `contracts/` is never hand-edited.
+  (`node parity/derive-contract.mjs`) and states that `contracts/` is never
+  hand-edited.
 
 ## 6. Cache schema declaration
 
 - [x] 6.1 Copy the reference migration SQL into
   `crates/ferret-core/migrations/` verbatim and add a digest check that fails if
-  a file differs from `~/workspace/wigolo/src/cache/migrations/`. Verify:
+  a file differs from the reference checkout's `src/cache/migrations/`. Verify:
   `cargo test -p ferret-core migrations_digest` passes, and mutating one byte in
   a copied file makes it fail.
 

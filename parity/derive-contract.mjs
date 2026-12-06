@@ -239,7 +239,7 @@ function assertCaptureComplete(tools) {
   if (missing.length > 0) {
     console.error(`refusing to derive a contract: ${missing.length} fixture(s) not captured`);
     for (const id of missing.slice(0, 20)) console.error(`  ${id}`);
-    console.error('capture them first: node parity/capture.mjs --tool <tool>');
+    console.error('regenerate the missing captures or update the fixture list before deriving');
     process.exit(1);
   }
 }
@@ -352,7 +352,7 @@ mkdirSync(OUT, { recursive: true });
 
 const jsonOut = {
   generated_at: CHECK ? 'normalised' : new Date().toISOString(),
-  source: `reference capture (${toolRuns.search[0]?.meta.wigolo_version ?? '?'})`,
+  source: `reference capture (${toolRuns.search[0]?.meta.reference_version ?? '?'})`,
   presence_model:
     'instance-based: presence = instances where the key exists / instances of the parent. ' +
     'A zero denominator yields 1.0 (always present).',
@@ -485,7 +485,7 @@ function degradationBanner() {
     '> This machine egresses from a datacenter IP, so DuckDuckGo serves a captcha (HTTP 202)',
     '> and several engines trip their breakers. The failure envelopes captured here are',
     '> real and worth matching, but the *healthy* SERP shape is under-represented.',
-    '> See README.md — the three parity layers — for what this does and does not block.',
+    '> See `openspec/config.yaml` for the parity layers and what this does and does not block.',
     '',
   ];
 }
@@ -494,7 +494,7 @@ const report = [
   '# Baseline capture report',
   '',
   `Generated: ${new Date().toISOString()}`,
-  `Reference: wigolo ${allRuns[0]?.meta.wigolo_version ?? '?'} (\`${allRuns[0]?.meta.wigolo_entry ?? 'n/a'}\`)`,
+  `Baseline capture: ${allRuns[0]?.meta.reference_version ?? '?'}`,
   '',
   ...degradationBanner(),
   '## Capture health',

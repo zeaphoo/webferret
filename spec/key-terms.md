@@ -43,8 +43,8 @@ The remainder is lowercased and split on everything that is not an ASCII letter,
 A piece is kept when it is longer than one byte and contains at least one ASCII letter. Hyphens
 survive because `sqlite-vec` and `en-US` are single terms to a search index; nothing else does.
 
-The stopword list is a curated 118-word English set. It is data, not logic — see
-`PROVENANCE.md` for why it is not swapped for another list.
+The stopword list is a curated 118-word English set. It is data, not logic, and is kept as a fixed
+table rather than swapped for another list.
 
 ## The expression
 

@@ -92,14 +92,14 @@ not add that path — it arrives with the clearance work — so the rule is simp
 
 ## D5 — the port caches on the CLI path where the reference does not
 
-The baseline capture found that `wigolo search` never opens the database in its
+The baseline capture found that `webferret search` never opens the database in its
 one-shot CLI, so its search cache is dead there and page bodies read during a search are
 never stored (`Database not initialized`). Divergence D-4 in
 `openspec/specs/core/parity/divergences.md` already records the decision: do not port
 the bug.
 
 Consequence, and it needs stating because it makes the two binaries differ in wall
-time: `ferret search` caches where `wigolo search` does not. The parity harness must
+time: `ferret search` caches where `webferret search` does not. The parity harness must
 therefore force both past their caches, which is why `--force-refresh` is part of this
 change rather than a later convenience.
 

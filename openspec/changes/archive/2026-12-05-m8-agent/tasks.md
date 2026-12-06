@@ -7,7 +7,7 @@
 - [x] 1.2 `capture.mjs` learns the tool, and learns **per-fixture environment pins** — see D4: the
       reference's default reranker is `onnx`, and the first capture batch silently included a 86 MB
       model download and its relevance filtering
-- [x] 1.3 Recaptured with `WIGOLO_RERANKER=none`, the only configuration this build represents
+- [x] 1.3 Recaptured with reranking disabled, the only configuration this build represents
 - [x] 1.4 Contract: tenth tool, 126 → **133 captures**
 - [x] 1.5 `a07-partial-fail` added specifically to capture `warning`, which no earlier fixture
       produced (a page budget of one plus a dead seed)

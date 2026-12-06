@@ -77,6 +77,6 @@ exchange and aborting the driver first leaves the command unanswered.
 | a page is closed after reading | no leaked pages in a reused session |
 | a redirecting page reports the final URL | read after navigation |
 
-**Not covered:** the live path. No capture runs a browser, and the download is unverified on this host
-(see `PROVENANCE.md`), so the properties above are the ones that can be read from the code and argued
-about; none of them is measured against a real Chromium here.
+**Not covered:** the live path. No capture runs a browser, and the download is unverified on this
+host, so the properties above are the ones that can be read from the code and argued about; none of
+them is measured against a real Chromium here.

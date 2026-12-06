@@ -117,4 +117,4 @@ one call site that could break it.
 | the resolved guard seen as covering redirects | named in the function's doc comment and in the proposal's not-covered list |
 | `verify` used as a CI gate on a machine with no network | `fail` on search is honest; `skipped` counts as pass so a browserless machine still verifies |
 | an added doctor check slipping in unrecorded | `ADDED_CHECKS` constant in `ops_parity.rs` |
-| the serve captures going stale before `m9a` | the reference is version pinned by `parity/wigolo-entry.txt`, and each capture records its version |
+| the serve captures going stale before `m9a` | the reference is version pinned by `parity/reference-entry.txt`, and each capture records its version |

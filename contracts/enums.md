@@ -10,7 +10,7 @@
 | fetch | `content_completeness.settled_by` | `budget`, `probe` | 4 |
 | search | `engine_telemetry[].outcome` | `ok`, `error` | 142 |
 | search | `engine_warnings[].code` | `error`, `timeout`, `off_query`, `http_429`, `http_400` | 78 |
-| fetch | `fetch_method` | `browser`, `http` | 24 |
+| fetch | `fetch_method` | `browser`, `http` | 23 |
 | watch | `jobs[].status` | `active`, `paused` | 8 |
 | extract | `mode` | `metadata`, `tables`, `selector` | 8 |
 | search | `query_understanding.intent` | `code`, `docs`, `general`, `images`, `news`, `papers` | 41 |

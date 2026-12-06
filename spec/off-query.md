@@ -128,6 +128,5 @@ enough to keep the set, because a set that is a fifth on-topic came from the rig
 
 - **The curated stopword list is expression, not idea.** The specific 183 entries are a chosen
   set, and this project has not found a permissively licensed substitute covering the same six
-  languages (see `PROVENANCE.md`). The logic below is specified here; the vocabulary is a data
-  table.
+  languages. The logic below is specified here; the vocabulary is a data table.
 - **Ranking quality.** This test decides whether a set survives, not where its members land.

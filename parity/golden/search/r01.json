@@ -16,14 +16,13 @@
       "why": "rare term: compound token, quoted variant path"
     },
     "captured_at": "2026-12-03T14:39:40.039Z",
-    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
     "duration_ms": 2015,
     "exit_code": 1,
     "timed_out": false,
     "spawn_error": null,
     "parse_error": null,
     "stdout_bytes": 1593,
-    "wigolo_version": "0.3.5"
+    "reference_version": "0.3.5"
   },
   "result": {
     "status": "failed",

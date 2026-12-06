@@ -1,10 +1,5 @@
-# Capture data directories — the reference's SQLite store plus the model weights it
-# downloads on first use (an 86 MB ONNX reranker, ~104 MB per directory). Goldens live in
-# parity/golden/ and are tracked; the stores they were captured against are not.
-parity/.wigolo-*/
-
-# Captured entrypoint path — machine-specific, re-derived on each run
-parity/wigolo-entry.txt
+# Optional, machine-specific path to the reference build used by the live parity harness
+parity/reference-entry.txt
 
 node_modules/
 target/

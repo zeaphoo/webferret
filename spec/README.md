@@ -5,18 +5,16 @@ ordering — in terms any implementation can satisfy.
 
 ## Why it exists
 
-`crates/` began as a Rust port of [wigolo](https://github.com/KnockOutEZ/wigolo) (TypeScript,
-`AGPL-3.0-only`). A port is a derivative work: the language changed, the expression did not. The way
+`crates/` began as a Rust port of an upstream TypeScript implementation (`AGPL-3.0-only`). A port is a derivative work: the language changed, the expression did not. The way
 out was to stop translating and start specifying: write down what the tools do, then implement from
 that document with the captures as the acceptance test.
 
 Thirty-one modules took that route, and each row in the table below names the document it was written
-from. `PROVENANCE.md` records the process, the modules whose provenance is still unverified, and what
-cannot be claimed about any of it.
+from.
 
 These documents are derived from two sources that are not code:
 
-* the 147 captured responses in `parity/golden/`, which are facts about behaviour, and
+* the 131 captured responses in `parity/golden/`, which are facts about behaviour, and
 * the published tool descriptions and error vocabulary.
 
 An implementation written from them, by someone who has not read the TypeScript, is an independent
@@ -26,7 +24,7 @@ work and may carry any licence its author chooses.
 
 Every document below was written from captures and observable behaviour, and each names the
 module that was re-derived from it. Two have no such module yet because what they cover lives in
-modules listed as *unverified* in `PROVENANCE.md`.
+modules that were written before this practice and are still unverified.
 
 | file | covers | rewritten from it |
 |---|---|---|

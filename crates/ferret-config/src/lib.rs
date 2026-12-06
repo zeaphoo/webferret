@@ -339,9 +339,9 @@ impl Config {
     /// Where the cache database lives.
     ///
     /// A method rather than a field, so a config file cannot put the database somewhere
-    /// the digest-checked schema is not. The reference keeps `<dataDir>/wigolo.db`; the
-    /// name differs because the directory may be shared with a reference install and
-    /// two writers on one SQLite file is not a feature.
+    /// the digest-checked schema is not. The file is `<dataDir>/cache.db`; the name is
+    /// this build's own because the directory may be shared with another implementation
+    /// and two writers on one SQLite file is not a feature.
     pub fn cache_path(&self) -> PathBuf {
         self.data_dir.join("cache.db")
     }

@@ -67,7 +67,7 @@ the message, and `stage` names the phase that failed.
 
 #### Scenario: Fetch fails over the CLI
 
-- **WHEN** `wigolo fetch <url> --json` cannot read a page
+- **WHEN** `webferret fetch <url> --json` cannot read a page
 - **THEN** the payload is the normal fetch shape with empty `title`, `markdown`,
   `links` and `images`
 - **AND** `error` holds a prose message such as `Upstream returned HTTP 404`

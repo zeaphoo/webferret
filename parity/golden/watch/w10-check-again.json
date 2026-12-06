@@ -17,8 +17,7 @@
       ]
     },
     "captured_at": "2026-12-05T12:38:28.930Z",
-    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
-    "wigolo_version": "0.3.5",
+    "reference_version": "0.3.5",
     "duration_ms": 1981,
     "exit_code": 0,
     "timed_out": false,

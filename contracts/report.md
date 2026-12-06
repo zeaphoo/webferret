@@ -1,20 +1,20 @@
 # Baseline capture report
 
-Generated: 2026-12-06T02:44:24.534Z
-Reference: wigolo 0.3.5 (`/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js`)
+Generated: 2026-12-06T07:07:31.284Z
+Baseline capture: 0.3.5
 
 > ⚠️ **Degraded capture.** 17/41 (41%) search runs returned zero results.
 > This machine egresses from a datacenter IP, so DuckDuckGo serves a captcha (HTTP 202)
 > and several engines trip their breakers. The failure envelopes captured here are
 > real and worth matching, but the *healthy* SERP shape is under-represented.
-> See README.md — the three parity layers — for what this does and does not block.
+> See `openspec/config.yaml` for the parity layers and what this does and does not block.
 
 ## Capture health
 
 | tool | runs | parsed | timed out | median ms | p90 ms |
 |---|---|---|---|---|---|
 | search | 41 | 41 | 0 | 11485 | 16368 |
-| fetch | 30 | 30 | 0 | 5250 | 17600 |
+| fetch | 28 | 28 | 0 | 5250 | 17600 |
 | extract | 8 | 8 | 0 | 1355 | 2286 |
 | crawl | 5 | 5 | 0 | 2752 | 4033 |
 | diff | 6 | 6 | 0 | 1199 | 2175 |
@@ -68,16 +68,16 @@ Reference: wigolo 0.3.5 (`/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/w
 
 | fetch_method | runs |
 |---|---|
-| `http` | 20 |
-| `(absent)` | 6 |
+| `http` | 19 |
+| `(absent)` | 5 |
 | `browser` | 4 |
 
 ## fetch: failures
 
 | error | runs |
 |---|---|
-| `The site's bot protection served a challenge page that could not be cleared aut…` | 2 |
 | `Upstream returned HTTP 404` | 1 |
+| `The site's bot protection served a challenge page that could not be cleared aut…` | 1 |
 | `Upstream returned HTTP 419: Sorry` | 1 |
 | `Connection reset (ECONNRESET)` | 1 |
 | `HTTP 429 from https://en.wikipedia.org/wiki/Reciprocal_rank_fusion` | 1 |
@@ -85,8 +85,8 @@ Reference: wigolo 0.3.5 (`/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/w
 ## Latency distribution (all runs)
 
 - min 1124ms
-- p50 2535ms
-- p90 16328ms
+- p50 2429ms
+- p90 14341ms
 - max 107428ms
 
 ## Findings

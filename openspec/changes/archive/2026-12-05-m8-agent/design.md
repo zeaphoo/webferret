@@ -54,7 +54,7 @@ The reference's default `reranker` is `onnx`, and the first capture batch ran wi
 an 86 MB model download inside the request, and a post-fetch relevance filter quietly removing
 sources. That is a configuration this build cannot represent.
 
-The fixtures now carry `env: { "WIGOLO_RERANKER": "none" }`, which `capture.mjs` merges into the
+The fixtures pin reranking off, which the capture harness merged into the
 spawn environment and records in each capture's `meta`. A fixture that depends on a reference feature
 this port lacks names the setting that turns it off, in the fixture, where it can be read — not in an
 operator's shell history.

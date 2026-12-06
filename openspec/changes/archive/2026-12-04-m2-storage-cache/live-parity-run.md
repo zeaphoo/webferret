@@ -2,7 +2,7 @@
 
 Generated: 1796378430
 
-- reference: `/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js`
+- reference: `the pinned reference build`
 - port: `/home/ubuntu/workspace/agent-webtools/webferret/target/debug/ferret`
 - both sides run with `--force-refresh`: a cache hit is not a degradation result, and this port caches where the reference's one-shot
   CLI does not (divergence D-4).

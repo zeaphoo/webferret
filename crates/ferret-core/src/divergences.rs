@@ -42,10 +42,10 @@ pub const DIVERGENCES: &[Divergence] = &[
     },
     Divergence {
         id: "D-6",
-        reason: "the cache database is `<data dir>/cache.db`, not the reference's `wigolo.db`: \
-                 naming a file after a different program inside this one's own data directory \
-                 would be the confusing choice. The schema is interchangeable and every \
-                 cross-implementation check copies the file; the path is not shared",
+        reason: "the cache database is `<data dir>/cache.db`: naming a file after a different \
+                 program inside this one's own data directory would be the confusing choice. \
+                 The schema is interchangeable and every cross-implementation check copies \
+                 the file; the path is this build's own",
     },
     Divergence {
         id: "D-7",

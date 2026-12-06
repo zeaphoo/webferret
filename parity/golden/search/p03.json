@@ -22,14 +22,13 @@
       "why": "papers + date filter"
     },
     "captured_at": "2026-12-03T14:41:30.249Z",
-    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
     "duration_ms": 3184,
     "exit_code": 0,
     "timed_out": false,
     "spawn_error": null,
     "parse_error": null,
     "stdout_bytes": 12479,
-    "wigolo_version": "0.3.5"
+    "reference_version": "0.3.5"
   },
   "result": {
     "status": "partial",

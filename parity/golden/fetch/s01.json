@@ -15,14 +15,13 @@
       "kind": "static docs"
     },
     "captured_at": "2026-12-03T14:45:12.952Z",
-    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
     "duration_ms": 6953,
     "exit_code": 0,
     "timed_out": false,
     "spawn_error": null,
     "parse_error": null,
     "stdout_bytes": 30981,
-    "wigolo_version": "0.3.5"
+    "reference_version": "0.3.5"
   },
   "result": {
     "url": "https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html",

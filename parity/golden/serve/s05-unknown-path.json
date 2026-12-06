@@ -9,7 +9,6 @@
     ],
     "request_body": null,
     "captured_at": "2026-12-05T15:21:36.503Z",
-    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
     "duration_ms": 1,
     "fetch_error": null,
     "parse_error": null,

@@ -58,9 +58,9 @@ fn run_live(args: &[String]) -> Result<()> {
                         .collect()
                 });
             }
-            "--wigolo" => {
+            "--reference" => {
                 i += 1;
-                opts.wigolo = args.get(i).map(PathBuf::from);
+                opts.reference = args.get(i).map(PathBuf::from);
             }
             "--ferret" => {
                 i += 1;
@@ -215,7 +215,7 @@ fn main() -> Result<()> {
         eprintln!("usage:");
         eprintln!("  parity check [--json] [--verbose] [--root <dir>]");
         eprintln!("  parity live  [--limit N] [--only id,id] [--repeat N] [--dry-run]");
-        eprintln!("               [--wigolo <dist/index.js>] [--ferret <bin>] [--out <file>]");
+        eprintln!("               [--reference <dist/index.js>] [--ferret <bin>] [--out <file>]");
         std::process::exit(2);
     }
     let json_out = args.iter().any(|a| a == "--json");

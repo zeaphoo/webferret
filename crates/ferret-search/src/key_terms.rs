@@ -30,7 +30,7 @@ const HEADING: &str = r"(?m)^#{1,3}\s+(.+)$";
 /// A bold phrase, markers included; they are trimmed off the match.
 const BOLD: &str = r"\*\*(.+?)\*\*";
 
-/// A curated English stopword set. Data, not logic: see `PROVENANCE.md`.
+/// A curated English stopword set. Data, not logic: it is kept as a fixed table.
 const STOPWORDS: &[&str] = &[
     "a",
     "an",

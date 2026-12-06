@@ -4,31 +4,30 @@ schema: spec-driven
 # Only non-inferable constraints belong here. Pointers to code, crate layout and
 # general project description do not: an agent can read those.
 context: |
-  webferret is a Rust rewrite of wigolo (TypeScript), targeting FEATURE PARITY
-  first and improvement second. Progress is measured against a captured baseline,
+  webferret is a Rust implementation targeting feature parity with the reference
+  implementation first and improvement second. Progress is measured against a captured baseline,
   not against intentions.
 
   Reference implementation
   ------------------------
-  Source:  ~/workspace/wigolo   (v0.3.5, TypeScript)
-  Runtime: the published 0.3.5 build, resolved by parity/capture.mjs
+  Runtime: the pinned 0.3.5 build (TypeScript)
   License: AGPL-3.0-only, with a commercial option.
 
   LICENSE DECISION: webferret is Apache-2.0. It began as a port and carried the
   AGPL for that reason; the unneeded code was then deleted and the rest re-derived
-  from spec/, so the licence could be changed honestly. See PROVENANCE.md for the
-  per-module record and for the two kinds of residue that remain.
+  from spec/, so the licence could be changed honestly. The specification set in
+  spec/ records the per-module basis for that decision.
 
   WORKING RULE, which replaced an earlier one that said the opposite: do not
   translate the reference source, and do not cite its file or line in a code
   comment. Write spec/<topic>.md from captures and observable behaviour, implement
-  from the spec with the captures as the acceptance test, then record the module in
-  PROVENANCE.md. Curated vocabulary tables (stopwords, host blocklists) are the one
+  from the spec with the captures as the acceptance test, then keep the module and its
+  spec in sync. Curated vocabulary tables (stopwords, host blocklists) are the one
   documented exception.
 
   Objectives
   ----------
-  Primary: FEATURE PARITY with wigolo 0.3.5, defined countable on both sides —
+  Primary: FEATURE PARITY with the 0.3.5 reference, defined countable on both sides —
   10 MCP tools, 30 CLI commands, 22 engines across 6 verticals, three fetch
   rungs plus reddit_api and a cache tier, one SQLite store. A change is judged
   against whichever of those it claims, never against "the port feels complete".

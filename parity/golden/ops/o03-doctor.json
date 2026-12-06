@@ -15,8 +15,7 @@
       ]
     },
     "captured_at": "2026-12-05T15:25:56.400Z",
-    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
-    "wigolo_version": "0.3.5",
+    "reference_version": "0.3.5",
     "duration_ms": 2836,
     "exit_code": 0,
     "timed_out": false,
@@ -59,11 +58,11 @@
         "name": "data-dir",
         "status": "ok",
         "fixable": false,
-        "detail": "writable (/home/ubuntu/workspace/agent-webtools/webferret/parity/.wigolo-baseline)"
+        "detail": "writable (/home/ubuntu/workspace/agent-webtools/webferret/parity/.reference-baseline)"
       }
     ],
     "fixes": []
   },
   "raw_stdout": null,
-  "stderr_tail": "  mojeek          general    ok — note: may intermittently 403 (IP reputation / rate-limit); rotates its browser fingerprint on a blocked retry and degrades gracefully behind its breaker\n  wikipedia       general    ok\n  brave-image     images     disabled (set BRAVE_API_KEY to enable this engine)\n  ddg-image       images     ok\n  bing_news       news       ok\n  duckduckgo      news       ok\n  hn-algolia      news       ok\n  lobsters        news       ok\n  mojeek          news       ok — note: may intermittently 403 (IP reputation / rate-limit); rotates its browser fingerprint on a blocked retry and degrades gracefully behind its breaker\n  arxiv           papers     ok\n  dblp            papers     ok\n  openalex        papers     ok\n  openreview      papers     ok\n  semantic-scholar papers     ok\n\n[wigolo doctor] Core embeddings:\n  provider:      installed (fastembed BGE-small-en-v1.5)\n\n[wigolo doctor] Core sqlite-vec:\n  extension:     loaded (vec_version v0.1.9)\n\n[wigolo doctor] Local cache:\n  urls:          73\n  size:          18.70 MB\n  oldest:        2026-12-03 14:40:04\n  newest:        2026-12-05 14:36:13\n\n[wigolo doctor] Background embedding queue:\n  pending:       0 (idle)\n\n[wigolo doctor] RSS feeds:\n  feeds:         none configured (set WIGOLO_RSS_FEEDS to opt in)\n\n[wigolo doctor] Telemetry: opt-in disabled (WIGOLO_TELEMETRY=1 to opt in)\n\n[wigolo doctor] TUI env:\n  WIGOLO_TUI_REDUCED_MOTION: (unset) — animations enabled (set to 1 to disable spinners/gradient/transitions in the settings TUI)\n\n[wigolo doctor] Overall: OK\n"
+  "stderr_tail": "  mojeek          general    ok — note: may intermittently 403 (IP reputation / rate-limit); rotates its browser fingerprint on a blocked retry and degrades gracefully behind its breaker\n  wikipedia       general    ok\n  brave-image     images     disabled (set BRAVE_API_KEY to enable this engine)\n  ddg-image       images     ok\n  bing_news       news       ok\n  duckduckgo      news       ok\n  hn-algolia      news       ok\n  lobsters        news       ok\n  mojeek          news       ok — note: may intermittently 403 (IP reputation / rate-limit); rotates its browser fingerprint on a blocked retry and degrades gracefully behind its breaker\n  arxiv           papers     ok\n  dblp            papers     ok\n  openalex        papers     ok\n  openreview      papers     ok\n  semantic-scholar papers     ok\n\n[webferret doctor] Core embeddings:\n  provider:      installed (fastembed BGE-small-en-v1.5)\n\n[webferret doctor] Core sqlite-vec:\n  extension:     loaded (vec_version v0.1.9)\n\n[webferret doctor] Local cache:\n  urls:          73\n  size:          18.70 MB\n  oldest:        2026-12-03 14:40:04\n  newest:        2026-12-05 14:36:13\n\n[webferret doctor] Background embedding queue:\n  pending:       0 (idle)\n\n[webferret doctor] RSS feeds:\n  feeds:         none configured\n\n[webferret doctor] Telemetry: opt-in disabled\n\n[webferret doctor] TUI env:\n  reduced motion: (unset) — animations enabled (set to 1 to disable spinners/gradient/transitions in the settings TUI)\n\n[webferret doctor] Overall: OK\n"
 }

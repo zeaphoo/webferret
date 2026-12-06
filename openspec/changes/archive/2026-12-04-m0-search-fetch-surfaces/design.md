@@ -128,7 +128,7 @@ observed by both.
 ### D9. Config is env-then-file, with `FERRET_` prefix
 
 Same precedence the reference uses (`env > file > default`), different prefix, so
-the two binaries can share a machine without fighting over `WIGOLO_*`. The one
+the two binaries can share a machine without fighting over `FERRET_*`. The one
 exception is the data directory: it is read from `FERRET_DATA_DIR` and defaults to
 `~/.ferret`, deliberately not sharing the reference's directory because the cache
 semantics are not implemented yet and a shared directory would be a lie.

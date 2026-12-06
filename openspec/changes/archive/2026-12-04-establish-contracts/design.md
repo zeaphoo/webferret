@@ -135,7 +135,7 @@ formatting, or every integer-valued float would be a false failure.
 ### D7. The cache schema is copied, not designed
 
 Table and column names come from `src/cache/migrations/` verbatim; the file is
-`wigolo.db`. The Rust side accesses it through a single-threaded actor
+`cache.db`. The Rust side accesses it through a single-threaded actor
 (`mpsc` + `oneshot` reply) rather than `spawn_blocking` per query, because
 `rusqlite` is synchronous and per-query blocking-pool dispatch adds jitter with
 no benefit at this concurrency.
@@ -215,7 +215,7 @@ that silently disagrees with the code is worse than no plan.
 
 The plan proposed a `CliFailure<T>` newtype that flattened the payload and added
 a prose `error`. Implementing it revealed there is nothing to wrap: the CLI has no
-envelope, so a failed `wigolo fetch` simply **is** a `FetchOutput` with `error`
+envelope, so a failed `webferret fetch` simply **is** a `FetchOutput` with `error`
 populated and an empty body. A newtype would have invented a distinction the wire
 does not carry, and would have collided with `FetchOutput`'s own `http_status`
 when flattened.

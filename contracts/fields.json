@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-06T02:44:24.531Z",
+  "generated_at": "2026-12-06T07:07:31.280Z",
   "source": "reference capture (0.3.5)",
   "presence_model": "instance-based: presence = instances where the key exists / instances of the parent. A zero denominator yields 1.0 (always present).",
   "tools": {
@@ -8,8 +8,8 @@
       "parsed": 41
     },
     "fetch": {
-      "runs": 30,
-      "parsed": 30
+      "runs": 28,
+      "parsed": 28
     },
     "extract": {
       "runs": 8,
@@ -230,7 +230,7 @@
         ]
       },
       "presence": {
-        "fetch": 0.06666666666666667
+        "fetch": 0.03571428571428571
       },
       "samples_by_tool": {
         "fetch": [
@@ -658,7 +658,7 @@
         ]
       },
       "presence": {
-        "fetch": 0.26666666666666666
+        "fetch": 0.2857142857142857
       },
       "samples_by_tool": {
         "fetch": []
@@ -748,7 +748,7 @@
         ]
       },
       "presence": {
-        "fetch": 0.8
+        "fetch": 0.8214285714285714
       },
       "samples_by_tool": {
         "fetch": [
@@ -1593,7 +1593,7 @@
         ]
       },
       "presence": {
-        "fetch": 0.2,
+        "fetch": 0.17857142857142858,
         "extract": 0.25,
         "cache": 0.1,
         "watch": 0.38461538461538464
@@ -1647,7 +1647,7 @@
       },
       "presence": {
         "search": 0.0975609756097561,
-        "fetch": 0.7333333333333333,
+        "fetch": 0.75,
         "find-similar": 0.8333333333333334
       },
       "samples_by_tool": {
@@ -1836,8 +1836,8 @@
         "fetch": [
           "null",
           "Build without boundaries",
-          "wigolo — Python client",
-          "Changelog"
+          "Changelog",
+          "Pitfall"
         ],
         "find-similar": [
           "null",
@@ -2084,7 +2084,7 @@
         ]
       },
       "presence": {
-        "fetch": 0.03333333333333333
+        "fetch": 0.03571428571428571
       },
       "samples_by_tool": {
         "fetch": [
@@ -2106,7 +2106,7 @@
         ]
       },
       "presence": {
-        "fetch": 0.8
+        "fetch": 0.8214285714285714
       },
       "samples_by_tool": {
         "fetch": [
@@ -2158,7 +2158,7 @@
         ]
       },
       "presence": {
-        "fetch": 0.9333333333333333
+        "fetch": 0.9285714285714286
       },
       "samples_by_tool": {
         "fetch": [
@@ -2852,7 +2852,7 @@
         ]
       },
       "presence": {
-        "fetch": 0.1
+        "fetch": 0.10714285714285714
       },
       "samples_by_tool": {
         "fetch": [
@@ -2878,21 +2878,21 @@
         ]
       },
       "presence": {
-        "fetch": 0.26666666666666666
+        "fetch": 0.25
       },
       "samples_by_tool": {
         "fetch": [
           "https://www.cloudflare.com/",
-          "https://pypi.org/project/wigolo/",
           "https://github.com/rust-lang/rust/issues/123456",
-          "https://react.dev/learn/synchronizing-with-effects"
+          "https://react.dev/learn/synchronizing-with-effects",
+          "https://nextjs.org/docs/app/getting-started/layouts-and-pages"
         ]
       },
       "samples": [
         "https://www.cloudflare.com/",
-        "https://pypi.org/project/wigolo/",
         "https://github.com/rust-lang/rust/issues/123456",
-        "https://react.dev/learn/synchronizing-with-effects"
+        "https://react.dev/learn/synchronizing-with-effects",
+        "https://nextjs.org/docs/app/getting-started/layouts-and-pages"
       ]
     },
     {
@@ -2906,18 +2906,16 @@
         ]
       },
       "presence": {
-        "fetch": 0.13333333333333333
+        "fetch": 0.10714285714285714
       },
       "samples_by_tool": {
         "fetch": [
-          "2026-11-30T16:37:03+0000",
           "2024-04-04T14:41:05Z",
           "2026-08-25",
           "2026-11-19T14:06:20.852311"
         ]
       },
       "samples": [
-        "2026-11-30T16:37:03+0000",
         "2024-04-04T14:41:05Z",
         "2026-08-25",
         "2026-11-19T14:06:20.852311"
@@ -2934,21 +2932,21 @@
         ]
       },
       "presence": {
-        "fetch": 0.43333333333333335
+        "fetch": 0.42857142857142855
       },
       "samples_by_tool": {
         "fetch": [
           "Welcome to Cloudflare - Powering the next generation of applications",
-          "Thin Python client for the wigolo local-first web intelligence REST API",
           "A runtime for writing reliable asynchronous applications with Rust. Provides I/O, network…",
-          "code: trait Project { const SELF: Self; } fn take1( _: Project< SELF = { j2.join().unwrap…"
+          "code: trait Project { const SELF: Self; } fn take1( _: Project< SELF = { j2.join().unwrap…",
+          "The library for web and native user interfaces"
         ]
       },
       "samples": [
         "Welcome to Cloudflare - Powering the next generation of applications",
-        "Thin Python client for the wigolo local-first web intelligence REST API",
         "A runtime for writing reliable asynchronous applications with Rust. Provides I/O, network…",
-        "code: trait Project { const SELF: Self; } fn take1( _: Project< SELF = { j2.join().unwrap…"
+        "code: trait Project { const SELF: Self; } fn take1( _: Project< SELF = { j2.join().unwrap…",
+        "The library for web and native user interfaces"
       ]
     },
     {
@@ -2962,7 +2960,7 @@
         ]
       },
       "presence": {
-        "fetch": 0.43333333333333335
+        "fetch": 0.42857142857142855
       },
       "samples_by_tool": {
         "fetch": [
@@ -2988,21 +2986,21 @@
         ]
       },
       "presence": {
-        "fetch": 0.4
+        "fetch": 0.39285714285714285
       },
       "samples_by_tool": {
         "fetch": [
           "https://www.cloudflare.com/preview.png",
-          "https://pypi.org/static/images/og-card.00947198.webp",
           "https://opengraph.githubassets.com/14679c8d5575390923a53af7dc8023805d5326224e0c5c5a4ea868…",
-          "https://opengraph.githubassets.com/75cd9bfb38272e1f65bfefa5023981d25bb2f2ae9bff1d88269607…"
+          "https://opengraph.githubassets.com/75cd9bfb38272e1f65bfefa5023981d25bb2f2ae9bff1d88269607…",
+          "https://react.dev/images/og/learn-synchronizing-with-effects.png"
         ]
       },
       "samples": [
         "https://www.cloudflare.com/preview.png",
-        "https://pypi.org/static/images/og-card.00947198.webp",
         "https://opengraph.githubassets.com/14679c8d5575390923a53af7dc8023805d5326224e0c5c5a4ea868…",
-        "https://opengraph.githubassets.com/75cd9bfb38272e1f65bfefa5023981d25bb2f2ae9bff1d88269607…"
+        "https://opengraph.githubassets.com/75cd9bfb38272e1f65bfefa5023981d25bb2f2ae9bff1d88269607…",
+        "https://react.dev/images/og/learn-synchronizing-with-effects.png"
       ]
     },
     {
@@ -3016,7 +3014,7 @@
         ]
       },
       "presence": {
-        "fetch": 0.4
+        "fetch": 0.39285714285714285
       },
       "samples_by_tool": {
         "fetch": [
@@ -3044,21 +3042,21 @@
         ]
       },
       "presence": {
-        "fetch": 0.5666666666666667
+        "fetch": 0.5714285714285714
       },
       "samples_by_tool": {
         "fetch": [
           "Page Not Found",
           "Cloudflare: Build for the agent era",
           "Medium",
-          "wigolo · PyPI"
+          "GitHub - tokio-rs/tokio: A runtime for writing reliable asynchronous applications with Ru…"
         ]
       },
       "samples": [
         "Page Not Found",
         "Cloudflare: Build for the agent era",
         "Medium",
-        "wigolo · PyPI"
+        "GitHub - tokio-rs/tokio: A runtime for writing reliable asynchronous applications with Ru…"
       ]
     },
     {
@@ -3124,11 +3122,11 @@
       },
       "samples_by_tool": {
         "watch": [
-          "jobs run while `wigolo serve` (or an MCP session) is active"
+          "jobs run while `webferret serve` (or an MCP session) is active"
         ]
       },
       "samples": [
-        "jobs run while `wigolo serve` (or an MCP session) is active"
+        "jobs run while `webferret serve` (or an MCP session) is active"
       ]
     },
     {
@@ -3917,7 +3915,7 @@
       },
       "presence": {
         "search": 1,
-        "fetch": 0.8,
+        "fetch": 0.8214285714285714,
         "extract": 0.75,
         "crawl": 1,
         "find-similar": 1
@@ -4870,7 +4868,7 @@
         ]
       },
       "presence": {
-        "fetch": 0.06666666666666667
+        "fetch": 0.03571428571428571
       },
       "samples_by_tool": {
         "fetch": [
@@ -5382,7 +5380,7 @@
         "browser",
         "http"
       ],
-      "count": 24
+      "count": 23
     },
     {
       "tool": "watch",

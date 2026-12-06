@@ -113,21 +113,21 @@ top of this file.
 | `warning` | string | 39% | all engines failed or no results |
 ### fetch
 
-Captured runs: 30. Presence is measured against the
+Captured runs: 28. Presence is measured against the
 parent's instance count, not against the run count — see the model note at the
 top of this file.
 
 | path | type | presence | sample |
 |---|---|---|---|
 | `cached` | boolean | 100% | false |
-| `challenge_class` | string | 7% | behavioral |
-| `content_completeness` | object | 27% |  |
+| `challenge_class` | string | 4% | behavioral |
+| `content_completeness` | object | 29% |  |
 | `content_completeness.level` | string | 100% | partial |
 | `content_completeness.reason` | string | 100% | thin_content |
 | `content_completeness.settled_by` | string | 100% | budget |
-| `content_hash` | string | 80% | f61006e714f7b7254f8ba17cbcecabe3fdcfee081ce1d6651eac5eb6525eaed4 |
-| `error` | string | 20% | Upstream returned HTTP 404 |
-| `evidence` | array \| object | 73% |  |
+| `content_hash` | string | 82% | f61006e714f7b7254f8ba17cbcecabe3fdcfee081ce1d6651eac5eb6525eaed4 |
+| `error` | string | 18% | Upstream returned HTTP 404 |
+| `evidence` | array \| object | 75% |  |
 | `evidence[].citation_id` | string | 100% | c6e9d9abbec2 |
 | `evidence[].excerpt` | string | 100% | [Log in](https://www.reddit.com/login/) [File a ticket](https://support.reddithelp.com/hc… |
 | `evidence[].score` | number | 100% | -3.2461702823638916 |
@@ -137,23 +137,23 @@ top of this file.
 | `evidence[].source_span.start` | integer | 100% | 210 |
 | `evidence[].title` | string | 100% |  |
 | `evidence[].url` | string | 100% | https://www.reddit.com/r/rust/comments/1abcdef/test/ |
-| `fetch_failed` | string | 3% | blocked |
-| `fetch_method` | string | 80% | browser |
+| `fetch_failed` | string | 4% | blocked |
+| `fetch_method` | string | 82% | browser |
 | `http_status` | integer | 93% | 200 |
 | `images` | array \| string | 100% | https://images-na.ssl-images-amazon.com/images/G/01/error/en_US/title._TTD_.png |
 | `links` | array \| string | 100% | https://www.reddit.com/login/ |
 | `markdown` | string | 100% | You've been blocked by network security. To continue, log in to your Reddit account or us… |
 | `metadata` | object | 100% |  |
-| `metadata.author` | string | 10% | matthiaskrgr |
-| `metadata.canonical_url` | string | 27% | https://www.cloudflare.com/ |
-| `metadata.date` | string | 13% | 2026-11-30T16:37:03+0000 |
+| `metadata.author` | string | 11% | matthiaskrgr |
+| `metadata.canonical_url` | string | 25% | https://www.cloudflare.com/ |
+| `metadata.date` | string | 11% | 2024-04-04T14:41:05Z |
 | `metadata.description` | string | 43% | Welcome to Cloudflare - Powering the next generation of applications |
 | `metadata.language` | string | 43% | en |
-| `metadata.og_image` | string | 40% | https://www.cloudflare.com/preview.png |
-| `metadata.og_type` | string | 40% | website |
+| `metadata.og_image` | string | 39% | https://www.cloudflare.com/preview.png |
+| `metadata.og_type` | string | 39% | website |
 | `metadata.title` | string | 57% | Page Not Found |
-| `response_time_ms` | integer | 80% | 8683 |
-| `solve_method` | null | 7% | null |
+| `response_time_ms` | integer | 82% | 8683 |
+| `solve_method` | null | 4% | null |
 | `title` | string | 100% |  |
 | `url` | string | 100% | https://www.reddit.com/r/rust/comments/1abcdef/test/ |
 ### extract
@@ -323,4 +323,4 @@ top of this file.
 | `jobs[].staleness_seconds` | integer | 100% | -120 |
 | `jobs[].status` | string | 100% | active |
 | `jobs[].url` | string | 100% | https://example.com/watch-me |
-| `notice` | string | 38% | jobs run while `wigolo serve` (or an MCP session) is active |
+| `notice` | string | 38% | jobs run while `webferret serve` (or an MCP session) is active |

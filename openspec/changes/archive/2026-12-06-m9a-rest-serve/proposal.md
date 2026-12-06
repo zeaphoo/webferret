@@ -33,7 +33,7 @@ usual reason: the reference is version pinned, and a capture is cheaper than an 
   with a documented reason, printed at startup, because a route that answered a different protocol
   under the same name would be worse than an honest 404.
 - **The Firecrawl-compat shim** (`/compat/firecrawl/*`). The reference serves it only behind
-  `WIGOLO_FIRECRAWL_COMPAT=1` and 404s otherwise, which is exactly what this build always does.
+  Firecrawl compatibility enabled and 404s otherwise, which is exactly what this build always does.
 - **Graceful shutdown, request logging, TLS.** Ctrl-C stops the acceptor; a request in flight is
   dropped with the process. A daemon that terminates TLS belongs behind a proxy, and the reference
   says the same by not doing it either.

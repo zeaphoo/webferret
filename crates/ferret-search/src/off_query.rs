@@ -44,8 +44,8 @@ const NUMERONYM_MIN_GAP: usize = 5;
 
 /// Words that carry no evidence, in six languages, plus the parts every URL shares.
 ///
-/// This is a chosen set, not a derived one: see `spec/off-query.md` § Not covered and
-/// `PROVENANCE.md` for why no substitute list is used.
+/// This is a chosen set, not a derived one: see `spec/off-query.md` § Not covered for
+/// why no substitute list is used.
 const STOPWORDS: &[&str] = &[
     // en
     "the", "of", "and", "or", "to", "in", "on", "for", "is", "are", "was", "be", "a", "an", "how",

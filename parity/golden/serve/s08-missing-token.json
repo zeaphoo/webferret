@@ -7,7 +7,6 @@
     "request_headers": [],
     "request_body": null,
     "captured_at": "2026-12-05T15:21:36.510Z",
-    "wigolo_entry": "/home/ubuntu/.npm/_npx/6301df25ace19226/node_modules/wigolo/dist/index.js",
     "duration_ms": 3,
     "fetch_error": null,
     "parse_error": null,
@@ -21,7 +20,7 @@
     "ok": false,
     "error": "Missing or invalid bearer token",
     "error_reason": "unauthorized",
-    "hint": "Provide a valid \"Authorization: Bearer <token>\" header. The token is set via WIGOLO_API_TOKEN (or WIGOLO_API_TOKEN_FILE)."
+    "hint": "Provide a valid \"Authorization: Bearer <token>\" header. The token is set via FERRET_API_TOKEN (or FERRET_API_TOKEN_FILE)."
   },
-  "raw_body": "{\"ok\":false,\"error\":\"Missing or invalid bearer token\",\"error_reason\":\"unauthorized\",\"hint\":\"Provide a valid \\\"Authorization: Bearer <token>\\\" header. The token is set via WIGOLO_API_TOKEN (or WIGOLO_API_TOKEN_FILE).\"}"
+  "raw_body": "{\"ok\":false,\"error\":\"Missing or invalid bearer token\",\"error_reason\":\"unauthorized\",\"hint\":\"Provide a valid \\\"Authorization: Bearer <token>\\\" header. The token is set via FERRET_API_TOKEN (or FERRET_API_TOKEN_FILE).\"}"
 }

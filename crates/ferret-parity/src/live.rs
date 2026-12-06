@@ -70,7 +70,7 @@ pub struct LiveOptions {
     /// toss reported as a finding.
     pub repeat: usize,
     pub only: Option<BTreeSet<String>>,
-    pub wigolo: Option<PathBuf>,
+    pub reference: Option<PathBuf>,
     pub ferret: Option<PathBuf>,
     pub out: Option<PathBuf>,
     pub dry_run: bool,
@@ -275,7 +275,7 @@ impl Comparison {
 
 pub struct Summary {
     pub comparisons: Vec<Comparison>,
-    pub wigolo: String,
+    pub reference: String,
     pub ferret: String,
 }
 
@@ -299,7 +299,7 @@ impl Summary {
         ));
         md.push_str(&format!(
             "- reference: `{}`\n- port: `{}`\n",
-            self.wigolo, self.ferret
+            self.reference, self.ferret
         ));
         md.push_str(
             "- both sides run with `--force-refresh`: a cache hit is not a "
@@ -398,7 +398,7 @@ pub fn run(root: &Path, opts: &LiveOptions) -> Result<Summary> {
     )
     .context("parse queries.json")?;
 
-    let wigolo = resolve_wigolo(root, opts.wigolo.as_deref())?;
+    let reference = resolve_reference(root, opts.reference.as_deref())?;
     let ferret = resolve_ferret(root, opts.ferret.as_deref())?;
 
     // General-vertical, argument-free fast-tier fixtures only: verticals and domain
@@ -416,7 +416,7 @@ pub fn run(root: &Path, opts: &LiveOptions) -> Result<Summary> {
         println!(
             "would run {} fixtures through:\n  reference: {}\n  port     : {}",
             selected.len(),
-            wigolo.display(),
+            reference.display(),
             ferret.display()
         );
         for f in &selected {
@@ -424,7 +424,7 @@ pub fn run(root: &Path, opts: &LiveOptions) -> Result<Summary> {
         }
         return Ok(Summary {
             comparisons: Vec::new(),
-            wigolo: wigolo.display().to_string(),
+            reference: reference.display().to_string(),
             ferret: ferret.display().to_string(),
         });
     }
@@ -440,7 +440,7 @@ pub fn run(root: &Path, opts: &LiveOptions) -> Result<Summary> {
         for _ in 0..repeat {
             reference_runs.push(run_json(
                 Command::new("node")
-                    .arg(&wigolo)
+                    .arg(&reference)
                     // `--force-refresh` is required: without it the reference answers
                     // from the cache the baseline capture populated, returning an
                     // empty `engine_telemetry` because nothing was dispatched — which
@@ -493,7 +493,7 @@ pub fn run(root: &Path, opts: &LiveOptions) -> Result<Summary> {
 
     let summary = Summary {
         comparisons,
-        wigolo: wigolo.display().to_string(),
+        reference: reference.display().to_string(),
         ferret: ferret.display().to_string(),
     };
 
@@ -556,11 +556,11 @@ fn tracing_note(msg: &str) {
     eprintln!("note: {msg}");
 }
 
-fn resolve_wigolo(root: &Path, explicit: Option<&Path>) -> Result<PathBuf> {
+fn resolve_reference(root: &Path, explicit: Option<&Path>) -> Result<PathBuf> {
     if let Some(p) = explicit {
         return Ok(p.to_path_buf());
     }
-    let cached = root.join("parity/wigolo-entry.txt");
+    let cached = root.join("parity/reference-entry.txt");
     if let Ok(text) = std::fs::read_to_string(&cached) {
         let path = PathBuf::from(text.trim());
         if path.is_file() {
@@ -568,8 +568,8 @@ fn resolve_wigolo(root: &Path, explicit: Option<&Path>) -> Result<PathBuf> {
         }
     }
     bail!(
-        "no reference build found. Run `node parity/capture.mjs --dry-run` once to \
-         discover it, or pass --wigolo <dist/index.js>"
+        "no reference build found. Pass --reference <dist/index.js> or write its path to \
+         parity/reference-entry.txt"
     )
 }
 

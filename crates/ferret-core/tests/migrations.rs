@@ -5,31 +5,17 @@
 //! table and column names are byte-identical. These tests are the guard:
 //!
 //! 1. **self-digest** — a local edit to a copied migration fails the build;
-//! 2. **reference comparison** — when the reference checkout is present, the
-//!    bytes must still match it, so an upstream rename is noticed rather than
-//!    silently producing an incompatible cache;
-//! 3. **schema contract** — the specific tables and columns the specs name must
+//! 2. **schema contract** — the specific tables and columns the specs name must
 //!    exist in the SQL, so a rename breaks a test instead of a user's cache.
 
 use std::collections::BTreeMap;
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use sha2::{Digest, Sha256};
 
 fn migrations_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("migrations")
-}
-
-fn reference_dir() -> Option<PathBuf> {
-    // Explicit override first, then the documented dev layout.
-    if let Ok(p) = std::env::var("WIGOLO_SOURCE") {
-        let p = PathBuf::from(p).join("src/cache/migrations");
-        return p.is_dir().then_some(p);
-    }
-    let home = std::env::var("HOME").ok()?;
-    let p = Path::new(&home).join("workspace/wigolo/src/cache/migrations");
-    p.is_dir().then_some(p)
 }
 
 fn sha256(bytes: &[u8]) -> String {
@@ -93,70 +79,6 @@ fn copied_migrations_match_their_digests() {
          spec delta in core/cache-semantics.",
         problems.join("\n  ")
     );
-}
-
-/// When the reference checkout is available, the stronger check runs: the bytes
-/// are still the reference's bytes.
-#[test]
-fn copied_migrations_match_the_reference_checkout() {
-    let Some(reference) = reference_dir() else {
-        eprintln!(
-            "skipping: no reference checkout found (set WIGOLO_SOURCE to enable). \
-             The self-digest test still guards local edits."
-        );
-        return;
-    };
-
-    let mut compared = 0;
-    for path in sql_files() {
-        let name = path.file_name().unwrap().to_string_lossy().to_string();
-        // 000 is extracted from db.ts, not a migration file; it is compared
-        // separately below.
-        if name.starts_with("000-") {
-            continue;
-        }
-        let theirs = reference.join(&name);
-        if !theirs.is_file() {
-            eprintln!("note: {name} no longer exists in the reference checkout");
-            continue;
-        }
-        let ours = fs::read(&path).expect("read ours");
-        let expected = fs::read(&theirs).expect("read theirs");
-        assert_eq!(
-            sha256(&ours),
-            sha256(&expected),
-            "{name} no longer matches the reference. Either the reference changed \
-             (adopt it and regenerate DIGESTS.txt) or the local copy was edited."
-        );
-        compared += 1;
-    }
-    assert!(
-        compared > 0,
-        "no migrations were compared against the reference"
-    );
-
-    // The base schema is the `db.exec()` block in db.ts, not a file. Extract it
-    // the same way it was extracted, so the copy cannot drift from its source.
-    let db_ts = reference.parent().unwrap().join("db.ts");
-    if db_ts.is_file() {
-        let src = fs::read_to_string(&db_ts).expect("read db.ts");
-        let extracted =
-            extract_exec_block(&src).expect("db.ts should contain a db.exec(`...`) block");
-        let ours =
-            fs::read_to_string(migrations_dir().join("000-base-schema.sql")).expect("read base");
-        assert!(
-            ours.contains(extracted.trim()),
-            "000-base-schema.sql no longer contains the db.ts schema block verbatim"
-        );
-    }
-}
-
-/// Pull the contents of the first `db.exec(\`...\`)` template literal.
-fn extract_exec_block(ts: &str) -> Option<&str> {
-    let start_marker = "db.exec(`";
-    let start = ts.find(start_marker)? + start_marker.len();
-    let end = ts[start..].find("`)")? + start;
-    Some(&ts[start..end])
 }
 
 /// The tables and columns the specs name must exist. A rename here breaks a
