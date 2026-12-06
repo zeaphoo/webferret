@@ -44,6 +44,7 @@ TypeScript **not** open, and the structure and naming chosen for this codebase.
 | `ferret-fetch/src/browser/session.rs` | **rewritten** | `spec/browser-session.md`; properties argued from code, live path still unmeasured |
 | `ferret-fetch/src/cache_tool.rs` | **rewritten** | `spec/cache-tool.md`; 10 cache captures still compared |
 | `ferret-search/src/engines/bing_news.rs` | **rewritten** | `spec/bing-news.md`; the vertical's query shape is unchanged |
+| `ferret-ops/src/doctor.rs` | **rewritten** | `spec/doctor.md`; `o03` still compared |
 | everything else under `crates/` | port | 31 files still carry a header naming an upstream file |
 
 Current counts, from a script over non-test source lines:
@@ -85,6 +86,8 @@ worth actively removing.
 | A stored value interpreted by falling back to a "sane" default | **fixed.** An unreadable `watch_jobs.status` reported as `active`, which schedules checks against a job nobody understands; it now reports `errored` and stops. |
 | An empty `find-similar` answer called its absent top result a "weak match" | **fixed.** `results.first()` unwrapped to `true`, so a request that found nothing appended the weak-match advisory. Capture `f04` carries only the first notice. |
 | The thin-cache advisory counted returned results, not cache hits | **fixed.** The count is read from the cache leg, so `limit=2` over five hits no longer reports "Only 2 cache matches". |
+| `doctor` restated the adapter count as a literal `"22"` | **fixed.** The adapters are wired by the CLI, so the number was a hand-maintained fact this module cannot see. The check now describes the transport and claims no count. |
+| The `fixable` rule contradicted the capture | **fixed.** The doc said a `fixable: true` check must carry a command in `fixes`; the captured report has `browser: ok, fixable: true` with an empty `fixes`. The two are different facts — `fixable` is a property of the subsystem, `fixes` is what is wrong now — and the rule is now stated that way, with a test. |
 | A written news date was lost when the card had a word before it | **fixed.** `absolute_date` used `?` inside a loop over three-word windows, so "Published Jan 15, 2025" returned `None` from the whole function at the first window. A non-month window now only skips itself. |
 | A page opened by `fetch_html` was never closed | **fixed.** A session that outlives one page leaked a renderer per navigation. The page is closed after its content is read. |
 | `_status_of` existed only to keep an `EventResponseReceived` import alive | **removed.** A function whose sole purpose is to silence a warning about a value nothing reads is not a placeholder; it is noise with a comment on it. |

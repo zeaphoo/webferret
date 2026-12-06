@@ -806,9 +806,9 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
             } else {
                 for check in &report.checks {
                     let mark = match check.status {
-                        "ok" => "✓",
-                        "failed" => "✗",
-                        _ => "⊘",
+                        ferret_ops::doctor::Status::Ok => "✓",
+                        ferret_ops::doctor::Status::Failed => "✗",
+                        ferret_ops::doctor::Status::Skipped => "⊘",
                     };
                     eprintln!("{mark} {}: {}", check.name, check.detail);
                 }
