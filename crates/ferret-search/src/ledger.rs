@@ -1,14 +1,14 @@
 //! On-disk engine health, so a rest learned in one process holds in the next.
 //!
-//! One small JSON file per engine under `<data_dir>/engine-health/`, written by
-//! atomic rename so a reader never observes a half-written record. This change
-//! has no database on purpose: degradation parity needs the ledger to survive a
-//! process boundary exactly as much as the reference's does, and a file does that
-//! without pulling the cache's schema into a change that implements no caching.
+//! One small JSON file per engine under `<data_dir>/engine-health/`, written by write-then-rename so a
+//! reader never observes a half-written record. A file rather than a database: the ledger needs to
+//! survive a process boundary and nothing more, and pulling the cache's schema into a module that
+//! caches nothing would be a dependency bought for one table.
 //!
-//! A corrupt or unreadable record is ignored rather than fatal. An engine whose
-//! health cannot be read is an engine with no known failures, which is the safe
-//! direction: it gets tried, and a real failure re-records itself.
+//! A corrupt or unreadable record is a fresh record, logged at debug. An engine whose health cannot be
+//! read is an engine with no known failures, which is the safe direction: it gets tried, and a real
+//! failure re-records itself. Treating it as resting would let one corrupt file silence an engine
+//! indefinitely. `spec/ledger.md` is the written form.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -18,9 +18,11 @@ use serde::{Deserialize, Serialize};
 
 use crate::engine::FailureReason;
 
-/// Escalation: the nth consecutive failure rests the engine for `base * 2^(n-1)`,
-/// capped at one day, which is the reference's shape.
+/// A rest never exceeds this: a failure streak is a reason to stop asking for a while, not a reason
+/// to give up on an engine forever.
 const MAX_REST_MS: u64 = 24 * 60 * 60 * 1000;
+/// The exponent is capped so the multiplication cannot be asked for a value no number holds.
+const MAX_SHIFT: u32 = 20;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct EngineRecord {
@@ -100,11 +102,12 @@ impl Ledger {
     pub fn write(&self, record: &EngineRecord) -> std::io::Result<()> {
         std::fs::create_dir_all(&self.dir)?;
         let path = self.path_for(&record.engine);
-        // Write-then-rename: a concurrent reader sees either the old record or the
-        // new one, never a truncated one.
-        let tmp = path.with_extension(format!("json.tmp{}", std::process::id()));
-        std::fs::write(&tmp, serde_json::to_vec_pretty(record)?)?;
-        std::fs::rename(&tmp, &path)
+        // Write-then-rename: a concurrent reader sees either the old record or the new one, never a
+        // truncated one. The temporary name does not end in `.json`, which is what keeps it out of
+        // `snapshot` even if a rename never happens.
+        let temporary = path.with_extension(format!("json.tmp{}", std::process::id()));
+        std::fs::write(&temporary, serde_json::to_vec_pretty(record)?)?;
+        std::fs::rename(&temporary, &path)
     }
 
     /// Record a success: clear the rest and the failure streak.
@@ -138,9 +141,10 @@ impl Ledger {
         rec.reason = Some(reason.as_str().to_string());
         rec.consecutive_failures = rec.consecutive_failures.saturating_add(1);
 
+        let shift = rec.consecutive_failures.saturating_sub(1).min(MAX_SHIFT);
         let backoff = self
             .rest_base_ms
-            .saturating_mul(1u64 << (rec.consecutive_failures.saturating_sub(1)).min(20))
+            .saturating_mul(1u64 << shift)
             .min(MAX_REST_MS);
         let rest = retry_after_ms
             .map(|r| r.min(MAX_REST_MS))
@@ -160,10 +164,13 @@ impl Ledger {
         if !rec.is_resting(now) {
             return None;
         }
+        // A record whose reason is missing or unrecognised reports the generic failure: the engine is
+        // still resting, and inventing `challenge` for it would be a claim about a cause nobody
+        // recorded.
         let reason = rec
             .reason
             .as_deref()
-            .and_then(parse_reason)
+            .and_then(FailureReason::from_wire)
             .unwrap_or(FailureReason::Error);
         Some((reason, rec.remaining_ms(now)))
     }
@@ -189,16 +196,6 @@ impl Ledger {
             }
         }
         out
-    }
-}
-
-fn parse_reason(raw: &str) -> Option<FailureReason> {
-    match raw {
-        "challenge" => Some(FailureReason::Challenge),
-        "rate-limit" => Some(FailureReason::RateLimit),
-        "timeout" => Some(FailureReason::Timeout),
-        "error" => Some(FailureReason::Error),
-        _ => None,
     }
 }
 
@@ -313,6 +310,55 @@ mod tests {
         // And a subsequent failure rewrites it cleanly.
         ledger.record_failure("bing", FailureReason::Timeout, None);
         assert!(ledger.rest_status("bing").is_some());
+    }
+
+    #[test]
+    fn an_unrecognised_reason_is_a_generic_failure_not_an_invented_one() {
+        let dir = tempdir("reason");
+        let ledger = Ledger::new(&dir, 30_000);
+        std::fs::create_dir_all(dir.join("engine-health")).unwrap();
+        std::fs::write(
+            dir.join("engine-health/e.json"),
+            format!(
+                r#"{{"engine":"e","reason":"teapot","resting_until":{}}}"#,
+                now_ms() + 60_000
+            ),
+        )
+        .unwrap();
+        let (reason, _) = ledger.rest_status("e").expect("still resting");
+        assert_eq!(reason, FailureReason::Error);
+    }
+
+    #[test]
+    fn the_snapshot_skips_a_temporary_file() {
+        let dir = tempdir("snapshot");
+        let ledger = Ledger::new(&dir, 1_000);
+        ledger.record_failure("e", FailureReason::Timeout, None);
+        // A half-written record that was never renamed must not appear as an engine.
+        std::fs::write(
+            dir.join("engine-health").join("half.json.tmp999"),
+            br#"{"engine":"half"}"#,
+        )
+        .unwrap();
+        let snapshot = ledger.snapshot();
+        assert!(snapshot.contains_key("e"));
+        assert!(
+            !snapshot.contains_key("half"),
+            "a temporary file is not a record"
+        );
+    }
+
+    #[test]
+    fn the_reason_strings_round_trip_through_the_wire_names() {
+        for reason in [
+            FailureReason::Challenge,
+            FailureReason::RateLimit,
+            FailureReason::Timeout,
+            FailureReason::Error,
+        ] {
+            assert_eq!(FailureReason::from_wire(reason.as_str()), Some(reason));
+        }
+        assert_eq!(FailureReason::from_wire("teapot"), None);
     }
 
     #[test]

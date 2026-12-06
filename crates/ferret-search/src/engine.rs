@@ -138,6 +138,19 @@ impl FailureReason {
             FailureReason::Error => "error",
         }
     }
+
+    /// The inverse of [`Self::as_str`], beside it so the two cannot drift: a reverse table in another
+    /// module is a second list of the same names.
+    pub fn from_wire(raw: &str) -> Option<Self> {
+        [
+            FailureReason::Challenge,
+            FailureReason::RateLimit,
+            FailureReason::Timeout,
+            FailureReason::Error,
+        ]
+        .into_iter()
+        .find(|reason| reason.as_str() == raw)
+    }
 }
 
 /// Source-quality tier, consumed by fusion weighting.

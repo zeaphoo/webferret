@@ -49,6 +49,7 @@ TypeScript **not** open, and the structure and naming chosen for this codebase.
 | `ferret-serve/src/limits.rs` | **rewritten** | `spec/serve-limits.md`; the body cap now actually bounds the read |
 | `ferret-serve/src/auth.rs` | **rewritten** | `spec/serve-auth.md` |
 | `ferret-ops/src/agents.rs` | **rewritten** | `spec/agents.md`; the eight clients and their key paths are data |
+| `ferret-search/src/ledger.rs` | **rewritten** | `spec/ledger.md` |
 | everything else under `crates/` | port | 31 files still carry a header naming an upstream file |
 
 Current counts, from a script over non-test source lines:
@@ -90,6 +91,7 @@ worth actively removing.
 | A stored value interpreted by falling back to a "sane" default | **fixed.** An unreadable `watch_jobs.status` reported as `active`, which schedules checks against a job nobody understands; it now reports `errored` and stops. |
 | An empty `find-similar` answer called its absent top result a "weak match" | **fixed.** `results.first()` unwrapped to `true`, so a request that found nothing appended the weak-match advisory. Capture `f04` carries only the first notice. |
 | The thin-cache advisory counted returned results, not cache hits | **fixed.** The count is read from the cache leg, so `limit=2` over five hits no longer reports "Only 2 cache matches". |
+| The failure-reason parser was a reverse table in another module | **fixed.** `parse_reason` restated the four wire names that `FailureReason::as_str` produces. It is now `FailureReason::from_wire`, beside `as_str`, and a round-trip test walks every variant. |
 | The TOML probe converted the whole document to JSON to walk a path | **fixed.** Twenty-five lines of value converter existed because one helper only knew `serde_json::Value`; `toml::Value` navigates its own tables with the same `get`. The converter is gone, and with it a second parser dialect to keep right. |
 | The bearer scheme was matched case-sensitively | **fixed.** HTTP auth schemes are case-insensitive, so `Authorization: bearer x` was refused as unauthenticated — a client bug nobody can debug. The scheme is now compared case-insensitively and requires a separator (`Bearerx` is not a credential). |
 | `is_loopback_bind` parsed dotted-quads by hand | **fixed.** It accepted `127.0.0.999` and would have to grow with the address family. It now parses an `IpAddr` (bracket-tolerant) and asks it. |
