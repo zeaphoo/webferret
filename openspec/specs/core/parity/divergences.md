@@ -161,3 +161,23 @@ directory would be the confusing choice.
 identically by the other, ids included — but the two do not find each other's file without
 one `cp`. Every cross-implementation comparison in this project does that copy, and says so.
 "Interchangeable directory" therefore means *schema and content*, not *same path*.
+
+---
+
+## D-7. Extracted prose is not comparable, and the arrays are capped
+
+**Reference:** readability + its own markdown converter, no cap on `links` or `images`.
+
+**Port:** `dom_smoothie` + `htmd`, `links` capped at 200 and `images` at 100.
+
+**Why:** the readability stack is a dependency choice, not a behaviour to reproduce; two different
+extractors produce different markdown from the same page, and forcing them to agree would mean
+copying the reference's text. The caps are this port's own decision: a documentation index with 475
+links buries the body the caller asked for, and every consumer of the list is a crawler that is going
+to apply a budget anyway.
+
+**Consequence, stated because it is what the parity check does:** `linkedom`-shaped output is never
+compared by value across implementations. `images[]` is exempted in the shape check for this reason,
+and the markdown body is compared only for non-emptiness. Link and image *order* is still asserted
+against captures, because order is behaviour: a crawler that visits a sorted list visits a different
+site.

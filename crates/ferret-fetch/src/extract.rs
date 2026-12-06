@@ -1,25 +1,42 @@
-//! Extraction: one parse, three projections.
+//! Extraction: one HTML body, five outputs.
 //!
-//! A body is parsed once. Markdown, metadata and links are all read from that one
-//! DOM, because parsing three times triples the cost of the most expensive step in
-//! a fetch and lets the three outputs disagree about what the page said.
+//! A fetch produces a title, a markdown body, metadata, links and images from a single body, and they
+//! must agree about what the page said. `spec/extract.md` is the written form.
 //!
-//! Readability heuristics come from `dom_smoothie`; markdown rendering from `htmd`.
-//! Both differ from the reference's `defuddle` + `readability` stack, so the
-//! *structure* of the output is contract while the exact prose is not — `m1` owns
-//! measuring that gap against the captured fetch goldens.
+//! # How many parses, exactly
+//!
+//! Three, and this module used to open with the claim that it was one — a claim that reads well and
+//! was false:
+//!
+//! 1. the **document**, for the title, metadata, images, the shell marker and the fallback body;
+//! 2. inside the **readability pass**, which parses the body because that is its input;
+//! 3. the **extracted article**, because readability hands back HTML and the links a caller may
+//!    follow are the ones inside it.
+//!
+//! The third parse is load-bearing rather than redundant: the capture says the link list comes from
+//! the article, not the document (eleven links against twenty-seven, and a crawl that followed
+//! `/about` instead of the chapter's own "previous" link).
+//!
+//! Readability comes from `dom_smoothie` and markdown rendering from `htmd`. Neither is the
+//! reference's stack, so the *structure* of the output is contract and the prose is not — divergence
+//! `D-7` in the parity register.
 
-use std::collections::BTreeSet;
+use std::collections::HashSet;
+use std::sync::OnceLock;
 
-use ferret_core::fetch::PageMetadata;
+use ferret_core::types::fetch::PageMetadata;
 use scraper::{Html, Selector};
 use sha2::{Digest, Sha256};
 
-/// Caps on auxiliary output. A documentation page can carry thousands of links;
-/// returning all of them buries the body that was actually asked for.
+/// Caps on auxiliary output. A documentation page can carry thousands of links; returning all of
+/// them buries the body that was actually asked for.
 pub const MAX_LINKS: usize = 200;
 pub const MAX_IMAGES: usize = 100;
 
+/// Below this many characters of prose, a page with a mount point is a shell.
+const THIN_PROSE_CHARS: usize = 200;
+
+/// Everything one body produced.
 #[derive(Debug, Clone, Default)]
 pub struct Extracted {
     pub title: String,
@@ -33,87 +50,172 @@ pub struct Extracted {
     pub text_length: usize,
     /// True when the page looks like an unrendered app shell.
     ///
-    /// Decided from the DOM, not from the markdown: a link directory is also
-    /// mostly link markup, but it has no app mount point. The two signals together
-    /// are what separate "needs a browser" from "is a list of links".
+    /// Both halves are needed: a link directory is also mostly link markup but has no mount point,
+    /// and a marketing page has many scripts but nothing to mount into.
     pub is_thin: bool,
+}
+
+/// The `<meta>` keys this module reads. A closed set, so the selectors are built once and a typo in
+/// an attribute name is a compile error rather than a field that silently never appears.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Meta {
+    OgTitle,
+    Description,
+    OgDescription,
+    Author,
+    ArticleAuthor,
+    ArticlePublished,
+    Date,
+    DatePublished,
+    ContentLanguage,
+    OgImage,
+    OgType,
+}
+
+impl Meta {
+    const ALL: [Meta; 11] = [
+        Meta::OgTitle,
+        Meta::Description,
+        Meta::OgDescription,
+        Meta::Author,
+        Meta::ArticleAuthor,
+        Meta::ArticlePublished,
+        Meta::Date,
+        Meta::DatePublished,
+        Meta::ContentLanguage,
+        Meta::OgImage,
+        Meta::OgType,
+    ];
+
+    /// The attribute and value the element is matched on.
+    fn key(self) -> (&'static str, &'static str) {
+        match self {
+            Meta::OgTitle => ("property", "og:title"),
+            Meta::Description => ("name", "description"),
+            Meta::OgDescription => ("property", "og:description"),
+            Meta::Author => ("name", "author"),
+            Meta::ArticleAuthor => ("property", "article:author"),
+            Meta::ArticlePublished => ("property", "article:published_time"),
+            Meta::Date => ("name", "date"),
+            Meta::DatePublished => ("itemprop", "datePublished"),
+            Meta::ContentLanguage => ("http-equiv", "content-language"),
+            Meta::OgImage => ("property", "og:image"),
+            Meta::OgType => ("property", "og:type"),
+        }
+    }
+}
+
+/// The selectors that do not depend on their input, compiled once.
+struct Selectors {
+    body: Selector,
+    html: Selector,
+    title: Selector,
+    h1: Selector,
+    links: Selector,
+    images: Selector,
+    canonical: Selector,
+    /// Framework mount points, by id and by attribute.
+    mount_points: Vec<Selector>,
+    meta: Vec<Selector>,
+}
+
+fn selectors() -> &'static Selectors {
+    static SELECTORS: OnceLock<Selectors> = OnceLock::new();
+    SELECTORS.get_or_init(|| Selectors {
+        body: parse_selector("body"),
+        html: parse_selector("html"),
+        title: parse_selector("title"),
+        h1: parse_selector("h1"),
+        links: parse_selector("a[href]"),
+        images: parse_selector("img[src]"),
+        canonical: parse_selector("link[rel='canonical']"),
+        mount_points: [
+            "#root",
+            "#app",
+            "#__next",
+            "#svelte",
+            "[data-reactroot]",
+            "[ng-version]",
+            "[data-server-rendered]",
+        ]
+        .into_iter()
+        .map(parse_selector)
+        .collect(),
+        meta: Meta::ALL
+            .iter()
+            .map(|meta| {
+                let (attribute, value) = meta.key();
+                parse_selector(&format!("meta[{attribute}='{value}']"))
+            })
+            .collect(),
+    })
+}
+
+fn parse_selector(source: &str) -> Selector {
+    Selector::parse(source).unwrap_or_else(|_| panic!("selector {source:?} does not parse"))
 }
 
 /// Extract everything from one HTML body.
 ///
-/// `base_url` is used to make relative links absolute; a link the caller cannot
-/// follow is not a link.
+/// `base_url` makes relative references absolute: a link the caller cannot follow is not a link.
 pub fn extract(html: &str, base_url: &str) -> Extracted {
     let doc = Html::parse_document(html);
 
+    // The title is computed once and reused in the metadata, which used to compute it a second time.
     let title = extract_title(&doc);
-    let metadata = extract_metadata(&doc, base_url);
+    let metadata = extract_metadata(&doc, base_url, title.clone());
 
-    // Readability narrows to the article, falling back to the body when it cannot
-    // find one. A page whose readability pass fails still has prose somewhere, and
-    // an empty markdown for a readable page would be a worse answer than a noisy one.
     let article_html = readability_content(html, base_url);
     let markdown = render_markdown(&article_html)
-        // Fall back to the body, never the whole document: rendering the document
-        // makes `<title>` the entire body of a shell page, which then reads as
-        // "some content" and hides the fact that nothing rendered.
+        // The fallback is the body, never the document: rendering the document makes `<title>` the
+        // whole body of a shell page, which then reads as "some content" and hides that nothing
+        // rendered.
         .or_else(|| render_markdown(&body_inner_html(&doc)))
         .unwrap_or_default();
-    let text_length = markdown.split_whitespace().map(str::len).sum::<usize>();
-    let is_thin = text_length < 200 && has_app_shell_marker(html);
+    let text_length: usize = markdown.split_whitespace().map(str::len).sum();
+    let is_thin = text_length < THIN_PROSE_CHARS && has_app_shell_marker(&doc, html);
 
-    // Links come from the article, not the whole document. The capture is what says so:
-    // the reference reports 11 links for a Rust Book chapter and they begin with
-    // `#listing-4-1`, an anchor inside the prose. Collecting document-wide gave 27 and led
-    // a crawl to `/about` instead of the chapter's own "previous" link.
     let mut links: Vec<String> = Vec::new();
-    let article_doc = Html::parse_document(&article_html);
-    collect_links(&article_doc, base_url, &mut links);
+    collect_links(&Html::parse_document(&article_html), base_url, &mut links);
     if links.is_empty() {
         // Readability found no article: the document's links are better than none.
         collect_links(&doc, base_url, &mut links);
     }
-    let mut images = BTreeSet::new();
+    let mut images: Vec<String> = Vec::new();
     collect_images(&doc, base_url, &mut images);
 
     Extracted {
-        title,
         content_hash: sha256_hex(markdown.as_bytes()),
         metadata,
-        links: links.into_iter().take(MAX_LINKS).collect(),
-        images: images.into_iter().take(MAX_IMAGES).collect(),
         text_length,
         is_thin,
         markdown,
+        title,
+        links,
+        images,
     }
 }
 
 /// The inner HTML of `<body>`, or an empty string when there is none.
 fn body_inner_html(doc: &Html) -> String {
-    Selector::parse("body")
-        .ok()
-        .and_then(|sel| doc.select(&sel).next())
-        .map(|el| el.inner_html())
+    doc.select(&selectors().body)
+        .next()
+        .map(|body| body.inner_html())
         .unwrap_or_default()
 }
 
-/// Markers that mean "this page mounts its content with JavaScript".
+/// Does the page carry a JavaScript mount point?
 ///
-/// Kept as a small explicit list rather than a heuristic on script count: a
-/// marketing page has many scripts and no mount point, and escalating it to a
-/// browser would be a waste of a whole tier.
-fn has_app_shell_marker(html: &str) -> bool {
-    const MARKERS: &[&str] = &[
-        "id=\"root\"",
-        "id=\"app\"",
-        "id=\"__next\"",
-        "__NEXT_DATA__",
-        "data-reactroot",
-        "ng-version",
-        "id=\"svelte\"",
-        "window.__NUXT__",
-    ];
-    MARKERS.iter().any(|m| html.contains(m))
+/// The DOM decides: an element with a framework's id or attribute. Two further markers only ever
+/// appear in script *text* — a serialised Next.js payload and a Nuxt global — so those are looked for
+/// in the HTML. This is not a substring search over the whole document: `id="root"` inside a code
+/// sample is not a mount point.
+fn has_app_shell_marker(doc: &Html, html: &str) -> bool {
+    let mounted = selectors()
+        .mount_points
+        .iter()
+        .any(|selector| doc.select(selector).next().is_some());
+    mounted || html.contains("__NEXT_DATA__") || html.contains("window.__NUXT__")
 }
 
 fn readability_content(html: &str, base_url: &str) -> String {
@@ -130,11 +232,11 @@ fn render_markdown(html: &str) -> Option<String> {
     if html.trim().is_empty() {
         return None;
     }
-    let md = htmd::convert(html).ok()?;
-    // Collapse the runs of blank lines readability and the converter both emit.
-    let mut out = String::with_capacity(md.len());
+    let markdown = htmd::convert(html).ok()?;
+    // Collapse the runs of blank lines the readability pass and the converter both emit.
+    let mut out = String::with_capacity(markdown.len());
     let mut blank = 0;
-    for line in md.lines() {
+    for line in markdown.lines() {
         if line.trim().is_empty() {
             blank += 1;
             if blank > 1 {
@@ -149,94 +251,92 @@ fn render_markdown(html: &str) -> Option<String> {
     Some(out.trim().to_string())
 }
 
+/// `og:title`, then `<title>`, then the first `<h1>`.
 fn extract_title(doc: &Html) -> String {
-    if let Some(content) = meta_content(doc, "property", "og:title") {
+    if let Some(content) = meta_content(doc, Meta::OgTitle) {
         return content;
     }
-    if let Some(text) = first_text(doc, "title") {
-        return text;
-    }
-    first_text(doc, "h1").unwrap_or_default()
+    first_text(doc, &selectors().title)
+        .or_else(|| first_text(doc, &selectors().h1))
+        .unwrap_or_default()
 }
 
 /// The trimmed text of the first match, or `None` when it is absent or blank.
-fn first_text(doc: &Html, selector: &str) -> Option<String> {
-    let sel = Selector::parse(selector).ok()?;
-    let text = doc.select(&sel).next()?.text().collect::<String>();
-    let text = text.trim().to_string();
-    if text.is_empty() { None } else { Some(text) }
+fn first_text(doc: &Html, selector: &Selector) -> Option<String> {
+    let text = doc.select(selector).next()?.text().collect::<String>();
+    let trimmed = text.trim();
+    (!trimmed.is_empty()).then(|| trimmed.to_string())
 }
 
-fn extract_metadata(doc: &Html, base_url: &str) -> PageMetadata {
+fn extract_metadata(doc: &Html, base_url: &str, title: String) -> PageMetadata {
     PageMetadata {
-        title: non_empty(extract_title(doc)),
-        description: meta_content(doc, "name", "description")
-            .or_else(|| meta_content(doc, "property", "og:description")),
-        author: meta_content(doc, "name", "author")
-            .or_else(|| meta_content(doc, "property", "article:author")),
-        date: meta_content(doc, "property", "article:published_time")
-            .or_else(|| meta_content(doc, "name", "date"))
-            .or_else(|| meta_content(doc, "itemprop", "datePublished")),
+        title: non_empty(title),
+        description: first_meta(doc, &[Meta::Description, Meta::OgDescription]),
+        author: first_meta(doc, &[Meta::Author, Meta::ArticleAuthor]),
+        date: first_meta(
+            doc,
+            &[Meta::ArticlePublished, Meta::Date, Meta::DatePublished],
+        ),
         language: extract_language(doc),
-        og_image: meta_content(doc, "property", "og:image").map(|v| absolutise(&v, base_url)),
-        og_type: meta_content(doc, "property", "og:type"),
-        canonical_url: extract_canonical(doc, base_url),
+        og_image: meta_content(doc, Meta::OgImage).map(|image| absolutise(&image, base_url)),
+        og_type: meta_content(doc, Meta::OgType),
+        canonical_url: canonical(doc, base_url),
     }
 }
 
-fn non_empty(s: String) -> Option<String> {
-    if s.trim().is_empty() { None } else { Some(s) }
+/// The first non-blank value in a fallback chain.
+fn first_meta(doc: &Html, chain: &[Meta]) -> Option<String> {
+    chain.iter().find_map(|meta| meta_content(doc, *meta))
 }
 
-fn meta_content(doc: &Html, key_attr: &str, key_value: &str) -> Option<String> {
-    let selector = format!("meta[{key_attr}='{key_value}']");
-    let sel = Selector::parse(&selector).ok()?;
-    doc.select(&sel)
+fn non_empty(text: String) -> Option<String> {
+    (!text.trim().is_empty()).then_some(text)
+}
+
+fn meta_content(doc: &Html, meta: Meta) -> Option<String> {
+    let selector = &selectors().meta[meta as usize];
+    doc.select(selector)
         .next()
-        .and_then(|el| el.value().attr("content"))
-        .map(|s| s.trim().to_string())
-        .filter(|s| !s.is_empty())
+        .and_then(|element| element.value().attr("content"))
+        .map(|content| content.trim().to_string())
+        .filter(|content| !content.is_empty())
 }
 
+/// `<html lang>`, then the HTTP-equiv form.
 fn extract_language(doc: &Html) -> Option<String> {
-    if let Some(lang) = Selector::parse("html")
-        .ok()
-        .and_then(|sel| doc.select(&sel).next())
-        .and_then(|el| el.value().attr("lang"))
+    let attribute = doc
+        .select(&selectors().html)
+        .next()
+        .and_then(|html| html.value().attr("lang"))
         .map(str::trim)
-        .filter(|l| !l.is_empty())
-    {
-        return Some(lang.to_string());
-    }
-    meta_content(doc, "http-equiv", "content-language")
+        .filter(|lang| !lang.is_empty());
+    attribute
+        .map(str::to_string)
+        .or_else(|| meta_content(doc, Meta::ContentLanguage))
 }
 
-fn extract_canonical(doc: &Html, base_url: &str) -> Option<String> {
-    let sel = Selector::parse("link[rel='canonical']").ok()?;
-    doc.select(&sel)
+fn canonical(doc: &Html, base_url: &str) -> Option<String> {
+    doc.select(&selectors().canonical)
         .next()
-        .and_then(|el| el.value().attr("href"))
-        .map(|h| absolutise(h, base_url))
-        .filter(|s| !s.is_empty())
+        .and_then(|link| link.value().attr("href"))
+        .map(|href| absolutise(href, base_url))
+        .filter(|url| !url.is_empty())
 }
 
 /// Every link, in document order.
 ///
-/// Two properties matter and both came from the capture. **Order**: these are the order a
-/// reader meets them, and a crawler that visits a sorted list visits a different site — the
-/// reference's crawl of a docs page follows its "previous chapter" link, ours followed
-/// `/about` because alphabetical order put it first. **In-page anchors**: `#listing-4-1`
-/// absolutises to a URL on the same page and is kept, because that is what the reference
-/// reports; dropping it changed the captured link count from 11 to 10.
+/// Order is not cosmetic: these are the links a reader meets in sequence, and a crawler that visits a
+/// sorted list visits a different site.
+///
+/// In-page anchors are kept — `#listing-4-1` absolutises onto its own page, and the capture reports
+/// it; dropping it changed a counted total from eleven to ten.
 fn collect_links(doc: &Html, base_url: &str, out: &mut Vec<String>) {
-    let Ok(sel) = Selector::parse("a[href]") else {
-        return;
-    };
-    for el in doc.select(&sel) {
+    let mut seen: HashSet<String> = HashSet::new();
+    for element in doc.select(&selectors().links) {
         if out.len() >= MAX_LINKS {
             break;
         }
-        let Some(href) = el.value().attr("href") else {
+        let Some(href) = element.value().attr("href") else {
             continue;
         };
         let href = href.trim();
@@ -244,23 +344,20 @@ fn collect_links(doc: &Html, base_url: &str, out: &mut Vec<String>) {
             continue;
         }
         let absolute = absolutise(href, base_url);
-        if (absolute.starts_with("http://") || absolute.starts_with("https://"))
-            && !out.contains(&absolute)
-        {
+        if is_web_url(&absolute) && seen.insert(absolute.clone()) {
             out.push(absolute);
         }
     }
 }
 
-fn collect_images(doc: &Html, base_url: &str, out: &mut BTreeSet<String>) {
-    let Ok(sel) = Selector::parse("img[src]") else {
-        return;
-    };
-    for el in doc.select(&sel) {
+/// Every image, in document order, without the `data:` inlines.
+fn collect_images(doc: &Html, base_url: &str, out: &mut Vec<String>) {
+    let mut seen: HashSet<String> = HashSet::new();
+    for element in doc.select(&selectors().images) {
         if out.len() >= MAX_IMAGES {
             break;
         }
-        let Some(src) = el.value().attr("src") else {
+        let Some(src) = element.value().attr("src") else {
             continue;
         };
         let src = src.trim();
@@ -268,31 +365,36 @@ fn collect_images(doc: &Html, base_url: &str, out: &mut BTreeSet<String>) {
             continue;
         }
         let absolute = absolutise(src, base_url);
-        if absolute.starts_with("http://") || absolute.starts_with("https://") {
-            out.insert(absolute);
+        if is_web_url(&absolute) && seen.insert(absolute.clone()) {
+            out.push(absolute);
         }
     }
+}
+
+fn is_web_url(url: &str) -> bool {
+    url.starts_with("http://") || url.starts_with("https://")
 }
 
 /// Resolve a possibly-relative reference against the page URL.
 fn absolutise(reference: &str, base_url: &str) -> String {
     let reference = reference.trim();
-    if reference.starts_with("http://") || reference.starts_with("https://") {
+    if is_web_url(reference) {
         return reference.to_string();
     }
-    if reference.starts_with("//") {
-        return format!("https:{reference}");
+    if let Some(rest) = reference.strip_prefix("//") {
+        return format!("https://{rest}");
     }
     match url::Url::parse(base_url).and_then(|base| base.join(reference)) {
-        Ok(u) => u.to_string(),
+        Ok(url) => url.to_string(),
+        // An unjoinable reference is kept as it was rather than dropped: the caller can decide.
         Err(_) => reference.to_string(),
     }
 }
 
 fn sha256_hex(bytes: &[u8]) -> String {
-    let mut h = Sha256::new();
-    h.update(bytes);
-    format!("{:x}", h.finalize())
+    let mut hasher = Sha256::new();
+    hasher.update(bytes);
+    format!("{:x}", hasher.finalize())
 }
 
 #[cfg(test)]
@@ -321,44 +423,75 @@ mod tests {
 
     #[test]
     fn a_readable_article_yields_non_empty_markdown() {
-        let e = extract(ARTICLE, "https://doc.example/ownership");
-        assert!(!e.markdown.trim().is_empty());
-        assert!(e.markdown.contains("Ownership"));
-        assert!(e.title.contains("Understanding Ownership"));
+        let extracted = extract(ARTICLE, "https://doc.example/ownership");
+        assert!(!extracted.markdown.trim().is_empty());
+        assert!(extracted.markdown.contains("Ownership"));
+        assert!(extracted.title.contains("Understanding Ownership"));
     }
 
     #[test]
     fn relative_links_and_images_become_absolute() {
-        let e = extract(ARTICLE, "https://doc.example/ownership");
-        assert!(e.links.iter().any(|l| l == "https://doc.example/start"));
+        let extracted = extract(ARTICLE, "https://doc.example/ownership");
         assert!(
-            e.images
+            extracted
+                .links
                 .iter()
-                .any(|i| i == "https://doc.example/images/diagram.png")
+                .any(|link| link == "https://doc.example/start")
         );
-        for l in &e.links {
-            assert!(l.starts_with("http"), "not absolute: {l}");
+        assert!(
+            extracted
+                .images
+                .iter()
+                .any(|image| image == "https://doc.example/images/diagram.png")
+        );
+        for link in &extracted.links {
+            assert!(link.starts_with("http"), "not absolute: {link}");
         }
     }
 
     #[test]
     fn metadata_is_read_from_the_head() {
-        let e = extract(ARTICLE, "https://doc.example/ownership");
+        let extracted = extract(ARTICLE, "https://doc.example/ownership");
+        let metadata = &extracted.metadata;
         assert_eq!(
-            e.metadata.description.as_deref(),
+            metadata.description.as_deref(),
             Some("A chapter about memory.")
         );
-        assert_eq!(e.metadata.author.as_deref(), Some("The Rust Team"));
-        assert_eq!(e.metadata.og_type.as_deref(), Some("article"));
-        assert_eq!(e.metadata.language.as_deref(), Some("en"));
+        assert_eq!(metadata.author.as_deref(), Some("The Rust Team"));
+        assert_eq!(metadata.og_type.as_deref(), Some("article"));
+        assert_eq!(metadata.language.as_deref(), Some("en"));
         assert_eq!(
-            e.metadata.canonical_url.as_deref(),
+            metadata.canonical_url.as_deref(),
             Some("https://doc.example/ownership")
         );
         assert_eq!(
-            e.metadata.og_image.as_deref(),
+            metadata.og_image.as_deref(),
             Some("https://doc.example/img/cover.png")
         );
+        assert_eq!(metadata.title.as_deref(), Some("Understanding Ownership"));
+    }
+
+    #[test]
+    fn a_metadata_fallback_chain_is_followed() {
+        // Only the second link of the description chain is present.
+        let html = r#"<html><head>
+            <meta property="og:description" content="From og.">
+            <meta name="date" content="2026-01-02">
+        </head><body><p>text</p></body></html>"#;
+        let extracted = extract(html, "https://ex.example/");
+        assert_eq!(extracted.metadata.description.as_deref(), Some("From og."));
+        assert_eq!(extracted.metadata.date.as_deref(), Some("2026-01-02"));
+        assert_eq!(
+            extracted.metadata.author, None,
+            "absent is absent, not empty"
+        );
+    }
+
+    #[test]
+    fn a_blank_meta_content_is_not_a_value() {
+        let html =
+            r#"<html><head><meta name="author" content="   "></head><body><p>x</p></body></html>"#;
+        assert_eq!(extract(html, "https://ex.example/").metadata.author, None);
     }
 
     #[test]
@@ -377,20 +510,24 @@ mod tests {
     fn a_page_with_no_prose_yields_empty_markdown_and_still_succeeds() {
         let shell =
             "<html><head><title>App</title></head><body><div id=\"root\"></div></body></html>";
-        let e = extract(shell, "https://app.example/");
-        assert!(e.markdown.trim().is_empty(), "got: {:?}", e.markdown);
-        assert_eq!(e.text_length, 0);
+        let extracted = extract(shell, "https://app.example/");
+        assert!(
+            extracted.markdown.trim().is_empty(),
+            "got: {:?}",
+            extracted.markdown
+        );
+        assert_eq!(extracted.text_length, 0);
     }
 
-    /// `javascript:` is not a link. An in-page anchor IS one: it absolutises onto its own
-    /// page, which is what the capture shows the reference reporting (`#listing-4-1`).
+    /// `javascript:` is not a link. An in-page anchor IS one: it absolutises onto its own page, which
+    /// is what the capture shows the reference reporting (`#listing-4-1`).
     #[test]
     fn javascript_links_are_skipped_and_anchors_are_kept() {
         let html =
             r##"<a href="#top">top</a><a href="javascript:void(0)">x</a><a href="/real">real</a>"##;
-        let e = extract(html, "https://ex.example/p");
+        let extracted = extract(html, "https://ex.example/p");
         assert_eq!(
-            e.links,
+            extracted.links,
             vec![
                 "https://ex.example/p#top".to_string(),
                 "https://ex.example/real".to_string()
@@ -402,8 +539,28 @@ mod tests {
     #[test]
     fn data_uri_images_are_skipped() {
         let html = r#"<img src="data:image/png;base64,AAAA"><img src="/a.png">"#;
-        let e = extract(html, "https://ex.example/p");
-        assert_eq!(e.images, vec!["https://ex.example/a.png".to_string()]);
+        let extracted = extract(html, "https://ex.example/p");
+        assert_eq!(
+            extracted.images,
+            vec!["https://ex.example/a.png".to_string()]
+        );
+    }
+
+    /// Document order, not sorted: a capture whose images begin `page-`, `layout-`, `blog-`,
+    /// `blog-` is evidence, because sorted order would put the two `blog-` entries first.
+    #[test]
+    fn images_keep_document_order() {
+        let html = r#"<img src="/page.png"><img src="/layout.png"><img src="/blog-a.png"><img src="/page.png">"#;
+        let extracted = extract(html, "https://ex.example/p");
+        assert_eq!(
+            extracted.images,
+            vec![
+                "https://ex.example/page.png".to_string(),
+                "https://ex.example/layout.png".to_string(),
+                "https://ex.example/blog-a.png".to_string(),
+            ],
+            "document order, deduplicated"
+        );
     }
 
     #[test]
@@ -413,43 +570,54 @@ mod tests {
             html.push_str(&format!("<a href=\"/l{i}\">l</a>"));
         }
         html.push_str("</body></html>");
-        let e = extract(&html, "https://ex.example/");
-        assert!(e.links.len() <= MAX_LINKS);
+        let extracted = extract(&html, "https://ex.example/");
+        assert!(extracted.links.len() <= MAX_LINKS);
     }
 
     #[test]
     fn an_app_shell_is_flagged_thin() {
         let shell = r#"<html><head><title>App</title></head>
             <body><div id="root"></div><script src="/app.js"></script></body></html>"#;
-        let e = extract(shell, "https://app.example/");
-        assert!(e.is_thin, "a mount point with no text is a shell");
+        let extracted = extract(shell, "https://app.example/");
+        assert!(extracted.is_thin, "a mount point with no text is a shell");
         assert!(
-            e.markdown.trim().is_empty(),
+            extracted.markdown.trim().is_empty(),
             "the title must not leak in: {:?}",
-            e.markdown
+            extracted.markdown
+        );
+    }
+
+    #[test]
+    fn a_mount_point_inside_a_code_sample_is_not_a_shell() {
+        let html = r#"<html><body><article><p>How to mount:</p>
+            <pre><code>&lt;div id="root"&gt;&lt;/div&gt;</code></pre>
+            </article></body></html>"#;
+        let extracted = extract(html, "https://docs.example/");
+        assert!(
+            !extracted.is_thin,
+            "the marker is text in a code sample, not an element"
         );
     }
 
     #[test]
     fn a_static_page_with_prose_is_not_thin() {
-        let e = extract(ARTICLE, "https://doc.example/ownership");
-        assert!(!e.is_thin);
+        assert!(!extract(ARTICLE, "https://doc.example/ownership").is_thin);
     }
 
     #[test]
     fn a_link_directory_is_not_a_shell() {
-        // Mostly links, short text, but no app mount point: a real page a caller
-        // can use, and escalating it to a browser would be a wasted tier.
+        // Mostly links, short text, but no app mount point: a real page a caller can use, and
+        // escalating it to a browser would be a wasted tier.
         let mut html = String::from("<html><body><ul>");
         for i in 0..30 {
             html.push_str(&format!("<li><a href=\"/p{i}\">Post {i}</a></li>"));
         }
         html.push_str("</ul></body></html>");
-        let e = extract(&html, "https://blog.example/");
-        assert!(!e.is_thin, "a link list has no mount point");
+        let extracted = extract(&html, "https://blog.example/");
+        assert!(!extracted.is_thin, "a link list has no mount point");
     }
 
-    /// The spec's structural claim: navigation must not dominate the body.
+    /// Navigation must not dominate the body.
     #[test]
     fn boilerplate_does_not_dominate_the_body() {
         let mut html = String::from("<html><body><nav>");
@@ -462,7 +630,29 @@ mod tests {
         }
         html.push_str("</p></article></body></html>");
 
-        let e = extract(&html, "https://ex.example/");
-        assert!(e.markdown.contains("actual article body"));
+        let extracted = extract(&html, "https://ex.example/");
+        assert!(extracted.markdown.contains("actual article body"));
+    }
+
+    #[test]
+    fn a_reference_resolves_against_the_page_url() {
+        assert_eq!(
+            absolutise("//cdn.example/a.png", "https://ex.example/"),
+            "https://cdn.example/a.png",
+            "protocol-relative takes the https form"
+        );
+        assert_eq!(
+            absolutise("a.png", "https://ex.example/dir/p"),
+            "https://ex.example/dir/a.png"
+        );
+        assert_eq!(
+            absolutise("two words", "https://ex.example/dir/p"),
+            "https://ex.example/dir/two%20words",
+            "a space is encoded, which is a resolution rather than a failure"
+        );
+        assert_eq!(
+            absolutise("https://other.example/a", "https://ex.example/"),
+            "https://other.example/a"
+        );
     }
 }

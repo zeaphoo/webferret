@@ -48,6 +48,13 @@ pub const DIVERGENCES: &[Divergence] = &[
                  cross-implementation check copies the file; the path is not shared",
     },
     Divergence {
+        id: "D-7",
+        reason: "extracted prose is not comparable across implementations — a different readability \
+                 and markdown stack produces different text from the same page — and `links`/`images` \
+                 are capped at 200/100 where the reference caps neither. Shape and order are \
+                 compared; the arrays' contents are not",
+    },
+    Divergence {
         id: "D-3",
         reason: "the `warning` -> `notice` rename exists once, in a typed projection, instead \
                  of separately in the CLI formatter and the MCP content builder. Same observable \

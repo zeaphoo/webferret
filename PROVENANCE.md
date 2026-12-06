@@ -39,6 +39,7 @@ TypeScript **not** open, and the structure and naming chosen for this codebase.
 | `ferret-search/src/fanout.rs` | **rewritten** | `spec/fanout.md` |
 | `ferret-store/src/filter.rs` | **rewritten** | `spec/cache-filter.md`; the cache captures still pass |
 | `ferret-fetch/src/ssrf.rs` | **rewritten** | `spec/ssrf.md`; the pinned refusal strings in the watch captures are byte-exact |
+| `ferret-fetch/src/extract.rs` | **rewritten** | `spec/extract.md`; divergence `D-7` documents what is not comparable |
 | everything else under `crates/` | port | 31 files still carry a header naming an upstream file |
 
 Current counts, from a script over non-test source lines:
@@ -80,6 +81,9 @@ worth actively removing.
 | A stored value interpreted by falling back to a "sane" default | **fixed.** An unreadable `watch_jobs.status` reported as `active`, which schedules checks against a job nobody understands; it now reports `errored` and stops. |
 | An empty `find-similar` answer called its absent top result a "weak match" | **fixed.** `results.first()` unwrapped to `true`, so a request that found nothing appended the weak-match advisory. Capture `f04` carries only the first notice. |
 | The thin-cache advisory counted returned results, not cache hits | **fixed.** The count is read from the cache leg, so `limit=2` over five hits no longer reports "Only 2 cache matches". |
+| Image order was alphabetical, and the capture proves document order | **fixed.** `images` was a `BTreeSet`; a captured page whose images begin `page-`, `layout-`, `blog-`, `blog-` cannot be sorted. Both arrays are now document order. |
+| The module opened with "one parse, three projections" and did three parses | **fixed.** The claim is replaced by what happens and why the third parse is load-bearing. |
+| A mount point was detected by substring search over the raw HTML | **fixed.** Read from the DOM, so `id="root"` inside a code sample no longer reads as a shell. |
 | The same loopback target was allowed in one spelling and refused in another | **fixed.** `http://127.0.0.1/` was allowed by `fetch` while `http://[::ffff:127.0.0.1]/` was refused, because IPv6 was classified as "some private IPv6". An embedded IPv4 is now unwrapped and classified as itself. |
 | Link-local was `metadata` for IPv4 and `private_target` for IPv6 | **fixed.** `fe80::/10` carries instance metadata too; the code is now the same in both families. |
 | A stray quote in a cache query matched nothing instead of searching | **fixed.** `foo "bar` was emitted as `foo """bar"`, which FTS5 reads as a broken phrase: the caller saw "no results" when their query had been mangled. An odd number of quotes is now stripped before tokenising. |

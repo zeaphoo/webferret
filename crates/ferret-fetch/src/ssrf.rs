@@ -86,7 +86,8 @@ impl Ssrf {
     }
 }
 
-const USABLE_URL_HINT: &str = "Pass a fully qualified http(s) URL (e.g. \"https://example.com/path\").";
+const USABLE_URL_HINT: &str =
+    "Pass a fully qualified http(s) URL (e.g. \"https://example.com/path\").";
 const PUBLIC_ONLY_V4_HINT: &str =
     "Public addresses only — 10/8, 127/8, 172.16/12, 192.168/16, 169.254/16, 0.0.0.0 are blocked.";
 const PUBLIC_ONLY_V6_HINT: &str = "Public addresses only — ::1, fe80::/10, fc00::/7 are blocked.";
@@ -384,10 +385,9 @@ fn refusal_for_alias(
         Alias::Loopback => {
             if policy.refuses_loopback() {
                 let (reason, hint) = match policy.loopback {
-                    LoopbackRule::RefuseWhenRemote { .. } => (
-                        remote_loopback_reason(field, host),
-                        REMOTE_LOOPBACK_HINT,
-                    ),
+                    LoopbackRule::RefuseWhenRemote { .. } => {
+                        (remote_loopback_reason(field, host), REMOTE_LOOPBACK_HINT)
+                    }
                     _ => (
                         format!("{field} hostname is a loopback/private alias ({host})"),
                         "Use a public hostname; localhost / metadata aliases are blocked.",
@@ -422,9 +422,11 @@ fn refusal_for_address(
 
     match (ip, target) {
         (IpAddr::V4(_), Target::Loopback) => match policy.loopback {
-            LoopbackRule::RefuseWhenRemote { .. } => {
-                SsrfRejection::new(code, remote_loopback_reason(field, host), REMOTE_LOOPBACK_HINT)
-            }
+            LoopbackRule::RefuseWhenRemote { .. } => SsrfRejection::new(
+                code,
+                remote_loopback_reason(field, host),
+                REMOTE_LOOPBACK_HINT,
+            ),
             _ => SsrfRejection::new(
                 code,
                 format!("{field} resolves to a loopback / private IPv4 ({host})"),
@@ -464,7 +466,11 @@ fn refusal_for_address(
         // and ::1 does not change what the caller must do about it.
         (IpAddr::V6(_), _) => match policy.loopback {
             LoopbackRule::RefuseWhenRemote { .. } if target == Target::Loopback => {
-                SsrfRejection::new(code, remote_loopback_reason(field, host), REMOTE_LOOPBACK_HINT)
+                SsrfRejection::new(
+                    code,
+                    remote_loopback_reason(field, host),
+                    REMOTE_LOOPBACK_HINT,
+                )
             }
             _ => SsrfRejection::new(
                 code,
@@ -490,8 +496,7 @@ impl ResolvedAddr {
 }
 
 /// The future a resolver returns.
-pub type Lookup =
-    Pin<Box<dyn Future<Output = Option<Vec<ResolvedAddr>>> + Send>>;
+pub type Lookup = Pin<Box<dyn Future<Output = Option<Vec<ResolvedAddr>>> + Send>>;
 
 /// Where a hostname's addresses come from.
 ///
@@ -613,7 +618,11 @@ mod tests {
                 .is_some()
         );
         assert!(guard_url("http://1.1.1.1/", "url").allowed().is_some());
-        assert!(guard_url("http://[2606:4700::1111]/", "url").allowed().is_some());
+        assert!(
+            guard_url("http://[2606:4700::1111]/", "url")
+                .allowed()
+                .is_some()
+        );
     }
 
     #[test]
@@ -757,7 +766,11 @@ mod tests {
             other => panic!("{other:?}"),
         };
         assert!(rejection.reason.contains("CGN"), "{}", rejection.reason);
-        assert!(rejection.reason.contains("100.64/10"), "{}", rejection.reason);
+        assert!(
+            rejection.reason.contains("100.64/10"),
+            "{}",
+            rejection.reason
+        );
     }
 
     #[test]
@@ -808,11 +821,8 @@ mod resolved_tests {
 
     impl Resolver for Fake {
         fn resolve(&self, _host: &str) -> Lookup {
-            let addresses: Vec<ResolvedAddr> = self
-                .0
-                .iter()
-                .map(|ip| ResolvedAddr { ip: *ip })
-                .collect();
+            let addresses: Vec<ResolvedAddr> =
+                self.0.iter().map(|ip| ResolvedAddr { ip: *ip }).collect();
             Box::pin(async move { (!addresses.is_empty()).then_some(addresses) })
         }
     }
@@ -878,7 +888,9 @@ mod resolved_tests {
         match guard_resolved_target("local.example", "url", false, remote(), &fake).await {
             ResolvedGuard::Refused(rejection) => {
                 assert!(
-                    rejection.hint.contains("FERRET_SERVE_ALLOW_LOCAL_TARGETS=1"),
+                    rejection
+                        .hint
+                        .contains("FERRET_SERVE_ALLOW_LOCAL_TARGETS=1"),
                     "the hint names the override: {}",
                     rejection.hint
                 );
