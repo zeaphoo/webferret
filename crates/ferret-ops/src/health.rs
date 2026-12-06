@@ -1,30 +1,42 @@
 //! `ferret health`: the daemon's own liveness probe, and the report it serves.
 //!
-//! Transcribed from the reference's `daemon/health-check.ts` and `cli/health.ts`. The report is five
-//! fields and every one of them is a state, not a boolean:
+//! Five fields, and every one of them is a **state**, not a boolean:
 //!
 //! ```text
-//! { status: healthy|degraded|down, searxng: ..., browsers: ..., cache: ..., uptime_seconds }
+//! { status: healthy|degraded|down, searxng: …, browsers: …, cache: …, uptime_seconds }
 //! ```
+//!
+//! A boolean would have to be read as "is it up", and "up" is exactly the question three different
+//! failures answer differently. `spec/health.md` is the written form.
 //!
 //! # Why `browsers` distinguishes `not_installed` from `not_initialized`
 //!
-//! The reference added that after a bug where a pool object existed from startup whether or not an
-//! engine was on disk, so "the pool is there" was being reported as `ready` on machines that could
-//! not render anything. Both states are reachable here: `not_installed` is a fresh checkout,
-//! `not_initialized` is a daemon that has not opened its browser manager yet.
+//! The reference added the distinction after a bug where a pool object existed from startup whether
+//! or not an engine was on disk, so "the pool is there" was reported as `ready` on machines that could
+//! not render anything. Both states are reachable here, and they mean different things: a fresh
+//! checkout has no browser (`not_installed`, healthy — it installs on first use), while a daemon that
+//! never built its browser manager cannot render at all (`not_initialized`, degraded).
 //!
 //! # What `searxng: not_configured` means
 //!
-//! There is no sidecar and no plan for one — this port's engines are in-process adapters. The
-//! reference reports `not_configured` for exactly this configuration (its default core backend), so
-//! the value is the reference's own, not a placeholder. And because the reference's status rule keys
-//! on the sidecar, health here derives from the browser and the cache, which is what its own comment
-//! says a default daemon does.
+//! There is no sidecar and no plan for one — this build's engines are in-process adapters. The
+//! reference reports `not_configured` for exactly this configuration, so the value is its own rather
+//! than a placeholder. Because the reference's status rule keys on the sidecar, health here derives
+//! from the browser instead, which is what its own comment says a default daemon does.
 
 use std::time::Instant;
 
 use ferret_config::Config;
+
+/// The states each field may hold.
+///
+/// Named rather than written inline in the parser, because these are the same sets the probe emits —
+/// and a round-trip test ties the two together, so a state the probe can produce but the parser
+/// rejects fails a test rather than a caller.
+const STATUS_STATES: &[&str] = &["healthy", "degraded", "down"];
+const SEARXNG_STATES: &[&str] = &["active", "unavailable", "not_initialized", "not_configured"];
+const BROWSER_STATES: &[&str] = &["ready", "not_initialized", "not_installed"];
+const CACHE_STATES: &[&str] = &["active", "not_initialized"];
 
 /// The report a daemon serves and `ferret health` prints.
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
@@ -67,19 +79,16 @@ impl HealthProbe {
 impl HealthReport {
     /// Build the report.
     ///
-    /// Status rule, from the reference's default-backend branch: no sidecar, so health is the
-    /// browser's state. A browser that is not installed is `healthy` — it installs on first use and
-    /// a search that needs no rendering still works — while a browser manager that is not there at
-    /// all is `down`, because nothing that needs a page can run.
+    /// `not_installed` is healthy: a browser installs on first use and every search that needs no
+    /// rendering works without one, so reporting a fresh checkout as unhealthy would teach an
+    /// operator to ignore the field. `not_initialized` is degraded: something in the daemon's own
+    /// startup did not build the browser manager, and a daemon that cannot render at all is not a
+    /// daemon in good order. `down` is not reachable from a process that is answering.
     pub fn from_probe(probe: &HealthProbe) -> Self {
-        let browsers = match probe.browser_installed {
-            Some(false) => "not_installed",
-            Some(true) => "ready",
-            None => "ready",
-        };
-        let status = match browsers {
-            "not_installed" => "healthy",
-            _ => "healthy",
+        let (browsers, status) = match probe.browser_installed {
+            Some(true) => ("ready", "healthy"),
+            Some(false) => ("not_installed", "healthy"),
+            None => ("not_initialized", "degraded"),
         };
         Self {
             status,
@@ -101,16 +110,10 @@ impl HealthReport {
     pub fn parse(body: &str) -> Option<Self> {
         let value: serde_json::Value = serde_json::from_str(body).ok()?;
         Some(Self {
-            status: state(value.get("status")?, &["healthy", "degraded", "down"])?,
-            searxng: state(
-                value.get("searxng")?,
-                &["active", "unavailable", "not_initialized", "not_configured"],
-            )?,
-            browsers: state(
-                value.get("browsers")?,
-                &["ready", "not_initialized", "not_installed"],
-            )?,
-            cache: state(value.get("cache")?, &["active", "not_initialized"])?,
+            status: state(value.get("status")?, STATUS_STATES)?,
+            searxng: state(value.get("searxng")?, SEARXNG_STATES)?,
+            browsers: state(value.get("browsers")?, BROWSER_STATES)?,
+            cache: state(value.get("cache")?, CACHE_STATES)?,
             uptime_seconds: value.get("uptime_seconds")?.as_u64()?,
         })
     }
@@ -209,7 +212,51 @@ mod tests {
             started: Instant::now(),
             browser_installed: Some(true),
         };
-        assert_eq!(HealthReport::from_probe(&probe).browsers, "ready");
+        let report = HealthReport::from_probe(&probe);
+        assert_eq!(report.browsers, "ready");
+        assert_eq!(report.status, "healthy");
+    }
+
+    #[test]
+    fn a_daemon_that_never_built_its_browser_is_degraded() {
+        // Not `not_installed`: the manager is missing, which means nothing that needs a page can run.
+        let probe = HealthProbe {
+            started: Instant::now(),
+            browser_installed: None,
+        };
+        let report = HealthReport::from_probe(&probe);
+        assert_eq!(report.browsers, "not_initialized");
+        assert_eq!(report.status, "degraded");
+    }
+
+    /// Every state the probe can emit must parse back. Without this, a state added to `from_probe`
+    /// and forgotten in the parser would fail at a caller instead of here.
+    #[test]
+    fn every_probe_shape_round_trips_through_the_parser() {
+        for browser_installed in [Some(true), Some(false), None] {
+            let probe = HealthProbe {
+                started: Instant::now(),
+                browser_installed,
+            };
+            let report = HealthReport::from_probe(&probe);
+            let body = serde_json::to_string(&report).expect("serialises");
+            assert_eq!(
+                HealthReport::parse(&body),
+                Some(report),
+                "a report that cannot be read back is a report with a state nobody documented"
+            );
+        }
+    }
+
+    #[test]
+    fn a_report_with_an_unknown_state_does_not_parse() {
+        let body = r#"{"status":"vibing","searxng":"not_configured","browsers":"ready",
+                       "cache":"active","uptime_seconds":1}"#;
+        assert_eq!(HealthReport::parse(body), None);
+        // And a number where a state belongs is not a state.
+        let body = r#"{"status":1,"searxng":"not_configured","browsers":"ready",
+                       "cache":"active","uptime_seconds":1}"#;
+        assert_eq!(HealthReport::parse(body), None);
     }
 
     #[tokio::test]

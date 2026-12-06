@@ -50,6 +50,7 @@ TypeScript **not** open, and the structure and naming chosen for this codebase.
 | `ferret-serve/src/auth.rs` | **rewritten** | `spec/serve-auth.md` |
 | `ferret-ops/src/agents.rs` | **rewritten** | `spec/agents.md`; the eight clients and their key paths are data |
 | `ferret-search/src/ledger.rs` | **rewritten** | `spec/ledger.md` |
+| `ferret-ops/src/health.rs` | **rewritten** | `spec/health.md`; `o02` still compared |
 | everything else under `crates/` | port | 31 files still carry a header naming an upstream file |
 
 Current counts, from a script over non-test source lines:
@@ -91,6 +92,7 @@ worth actively removing.
 | A stored value interpreted by falling back to a "sane" default | **fixed.** An unreadable `watch_jobs.status` reported as `active`, which schedules checks against a job nobody understands; it now reports `errored` and stops. |
 | An empty `find-similar` answer called its absent top result a "weak match" | **fixed.** `results.first()` unwrapped to `true`, so a request that found nothing appended the weak-match advisory. Capture `f04` carries only the first notice. |
 | The thin-cache advisory counted returned results, not cache hits | **fixed.** The count is read from the cache leg, so `limit=2` over five hits no longer reports "Only 2 cache matches". |
+| `health`'s status rule was a match with two identical arms | **fixed.** The doc said a daemon whose browser manager is absent `is down`; the code reported `ready`, and its `match browsers { "not_installed" => "healthy", _ => "healthy" }` could not return anything else. The three probe states now map to three different answers: `ready`/healthy, `not_installed`/healthy (it installs on first use), `not_initialized`/degraded (the manager was never built). |
 | The failure-reason parser was a reverse table in another module | **fixed.** `parse_reason` restated the four wire names that `FailureReason::as_str` produces. It is now `FailureReason::from_wire`, beside `as_str`, and a round-trip test walks every variant. |
 | The TOML probe converted the whole document to JSON to walk a path | **fixed.** Twenty-five lines of value converter existed because one helper only knew `serde_json::Value`; `toml::Value` navigates its own tables with the same `get`. The converter is gone, and with it a second parser dialect to keep right. |
 | The bearer scheme was matched case-sensitively | **fixed.** HTTP auth schemes are case-insensitive, so `Authorization: bearer x` was refused as unauthenticated — a client bug nobody can debug. The scheme is now compared case-insensitively and requires a separator (`Bearerx` is not a credential). |

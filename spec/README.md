@@ -29,6 +29,7 @@ work and may carry any licence its author chooses.
 | `watch.md` | a URL, an interval, and a check that runs on request | **`ferret-store/src/watch.rs`**, **`ferret-fetch/src/watch.rs`** |
 | `serve-openapi.md` | the two discovery documents a REST client needs | **`ferret-serve/src/openapi.rs`** |
 | `serve-routing.md` | path → route, and the order of method / auth / body | **`ferret-serve/src/router.rs`** |
+| `health.md` | the five states, and what each one means | **`ferret-ops/src/health.rs`** |
 | `ledger.md` | the on-disk engine health record and its backoff | **`ferret-search/src/ledger.rs`** |
 | `agents.md` | the eight MCP clients, their files and key paths | **`ferret-ops/src/agents.rs`** |
 | `serve-auth.md` | the bind gate, the request gate, the token rules | **`ferret-serve/src/auth.rs`** |
