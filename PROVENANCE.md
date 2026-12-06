@@ -74,10 +74,34 @@ worth actively removing.
 | A hand-maintained list restating a fact the code already knows | **removed.** The OpenAPI success schemas were a 100-line table of field names beside the types that produce them; they are now generated from those types. |
 | Tests sharing a fixed temp directory | **fixed.** The serve parity suite built every router in `ferret-serve-parity/`, so parallel tests deleted each other's store mid-request — a flake that only appeared when the suite ran as a suite. |
 | Three copies of the same five-line error exit | **fixed.** `check_and_record`'s three failure paths share one closure. |
-| Curated lists (host blocklists, stopword tables, brand registries, dictionary-host patterns) | **not yet addressed.** "Which entries" is expression, not idea. Re-deriving them independently would change behaviour the captures pin; leaving them is what keeps the port honest about being a port. |
+| Curated lists (host blocklists, stopword tables, brand registries, dictionary-host patterns) | **not addressed, and the obvious fix does not exist** — see below. |
 | Constant groups (`1500/6000`, `500/50`, `0.6`, `RRF_K`, consensus boosts) | **not yet addressed.** Same reasoning, smaller stakes: a single number is not protectable, a table of them edges toward the protectable. |
 | A header naming the upstream file and line range | **removed on rewrite.** A rewritten module's header explains the behaviour, not where the old code lived. |
 | Function-level decomposition mirroring the original | **changed where it improves the code.** `diff.rs` went from per-line ops with three copies of the pairing rule to a segment list with one; a rewrite that keeps the original's shape has not been rewritten. |
+
+## The stopword lists: no licensed substitute could be found
+
+The intended move was to keep the behaviour and replace the *source* of the lists with a published one
+under a permissive licence. Three candidates were checked on 2026-12-06, and none of them works:
+
+| candidate | state |
+|---|---|
+| NLTK `nltk_data` stopwords corpus | `index.xml` carries no `license` attribute for the package. NLTK the *software* is Apache-2.0; the corpora carry their own terms, and this one's are undeclared. |
+| Snowball `stop.txt` files | Live in the `snowball-website` repo, which has **no** `LICENSE`/`COPYING`. The BSD-3-Clause `COPYING` is in the `snowball` **software** repo, which does not contain the stop lists. |
+| Apache Lucene | Apache-2.0 and verifiable, but only an English set (`EnglishAnalyzer.ENGLISH_STOP_WORDS_SET`, ~33 words) exists in-code. No per-language resources were reachable without an authenticated code search. |
+
+So a substitute exists for English and for nothing else among the six languages this needs. Swapping
+one language's list would change the off-query judgement asymmetrically, which is worse than leaving
+all of them alone.
+
+What is defensible to say, and is recorded here rather than asserted elsewhere: a list of a
+language's function words is close to the merger doctrine — the expression is largely *dictated* by
+the language, and a different curator would produce nearly the same list. That is an argument, not a
+settled position, and it is why these lists are the last thing on the list rather than the first.
+
+The two files involved (`ferret-search/src/off_query.rs`, `ferret-search/src/key_terms.rs`) remain
+ports. Their logic will be rewritten; their vocabulary will not be swapped for an equally unlicensed
+source, and it will not be quietly re-derived either, because that changes a measured parity number.
 
 ## What makes the remainder permissively licensable
 
