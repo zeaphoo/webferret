@@ -42,6 +42,7 @@ TypeScript **not** open, and the structure and naming chosen for this codebase.
 | `ferret-fetch/src/extract.rs` | **rewritten** | `spec/extract.md`; divergence `D-7` documents what is not comparable |
 | `ferret-ops/src/verify.rs` | **rewritten** | `spec/verify.md`; `o04` still compared by shape and status arithmetic |
 | `ferret-fetch/src/browser/session.rs` | **rewritten** | `spec/browser-session.md`; properties argued from code, live path still unmeasured |
+| `ferret-fetch/src/cache_tool.rs` | **rewritten** | `spec/cache-tool.md`; 10 cache captures still compared |
 | everything else under `crates/` | port | 31 files still carry a header naming an upstream file |
 
 Current counts, from a script over non-test source lines:

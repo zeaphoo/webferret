@@ -1,18 +1,17 @@
 //! The `cache` tool: the store as a surface, rather than as a detail of fetch.
 //!
-//! Transcribed from the reference's `tools/cache.ts`. Four verbs share one entry point because
-//! the reference's CLI and MCP schema have one tool with flags — `stats`, `clear`,
-//! `check_changes`, and the default read — and a caller who asks for two at once gets the same
-//! precedence the reference gives: change check, then stats, then clear, then query.
+//! Four verbs share one entry point, because the tool schema is one tool with flags, and a response
+//! carries **exactly one** of `results`, `stats`, `cleared` or `changes` — or an `error`. Which one a
+//! caller gets is the precedence in [`Verb::of`]; the rest is `spec/cache-tool.md`.
 //!
 //! # The one thing this port does that the reference's CLI does not
 //!
-//! `check_changes` re-fetches each matching page and compares. The reference's MCP surface does
-//! that; its **CLI** calls the handler without a router, so every entry comes back
-//! `error: "no router available for re-fetch"` — captured, byte for byte, as `c06`. This port
-//! passes the fetcher it already has, so `ferret cache --check-changes` answers the question it
-//! was asked. Recorded as divergence D-5: a CLI that cannot do the thing its tool does is a bug,
-//! not a behaviour to reproduce.
+//! `check_changes` re-fetches each matching page and compares. The reference's MCP surface does that;
+//! its **CLI** calls the handler without a router, so every entry comes back
+//! `error: "no router available for re-fetch"` — captured byte for byte as `c06`. This port passes the
+//! fetcher it already has, so `ferret cache --check-changes` answers the question it was asked.
+//! Divergence `D-5`: a CLI that cannot do the thing its own tool does is a bug, not a behaviour to
+//! reproduce.
 
 use ferret_core::tokens::apply_aggregate_markdown_budget;
 use ferret_core::types::cache::{CacheOutput, CacheResultItem, CacheStats, ChangeReport};
@@ -20,22 +19,22 @@ use ferret_store::{Filter, Store};
 
 use crate::{FetchRequest, Fetcher};
 
-/// The reference's default read limit. A cache can hold thousands of rows and a response is a
-/// token budget, not a dump.
+/// The default read limit. A cache holds thousands of rows and a response is a token budget, not a
+/// dump.
 const DEFAULT_QUERY_LIMIT: usize = 5;
-/// The reference's default for a filtered read with no explicit limit — used by the change
-/// check and by `clear`, both of which want "everything that matches".
+/// The default for a filtered pass that wants "everything that matches" — the change check. `clear`
+/// takes no limit at all: it removes what the filter selected, or it is refused.
 const DEFAULT_FILTERED_LIMIT: usize = 100;
 
 /// Which search the caller asked for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum CacheMode {
-    /// BM25 over FTS5.
+    /// BM25 over the full-text index.
     #[default]
     Fts,
-    /// BM25 fused with a vector index. Recognised, and named as unavailable: this build ships
-    /// no embedding model, so the leg cannot run and the request falls through to [`Self::Fts`]
-    /// the way the reference's own fallback does when its provider is missing.
+    /// BM25 fused with a vector index. Recognised and named as unavailable: this build ships no
+    /// embedding model, so the leg cannot run and the request falls through to [`Self::Fts`] — which
+    /// is what the reference's own fallback does when its provider is missing.
     Hybrid,
 }
 
@@ -63,8 +62,31 @@ pub struct CacheRequest {
     pub max_tokens_out: Option<usize>,
 }
 
-/// An empty answer. The generated output type carries no `Default` (a capture-derived struct
-/// should not invent one), so the empty value is spelled out once, here.
+/// Which verb a request asks for. The order of the tests is the precedence.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Verb {
+    CheckChanges,
+    Stats,
+    Clear,
+    Read,
+}
+
+impl Verb {
+    fn of(request: &CacheRequest) -> Verb {
+        if request.check_changes {
+            Verb::CheckChanges
+        } else if request.stats {
+            Verb::Stats
+        } else if request.clear {
+            Verb::Clear
+        } else {
+            Verb::Read
+        }
+    }
+}
+
+/// The empty answer. The generated output type carries no `Default` — a capture-derived struct should
+/// not invent one — so the empty value is spelled out once, and each verb fills one field of it.
 fn empty() -> CacheOutput {
     CacheOutput {
         changes: None,
@@ -75,9 +97,47 @@ fn empty() -> CacheOutput {
     }
 }
 
+fn failed(message: impl Into<String>) -> CacheOutput {
+    CacheOutput {
+        error: Some(message.into()),
+        ..empty()
+    }
+}
+
+fn with_results(results: Vec<CacheResultItem>) -> CacheOutput {
+    CacheOutput {
+        results: Some(results),
+        ..empty()
+    }
+}
+
+fn with_stats(stats: CacheStats) -> CacheOutput {
+    CacheOutput {
+        stats: Some(stats),
+        ..empty()
+    }
+}
+
+fn with_cleared(cleared: usize) -> CacheOutput {
+    CacheOutput {
+        cleared: Some(cleared as i64),
+        ..empty()
+    }
+}
+
+fn with_changes(changes: Vec<ChangeReport>) -> CacheOutput {
+    CacheOutput {
+        changes: Some(changes),
+        ..empty()
+    }
+}
+
 fn filter_of(request: &CacheRequest) -> Filter {
     Filter {
-        query: request.query.clone().filter(|q| !q.trim().is_empty()),
+        query: request
+            .query
+            .clone()
+            .filter(|query| !query.trim().is_empty()),
         url_pattern: request.url_pattern.clone(),
         since: request.since.clone(),
     }
@@ -85,63 +145,51 @@ fn filter_of(request: &CacheRequest) -> Filter {
 
 /// Answer one call.
 pub async fn run(request: &CacheRequest, fetcher: &Fetcher) -> CacheOutput {
-    // The tool cannot answer without a store. Saying so is better than an empty list that
-    // looks like an empty cache.
+    // The tool cannot answer without a store. Saying so is better than an empty list that looks like
+    // an empty cache.
     let Some(store) = fetcher.store() else {
-        return CacheOutput {
-            error: Some(
-                "the cache is disabled, so there is nothing to read, count or clear; \
-                 set FERRET_CACHE_ENABLED=1 to open it"
-                    .to_string(),
-            ),
-            ..empty()
-        };
+        return failed(
+            "the cache is disabled, so there is nothing to read, count or clear; \
+             set FERRET_CACHE_ENABLED=1 to open it",
+        );
     };
 
-    if request.check_changes {
-        return check_changes(request, fetcher, store).await;
+    match Verb::of(request) {
+        Verb::CheckChanges => check_changes(request, fetcher, store).await,
+        Verb::Stats => stats(store),
+        Verb::Clear => clear(request, store),
+        Verb::Read => read(request, store),
     }
-    if request.stats {
-        return match store.cache_stats() {
-            Ok(stats) => CacheOutput {
-                stats: Some(CacheStats {
-                    total_urls: stats.total_urls,
-                    total_size_mb: stats.total_size_mb,
-                    oldest: stats.oldest,
-                    newest: stats.newest,
-                }),
-                ..empty()
-            },
-            Err(e) => CacheOutput {
-                error: Some(e.to_string()),
-                ..empty()
-            },
-        };
-    }
-    if request.clear {
-        let filter = filter_of(request);
-        if filter.is_empty() {
-            return CacheOutput {
-                error: Some(
-                    "clear requires at least one filter (query, url_pattern, or since)".to_string(),
-                ),
-                ..empty()
-            };
-        }
-        return match store.clear_filtered(&filter) {
-            Ok(cleared) => CacheOutput {
-                cleared: Some(cleared as i64),
-                ..empty()
-            },
-            Err(e) => CacheOutput {
-                error: Some(e.to_string()),
-                ..empty()
-            },
-        };
-    }
+}
 
+fn stats(store: &Store) -> CacheOutput {
+    match store.cache_stats() {
+        Ok(stats) => with_stats(CacheStats {
+            total_urls: stats.total_urls,
+            total_size_mb: stats.total_size_mb,
+            oldest: stats.oldest,
+            newest: stats.newest,
+        }),
+        Err(error) => failed(error.to_string()),
+    }
+}
+
+/// Delete what the filter selects. An unfiltered clear is refused by name: "delete everything" is a
+/// different request with its own name, so it has to be asked for differently.
+fn clear(request: &CacheRequest, store: &Store) -> CacheOutput {
+    let filter = filter_of(request);
+    if filter.is_empty() {
+        return failed("clear requires at least one filter (query, url_pattern, or since)");
+    }
+    match store.clear_filtered(&filter) {
+        Ok(cleared) => with_cleared(cleared),
+        Err(error) => failed(error.to_string()),
+    }
+}
+
+fn read(request: &CacheRequest, store: &Store) -> CacheOutput {
     if request.mode == CacheMode::Hybrid && request.query.is_some() {
-        // Not a silent substitution: the leg is named, on stderr where the protocol is not.
+        // Not a silent substitution: the leg is named, on stderr, where the protocol is not.
         tracing::warn!(
             "cache mode=hybrid needs an embedding index, which this build does not ship; \
              falling through to fts"
@@ -168,17 +216,11 @@ pub async fn run(request: &CacheRequest, fetcher: &Fetcher) -> CacheOutput {
                     budget,
                 );
             }
-            CacheOutput {
-                results: Some(results),
-                ..empty()
-            }
+            with_results(results)
         }
         // The database's own message, unwrapped: `fts5: syntax error near "AND"` is what the
         // reference reports, and a caller quoting `AND OR` gets the same sentence from both.
-        Err(e) => CacheOutput {
-            error: Some(store_error_message(&e)),
-            ..empty()
-        },
+        Err(error) => failed(store_error_message(&error)),
     }
 }
 
@@ -189,18 +231,13 @@ async fn check_changes(request: &CacheRequest, fetcher: &Fetcher, store: &Store)
     let limit = request.limit.unwrap_or(DEFAULT_FILTERED_LIMIT).max(1);
     let entries = match store.search_filtered(&filter_of(request), limit) {
         Ok(rows) => rows,
-        Err(e) => {
-            return CacheOutput {
-                error: Some(store_error_message(&e)),
-                ..empty()
-            };
-        }
+        Err(error) => return failed(store_error_message(&error)),
     };
 
     let mut changes = Vec::with_capacity(entries.len());
     for entry in entries {
-        // Read the old values *before* the re-fetch: the fetch writes, so afterwards the row
-        // holds the new body and the comparison would be the page with itself.
+        // The old values are read *before* the re-fetch: a fetch writes, so afterwards the row holds
+        // the new body and the comparison would be the page with itself.
         let previous_hash = entry.content_hash.clone();
         let previous_status = entry.http_status;
         let previous_markdown = entry.markdown.clone();
@@ -209,13 +246,14 @@ async fn check_changes(request: &CacheRequest, fetcher: &Fetcher, store: &Store)
             .fetch(
                 &entry.url,
                 &FetchRequest {
+                    // A cached answer would compare the page with itself just as surely.
                     force_refresh: true,
                     ..FetchRequest::default()
                 },
             )
             .await;
 
-        let report = match (outcome.is_ok(), outcome.failure.as_ref()) {
+        changes.push(match (outcome.is_ok(), outcome.failure.as_ref()) {
             (true, _) => {
                 let verdict = ferret_store::filter::compare_change(
                     previous_hash.as_deref(),
@@ -227,32 +265,32 @@ async fn check_changes(request: &CacheRequest, fetcher: &Fetcher, store: &Store)
                 ChangeReport {
                     url: entry.url.clone(),
                     changed: verdict.changed,
-                    current_hash: previous_hash.clone(),
+                    // The hash the store *held*, which is the previous body's, not the one just
+                    // fetched — the field is named for what the store has, not for what arrived.
+                    current_hash: previous_hash,
                     previous_hash: verdict.previous_hash,
                     diff_summary: verdict.diff_summary,
                     error: None,
                 }
             }
+            // `changed: false` here means no comparison happened, not that the page is unchanged;
+            // the error is the only thing that distinguishes the two.
             (false, failure) => ChangeReport {
                 url: entry.url.clone(),
                 changed: false,
-                current_hash: previous_hash.clone(),
+                current_hash: previous_hash,
                 previous_hash: None,
                 diff_summary: None,
                 error: Some(
                     failure
-                        .map(|f| f.reason.clone())
+                        .map(|failure| failure.reason.clone())
                         .unwrap_or_else(|| "re-fetch failed".to_string()),
                 ),
             },
-        };
-        changes.push(report);
+        });
     }
 
-    CacheOutput {
-        changes: Some(changes),
-        ..empty()
-    }
+    with_changes(changes)
 }
 
 /// A store error as the wire reports it: the database's sentence, without this crate's prefix.
@@ -267,174 +305,90 @@ fn store_error_message(error: &ferret_store::StoreError) -> String {
 mod tests {
     use super::*;
     use ferret_config::Config;
-    use ferret_core::types::cache::CacheOutput;
     use ferret_http::HttpClient;
-    use ferret_store::{NewContent, Store};
 
-    fn store_with(pages: &[(&str, &str)]) -> Store {
-        let store = Store::in_memory().unwrap();
-        for (url, markdown) in pages {
-            store
-                .put_content(&NewContent {
-                    url: (*url).to_string(),
-                    title: Some("A page".to_string()),
-                    markdown: Some((*markdown).to_string()),
-                    http_status: Some(200),
-                    ..Default::default()
-                })
-                .unwrap();
-        }
-        store
+    fn request() -> CacheRequest {
+        CacheRequest::default()
     }
 
     #[test]
-    fn a_clear_without_a_filter_is_refused_by_name() {
-        // The refusal is the reference's, word for word: "delete everything" is a different
-        // request with its own name (`ferret cache purge`).
-        let store = store_with(&[("https://example.com/a", "body")]);
-        assert_eq!(store.stats().unwrap().pages, 1);
-        let request = CacheRequest {
-            clear: true,
-            ..Default::default()
-        };
-        assert!(filter_of(&request).is_empty());
-    }
-
-    #[test]
-    fn a_filtered_clear_reports_what_it_removed() {
-        let store = store_with(&[
-            ("https://a.example.com/one", "replication body"),
-            ("https://b.example.com/two", "garden furniture"),
-        ]);
-        let filter = Filter {
-            url_pattern: Some("https://a.example.com/*".to_string()),
-            ..Default::default()
-        };
-        assert_eq!(store.clear_filtered(&filter).unwrap(), 1);
-        assert_eq!(store.stats().unwrap().pages, 1);
-    }
-
-    #[test]
-    fn stats_round_the_same_way_the_reference_does() {
-        let store = store_with(&[("https://example.com/a", &"x".repeat(1024 * 1024))]);
-        let stats = store.cache_stats().unwrap();
-        assert_eq!(stats.total_urls, 1);
-        // One mebibyte of characters is exactly 1.0 MB, rounded to six decimals.
-        assert_eq!(stats.total_size_mb, 1.0);
-        assert!(
-            !stats.oldest.is_empty(),
-            "an empty range reports '' not null"
+    fn the_precedence_is_the_verb_table() {
+        assert_eq!(Verb::of(&request()), Verb::Read);
+        assert_eq!(
+            Verb::of(&CacheRequest {
+                clear: true,
+                ..request()
+            }),
+            Verb::Clear
+        );
+        assert_eq!(
+            Verb::of(&CacheRequest {
+                clear: true,
+                stats: true,
+                ..request()
+            }),
+            Verb::Stats
+        );
+        assert_eq!(
+            Verb::of(&CacheRequest {
+                clear: true,
+                stats: true,
+                check_changes: true,
+                ..request()
+            }),
+            Verb::CheckChanges
         );
     }
 
     #[test]
-    fn an_empty_store_reports_empty_strings_not_nulls() {
-        let store = Store::in_memory().unwrap();
-        let stats = store.cache_stats().unwrap();
-        assert_eq!(stats.total_urls, 0);
-        assert_eq!(stats.total_size_mb, 0.0);
-        assert_eq!(stats.oldest, "");
-        assert_eq!(stats.newest, "");
-    }
-
-    #[test]
-    fn a_pattern_matches_the_normalised_url_not_the_raw_one() {
-        let store = store_with(&[("https://www.postgresql.org/docs/x.html", "replication")]);
-        let with_www = Filter {
-            query: Some("replication".to_string()),
-            url_pattern: Some("https://www.postgresql.org/*".to_string()),
-            ..Default::default()
-        };
-        assert!(
-            store.search_filtered(&with_www, 10).unwrap().is_empty(),
-            "www. is stripped on the way in, so a pattern carrying it matches nothing"
-        );
-        let normalised = Filter {
-            query: Some("replication".to_string()),
-            url_pattern: Some("https://postgresql.org/*".to_string()),
-            ..Default::default()
-        };
-        assert_eq!(store.search_filtered(&normalised, 10).unwrap().len(), 1);
-    }
-
-    #[test]
-    fn the_query_is_and_ed_unlike_find_similar() {
-        let store = store_with(&[
-            ("https://example.com/both", "postgres logical replication"),
-            ("https://example.com/one", "postgres only"),
-        ]);
-        let hits = store.query_content("postgres replication", 10).unwrap();
-        assert_eq!(hits.len(), 1, "one page mentions both terms");
-        assert_eq!(hits[0].url, "https://example.com/both");
-    }
-
-    #[test]
-    fn a_body_past_the_budget_is_emptied_but_the_row_stays() {
-        let mut results = vec![
-            CacheResultItem {
-                url: "https://example.com/a".to_string(),
-                title: "a".to_string(),
-                markdown: "short".to_string(),
-                fetched_at: "2026-01-01 00:00:00".to_string(),
-            },
-            CacheResultItem {
-                url: "https://example.com/b".to_string(),
-                title: "b".to_string(),
-                markdown: "word ".repeat(500),
-                fetched_at: "2026-01-01 00:00:01".to_string(),
-            },
-        ];
-        apply_aggregate_markdown_budget(
-            &mut results,
-            |item| item.markdown.clone(),
-            |item, body| item.markdown = body,
-            20,
-        );
-        assert_eq!(results.len(), 2);
-        assert_eq!(results[0].markdown, "short");
-        assert!(!results[1].markdown.is_empty());
-    }
-
-    #[test]
-    fn the_output_shape_carries_one_verb_at_a_time() {
-        let output = CacheOutput {
-            cleared: Some(2),
-            ..empty()
-        };
-        let json = serde_json::to_value(&output).unwrap();
+    fn an_answer_carries_one_verb_at_a_time() {
+        let json = serde_json::to_value(with_cleared(2)).unwrap();
         assert_eq!(json["cleared"], 2);
         assert!(json.get("results").is_none());
         assert!(json.get("stats").is_none());
+        assert!(json.get("changes").is_none());
+
+        let json = serde_json::to_value(failed("no")).unwrap();
+        assert_eq!(json["error"], "no");
+        assert!(json.get("cleared").is_none());
     }
 
     #[test]
     fn a_hybrid_request_is_recognised_and_named() {
         assert_eq!(CacheMode::parse("hybrid"), Some(CacheMode::Hybrid));
         assert_eq!(CacheMode::parse("fts"), Some(CacheMode::Fts));
+        assert_eq!(CacheMode::parse(""), Some(CacheMode::Fts));
         assert_eq!(CacheMode::parse("vector"), None);
+    }
+
+    #[test]
+    fn an_empty_query_is_not_a_filter() {
+        let filter = filter_of(&CacheRequest {
+            query: Some("   ".to_string()),
+            ..request()
+        });
+        assert!(filter.is_empty(), "whitespace is not a narrow");
     }
 
     // A fetcher needs a live browser manager only when it is used; constructing one for the
     // store-disabled path is cheap and needs no network.
     fn fetcher_without_store() -> Fetcher {
-        // `FERRET_CACHE_ENABLED=0`: a supported configuration, not a broken one.
-        let cfg = Config {
+        let config = Config {
             cache_enabled: false,
             data_dir: std::env::temp_dir().join("ferret-cache-tool-test"),
             ..Config::default()
         };
-        Fetcher::new(HttpClient::new(&cfg).expect("client"), &cfg)
+        Fetcher::new(HttpClient::new(&config).expect("client"), &config)
     }
 
     #[tokio::test]
     async fn a_disabled_cache_says_so_instead_of_answering_empty() {
-        let fetcher = fetcher_without_store();
         let output = run(
             &CacheRequest {
                 stats: true,
-                ..Default::default()
+                ..request()
             },
-            &fetcher,
+            &fetcher_without_store(),
         )
         .await;
         let error = output.error.expect("must refuse");
