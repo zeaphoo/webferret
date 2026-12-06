@@ -9,6 +9,12 @@ What in this repository is original, what is a port, and what has been rewritten
 largely did not. The repository therefore carries `AGPL-3.0-only` (see `LICENSE`), and it carries it
 honestly rather than as a formality.
 
+**Where that stands now:** every module whose header declared an upstream source has been re-derived
+from a specification, and no such header remains in the tree (31 modules, ~9,600 lines). What remains
+unverified is a second, larger set — modules written before the specification practice existed, whose
+headers make no claim either way. They are listed below. Until they are either re-derived or confirmed
+as original, the licence stays where it is.
+
 Two things are being done about it, and this file tracks both:
 
 1. **Code that is not needed is deleted.** Deleting code needs no permission and no rewrite. The
@@ -56,17 +62,33 @@ TypeScript **not** open, and the structure and naming chosen for this codebase.
 | `ferret-fetch/src/robots.rs` | **rewritten** | `spec/robots.md` |
 | `ferret-serve/src/errors.rs` | **rewritten** | `spec/serve-errors.md`; 8/8 serve captures still compared |
 | `ferret-store/src/url.rs` | **rewritten** | `spec/url-normalisation.md`; the cache keys are unchanged |
-| everything else under `crates/` | port | 31 files still carry a header naming an upstream file |
+## What is still unverified
+
+These were written before the specification practice, and their headers neither claim nor deny an
+upstream source. Several of them almost certainly began as translations of a specific TypeScript
+module; nothing in the tree records which. They are listed so the question is a task rather than a
+surprise:
+
+```
+ferret-search/src/engines/{bing,code,crates_io,feeds,papers,wikipedia,duckduckgo,images,json,longtail,refs}.rs
+ferret-search/src/{orchestrator,engine,client,score,verticals,fusion}.rs
+ferret-fetch/src/{crawl,tier,lib}.rs
+ferret-http/src/lib.rs   ferret-tls/src/lib.rs   ferret-config/src/lib.rs
+ferret-store/src/{content,migrations,search}.rs
+```
+
+The practice that settled the modules above is the one to apply here: write the spec from captures and
+observable behaviour, rewrite against it, keep the captures as the acceptance test.
 
 Current counts, from a script over non-test source lines:
 
-| | lines |
+| | count |
 |---|---|
-| total source | ~30,800 |
-| files whose header declares an upstream source | ~7,450 (24%) |
-
-The percentage is a **lower bound** on what is derived: several adapters (`engines/*.rs`,
-`extract.rs`, `crawl.rs`) were ported without a header saying so.
+| non-test source lines under `crates/` | 24,041 |
+| modules re-derived from a specification | 31 |
+| specification documents in `spec/` | 29 (2,674 lines) |
+| modules still declaring an upstream source | **0** |
+| modules unverified in either direction | the list above |
 
 ## The residual risk, which is not zero
 
