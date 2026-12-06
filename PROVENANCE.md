@@ -29,6 +29,7 @@ TypeScript **not** open, and the structure and naming chosen for this codebase.
 | `ferret-store/src/watch.rs` | **rewritten** | `spec/watch.md`; the captured ids still match |
 | `ferret-fetch/src/watch.rs` | **rewritten** | `spec/watch.md`; 11/13 offline by value |
 | `ferret-serve/src/openapi.rs` | **rewritten** | `spec/serve-openapi.md`; the document is now built from the wire types |
+| `ferret-serve/src/router.rs` | **rewritten** | `spec/serve-routing.md`; 8/8 offline serve captures |
 | everything else under `crates/` | port | 31 files still carry a header naming an upstream file |
 
 Current counts, from a script over non-test source lines:
@@ -68,6 +69,8 @@ worth actively removing.
 | A bug reproduced on purpose, with a test holding it in place | **fixed.** A rewrite keeps the contract the captures pin and nothing else; a defect is not part of a contract. |
 | `Box::leak` in `diff.rs`'s line splitter — leaked the whole document on every call | **fixed.** Replaced with owned normalisation and borrowed slices. |
 | A stored value interpreted by falling back to a "sane" default | **fixed.** An unreadable `watch_jobs.status` reported as `active`, which schedules checks against a job nobody understands; it now reports `errored` and stops. |
+| Route handling interleaved with parameter checks, with one copy of the method guard per route | **restructured.** A route is classified once, into a closed enum, then each route decides method → auth → body. |
+| A response whose body was JSON and whose `content-type` said `text/plain` | **fixed.** The bare-root 404 now declares what it actually returns. |
 | A hand-maintained list restating a fact the code already knows | **removed.** The OpenAPI success schemas were a 100-line table of field names beside the types that produce them; they are now generated from those types. |
 | Tests sharing a fixed temp directory | **fixed.** The serve parity suite built every router in `ferret-serve-parity/`, so parallel tests deleted each other's store mid-request — a flake that only appeared when the suite ran as a suite. |
 | Three copies of the same five-line error exit | **fixed.** `check_and_record`'s three failure paths share one closure. |
