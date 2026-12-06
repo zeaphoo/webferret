@@ -29,6 +29,7 @@ work and may carry any licence its author chooses.
 | `watch.md` | a URL, an interval, and a check that runs on request | **`ferret-store/src/watch.rs`**, **`ferret-fetch/src/watch.rs`** |
 | `serve-openapi.md` | the two discovery documents a REST client needs | **`ferret-serve/src/openapi.rs`** |
 | `serve-routing.md` | path → route, and the order of method / auth / body | **`ferret-serve/src/router.rs`** |
+| `serve-runtime.md` | the socket layer: bind, accept, cap, translate | **`ferret-serve/src/lib.rs`** |
 | `doctor.md` | the probes, and the difference between `fixable` and a fix | **`ferret-ops/src/doctor.rs`** |
 | `bing-news.md` | the news vertical: request, failure mapping, four markups, dates | **`ferret-search/src/engines/bing_news.rs`** |
 | `cache-tool.md` | the four cache verbs, their precedence and refusals | **`ferret-fetch/src/cache_tool.rs`** |

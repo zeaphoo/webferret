@@ -739,7 +739,7 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
                 std::sync::Arc::clone(&fetcher),
             ));
             let health = ferret_serve::HealthSource::for_config(&config);
-            let serving = ferret_serve::serve(&config, &host, port, server, auth.clone(), health)
+            let serving = ferret_serve::serve(&host, port, server, auth.clone(), health)
                 .await
                 .map_err(|e| anyhow::anyhow!("cannot bind {host}:{port}: {e}"))?;
             // Prose on stderr; stdout belongs to a protocol, not to a log.
