@@ -32,6 +32,7 @@ TypeScript **not** open, and the structure and naming chosen for this codebase.
 | `ferret-serve/src/router.rs` | **rewritten** | `spec/serve-routing.md`; 8/8 offline serve captures |
 | `ferret-fetch/src/extract_tool.rs` | **rewritten** | `spec/extract-modes.md`; 8/8 captures still byte-exact |
 | `ferret-search/src/off_query.rs` | **rewritten** | `spec/off-query.md`; stopword table stays (recorded below), logic re-specified |
+| `ferret-search/src/similar.rs` | **rewritten** | `spec/find-similar.md`; 6 captures by shape, scoring rules by test |
 | everything else under `crates/` | port | 31 files still carry a header naming an upstream file |
 
 Current counts, from a script over non-test source lines:
@@ -71,6 +72,8 @@ worth actively removing.
 | A bug reproduced on purpose, with a test holding it in place | **fixed.** A rewrite keeps the contract the captures pin and nothing else; a defect is not part of a contract. |
 | `Box::leak` in `diff.rs`'s line splitter — leaked the whole document on every call | **fixed.** Replaced with owned normalisation and borrowed slices. |
 | A stored value interpreted by falling back to a "sane" default | **fixed.** An unreadable `watch_jobs.status` reported as `active`, which schedules checks against a job nobody understands; it now reports `errored` and stops. |
+| An empty `find-similar` answer called its absent top result a "weak match" | **fixed.** `results.first()` unwrapped to `true`, so a request that found nothing appended the weak-match advisory. Capture `f04` carries only the first notice. |
+| The thin-cache advisory counted returned results, not cache hits | **fixed.** The count is read from the cache leg, so `limit=2` over five hits no longer reports "Only 2 cache matches". |
 | A CSS selector re-parsed inside a loop inside a loop | **fixed.** `row_only_wraps_table` parsed `"table"` once per cell; the selectors are now parsed once per call. |
 | A `meta` content of two spaces treated as a value | **fixed.** Trimmed, and whitespace-only treated as absent — consistent with `title` and `keywords`, and with this mode's "absent means absent" rule. |
 | Route handling interleaved with parameter checks, with one copy of the method guard per route | **restructured.** A route is classified once, into a closed enum, then each route decides method → auth → body. |
