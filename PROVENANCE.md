@@ -41,6 +41,7 @@ TypeScript **not** open, and the structure and naming chosen for this codebase.
 | `ferret-fetch/src/ssrf.rs` | **rewritten** | `spec/ssrf.md`; the pinned refusal strings in the watch captures are byte-exact |
 | `ferret-fetch/src/extract.rs` | **rewritten** | `spec/extract.md`; divergence `D-7` documents what is not comparable |
 | `ferret-ops/src/verify.rs` | **rewritten** | `spec/verify.md`; `o04` still compared by shape and status arithmetic |
+| `ferret-fetch/src/browser/session.rs` | **rewritten** | `spec/browser-session.md`; properties argued from code, live path still unmeasured |
 | everything else under `crates/` | port | 31 files still carry a header naming an upstream file |
 
 Current counts, from a script over non-test source lines:
@@ -82,6 +83,8 @@ worth actively removing.
 | A stored value interpreted by falling back to a "sane" default | **fixed.** An unreadable `watch_jobs.status` reported as `active`, which schedules checks against a job nobody understands; it now reports `errored` and stops. |
 | An empty `find-similar` answer called its absent top result a "weak match" | **fixed.** `results.first()` unwrapped to `true`, so a request that found nothing appended the weak-match advisory. Capture `f04` carries only the first notice. |
 | The thin-cache advisory counted returned results, not cache hits | **fixed.** The count is read from the cache leg, so `limit=2` over five hits no longer reports "Only 2 cache matches". |
+| A page opened by `fetch_html` was never closed | **fixed.** A session that outlives one page leaked a renderer per navigation. The page is closed after its content is read. |
+| `_status_of` existed only to keep an `EventResponseReceived` import alive | **removed.** A function whose sole purpose is to silence a warning about a value nothing reads is not a placeholder; it is noise with a comment on it. |
 | Image order was alphabetical, and the capture proves document order | **fixed.** `images` was a `BTreeSet`; a captured page whose images begin `page-`, `layout-`, `blog-`, `blog-` cannot be sorted. Both arrays are now document order. |
 | The module opened with "one parse, three projections" and did three parses | **fixed.** The claim is replaced by what happens and why the third parse is load-bearing. |
 | A mount point was detected by substring search over the raw HTML | **fixed.** Read from the DOM, so `id="root"` inside a code sample no longer reads as a shell. |

@@ -29,6 +29,7 @@ work and may carry any licence its author chooses.
 | `watch.md` | a URL, an interval, and a check that runs on request | **`ferret-store/src/watch.rs`**, **`ferret-fetch/src/watch.rs`** |
 | `serve-openapi.md` | the two discovery documents a REST client needs | **`ferret-serve/src/openapi.rs`** |
 | `serve-routing.md` | path → route, and the order of method / auth / body | **`ferret-serve/src/router.rs`** |
+| `browser-session.md` | launch flags, the settle loop, and what is not read | **`ferret-fetch/src/browser/session.rs`** |
 | `verify.md` | what `verify` probes, and why `skipped` passes | **`ferret-ops/src/verify.rs`** |
 | `extract.md` | body → markdown, metadata, links, images, thin flag | **`ferret-fetch/src/extract.rs`** |
 | `ssrf.md` | the address classes, the three guards and the resolved gate | **`ferret-fetch/src/ssrf.rs`** |
