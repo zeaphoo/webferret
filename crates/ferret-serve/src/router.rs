@@ -279,7 +279,7 @@ impl Router {
         });
         match result {
             AuthResult::Allow => None,
-            AuthResult::Unauthorized { hint } => Some(Response::error(errors::unauthorized(&hint))),
+            AuthResult::Unauthorized { hint } => Some(Response::error(errors::unauthorized(hint))),
             AuthResult::Forbidden { reason, hint } => {
                 Some(Response::error(errors::forbidden(reason, hint)))
             }

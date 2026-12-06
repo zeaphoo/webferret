@@ -1,7 +1,7 @@
 //! Who may call the daemon, and on what host.
 //!
-//! Transcribed from the reference's `daemon/rest/auth.ts` and `cli/daemon.ts`'s bind gate. Two rules,
-//! and the pair exists because they cover different mistakes:
+//! Two gates, and the pair exists because they cover different mistakes. `spec/serve-auth.md` is the
+//! written form:
 //!
 //! * **The bind gate** runs before the socket opens. A non-loopback bind with no token and no explicit
 //!   override refuses to start. Finding out that your tool is open to the network by reading a
@@ -27,6 +27,9 @@ use subtle::ConstantTimeEq;
 /// A `==` on two strings returns on the first differing byte, which leaks the prefix length. Over a
 /// local network that is not a practical attack, and a token compare that is obviously correct costs
 /// four lines.
+///
+/// Unequal lengths return immediately, which does leak the token's length. That is a deliberate stop:
+/// hashing both sides to hide it would be a hash of a secret for no practical gain.
 pub fn token_matches(expected: &str, provided: Option<&str>) -> bool {
     let Some(provided) = provided else {
         return false;
@@ -67,22 +70,21 @@ pub fn resolve_token(env_token: Option<&str>, token_file: Option<&str>) -> Optio
 /// Whether a bind host is loopback.
 ///
 /// Only the loopback spellings count. `0.0.0.0`, `::`, any hostname or LAN address is not loopback,
-/// and there is no name resolution here: an unknown host is treated as remote, which is the safe
-/// direction to be wrong in.
+/// and there is no name resolution here: an unknown host is treated as remote, which is the direction
+/// it is safe to be wrong in.
 pub fn is_loopback_bind(host: &str) -> bool {
-    let h = host.trim().to_ascii_lowercase();
-    if h == "localhost" {
+    let trimmed = host.trim();
+    // A bracket is how a host is written in a URL, and an operator may well pass one.
+    let bare = trimmed
+        .strip_prefix('[')
+        .and_then(|rest| rest.strip_suffix(']'))
+        .unwrap_or(trimmed);
+    if bare.eq_ignore_ascii_case("localhost") {
         return true;
     }
-    if h == "::1" || h == "[::1]" || h == "0:0:0:0:0:0:0:1" {
-        return true;
-    }
-    let octets: Vec<&str> = h.split('.').collect();
-    octets.len() == 4
-        && octets[0] == "127"
-        && octets[1..]
-            .iter()
-            .all(|o| !o.is_empty() && o.chars().all(|c| c.is_ascii_digit()))
+    bare.parse::<std::net::IpAddr>()
+        .map(|address| address.is_loopback())
+        .unwrap_or(false)
 }
 
 /// The bind gate's verdict.
@@ -134,7 +136,7 @@ pub enum AuthResult {
     Allow,
     /// 401: a token is configured and this request did not present it.
     Unauthorized {
-        hint: String,
+        hint: &'static str,
     },
     /// 403: the request itself is not acceptable.
     Forbidden {
@@ -146,9 +148,16 @@ pub enum AuthResult {
 const TOKEN_HINT: &str = "Provide a valid \"Authorization: Bearer <token>\" header. The token is set \
                           via FERRET_API_TOKEN (or FERRET_API_TOKEN_FILE).";
 
+/// The credentials from an `Authorization` header.
+///
+/// The scheme is matched case-insensitively: HTTP auth schemes are case-insensitive, so `bearer x` and
+/// `Bearer x` are the same credential, and refusing one is a client bug nobody can debug.
 fn bearer(header: Option<&str>) -> Option<&str> {
-    let header = header?;
-    header.strip_prefix("Bearer ").map(str::trim)
+    let header = header?.trim();
+    let (scheme, credentials) = header.split_once(char::is_whitespace)?;
+    scheme
+        .eq_ignore_ascii_case("bearer")
+        .then(|| credentials.trim())
 }
 
 impl AuthContext {
@@ -158,9 +167,7 @@ impl AuthContext {
             if token_matches(expected, bearer(req.authorization)) {
                 return AuthResult::Allow;
             }
-            return AuthResult::Unauthorized {
-                hint: TOKEN_HINT.to_string(),
-            };
+            return AuthResult::Unauthorized { hint: TOKEN_HINT };
         }
 
         // Open mode. A remote-exposed bind with the explicit override skips the Host allowlist —
@@ -229,15 +236,11 @@ mod tests {
         let ctx = ctx(Some("secret"), true);
         assert_eq!(
             ctx.check(&req("127.0.0.1:3333", None, None)),
-            AuthResult::Unauthorized {
-                hint: TOKEN_HINT.to_string()
-            }
+            AuthResult::Unauthorized { hint: TOKEN_HINT }
         );
         assert_eq!(
             ctx.check(&req("127.0.0.1:3333", None, Some("Bearer wrong"))),
-            AuthResult::Unauthorized {
-                hint: TOKEN_HINT.to_string()
-            }
+            AuthResult::Unauthorized { hint: TOKEN_HINT }
         );
         assert_eq!(
             ctx.check(&req("127.0.0.1:3333", None, Some("Bearer secret"))),
@@ -246,6 +249,26 @@ mod tests {
         // A token configured means the Host allowlist is skipped: the caller is authenticated.
         assert_eq!(
             ctx.check(&req("evil.example", None, Some("Bearer secret"))),
+            AuthResult::Allow
+        );
+    }
+
+    #[test]
+    fn the_bearer_scheme_is_case_insensitive_and_exact() {
+        assert_eq!(bearer(Some("Bearer x")), Some("x"));
+        assert_eq!(bearer(Some("bearer x")), Some("x"));
+        assert_eq!(bearer(Some("BEARER   x  ")), Some("x"));
+        assert_eq!(bearer(Some("Token x")), None);
+        assert_eq!(
+            bearer(Some("Bearerx")),
+            None,
+            "the scheme needs a separator"
+        );
+        assert_eq!(bearer(None), None);
+
+        let ctx = ctx(Some("secret"), true);
+        assert_eq!(
+            ctx.check(&req("127.0.0.1:3333", None, Some("bearer secret"))),
             AuthResult::Allow
         );
     }
