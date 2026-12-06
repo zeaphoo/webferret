@@ -1,19 +1,26 @@
 //! The `extract` tool: structured data out of a page, by mode.
 //!
-//! Three modes are implemented and they are the three the capture proves:
-//! `metadata` (11 fields plus JSON-LD), `selector` (CSS, single or many) and `tables`
-//! (grid extraction with the reference's chrome and layout-table defences). The other
-//! three — `schema`, `structured`, `brand` — are recognised and reported as unimplemented
-//! rather than quietly returning the wrong shape, because a `schema` call that answers
-//! with metadata is worse than one that says it cannot.
+//! Behaviour is specified in `spec/extract-modes.md` and pinned by the eight captures in
+//! `parity/golden/extract/`. Three modes are implemented — `metadata`, `selector`, `tables` — and
+//! three are recognised and refused **by name**, because a `schema` call answered with metadata is
+//! worse than one that says it cannot: a caller parsing against its own schema would get a document
+//! that validates nowhere and explains nothing.
 //!
-//! # Why the shape is `serde_json::Value`
+//! # Why `data` is `serde_json::Value`
 //!
-//! `data` is a union of five shapes chosen by the sibling `mode`: a string, an array of
-//! strings, an array of tables, a metadata object, a structured object. There is no
-//! discriminator inside it, so a Rust enum would have to guess from presence and a struct
-//! would be wrong for four of the five. The typed constructors live here
+//! It is a union of five shapes chosen by the sibling `mode`: a string, an array of strings, an array
+//! of tables, a metadata object. There is no discriminator inside it, so a Rust enum would have to
+//! guess from presence and a struct would be wrong for most of them. The typed constructors live here
 //! ([`Metadata`], [`Table`]) and are serialised into it.
+//!
+//! # Two things worth knowing before reading the code
+//!
+//! * **A CSS selector is expensive to parse and cheap to use.** Every one is parsed once per call and
+//!   passed around; the previous shape re-parsed `"table"` once per cell of every row, which is a
+//!   parser call inside a loop inside a loop.
+//! * **Rejecting a table is a decision with a reason.** The layout defences are an enumerated set of
+//!   rejections rather than conditions scattered through the extraction, so the list in the spec and
+//!   the list in the code cannot drift apart.
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
@@ -42,8 +49,9 @@ impl ExtractRequest {
 
 /// The metadata a page advertises about itself.
 ///
-/// Every field is optional because every field is genuinely absent on some pages — the
-/// capture's 8 runs prove it: `title` appears in 60%, `date` in 20%.
+/// Every field is optional because every field is genuinely absent on some pages. `None` means the
+/// key is **omitted**, not `null`: a caller distinguishing "no author" from "empty author" is worse
+/// off with `null` than with nothing at all.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct Metadata {
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -66,8 +74,8 @@ pub struct Metadata {
     pub jsonld: Option<Vec<Value>>,
 }
 
-/// One extracted grid. `rows` are keyed by header name, which is why they are maps
-/// rather than structs: a page decides its own column names.
+/// One extracted grid. `rows` are keyed by header name, which is why they are maps rather than
+/// structs: the page decides its own column names.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct Table {
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -82,7 +90,7 @@ pub enum Extracted {
     Metadata(Metadata),
     Selector(Vec<String>),
     Tables(Vec<Table>),
-    /// The extraction found nothing to return, with the message the reference uses.
+    /// Nothing to return, with the sentence saying why.
     Nothing(String),
 }
 
@@ -90,11 +98,14 @@ impl Extracted {
     /// The `data` value and the optional `error` the reference pairs with it.
     pub fn into_data(self) -> (Value, Option<String>) {
         match self {
-            Self::Metadata(m) => (serde_json::to_value(m).unwrap_or(Value::Null), None),
+            Self::Metadata(metadata) => {
+                (serde_json::to_value(metadata).unwrap_or(Value::Null), None)
+            }
             Self::Selector(items) => (
-                if items.len() == 1 && !items.is_empty() {
-                    // A single-element selector answers a string, not an array — the
-                    // capture's x07 proves it, and the two modes share one field.
+                // One match answers a string, not an array: the common case — grab one heading, one
+                // price — should not require indexing. This is the one payload whose type depends on
+                // the page rather than on the request, and the captures pin it.
+                if items.len() == 1 {
                     Value::String(items.into_iter().next().unwrap_or_default())
                 } else {
                     serde_json::to_value(items).unwrap_or(Value::Array(Vec::new()))
@@ -102,20 +113,20 @@ impl Extracted {
                 None,
             ),
             Self::Tables(tables) => (serde_json::to_value(tables).unwrap_or(Value::Null), None),
+            // `{}`, not `null`: an empty object keeps `data`'s type stable for a caller that reads it
+            // before reading `error`.
             Self::Nothing(message) => (Value::Object(Map::new()), Some(message)),
         }
     }
 }
 
-/// Build the wire payload from an extraction.
-///
-/// `source_url` is what the caller asked for; use [`output_for`] with the URL the page
-/// came from when a redirect may have moved it.
+/// Shape one extraction for the wire.
 pub fn output(request: &ExtractRequest, extracted: Extracted, elapsed_ms: u64) -> ExtractOutput {
     output_for(request, extracted, elapsed_ms, &request.url)
 }
 
-/// The same, with the URL the page was actually read from.
+/// The same, with the URL the page was actually read from — which a redirect makes different from
+/// the one requested.
 pub fn output_for(
     request: &ExtractRequest,
     extracted: Extracted,
@@ -132,69 +143,102 @@ pub fn output_for(
     }
 }
 
-/// The unimplemented modes, named so a caller learns which one they asked for.
+/// The modes this build does not implement, each naming itself and what does work.
 pub fn unimplemented_notice(mode: ExtractMode) -> Option<&'static str> {
     match mode {
         ExtractMode::Schema => Some(
-            "mode=schema is not implemented in this build; it needs the JSON-Schema \
-             extractor. Use mode=metadata, mode=tables or mode=selector.",
+            "mode=schema is not implemented in this build; it needs the JSON-Schema extractor. \
+             Use mode=metadata, mode=tables or mode=selector.",
         ),
         ExtractMode::Structured => Some(
-            "mode=structured is not implemented in this build; it needs the definition, \
-             key-value and chart-hint extractors. Use mode=metadata, mode=tables or \
-             mode=selector.",
+            "mode=structured is not implemented in this build; it needs the definition, key-value \
+             and chart-hint extractors. Use mode=metadata, mode=tables or mode=selector.",
         ),
         ExtractMode::Brand => Some(
-            "mode=brand is not implemented in this build; it needs the brand palette and \
-             provenance extractors. Use mode=metadata, mode=tables or mode=selector.",
+            "mode=brand is not implemented in this build; it needs the brand palette and provenance \
+             extractors. Use mode=metadata, mode=tables or mode=selector.",
         ),
         _ => None,
     }
 }
 
-// ------------------------------------------------------------------------- metadata
+// ---------------------------------------------------------------- selectors, parsed once
+
+/// The selectors one extraction needs, parsed once.
+///
+/// Parsing is the expensive half of using a CSS selector, and the table path walks every descendant
+/// of every row. A `None` here means the selector failed to parse, which for the fixed ones below
+/// would be a bug in this file rather than anything a page did.
+struct Css {
+    table: scraper::Selector,
+    row: scraper::Selector,
+    caption: scraper::Selector,
+}
+
+impl Css {
+    fn new() -> Option<Self> {
+        Some(Self {
+            table: scraper::Selector::parse("table").ok()?,
+            row: scraper::Selector::parse("tr").ok()?,
+            caption: scraper::Selector::parse("caption").ok()?,
+        })
+    }
+}
+
+fn parse(css: &str) -> Option<scraper::Selector> {
+    scraper::Selector::parse(css).ok()
+}
+
+fn element_text(element: &scraper::ElementRef<'_>) -> String {
+    element.text().collect::<String>().trim().to_string()
+}
+
+// ---------------------------------------------------------------- metadata
+
+/// A metadata field and the `<meta>` names it may come from, in order of preference.
+///
+/// The fallback chains are data rather than statements because they are the part a reader needs to
+/// check: a page that ships only `twitter:image` has an image, and a reader that knows only
+/// `og:image` reports none.
+enum Source {
+    /// A `<meta>` element, matched on `name` or `property`.
+    Meta(&'static [&'static str]),
+    /// A CSS selector's text content.
+    Text(&'static str),
+    /// A CSS selector's attribute.
+    Attr(&'static str, &'static str),
+}
+
+const DESCRIPTION: &[&str] = &["description", "og:description", "twitter:description"];
+const DATE: &[&str] = &["date", "article:published_time"];
+const IMAGE: &[&str] = &[
+    "og:image",
+    "og:image:secure_url",
+    "twitter:image",
+    "twitter:image:src",
+];
+const OG_TYPE: &[&str] = &["og:type", "twitter:card"];
 
 /// Read the metadata a page advertises.
-///
-/// The fallback chains are the reference's and they are not cosmetic: `og:image` is the
-/// primary but some sites ship only `twitter:image` or `og:image:secure_url`, and the
-/// difference is a caller seeing an image or nothing.
 pub fn metadata(html: &str) -> Metadata {
     let doc = scraper::Html::parse_document(html);
-    let mut out = Metadata::default();
-
-    if let Some(title) = text_of(&doc, "title") {
-        out.title = Some(title);
-    }
-    out.description = first_present(&[
-        meta_content(&doc, "description"),
-        meta_content(&doc, "og:description"),
-        meta_content(&doc, "twitter:description"),
-    ]);
-    out.author = meta_content(&doc, "author");
-    out.date = first_present(&[
-        meta_content(&doc, "date"),
-        meta_content(&doc, "article:published_time"),
-    ]);
-    out.keywords = meta_content(&doc, "keywords").map(|raw| {
-        raw.split(',')
-            .map(str::trim)
-            .filter(|k| !k.is_empty())
-            .map(str::to_string)
-            .collect()
-    });
-    out.og_image = first_present(&[
-        meta_content(&doc, "og:image"),
-        meta_content(&doc, "og:image:secure_url"),
-        meta_content(&doc, "twitter:image"),
-        meta_content(&doc, "twitter:image:src"),
-    ]);
-    out.og_type = first_present(&[
-        meta_content(&doc, "og:type"),
-        meta_content(&doc, "twitter:card"),
-    ]);
-    out.canonical_url = select_attr(&doc, "link[rel=\"canonical\"]", "href");
-
+    let mut out = Metadata {
+        title: Source::Text("title").resolve(&doc),
+        description: Source::Meta(DESCRIPTION).resolve(&doc),
+        author: Source::Meta(&["author"]).resolve(&doc),
+        date: Source::Meta(DATE).resolve(&doc),
+        keywords: Source::Meta(&["keywords"]).resolve(&doc).map(|raw| {
+            raw.split(',')
+                .map(str::trim)
+                .filter(|keyword| !keyword.is_empty())
+                .map(str::to_string)
+                .collect()
+        }),
+        og_image: Source::Meta(IMAGE).resolve(&doc),
+        og_type: Source::Meta(OG_TYPE).resolve(&doc),
+        canonical_url: Source::Attr("link[rel=\"canonical\"]", "href").resolve(&doc),
+        jsonld: None,
+    };
     let jsonld = jsonld_blocks(&doc);
     if !jsonld.is_empty() {
         out.jsonld = Some(jsonld);
@@ -202,12 +246,50 @@ pub fn metadata(html: &str) -> Metadata {
     out
 }
 
+impl Source {
+    fn resolve(&self, doc: &scraper::Html) -> Option<String> {
+        match self {
+            Self::Meta(names) => names.iter().find_map(|name| meta_content(doc, name)),
+            Self::Text(css) => {
+                let selector = parse(css)?;
+                doc.select(&selector)
+                    .next()
+                    .map(|element| element_text(&element))
+                    .filter(|text| !text.is_empty())
+            }
+            Self::Attr(css, attr) => {
+                let selector = parse(css)?;
+                doc.select(&selector)
+                    .next()
+                    .and_then(|element| element.value().attr(attr))
+                    .map(str::to_string)
+                    .filter(|value| !value.is_empty())
+            }
+        }
+    }
+}
+
+/// Every `<meta>` carrying `content` for `name`, matched on `name` **or** `property`.
+///
+/// Both spellings are in the wild for the same key, and a page using the "wrong" one is not a page
+/// without metadata.
+fn meta_content(doc: &scraper::Html, name: &str) -> Option<String> {
+    let selector = parse(&format!("meta[name=\"{name}\"], meta[property=\"{name}\"]"))?;
+    doc.select(&selector)
+        .next()
+        .and_then(|element| element.value().attr("content"))
+        // Trimmed, and whitespace-only treated as absent: an attribute holding two spaces says the
+        // same thing as a missing attribute, and "absent means absent" is this mode's rule.
+        .map(|value| value.trim().to_string())
+        .filter(|value| !value.is_empty())
+}
+
 /// JSON-LD blocks, flattened out of arrays and `@graph` wrappers.
 ///
-/// A malformed block is skipped rather than failing the whole extraction: pages in the
-/// wild carry broken JSON-LD, and losing the other blocks because of one would be worse.
+/// A block that is not valid JSON is **skipped**, and the others still contribute: pages in the wild
+/// carry broken JSON-LD, and losing the good blocks because of one bad one is the wrong trade.
 pub fn jsonld_blocks(doc: &scraper::Html) -> Vec<Value> {
-    let Ok(selector) = scraper::Selector::parse("script[type=\"application/ld+json\"]") else {
+    let Some(selector) = parse("script[type=\"application/ld+json\"]") else {
         return Vec::new();
     };
     let mut out = Vec::new();
@@ -229,31 +311,29 @@ pub fn jsonld_blocks(doc: &scraper::Html) -> Vec<Value> {
     out
 }
 
-// ------------------------------------------------------------------------- selector
+// ---------------------------------------------------------------- selector
 
 /// CSS selection: one element's text, or every matching element's.
 pub fn selector(html: &str, css: &str, multiple: bool) -> Extracted {
     let doc = scraper::Html::parse_document(html);
-    let Ok(selector) = scraper::Selector::parse(css) else {
+    let Some(selector) = parse(css) else {
+        // An unparseable selector is an error, not an empty result: "no matches" would send the
+        // caller looking at the page instead of at their selector.
         return Extracted::Nothing(format!("invalid CSS selector: {css}"));
     };
-    let texts: Vec<String> = doc
-        .select(&selector)
-        .map(|el| el.text().collect::<String>().trim().to_string())
-        .collect();
-
+    let texts: Vec<String> = doc.select(&selector).map(|el| element_text(&el)).collect();
     if multiple {
         return Extracted::Selector(texts);
     }
     Extracted::Selector(texts.into_iter().take(1).collect())
 }
 
-// --------------------------------------------------------------------------- tables
+// ---------------------------------------------------------------- tables
 
-/// Table chrome: navigation and metadata boxes that are not data.
+/// Class tokens that mark a table as page furniture rather than data.
 ///
-/// The reference measures this: extracting tables on Wikipedia returned the navbox cells
-/// ("Cite this page | Wikidata item") instead of the article's real tables.
+/// Measured, not guessed: extracting tables from a wiki page without this returns the navigation
+/// box's cells — "Cite this page | Wikidata item" — instead of the article's tables.
 const CHROME_CLASS_TOKENS: &[&str] = &[
     "navbox",
     "infobox",
@@ -264,27 +344,45 @@ const CHROME_CLASS_TOKENS: &[&str] = &[
     "mw-collapsible",
 ];
 
-/// A single-column cell longer than this is prose in a layout table, not data.
+/// A cell longer than this, alone in its table, is prose in a layout wrapper.
 const RUN_ON_CELL_LEN: usize = 120;
 
+/// Why a `<table>` was not returned as data.
+///
+/// An enumeration rather than a set of conditions scattered through the extraction: the spec's list
+/// of defences and this list are the same list, and a new defence has to be a new variant.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Rejection {
+    /// Navigation or presentation markup.
+    Chrome,
+    /// One column of long run-on prose.
+    RunOnProse,
+    /// Every row exists only to position a nested table.
+    WrapsNestedTable,
+    /// A header-only shell around a real table.
+    EmptyRows,
+}
+
+/// Every table on the page, chrome and layout wrappers removed.
 pub fn tables(html: &str) -> Extracted {
     let doc = scraper::Html::parse_document(html);
-    let Ok(table_selector) = scraper::Selector::parse("table") else {
-        return Extracted::Nothing("No tables found on page".to_string());
+    let Some(css) = Css::new() else {
+        return Extracted::Nothing(NO_TABLES.to_string());
     };
 
-    let all: Vec<_> = doc.select(&table_selector).collect();
-    let mut out = Vec::new();
-    for table in all.iter().filter(|t| !is_chrome(t)) {
-        if let Some(extracted) = table_of(table) {
-            out.push(extracted);
-        }
+    let found: Vec<Table> = doc
+        .select(&css.table)
+        .filter_map(|table| extract_table(&table, &css))
+        .collect();
+
+    if found.is_empty() {
+        return Extracted::Nothing(NO_TABLES.to_string());
     }
-    if out.is_empty() {
-        return Extracted::Nothing("No tables found on page".to_string());
-    }
-    Extracted::Tables(out)
+    Extracted::Tables(found)
 }
+
+/// The sentence a page with no usable table gets. Pinned by two captures.
+const NO_TABLES: &str = "No tables found on page";
 
 fn is_chrome(table: &scraper::ElementRef<'_>) -> bool {
     let value = table.value();
@@ -301,104 +399,35 @@ fn is_chrome(table: &scraper::ElementRef<'_>) -> bool {
         .any(|token| CHROME_CLASS_TOKENS.contains(&token))
 }
 
-fn table_of(table: &scraper::ElementRef<'_>) -> Option<Table> {
-    let caption = select_text(table, "caption").filter(|c| !c.is_empty());
-
-    // Headers come from `thead th`, then a first row of `th`, then synthesised names. The
-    // third branch is what produces the capture's `col_1, col_2, col_3`.
-    let thead_th = cells_matching(table, "thead th");
-    // Only THIS table's rows: `select` descends through nested tables, which would lend
-    // a nested grid's rows to its parent and emit the same data twice.
-    let own_rows: Vec<_> = table
-        .select(&compile("tr")?)
-        .filter(|row| !belongs_to_nested_table(row, table))
-        .collect();
-
-    let (headers, body_rows): (Vec<String>, Vec<_>) = if !thead_th.is_empty() {
-        let in_thead = |row: &scraper::ElementRef<'_>| {
-            // No `skip`: a `<tr>`'s own ancestors chain is what has to contain the
-            // `thead`, and `ancestors()` on an element starts at its parent.
-            row.ancestors().any(|a| match a.value() {
-                scraper::Node::Element(el) => el.name() == "thead",
-                _ => false,
-            })
-        };
-        let mut body: Vec<_> = own_rows
-            .iter()
-            .filter(|row| !in_thead(row))
-            .cloned()
-            .collect();
-        if body.is_empty() {
-            body = own_rows.iter().skip(1).cloned().collect();
-        }
-        (thead_th, body)
-    } else {
-        let first = own_rows.first()?;
-        let ths: Vec<String> = direct_cells(first)
-            .into_iter()
-            .filter(|c| c.value().name() == "th")
-            .map(|c| c.text().collect::<String>().trim().to_string())
-            .collect();
-        if ths.is_empty() {
-            let count = direct_cells(first).len();
-            let headers = (1..=count).map(|i| format!("col_{i}")).collect();
-            (headers, own_rows.clone())
-        } else {
-            (ths, own_rows.iter().skip(1).cloned().collect())
-        }
-    };
-
-    // A single-column table of long run-on cells is a layout wrapper. The reference
-    // salvages it as list rows; this port skips it, because the salvage heuristics (rank
-    // ordinals, interleaved listings, sparse grids) are a separate body of work and a
-    // half-port of them would produce tables that look structured and are not.
-    if headers.len() <= 1 {
-        let run_on = body_rows.iter().any(|row| {
-            let cells = direct_cells(row);
-            let text = cells
-                .first()
-                .map(|c| c.text().collect::<String>())
-                .unwrap_or_default()
-                .split_whitespace()
-                .collect::<Vec<_>>()
-                .join(" ");
-            cells.len() <= 1 && text.chars().count() > RUN_ON_CELL_LEN
-        });
-        if run_on {
+/// Extract one table, or explain why it is not data.
+fn extract_table(table: &scraper::ElementRef<'_>, css: &Css) -> Option<Table> {
+    match classify(table, css) {
+        Ok(()) => {}
+        Err(_rejection) => {
+            // The reason exists for the reader and for tests; the wire has no field for it, because
+            // a page with three tables of which one is navigation has *one* answer and not three.
             return None;
         }
     }
 
-    // A row whose only meaningful content is a nested table is a layout wrapper: the
-    // nested table is extracted on its own pass, so keeping the wrapper would emit the
-    // same content twice — once flattened, once structured.
-    let body_rows: Vec<_> = body_rows
-        .into_iter()
-        .filter(|row| !row_only_wraps_table(row))
-        .collect();
+    let caption = table
+        .select(&css.caption)
+        .next()
+        .map(|c| element_text(&c))
+        .filter(|text| !text.is_empty());
+
+    let own_rows = own_rows(table, css);
+    let (headers, body_rows) = headers_and_body(table, &own_rows);
 
     let mut rows = Vec::new();
     for row in &body_rows {
         let cells = direct_cells(row);
-        let mut obj = Map::new();
-        for (i, header) in headers.iter().enumerate() {
-            let text = cells
-                .get(i)
-                .map(|c| c.text().collect::<String>().trim().to_string())
-                .unwrap_or_default();
-            obj.insert(header.clone(), Value::String(text));
+        let mut object = Map::new();
+        for (index, header) in headers.iter().enumerate() {
+            let text = cells.get(index).map(element_text).unwrap_or_default();
+            object.insert(header.clone(), Value::String(text));
         }
-        rows.push(obj);
-    }
-
-    // A parent layout table wrapping a nested data table produces a header-only table
-    // whose cells are all empty; the nested table is extracted on its own pass.
-    if rows.is_empty()
-        || rows
-            .iter()
-            .all(|r| r.values().all(|v| v.as_str().is_none_or(str::is_empty)))
-    {
-        return None;
+        rows.push(object);
     }
 
     Some(Table {
@@ -408,17 +437,135 @@ fn table_of(table: &scraper::ElementRef<'_>) -> Option<Table> {
     })
 }
 
+/// Run the layout defences for one table.
+///
+/// Order matters only for which reason is reported; all of them mean "not data".
+fn classify(table: &scraper::ElementRef<'_>, css: &Css) -> Result<(), Rejection> {
+    if is_chrome(table) {
+        return Err(Rejection::Chrome);
+    }
+
+    let own_rows = own_rows(table, css);
+    let (headers, body_rows) = headers_and_body(table, &own_rows);
+
+    // One column of long prose is a layout wrapper.
+    if headers.len() <= 1 && is_run_on_prose(&body_rows) {
+        return Err(Rejection::RunOnProse);
+    }
+
+    // A row that exists only to hold a nested table; the nested table gets its own pass, so keeping
+    // the wrapper would emit the same content twice — once flattened, once structured.
+    if !body_rows.is_empty() && body_rows.iter().all(row_only_wraps_table) {
+        return Err(Rejection::WrapsNestedTable);
+    }
+    let body_rows: Vec<_> = body_rows
+        .into_iter()
+        .filter(|row| !row_only_wraps_table(row))
+        .collect();
+
+    // A header-only shell around a real table.
+    let all_empty = body_rows.is_empty()
+        || body_rows.iter().all(|row| {
+            direct_cells(row)
+                .iter()
+                .all(|cell| element_text(cell).is_empty())
+        });
+    if all_empty {
+        return Err(Rejection::EmptyRows);
+    }
+    Ok(())
+}
+
+fn is_run_on_prose(rows: &[scraper::ElementRef<'_>]) -> bool {
+    rows.iter().any(|row| {
+        let cells = direct_cells(row);
+        let text = cells
+            .first()
+            .map(|cell| {
+                cell.text()
+                    .collect::<String>()
+                    .split_whitespace()
+                    .collect::<Vec<_>>()
+                    .join(" ")
+            })
+            .unwrap_or_default();
+        cells.len() <= 1 && text.chars().count() > RUN_ON_CELL_LEN
+    })
+}
+
+/// This table's own `<tr>`s: a row whose **nearest** enclosing table is another one belongs to it.
+fn own_rows<'a>(table: &scraper::ElementRef<'a>, css: &Css) -> Vec<scraper::ElementRef<'a>> {
+    table
+        .select(&css.row)
+        .filter(|row| !belongs_to_nested_table(row, table))
+        .collect()
+}
+
+/// Headers and body rows, in the three-branch order the captures pin.
+fn headers_and_body<'a>(
+    table: &scraper::ElementRef<'a>,
+    own_rows: &[scraper::ElementRef<'a>],
+) -> (Vec<String>, Vec<scraper::ElementRef<'a>>) {
+    // 1. `thead th`, when the markup has them.
+    let thead_th: Vec<String> = match parse("thead th") {
+        Some(selector) => table
+            .select(&selector)
+            .filter(|cell| !belongs_to_nested_table(cell, table))
+            .map(|cell| element_text(&cell))
+            .collect(),
+        None => Vec::new(),
+    };
+    if !thead_th.is_empty() {
+        let in_thead = |row: &scraper::ElementRef<'_>| {
+            // No `skip`: `ancestors()` starts at the parent, which is what has to contain the
+            // `thead`.
+            row.ancestors().any(|ancestor| match ancestor.value() {
+                scraper::Node::Element(element) => element.name() == "thead",
+                _ => false,
+            })
+        };
+        let mut body: Vec<_> = own_rows
+            .iter()
+            .filter(|row| !in_thead(row))
+            .cloned()
+            .collect();
+        if body.is_empty() {
+            // A `thead` with no `tbody`: the header row is still the first row.
+            body = own_rows.iter().skip(1).cloned().collect();
+        }
+        return (thead_th, body);
+    }
+
+    // 2. A first row of `th` cells.
+    let Some(first) = own_rows.first() else {
+        return (Vec::new(), Vec::new());
+    };
+    let ths: Vec<String> = direct_cells(first)
+        .into_iter()
+        .filter(|cell| cell.value().name() == "th")
+        .map(|cell| element_text(&cell))
+        .collect();
+    if !ths.is_empty() {
+        return (ths, own_rows.iter().skip(1).cloned().collect());
+    }
+
+    // 3. Synthesised names, so a headerless grid still produces keyed rows.
+    let count = direct_cells(first).len();
+    let headers = (1..=count).map(|index| format!("col_{index}")).collect();
+    (headers, own_rows.to_vec())
+}
+
 /// True when `descendant` sits inside a table nested below `table`.
+///
+/// The **first** enclosing table decides. Scanning for "any table ancestor other than mine" would
+/// classify a nested table's own rows as nested and drop the nested grid entirely.
 fn belongs_to_nested_table(
     descendant: &scraper::ElementRef<'_>,
     table: &scraper::ElementRef<'_>,
 ) -> bool {
-    // The FIRST enclosing table decides: if it is not `table` itself, this descendant
-    // belongs to a nested one. Scanning for "any table ancestor other than table" would
-    // classify a nested table's own rows as nested, and drop the nested grid entirely.
     for node in descendant.ancestors().skip(1) {
-        if let scraper::Node::Element(el) = node.value()
-            && el.name() == "table"
+        if let scraper::Node::Element(element) = node.value()
+            && element.name() == "table"
         {
             return node.id() != table.id();
         }
@@ -428,30 +575,28 @@ fn belongs_to_nested_table(
 
 /// True when a row exists only to hold a nested table.
 ///
-/// Text outside the nested table must be negligible, so a row that carries a caption
-/// alongside its nested grid is still data.
+/// Text outside the nested table must be negligible, so a row that carries a caption alongside its
+/// grid is still data.
 fn row_only_wraps_table(row: &scraper::ElementRef<'_>) -> bool {
-    let cells = direct_cells(row);
-    if cells.is_empty() {
+    let Some(table_selector) = parse("table") else {
         return false;
-    }
+    };
+    let cells = direct_cells(row);
     let wrapping: Vec<_> = cells
         .iter()
-        .filter(|c| compile("table").is_some_and(|t| c.select(&t).next().is_some()))
+        .filter(|cell| cell.select(&table_selector).next().is_some())
         .collect();
     if wrapping.is_empty() {
         return false;
     }
+    let normalise = |text: &str| text.split_whitespace().collect::<Vec<_>>().join(" ");
     for cell in wrapping {
         let mut inner = String::new();
-        if let Some(sel) = compile("table") {
-            for t in cell.select(&sel) {
-                inner.push_str(&t.text().collect::<String>());
-            }
+        for nested in cell.select(&table_selector) {
+            inner.push_str(&nested.text().collect::<String>());
         }
-        let cell_text = cell.text().collect::<String>();
-        let norm = |s: &str| s.split_whitespace().collect::<Vec<_>>().join(" ");
-        let outside = norm(&cell_text).chars().count() as i64 - norm(&inner).chars().count() as i64;
+        let outside = normalise(&cell.text().collect::<String>()).chars().count() as i64
+            - normalise(&inner).chars().count() as i64;
         if outside > RUN_ON_CELL_LEN as i64 {
             return false;
         }
@@ -463,68 +608,13 @@ fn row_only_wraps_table(row: &scraper::ElementRef<'_>) -> bool {
 fn direct_cells<'a>(row: &scraper::ElementRef<'a>) -> Vec<scraper::ElementRef<'a>> {
     row.children()
         .filter_map(scraper::ElementRef::wrap)
-        .filter(|c| matches!(c.value().name(), "td" | "th"))
+        .filter(|child| matches!(child.value().name(), "td" | "th"))
         .collect()
 }
 
-fn cells_matching(table: &scraper::ElementRef<'_>, pattern: &str) -> Vec<String> {
-    match scraper::Selector::parse(pattern) {
-        Ok(selector) => table
-            .select(&selector)
-            .filter(|c| !belongs_to_nested_table(c, table))
-            .map(|c| c.text().collect::<String>().trim().to_string())
-            .collect(),
-        Err(_) => Vec::new(),
-    }
-}
-
-// --------------------------------------------------------------------------- helpers
-
-fn compile(pattern: &str) -> Option<scraper::Selector> {
-    scraper::Selector::parse(pattern).ok()
-}
-
-fn text_of(doc: &scraper::Html, css: &str) -> Option<String> {
-    let selector = compile(css)?;
-    doc.select(&selector)
-        .next()
-        .map(|el| el.text().collect::<String>().trim().to_string())
-        .filter(|t| !t.is_empty())
-}
-
-fn select_text(node: &scraper::ElementRef<'_>, css: &str) -> Option<String> {
-    let selector = compile(css)?;
-    node.select(&selector)
-        .next()
-        .map(|el| el.text().collect::<String>().trim().to_string())
-}
-
-fn select_attr(doc: &scraper::Html, css: &str, attr: &str) -> Option<String> {
-    let selector = compile(css)?;
-    doc.select(&selector)
-        .next()
-        .and_then(|el| el.value().attr(attr))
-        .map(str::to_string)
-        .filter(|v| !v.is_empty())
-}
-
-fn meta_content(doc: &scraper::Html, name: &str) -> Option<String> {
-    let selector = compile(&format!("meta[name=\"{name}\"], meta[property=\"{name}\"]"))?;
-    doc.select(&selector)
-        .next()
-        .and_then(|el| el.value().attr("content"))
-        .map(str::to_string)
-        .filter(|v| !v.is_empty())
-}
-
-fn first_present(candidates: &[Option<String>]) -> Option<String> {
-    candidates.iter().flatten().next().cloned()
-}
+// ---------------------------------------------------------------- entry point
 
 /// Run one extraction against HTML this process already has.
-///
-/// `mode` decides which extractor runs; the three unimplemented modes answer with a
-/// notice and no data rather than a plausible-looking wrong shape.
 pub fn run(request: &ExtractRequest, html: &str) -> (Extracted, Option<String>) {
     if let Some(notice) = unimplemented_notice(request.mode) {
         return (
@@ -578,101 +668,163 @@ mod tests {
     "#;
 
     #[test]
-    fn metadata_reads_every_field_the_reference_reads() {
-        let m = metadata(PAGE);
-        assert_eq!(m.title.as_deref(), Some("A page title"));
-        assert_eq!(m.description.as_deref(), Some("A description"));
-        assert_eq!(m.author.as_deref(), Some("A. Author"));
-        assert_eq!(m.date.as_deref(), Some("2026-01-02T03:04:05"));
+    fn metadata_reads_every_field_and_its_fallbacks() {
+        let metadata = metadata(PAGE);
+        assert_eq!(metadata.title.as_deref(), Some("A page title"));
+        assert_eq!(metadata.description.as_deref(), Some("A description"));
+        assert_eq!(metadata.author.as_deref(), Some("A. Author"));
+        assert_eq!(metadata.date.as_deref(), Some("2026-01-02T03:04:05"));
         assert_eq!(
-            m.keywords.as_deref(),
+            metadata.keywords.as_deref(),
             Some(
-                &[
+                [
                     "rust".to_string(),
                     "async".to_string(),
                     "runtime".to_string()
-                ][..]
+                ]
+                .as_slice()
             )
         );
-        assert_eq!(m.og_image.as_deref(), Some("https://e.com/og.png"));
-        assert_eq!(m.og_type.as_deref(), Some("article"));
-        assert_eq!(m.canonical_url.as_deref(), Some("https://e.com/canonical"));
+        assert_eq!(metadata.og_image.as_deref(), Some("https://e.com/og.png"));
+        assert_eq!(metadata.og_type.as_deref(), Some("article"));
+        assert_eq!(
+            metadata.canonical_url.as_deref(),
+            Some("https://e.com/canonical")
+        );
+    }
+
+    #[test]
+    fn a_page_with_only_twitter_tags_still_has_an_image() {
+        // The fallback chain is the reason this test exists: a reader that knew only `og:image`
+        // would report no image on a page that has one.
+        let metadata = metadata(
+            r#"<html><head><meta name="twitter:image" content="https://e.com/tw.png"></head></html>"#,
+        );
+        assert_eq!(metadata.og_image.as_deref(), Some("https://e.com/tw.png"));
+        // And an absent field is absent, not present-and-null.
+        assert_eq!(metadata.author, None);
+    }
+
+    #[test]
+    fn an_empty_meta_content_is_not_a_value() {
+        let metadata = metadata(
+            r#"<html><head><meta name="author" content="  "><meta name="description" content="d"></head></html>"#,
+        );
+        assert_eq!(metadata.author, None);
     }
 
     #[test]
     fn jsonld_is_flattened_and_a_broken_block_is_skipped() {
-        let m = metadata(PAGE);
-        let blocks = m.jsonld.expect("json-ld is present");
-        assert_eq!(
-            blocks.len(),
-            4,
-            "one object, two array members, one @graph member"
-        );
-        let types: Vec<&str> = blocks
-            .iter()
-            .filter_map(|b| b.get("@type").and_then(Value::as_str))
-            .collect();
-        assert_eq!(types, vec!["Article", "A", "B", "C"]);
+        let doc = scraper::Html::parse_document(PAGE);
+        let blocks = jsonld_blocks(&doc);
+        // One object, two array elements, one `@graph` element; the broken block is dropped.
+        assert_eq!(blocks.len(), 4, "{blocks:?}");
+        assert_eq!(blocks[0]["@type"], "Article");
+        assert_eq!(blocks[1]["@type"], "A");
+        assert_eq!(blocks[2]["@type"], "B");
+        assert_eq!(blocks[3]["@type"], "C");
+    }
+
+    #[test]
+    fn a_page_without_jsonld_omits_the_key() {
+        let metadata = metadata("<html><head><title>t</title></head></html>");
+        assert_eq!(metadata.jsonld, None);
     }
 
     #[test]
     fn a_single_selector_answers_a_string_and_many_answer_an_array() {
-        match selector(PAGE, "h1", false) {
-            Extracted::Selector(items) => assert_eq!(items, vec!["Heading one"]),
-            other => panic!("{other:?}"),
-        }
-        match selector(PAGE, "h2", true) {
-            Extracted::Selector(items) => assert_eq!(items, vec!["First", "Second"]),
-            other => panic!("{other:?}"),
-        }
-        // ...and the wire shape follows: one match is a string, several are an array.
-        let (one, _) = selector(PAGE, "h1", false).into_data();
-        assert!(one.is_string());
-        let (many, _) = selector(PAGE, "h2", true).into_data();
-        assert!(many.is_array());
+        let one = selector(PAGE, "h1", false);
+        let (data, error) = one.into_data();
+        assert_eq!(error, None);
+        assert_eq!(data, Value::String("Heading one".to_string()));
+
+        let many = selector(PAGE, "h2", true);
+        let (data, _) = many.into_data();
+        assert_eq!(data, serde_json::json!(["First", "Second"]));
+
+        // `multiple: false` keeps only the first of several matches.
+        let first_only = selector(PAGE, "h2", false);
+        let (data, _) = first_only.into_data();
+        assert_eq!(data, Value::String("First".to_string()));
     }
 
     #[test]
     fn an_invalid_selector_is_reported_not_silently_empty() {
-        match selector(PAGE, "h1[[", false) {
-            Extracted::Nothing(message) => assert!(message.contains("invalid CSS selector")),
-            other => panic!("{other:?}"),
-        }
+        let (data, error) = selector(PAGE, "h1[", true).into_data();
+        assert_eq!(data, Value::Object(Map::new()));
+        let message = error.expect("an error");
+        assert!(message.contains("invalid CSS selector"), "{message}");
     }
 
     #[test]
     fn tables_skip_chrome_layout_and_wrapper_tables() {
-        match tables(PAGE) {
-            Extracted::Tables(tables) => {
-                // navbox (chrome), the long single-cell table (layout) and the wrapper
-                // row (only holds the nested table) are gone; the nested table itself is
-                // extracted once, on its own pass.
-                assert_eq!(
-                    tables.len(),
-                    4,
-                    "chrome, layout and wrapper tables are gone"
-                );
-                assert_eq!(tables[0].caption.as_deref(), Some("Prices"));
-                assert_eq!(tables[0].headers, vec!["Name", "Price"]);
-                assert_eq!(
-                    tables[0].rows[1].get("Name").and_then(Value::as_str),
-                    Some("pear")
-                );
-                // A `<th>` first row is a header row, not data.
-                assert_eq!(tables[1].headers, vec!["Key", "Value"]);
-                // Neither is a header row, so the columns are synthesised.
-                assert_eq!(tables[2].headers, vec!["col_1", "col_2"]);
-            }
-            other => panic!("{other:?}"),
-        }
+        let Extracted::Tables(tables) = tables(PAGE) else {
+            panic!("expected tables");
+        };
+        // The navbox, the run-on prose table and the wrapper-only table are gone.
+        // The navbox (chrome), the long single-cell table (layout) and the wrapper table are gone;
+        // the nested table inside the wrapper is still extracted, on its own pass.
+        assert_eq!(tables.len(), 4, "{tables:#?}");
+
+        assert_eq!(tables[0].caption.as_deref(), Some("Prices"));
+        assert_eq!(tables[0].headers, vec!["Name", "Price"]);
+        assert_eq!(tables[0].rows.len(), 2);
+        assert_eq!(tables[0].rows[0]["Name"], "apple");
+
+        // A first row of `th` becomes the header and leaves the body.
+        assert_eq!(tables[1].headers, vec!["Key", "Value"]);
+        assert_eq!(tables[1].rows.len(), 1);
+
+        // A headerless grid gets synthesised names rather than nothing.
+        assert_eq!(tables[2].headers, vec!["col_1", "col_2"]);
+        assert_eq!(tables[2].rows[0]["col_1"], "one");
+
+        // The nested grid, extracted once and on its own.
+        assert_eq!(tables[3].rows[0]["col_1"], "nested");
     }
 
     #[test]
-    fn a_page_with_no_tables_reports_the_reference_message() {
-        match tables("<html><body><p>nothing</p></body></html>") {
-            Extracted::Nothing(message) => assert_eq!(message, "No tables found on page"),
-            other => panic!("{other:?}"),
-        }
+    fn a_nested_table_is_extracted_on_its_own_and_not_flattened_into_its_wrapper() {
+        let html = r#"<table>
+          <tr><td>outer</td></tr>
+          <tr><td><table><tr><th>k</th></tr><tr><td>v</td></tr></table></td></tr>
+        </table>"#;
+        let Extracted::Tables(tables) = tables(html) else {
+            panic!("expected tables");
+        };
+        // The wrapper row holds text ("outer" is a separate row), so the outer table survives with
+        // one row; the nested grid is a table of its own with its own header.
+        let nested = tables
+            .iter()
+            .find(|table| table.headers == vec!["k".to_string()])
+            .expect("the nested table is extracted");
+        assert_eq!(nested.rows[0]["k"], "v");
+        assert!(
+            !tables[0]
+                .rows
+                .iter()
+                .any(|row| row.values().any(|v| v.as_str() == Some("v"))),
+            "the outer table must not gain the nested cell"
+        );
+    }
+
+    #[test]
+    fn a_role_of_navigation_is_chrome_whatever_the_class_says() {
+        let html = r#"<table role="navigation"><tr><th>a</th></tr><tr><td>b</td></tr></table>"#;
+        let (data, error) = tables(html).into_data();
+        assert_eq!(data, Value::Object(Map::new()));
+        assert_eq!(error.as_deref(), Some("No tables found on page"));
+    }
+
+    #[test]
+    fn a_page_with_no_tables_reports_the_message_and_an_empty_object() {
+        let (data, error) = tables("<html><body><p>no grid here</p></body></html>").into_data();
+        assert_eq!(
+            data,
+            Value::Object(Map::new()),
+            "an empty object rather than null or an empty array"
+        );
+        assert_eq!(error.as_deref(), Some("No tables found on page"));
     }
 
     #[test]
@@ -682,22 +834,37 @@ mod tests {
             ExtractMode::Structured,
             ExtractMode::Brand,
         ] {
-            let notice = unimplemented_notice(mode).expect("every unimplemented mode names itself");
-            assert!(notice.contains(into_name(mode)), "{notice}");
-            assert!(
-                notice.contains("mode=metadata"),
-                "the notice names what does work"
-            );
+            let notice = unimplemented_notice(mode).expect("a notice");
+            assert!(notice.contains("not implemented"), "{mode:?}");
+            // Each names a mode that does work, so the sentence is actionable.
+            assert!(notice.contains("mode=metadata"), "{mode:?}");
+            let request = ExtractRequest {
+                url: "https://e.com".to_string(),
+                mode,
+                ..Default::default()
+            };
+            let (extracted, also_notice) = run(&request, PAGE);
+            assert_eq!(also_notice.as_deref(), Some(notice));
+            let (data, error) = extracted.into_data();
+            assert_eq!(data, Value::Object(Map::new()));
+            assert_eq!(error.as_deref(), Some(notice));
         }
         assert!(unimplemented_notice(ExtractMode::Metadata).is_none());
     }
 
-    fn into_name(mode: ExtractMode) -> &'static str {
-        match mode {
-            ExtractMode::Schema => "schema",
-            ExtractMode::Structured => "structured",
-            ExtractMode::Brand => "brand",
-            _ => "",
-        }
+    #[test]
+    fn the_envelope_carries_the_url_the_page_was_read_from() {
+        let request = ExtractRequest::metadata("https://requested.example/");
+        let output = output_for(
+            &request,
+            Extracted::Metadata(Metadata::default()),
+            7,
+            "https://redirected.example/final",
+        );
+        assert_eq!(
+            output.source_url.as_deref(),
+            Some("https://redirected.example/final")
+        );
+        assert_eq!(output.response_time_ms, Some(7));
     }
 }

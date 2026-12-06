@@ -29,6 +29,7 @@ work and may carry any licence its author chooses.
 | `watch.md` | a URL, an interval, and a check that runs on request | **`ferret-store/src/watch.rs`**, **`ferret-fetch/src/watch.rs`** |
 | `serve-openapi.md` | the two discovery documents a REST client needs | **`ferret-serve/src/openapi.rs`** |
 | `serve-routing.md` | path → route, and the order of method / auth / body | **`ferret-serve/src/router.rs`** |
+| `extract-modes.md` | metadata, selector and tables — and the three modes that refuse | **`ferret-fetch/src/extract_tool.rs`** |
 
 Each is written to be sufficient and no more: an implementer should be able to build from it and
 verify against the captures, without needing the original.

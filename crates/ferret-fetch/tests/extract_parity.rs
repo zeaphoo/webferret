@@ -109,9 +109,11 @@ async fn the_captured_extractions_reproduce() {
         }
     }
 
-    assert!(
-        compared > 0,
-        "no fixture was compared; the run proved nothing"
+    // The count is asserted, not merely non-zero: a fixture that could not be fetched is skipped
+    // with a message, and a test that quietly compared seven of eight reads exactly like a pass.
+    assert_eq!(
+        compared, 8,
+        "{compared} of 8 fixtures were compared; a skipped fetch proves nothing about extraction"
     );
     assert_eq!(
         mismatched, 0,
