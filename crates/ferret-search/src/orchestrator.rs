@@ -100,11 +100,6 @@ impl SearchRequest {
             self.queries.clone()
         }
     }
-
-    /// The key a cache row is stored under: every query, order preserved.
-    pub fn cache_key(&self) -> String {
-        crate::fanout::display_query(&self.dispatch_queries())
-    }
 }
 
 /// The search service: a fixed engine roster, a ledger, and the configured budgets.
@@ -311,37 +306,6 @@ impl SearchService {
         );
         self.store_answer(&output);
         output
-    }
-
-    /// Every engine's own list for one query, unmerged and unfused.
-    ///
-    /// Every engine's own list for one query, unmerged and unfused — what `search` deliberately
-    /// does not expose.
-    ///
-    /// It was added for `research`, which merged on URL instead of fusing by rank. That tool has
-    /// been removed, so nothing in-tree calls this today: it is kept because the diagnostic example
-    /// (`bing_probe`) uses it and because a merge-on-URL reader is the obvious shape for the next
-    /// one. An unused public function with a test is cheap; rediscovering the attribution problem
-    /// is not.
-    ///
-    /// The pool is chosen by the caller's vertical, and opt-in engines stay out unless named — the
-    /// same rules `search` uses, so this cannot quietly reach an engine a search would not.
-    pub async fn raw_pool(
-        &self,
-        query: &str,
-        vertical: Vertical,
-        max_results: usize,
-        only: Option<&[String]>,
-    ) -> Vec<EngineOutcome> {
-        let request = SearchRequest {
-            query: query.to_string(),
-            max_results,
-            engines: only.map(|names| names.to_vec()),
-            ..SearchRequest::new(query)
-        };
-        let roster = self.select_engines(&request, vertical);
-        futures_util::future::join_all(roster.iter().map(|e| e.engine.prepare())).await;
-        self.dispatch(&request, &roster, query).await
     }
 
     /// Store a fresh answer, results and verdict and all.

@@ -185,14 +185,14 @@ mod tests {
     fn a_session_reports_the_tls_transport() {
         let c = EngineClient::new("test", http(), Some(session()));
         assert_eq!(c.transport(), Transport::Tls);
-        assert!(!c.transport().is_degraded());
     }
 
     #[test]
     fn no_session_reports_a_degraded_transport() {
         let c = EngineClient::new("test", http(), None);
+        // Reported, not advised on: `Plain` is what a telemetry row shows for an engine that could
+        // not build a session.
         assert_eq!(c.transport(), Transport::Plain);
-        assert!(c.transport().is_degraded());
     }
 
     #[test]

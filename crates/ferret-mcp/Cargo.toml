@@ -9,7 +9,6 @@ repository.workspace = true
 
 [dependencies]
 ferret-core.workspace = true
-ferret-config.workspace = true
 ferret-search.workspace = true
 ferret-fetch.workspace = true
 ferret-store.workspace = true
@@ -18,5 +17,4 @@ serde_json.workspace = true
 schemars.workspace = true
 rmcp.workspace = true
 tokio.workspace = true
-tracing.workspace = true
 anyhow.workspace = true

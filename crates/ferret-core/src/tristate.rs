@@ -51,11 +51,6 @@ impl<T> TriState<T> {
             TriState::Present(v) => v.as_ref(),
         }
     }
-
-    /// True when the key was in the object, whatever it held.
-    pub const fn is_present(&self) -> bool {
-        matches!(self, TriState::Present(_))
-    }
 }
 
 impl<T> From<Option<T>> for TriState<T> {
@@ -146,7 +141,7 @@ mod tests {
         let null: Holder = serde_json::from_str(r#"{"field":null}"#).unwrap();
 
         assert!(absent.field.is_absent());
-        assert!(null.field.is_present());
+        assert_eq!(null.field, TriState::Present(None));
         assert_ne!(absent.field, null.field);
     }
 

@@ -1,9 +1,28 @@
 # webferret
 
 A Rust rewrite of [wigolo](https://github.com/KnockOutEZ/wigolo) — local-first web
-intelligence for AI agents. **Goal: feature parity first.** The reference
-implementation is wigolo 0.3.5 (TypeScript, AGPL-3.0-only); this project is
-licensed the same way, so translating its source is permitted.
+intelligence for AI agents. **Goal: feature parity first against wigolo 0.3.5.**
+
+The behaviour is the reference's; the implementation is not a translation of it. Every module whose
+code began as a port has been re-derived from the behavioural specification in [`spec/`](spec/) and
+verified against the captured responses in `parity/golden/`, and the rest was deleted. What that
+process was, module by module, is recorded in [`PROVENANCE.md`](PROVENANCE.md).
+
+Licensed **Apache-2.0** — see [Licence](#licence).
+
+## Licence
+
+**Apache-2.0.** See [`LICENSE`](LICENSE).
+
+This project began as a Rust port of an `AGPL-3.0-only` work. Porting is derivation, so for most of
+its life this repository carried the AGPL too. It no longer does, on the basis of what
+[`PROVENANCE.md`](PROVENANCE.md) records: the unneeded code was deleted, and every remaining module
+that declared an upstream source was rewritten from the specification in [`spec/`](spec/) with the
+captures as its acceptance test. That document also states, without softening it, what cannot be
+claimed — the rewrites were not done by someone who had never read the original.
+
+If you fork this and care about the distinction, read `PROVENANCE.md` before the licence and make up
+your own mind about it. That is why the file still exists.
 
 ## Goal, counted
 

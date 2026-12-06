@@ -63,19 +63,7 @@ pub enum HttpError {
     },
 }
 
-impl HttpError {
-    /// True when the failure describes the remote's behaviour rather than ours.
-    ///
-    /// The fetch ladder uses this to decide whether escalating could help: a
-    /// timeout or a transport reset might be cured by a better transport, while a
-    /// malformed URL never will be.
-    pub fn is_transport(&self) -> bool {
-        matches!(
-            self,
-            HttpError::Request { .. } | HttpError::Timeout { .. } | HttpError::Body { .. }
-        )
-    }
-}
+impl HttpError {}
 
 /// One response, already read to the cap.
 #[derive(Debug, Clone)]
@@ -460,15 +448,5 @@ mod tests {
             .block_on(client.get("file:///etc/passwd", &[]))
             .unwrap_err();
         assert!(matches!(err, HttpError::InvalidUrl { .. }), "{err:?}");
-        assert!(!err.is_transport());
-    }
-
-    #[test]
-    fn a_timeout_is_a_transport_failure() {
-        let err = HttpError::Timeout {
-            url: "https://example.com".into(),
-            timeout_ms: 10,
-        };
-        assert!(err.is_transport());
     }
 }

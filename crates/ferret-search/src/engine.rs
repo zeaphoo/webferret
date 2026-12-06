@@ -193,10 +193,6 @@ impl Transport {
             Transport::Plain => "plain",
         }
     }
-
-    pub const fn is_degraded(self) -> bool {
-        matches!(self, Transport::Plain)
-    }
 }
 
 /// What a registered engine declares about itself.
@@ -290,13 +286,6 @@ impl EngineQuery {
             from_date: None,
             to_date: None,
         }
-    }
-
-    /// Apply a resolved date bound.
-    pub fn with_dates(mut self, from: Option<String>, to: Option<String>) -> Self {
-        self.from_date = from;
-        self.to_date = to;
-        self
     }
 }
 

@@ -167,11 +167,6 @@ fn pick(channel: &Channel, platform: Platform) -> Option<String> {
         .map(|d| d.url.clone())
 }
 
-/// The Stable channel's version, for diagnostics.
-pub fn stable_version(index: &Index) -> Option<&str> {
-    index.channels.get("Stable").map(|c| c.version.as_str())
-}
-
 // ---------------------------------------------------------------- extraction
 
 /// Extract a Chrome for Testing archive into `dest`.
@@ -247,11 +242,6 @@ pub fn executable_in(root: &Path) -> Option<PathBuf> {
     Some(root.join(platform.executable_relative()))
 }
 
-/// Same as [`executable_in`], for a caller that knows the platform.
-pub fn executable_for(root: &Path, platform: Platform) -> PathBuf {
-    root.join(platform.executable_relative())
-}
-
 /// Mark a file executable. No-op on platforms without a mode bit.
 pub fn make_executable(path: &Path) -> std::io::Result<()> {
     #[cfg(unix)]
@@ -308,12 +298,18 @@ mod tests {
 
     #[test]
     fn executable_layout_is_known_per_platform() {
-        let root = Path::new("/b");
-        assert!(executable_for(root, Platform::Linux64).ends_with("chrome"));
-        assert!(executable_for(root, Platform::Win64).ends_with("chrome.exe"));
+        for (platform, expected) in [
+            (Platform::Linux64, "chrome"),
+            (Platform::Win64, "chrome.exe"),
+        ] {
+            assert!(
+                platform.executable_relative().ends_with(expected),
+                "{platform:?}"
+            );
+        }
         assert!(
-            executable_for(root, Platform::MacArm64)
-                .to_string_lossy()
+            Platform::MacArm64
+                .executable_relative()
                 .contains("Google Chrome for Testing.app")
         );
     }
@@ -356,11 +352,6 @@ mod tests {
         let idx = index_fixture();
         assert!(download_url(&idx, "1.2.3.4", Platform::Linux64).is_none());
         assert!(download_url(&idx, "158.0.8127.107", Platform::Win64).is_none());
-    }
-
-    #[test]
-    fn the_stable_version_is_readable() {
-        assert_eq!(stable_version(&index_fixture()), Some("158.0.8127.107"));
     }
 
     /// Build a one-entry zip whose only member is `chrome-linux64/chrome`.

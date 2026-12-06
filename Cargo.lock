@@ -950,7 +950,6 @@ dependencies = [
  "ferret-serve",
  "ferret-store",
  "ferret-tls",
- "serde",
  "serde_json",
  "tokio",
  "tracing",
@@ -962,7 +961,6 @@ dependencies = [
 name = "ferret-config"
 version = "0.1.0"
 dependencies = [
- "anyhow",
  "serde",
  "thiserror 2.0.21",
  "toml",
@@ -1013,11 +1011,9 @@ dependencies = [
  "ferret-config",
  "futures-util",
  "reqwest",
- "serde",
  "sha2 0.10.9",
  "thiserror 2.0.21",
  "tokio",
- "tracing",
  "url",
 ]
 
@@ -1026,7 +1022,6 @@ name = "ferret-mcp"
 version = "0.1.0"
 dependencies = [
  "anyhow",
- "ferret-config",
  "ferret-core",
  "ferret-fetch",
  "ferret-search",
@@ -1036,7 +1031,6 @@ dependencies = [
  "serde",
  "serde_json",
  "tokio",
- "tracing",
 ]
 
 [[package]]
@@ -1054,7 +1048,6 @@ dependencies = [
  "serde_json",
  "tokio",
  "toml",
- "tracing",
 ]
 
 [[package]]
@@ -1078,14 +1071,10 @@ dependencies = [
  "ferret-tls",
  "futures-util",
  "regex",
- "reqwest",
  "scraper",
  "serde",
  "serde_json",
- "sha1 0.10.7",
- "thiserror 2.0.21",
  "tokio",
- "tokio-util",
  "tracing",
  "tracing-subscriber",
  "unicode-normalization",
@@ -1104,7 +1093,6 @@ dependencies = [
  "ferret-mcp",
  "ferret-ops",
  "ferret-search",
- "futures-util",
  "http-body-util",
  "hyper",
  "hyper-util",
@@ -1120,7 +1108,6 @@ dependencies = [
 name = "ferret-store"
 version = "0.1.0"
 dependencies = [
- "ferret-config",
  "ferret-core",
  "rusqlite",
  "serde",
@@ -1138,7 +1125,6 @@ version = "0.1.0"
 dependencies = [
  "bytes",
  "ferret-config",
- "reqwest",
  "thiserror 2.0.21",
  "tokio",
  "tracing",

@@ -6,7 +6,7 @@ members = ["crates/*", "xtask"]
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.88"
-license = "AGPL-3.0-only"
+license = "Apache-2.0"
 repository = "https://github.com/zeaphoo/webferret"
 authors = ["webferret contributors"]
 
@@ -22,12 +22,8 @@ thiserror = "2.0"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 sha2 = "0.10"
-# Research citation ids: `sha1(url#offset)` truncated to 12 hex chars, the reference's own
-# format, so an evidence item carries the same id in both implementations.
-sha1 = "0.10"
 
 tokio = { version = "1.54", features = ["rt-multi-thread", "macros", "time", "sync", "fs", "io-util", "signal", "net"] }
-tokio-util = "0.7"
 futures-util = "0.3"
 
 # The plain HTTP rung. rustls keeps the build free of an OpenSSL dependency.

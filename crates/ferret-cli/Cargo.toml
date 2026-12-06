@@ -23,7 +23,6 @@ url.workspace = true
 ferret-store.workspace = true
 ferret-ops.workspace = true
 ferret-serve.workspace = true
-serde.workspace = true
 serde_json.workspace = true
 clap.workspace = true
 tokio.workspace = true

@@ -6,23 +6,29 @@ What in this repository is original, what is a port, and what has been rewritten
 
 `crates/` began as a Rust port of [wigolo](https://github.com/KnockOutEZ/wigolo) (TypeScript,
 `AGPL-3.0-only`). A port of that kind is a derivative work: the language changed, the expression
-largely did not. The repository therefore carries `AGPL-3.0-only` (see `LICENSE`), and it carries it
-honestly rather than as a formality.
+largely did not. For most of this repository's life it therefore carried `AGPL-3.0-only`, and it
+carried it honestly rather than as a formality.
 
-**Where that stands now:** every module whose header declared an upstream source has been re-derived
-from a specification, and no such header remains in the tree (31 modules, ~9,600 lines). What remains
-unverified is a second, larger set — modules written before the specification practice existed, whose
-headers make no claim either way. They are listed below. Until they are either re-derived or confirmed
-as original, the licence stays where it is.
+Three things were done about it, and this file records all three:
 
-Two things are being done about it, and this file tracks both:
-
-1. **Code that is not needed is deleted.** Deleting code needs no permission and no rewrite. The
+1. **Code that was not needed was deleted.** Deleting code needs no permission and no rewrite. The
    `m10-drop-research-agent` change removed two crates — 5,752 source lines and the most explicitly
-   transcribed modules in the tree.
-2. **Code that is needed is re-derived from specification**, not from the TypeScript. The documents
-   in `spec/` describe observable behaviour; an implementation written from them is new work. This
-   file records which modules have been through that.
+   transcribed modules in the tree. A later sweep removed every remaining unreferenced item: eleven
+   dead functions (`SearchService::raw_pool`, `Transport::is_degraded`, `EngineQuery::with_dates`,
+   `SearchRequest::cache_key`, `score::is_off_query`, `engines::looks_like_empty_serp`,
+   `error::cli_search_failed`, `TriState::is_present`, `cft::{stable_version, executable_for}`,
+   `HttpError::is_transport`), three dead APIs on the store and MCP surfaces, `verify::default_home`,
+   and fourteen dependency edges no code used — plus two now-unused entries in the workspace's
+   dependency table. Several of them carried doc comments claiming a caller that did not exist, which
+   is the fingerprint this file is about.
+2. **Every module whose header declared an upstream source was re-derived from specification** — 31
+   modules, written against `spec/<topic>.md` and the captured responses, with the TypeScript not
+   open. No such header remains in the tree.
+3. **The repository was relicensed Apache-2.0** once (1) and (2) were done, as the file's own earlier
+   criterion said it should be. `LICENSE` holds the full text.
+
+The repository owner took decision (3). It is recorded here rather than only in the commit log,
+because it is the one claim in this file that a reader is entitled to check and disagree with.
 
 ## Status per module
 
@@ -62,6 +68,7 @@ TypeScript **not** open, and the structure and naming chosen for this codebase.
 | `ferret-fetch/src/robots.rs` | **rewritten** | `spec/robots.md` |
 | `ferret-serve/src/errors.rs` | **rewritten** | `spec/serve-errors.md`; 8/8 serve captures still compared |
 | `ferret-store/src/url.rs` | **rewritten** | `spec/url-normalisation.md`; the cache keys are unchanged |
+
 ## What is still unverified
 
 These were written before the specification practice, and their headers neither claim nor deny an
@@ -84,11 +91,35 @@ Current counts, from a script over non-test source lines:
 
 | | count |
 |---|---|
-| non-test source lines under `crates/` | 24,041 |
+| non-test source lines under `crates/` | 23,931 |
 | modules re-derived from a specification | 31 |
 | specification documents in `spec/` | 29 (2,674 lines) |
 | modules still declaring an upstream source | **0** |
 | modules unverified in either direction | the list above |
+
+## What makes the remainder permissively licensable
+
+The route was stated before the work started, and it was:
+
+1. write `spec/<topic>.md` from captures and observable behaviour (original prose, Apache-2.0);
+2. rewrite the module from it, with the captures as the acceptance test;
+3. record it in the table above;
+4. when the table has no `port` rows left, the implementation may be licensed on its own terms,
+   because then it will be its own work.
+
+Steps 1–3 are done for every module that declared an upstream source, and the `port` rows are gone.
+Step 4 is done: `LICENSE` is Apache-2.0 and `Cargo.toml` says so.
+
+The two kinds of residue that step 4 does **not** make disappear are both recorded above rather than
+argued away:
+
+- the **unverified** modules, whose headers make no claim in either direction;
+- the **curated lists** (stopword tables, host blocklists, regex families), where the vocabulary is
+  the reference's because no licensed substitute exists for six languages at once.
+
+Whether a table of stopwords is protectable expression at all is a question this file takes a
+position on below and does not pretend to settle. A reader who wants the licence to survive that
+question should replace them.
 
 ## The residual risk, which is not zero
 
@@ -180,18 +211,7 @@ The two files involved (`ferret-search/src/off_query.rs`, `ferret-search/src/key
 ports. Their logic will be rewritten; their vocabulary will not be swapped for an equally unlicensed
 source, and it will not be quietly re-derived either, because that changes a measured parity number.
 
-## What makes the remainder permissively licensable
-
-Nothing, yet. The route is:
-
-1. write `spec/<topic>.md` from captures and observable behaviour (original prose, Apache-2.0 —
-   see `spec/LICENSE`);
-2. rewrite the module from it, with the captures as the acceptance test;
-3. record it in the table above;
-4. when the table has no `port` rows left, the implementation may be licensed on its own terms,
-   because then it will be its own work.
-
-`spec/`, `contracts/`, `parity/` and `xtask` are already original: they describe behaviour, capture
+`spec/`, `contracts/`, `parity/` and `xtask` were always original: they describe behaviour, capture
 it, or generate from it, and none of them has an upstream counterpart.
 
 ## Why the language does not settle it

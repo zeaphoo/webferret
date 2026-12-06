@@ -1,27 +1,25 @@
 # The specification set
 
-This directory is **behaviour, written down** — the part of webferret that is unambiguously
-original work, and the part that can be licensed permissively.
+This directory is **behaviour, written down** — inputs, outputs, refusal sentences, invariants,
+ordering — in terms any implementation can satisfy.
 
 ## Why it exists
 
 `crates/` began as a Rust port of [wigolo](https://github.com/KnockOutEZ/wigolo) (TypeScript,
-AGPL-3.0-only). A port is a derivative work: the language changed, the expression did not. So the
-implementation stays AGPL-3.0, and stays that way until either its author grants other terms or the
-remaining derived code is replaced by an implementation written from these documents.
+`AGPL-3.0-only`). A port is a derivative work: the language changed, the expression did not. The way
+out was to stop translating and start specifying: write down what the tools do, then implement from
+that document with the captures as the acceptance test.
 
-Thirty-one modules have gone through that. The rest are listed as *unverified* in `PROVENANCE.md`:
-their headers neither claim nor deny an upstream source, and until each is re-derived or confirmed
-original, the licence question is open.
+Thirty-one modules took that route, and each row in the table below names the document it was written
+from. `PROVENANCE.md` records the process, the modules whose provenance is still unverified, and what
+cannot be claimed about any of it.
 
-These documents are a different asset. They describe **what the tools do** — inputs, outputs,
-refusal sentences, invariants, ordering — in terms any implementation can satisfy. They are derived
-from two sources that are not code:
+These documents are derived from two sources that are not code:
 
 * the 147 captured responses in `parity/golden/`, which are facts about behaviour, and
 * the published tool descriptions and error vocabulary.
 
-An implementation written from these, by someone who has not read the TypeScript, is an independent
+An implementation written from them, by someone who has not read the TypeScript, is an independent
 work and may carry any licence its author chooses.
 
 ## What is here
@@ -67,6 +65,6 @@ verify against the captures, without needing the original.
 
 ## Licence
 
-The documents in this directory are licensed **Apache-2.0** (see `LICENSE`). They are original
-prose describing observable behaviour. The captures under `parity/golden/` are records of program
-output and are redistributed as test fixtures.
+The whole repository is **Apache-2.0** — see [`../LICENSE`](../LICENSE). One licence file covers the
+documents here, the implementation, and the captured fixtures under `parity/golden/` (records of
+program output, redistributed as test fixtures).

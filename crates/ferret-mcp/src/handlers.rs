@@ -79,13 +79,6 @@ impl Failure {
         }
     }
 
-    pub fn invalid_params_with_data(message: impl Into<String>, data: Option<Value>) -> Self {
-        Self::InvalidParams {
-            message: message.into(),
-            data,
-        }
-    }
-
     pub fn internal(message: impl Into<String>) -> Self {
         Self::Internal(message.into())
     }

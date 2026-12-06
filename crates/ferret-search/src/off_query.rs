@@ -9,13 +9,12 @@
 //! That is not timidity. A set test that fires on a thin set throws away a real answer, and the
 //! case it would have caught is rarer than the case it would break.
 //!
-//! # Not the per-result test
+//! # Not a per-result test
 //!
-//! [`crate::score`] asks whether *one* result is about the query, and the decoy check uses that to
-//! decide whether an engine should be asked again. That is a different question with a different
-//! answer. This file previously applied the per-result test to whole sets and discarded ten real
-//! Stack Overflow pages about a borrow-checker error, because none of them repeated the literal
-//! query text.
+//! "Is this page about the query?" is a different question with a different answer, and the decoy
+//! check asks the *set* question for a reason: a set of ten real Stack Overflow pages about a
+//! borrow-checker error shares little literal text with the query and is still the answer. Judged one
+//! page at a time, that set was called a decoy and retried, and the retry's empty page replaced it.
 
 use regex::Regex;
 use std::collections::HashSet;

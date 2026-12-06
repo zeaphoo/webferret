@@ -102,13 +102,6 @@ impl Store {
         Ok((total, expired))
     }
 
-    pub fn delete_search(&self, query: &str) -> Result<usize, StoreError> {
-        Ok(self.conn().execute(
-            "DELETE FROM search_cache WHERE query_hash = ?1",
-            params![search_key(query)],
-        )?)
-    }
-
     pub fn delete_all_answers(&self) -> Result<usize, StoreError> {
         Ok(self.conn().execute("DELETE FROM search_cache", [])?)
     }
@@ -213,13 +206,11 @@ mod tests {
     }
 
     #[test]
-    fn deleting_reports_what_it_removed() {
+    fn deleting_all_reports_what_it_removed() {
         let s = Store::in_memory().unwrap();
         s.put_search(&answer("a")).unwrap();
         s.put_search(&answer("b")).unwrap();
-        assert_eq!(s.delete_search("a").unwrap(), 1);
-        assert_eq!(s.answer_counts().unwrap().0, 1);
-        assert_eq!(s.delete_all_answers().unwrap(), 1);
+        assert_eq!(s.delete_all_answers().unwrap(), 2);
         assert_eq!(s.answer_counts().unwrap().0, 0);
     }
 }

@@ -26,7 +26,6 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::enums::Stage;
-use crate::types::SearchOutput;
 
 /// Stable machine-readable failure code.
 ///
@@ -196,15 +195,6 @@ impl From<ToolError> for StageEnvelope {
     fn from(e: ToolError) -> Self {
         e.to_stage_envelope()
     }
-}
-
-/// The CLI's search failure: the normal payload, with `status` already `failed`.
-///
-/// There is no separate envelope. Exposed as a function rather than a type so the
-/// fact cannot be forgotten — a `SearchOutput` that says `failed` needs no second
-/// representation.
-pub fn cli_search_failed(output: &SearchOutput) -> bool {
-    output.status == crate::enums::SearchStatus::Failed
 }
 
 #[cfg(test)]

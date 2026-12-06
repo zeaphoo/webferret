@@ -25,7 +25,7 @@ use ferret_fetch::{FetchRequest, Fetcher};
 use ferret_search::{SearchRequest, SearchService};
 use serde::Serialize;
 
-use crate::agents::{ConnectedAgent, home_dir, read_connected_agents};
+use crate::agents::{ConnectedAgent, read_connected_agents};
 
 /// The live query the search probe asks. A phrase with an unambiguous answer, so a zero-result
 /// failure means the engines were blocked rather than that the question was hard.
@@ -313,11 +313,6 @@ fn wiring_capability(results: &[WiringResult]) -> Capability {
                 .join("; ")
         ),
     )
-}
-
-/// The home directory the wiring probe reads. Exists so the default is one call site, not three.
-pub fn default_home() -> std::path::PathBuf {
-    home_dir()
 }
 
 #[cfg(test)]

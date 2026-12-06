@@ -111,12 +111,6 @@ pub fn is_challenge_html(html: &str) -> bool {
         || sample.contains("<title>captcha")
 }
 
-/// True when an HTML body looks like an unrendered or empty shell with no result
-/// container at all. Used only to sharpen an "empty answer" into a warning.
-pub fn looks_like_empty_serp(html: &str) -> bool {
-    !html.contains("b_algo") && !html.contains("result-link")
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

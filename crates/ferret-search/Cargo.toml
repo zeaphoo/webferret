@@ -15,17 +15,13 @@ ferret-tls.workspace = true
 ferret-store.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-sha1.workspace = true
 scraper.workspace = true
 regex.workspace = true
 unicode-normalization.workspace = true
 tokio.workspace = true
-tokio-util.workspace = true
 futures-util.workspace = true
 tracing.workspace = true
 url.workspace = true
-thiserror.workspace = true
 
 [dev-dependencies]
-reqwest.workspace = true
 tracing-subscriber.workspace = true

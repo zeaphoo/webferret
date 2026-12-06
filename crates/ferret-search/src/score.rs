@@ -99,19 +99,6 @@ pub fn recency_multiplier(_published_date: Option<&str>) -> f64 {
     1.0
 }
 
-/// True when a result shares too little with the query to be about it.
-///
-/// Used as the off-query guard: an engine that answers with unrelated pages is
-/// worse than an engine that answers with nothing, because the unrelated pages
-/// consume the pool's ranking budget.
-pub fn is_off_query(query: &str, title: &str, snippet: &str) -> bool {
-    let terms = content_terms(query);
-    if terms.is_empty() {
-        return false;
-    }
-    lexical_alignment(query, title, snippet) < 0.15
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -160,19 +147,5 @@ mod tests {
         assert!(
             domain_quality("https://www.w3schools.com/x") < domain_quality("https://example.com/x")
         );
-    }
-
-    #[test]
-    fn an_off_query_result_is_detected() {
-        assert!(is_off_query(
-            "redis persistence",
-            "garden furniture",
-            "sofas and chairs"
-        ));
-        assert!(!is_off_query(
-            "redis persistence",
-            "Redis persistence explained",
-            "AOF and RDB"
-        ));
     }
 }

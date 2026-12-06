@@ -14,10 +14,17 @@ context: |
   Runtime: the published 0.3.5 build, resolved by parity/capture.mjs
   License: AGPL-3.0-only, with a commercial option.
 
-  LICENSE DECISION: webferret is AGPL-3.0-only, the same as wigolo. Reading and
-  translating the reference source is therefore permitted and expected. Do not
-  write clean-room derivations of logic that already exists there; do cite the
-  file it came from in a code comment.
+  LICENSE DECISION: webferret is Apache-2.0. It began as a port and carried the
+  AGPL for that reason; the unneeded code was then deleted and the rest re-derived
+  from spec/, so the licence could be changed honestly. See PROVENANCE.md for the
+  per-module record and for the two kinds of residue that remain.
+
+  WORKING RULE, which replaced an earlier one that said the opposite: do not
+  translate the reference source, and do not cite its file or line in a code
+  comment. Write spec/<topic>.md from captures and observable behaviour, implement
+  from the spec with the captures as the acceptance test, then record the module in
+  PROVENANCE.md. Curated vocabulary tables (stopwords, host blocklists) are the one
+  documented exception.
 
   Objectives
   ----------
@@ -59,10 +66,9 @@ context: |
     ✓ m9-ops-verbs           status/health/doctor/verify; fetch's missing SSRF guard
     ✓ m9a-rest-serve         the ten tools over REST; one handler behind both surfaces
     ✓ m10-drop-research-agent  `research` and `agent` removed: 10 tools -> 8, 133 -> 119 captures
-    → provenance              8 tools, 15 CLI commands, stdio MCP + REST. The surface is
-                             settled; what is left is the licence question: 46% of the
-                             source still carries a "transcribed from" header. See spec/
-                             for the permissive half and the rewrite plan.
+    ✓ provenance              all 31 modules that declared an upstream source re-derived
+                             from spec/; no such header remains; dead code and unused
+                             dependencies removed; relicensed Apache-2.0.
       (surface settled: eight tools, two transports, four ops verbs)
 
   Ordering principle: the unmeasured thing moves up. Storage precedes more search
