@@ -1,20 +1,19 @@
 //! Bing News: Bing's news vertical, reached through the ordinary `/search` endpoint.
 //!
-//! Same origin and same session shape as [`super::bing::BingEngine`], different query
-//! parameters (`filters=tnews` plus the news-specific `form=YFNR`) and different markup.
-//! Its telemetry name is `bing_news` with an underscore — that is the name the reference's
-//! adapter reports, and every cross-implementation comparison is by name.
+//! Same origin and session shape as the web adapter; different query parameters, different markup, and
+//! its own pool entry with its own weight. `spec/bing-news.md` is the written form.
 //!
-//! Kept as its own adapter rather than a flag on the web engine: the two parse differently,
-//! the news vertical is a different pool entry with a different weight, and an engine that
-//! changes what it is depending on a parameter cannot be compared by name.
+//! Kept as its own adapter rather than a flag on the web engine: the two parse differently, and an
+//! engine whose identity depends on a parameter cannot be compared with another implementation **by
+//! name**. Its telemetry name is `bing_news`, with the underscore.
 
+use std::sync::OnceLock;
 use std::time::Duration;
 
 use scraper::{Html, Selector};
 
 use super::bing::decode_tracker_url;
-use super::is_challenge_html;
+use super::{Space, is_challenge_html, percent_encode};
 use crate::client::{ClientError, EngineClient};
 use crate::engine::{Engine, EngineFailure, EngineFuture, EngineQuery, PrepareFuture, RawResult};
 
@@ -23,6 +22,42 @@ const SEARCH_URL: &str = "https://www.bing.com/search";
 /// The origin visited before querying, and the headers that visit carries.
 pub const WARMUP: &str = "https://www.bing.com/";
 pub const SESSION_HEADERS: &[(&str, &str)] = &[("Accept-Language", "en-US,en;q=0.9")];
+
+/// The four item markups the news rail ships in, as one selector group.
+///
+/// The layout differs by rollout and by whether the rail rendered inline. Parsing one and calling the
+/// rest "no results" is how a vertical silently stops working when a frontend ships; `li.b_algo` is
+/// the fallback for when the rail did not render at all, because a plain web item is a better answer
+/// than a miss.
+const ITEM_SELECTOR: &str = ".news-card, .news-card-body, .nws_itm, li.b_algo";
+const LINK_SELECTOR: &str = "a.title, a[data-id], h2 a, h3 a, a.news-card-title";
+const SNIPPET_SELECTOR: &str = ".snippet, .news-card-body-text, .b_caption p, .news-snippet";
+const DATE_SELECTOR: &str = ".news_dt, .source time, time, span[aria-label]";
+
+const MONTHS: [&str; 12] = [
+    "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec",
+];
+
+const MIN_YEAR: u32 = 1900;
+const MAX_YEAR: u32 = 2200;
+const MS_PER_DAY: i64 = 86_400_000;
+
+struct Selectors {
+    item: Selector,
+    link: Selector,
+    snippet: Selector,
+    date: Selector,
+}
+
+fn selectors() -> &'static Selectors {
+    static SELECTORS: OnceLock<Selectors> = OnceLock::new();
+    SELECTORS.get_or_init(|| Selectors {
+        item: Selector::parse(ITEM_SELECTOR).expect("static selector"),
+        link: Selector::parse(LINK_SELECTOR).expect("static selector"),
+        snippet: Selector::parse(SNIPPET_SELECTOR).expect("static selector"),
+        date: Selector::parse(DATE_SELECTOR).expect("static selector"),
+    })
+}
 
 pub struct BingNewsEngine {
     client: EngineClient,
@@ -54,11 +89,11 @@ impl Engine for BingNewsEngine {
         Box::pin(async move {
             let url = search_url(&query.query, query.country.as_deref());
             let headers: Vec<(&str, &str)> = match query.language.as_deref() {
-                Some(lang) => vec![("Accept-Language", lang)],
+                Some(language) => vec![("Accept-Language", language)],
                 None => Vec::new(),
             };
             let response = match self.client.get(&url, &headers).await {
-                Ok(r) => r,
+                Ok(response) => response,
                 Err(ClientError::Timeout) => {
                     return Err(EngineFailure::Timeout(format!(
                         "bing_news did not answer within {}ms",
@@ -91,38 +126,34 @@ impl Engine for BingNewsEngine {
     }
 }
 
-/// The query string the reference uses: the news filter, the news form id, and an English
-/// market unless the caller named a country.
+/// The query string: the news filter, the news form id, and an English market unless the caller named
+/// a country.
+///
+/// A named country replaces the market rather than joining it: a country is the more specific answer,
+/// and sending both lets the market win on some rollouts.
 pub fn search_url(query: &str, country: Option<&str>) -> String {
-    let mut url = format!("{SEARCH_URL}?q={}&filters=tnews&form=YFNR", encode(query));
+    let mut url = format!(
+        "{SEARCH_URL}?q={}&filters=tnews&form=YFNR",
+        percent_encode(query, Space::Plus)
+    );
     match country {
-        Some(country) => url.push_str(&format!("&cc={}", encode(&country.to_lowercase()))),
+        Some(country) => url.push_str(&format!(
+            "&cc={}",
+            percent_encode(&country.to_lowercase(), Space::Plus)
+        )),
         None => url.push_str("&mkt=en-US&setlang=en"),
     }
     url
 }
 
-/// Parse whichever of Bing's four news markup variants answered.
-///
-/// The reference tries all four because the layout differs by rollout and by whether the
-/// news rail rendered inline: `.news-card`, `.news-card-body`, `.nws_itm`, and plain
-/// `li.b_algo` as the fallback. Trying one and calling the rest "no results" is how a
-/// vertical silently stops working when a frontend ships.
+/// Parse whichever of the item markups answered.
 pub fn parse_results(html: &str, max: usize) -> Vec<RawResult> {
     let doc = Html::parse_document(html);
-    let item_sel =
-        Selector::parse(".news-card, .news-card-body, .nws_itm, li.b_algo").expect("static");
-    let link_sel =
-        Selector::parse("a.title, a[data-id], h2 a, h3 a, a.news-card-title").expect("static");
-    let snippet_sel =
-        Selector::parse(".snippet, .news-card-body-text, .b_caption p, .news-snippet")
-            .expect("static");
-    let date_sel =
-        Selector::parse(".news_dt, .source time, time, span[aria-label]").expect("static");
-
+    let selectors = selectors();
     let mut out = Vec::new();
-    for item in doc.select(&item_sel).take(max) {
-        let Some(link) = item.select(&link_sel).next() else {
+
+    for item in doc.select(&selectors.item).take(max) {
+        let Some(link) = item.select(&selectors.link).next() else {
             continue;
         };
         let Some(href) = link.value().attr("href") else {
@@ -133,42 +164,54 @@ pub fn parse_results(html: &str, max: usize) -> Vec<RawResult> {
             continue;
         }
         let snippet = item
-            .select(&snippet_sel)
+            .select(&selectors.snippet)
             .next()
-            .map(|e| e.text().collect::<String>().trim().to_string())
+            .map(|element| element.text().collect::<String>().trim().to_string())
             .unwrap_or_default();
-        // The relative form ("3 days ago") usually lives in `aria-label`, because the
-        // visible element is left empty for Bing's own script to fill in.
-        let date_text = item.select(&date_sel).next().map(|e| {
-            let text = e.text().collect::<String>().trim().to_string();
-            if text.is_empty() {
-                e.value().attr("aria-label").unwrap_or_default().to_string()
-            } else {
-                text
-            }
-        });
         out.push(RawResult {
             image_url: None,
             thumbnail_url: None,
             width: None,
             height: None,
             title,
+            // The href is a redirect through Bing's own domain; the result's URL is the
+            // destination.
             url: decode_tracker_url(href),
-            published_date: parse_news_date(date_text.as_deref(), &snippet),
+            published_date: parse_news_date(date_of(&item, selectors), &snippet),
             snippet,
+            // Position in the output, so ranks are contiguous even after a skipped item.
             rank: (out.len() + 1) as u32,
         });
     }
     out
 }
 
+/// A card's date text.
+///
+/// The visible element is often left blank for Bing's own script, with the value in `aria-label`.
+fn date_of(item: &scraper::ElementRef<'_>, selectors: &Selectors) -> Option<String> {
+    let element = item.select(&selectors.date).next()?;
+    let text = element.text().collect::<String>().trim().to_string();
+    if text.is_empty() {
+        Some(
+            element
+                .value()
+                .attr("aria-label")
+                .unwrap_or_default()
+                .to_string(),
+        )
+    } else {
+        Some(text)
+    }
+}
+
 /// A news card's date, from either the date element or the snippet.
 ///
-/// Bing writes both absolute ("Jan 15, 2025", "2025-01-15") and relative ("3 days ago")
-/// forms, and which one appears depends on the card. Both are handled because a news
-/// result without its date is a news result that cannot be ranked by recency.
-fn parse_news_date(date_text: Option<&str>, snippet: &str) -> Option<String> {
-    for candidate in [date_text.unwrap_or(""), snippet] {
+/// Bing writes both absolute ("Jan 15, 2025", "2025-01-15") and relative ("3 days ago") forms, and
+/// which one appears depends on the card. Both are handled because a dated result is what makes
+/// recency rankable at all.
+fn parse_news_date(date_text: Option<String>, snippet: &str) -> Option<String> {
+    for candidate in [date_text.as_deref().unwrap_or(""), snippet] {
         if candidate.is_empty() {
             continue;
         }
@@ -182,37 +225,54 @@ fn parse_news_date(date_text: Option<&str>, snippet: &str) -> Option<String> {
     None
 }
 
+/// `YYYY-MM-DD` or `Mon D, YYYY`, as a timestamp at midnight.
 fn absolute_date(text: &str) -> Option<String> {
-    // 2025-01-15
     for token in text.split(|c: char| !(c.is_ascii_alphanumeric() || c == '-')) {
-        if token.len() == 10 && token.as_bytes()[4] == b'-' && token.as_bytes()[7] == b'-' {
+        if is_iso_date(token) {
             return Some(format!("{token}T00:00:00.000Z"));
         }
     }
-    // Jan 15, 2025
-    const MONTHS: [&str; 12] = [
-        "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec",
-    ];
+
     let words: Vec<&str> = text
         .split(|c: char| c == ',' || c.is_whitespace())
-        .filter(|w| !w.is_empty())
+        .filter(|word| !word.is_empty())
         .collect();
     for window in words.windows(3) {
-        let month = MONTHS
-            .iter()
-            .position(|m| window[0].len() >= 3 && window[0][..3].eq_ignore_ascii_case(m))?;
-        let day: u32 = window[1].parse().ok()?;
-        let year: u32 = window[2].parse().ok()?;
-        if (1900..=2200).contains(&year) && (1..=31).contains(&day) {
-            return Some(format!("{year:04}-{:02}-{day:02}T00:00:00.000Z", month + 1));
+        // Each `continue` is a *window* that is not a date, not a text that has none: a card reading
+        // "Published Jan 15, 2025" must not lose its date to the first word.
+        let Some(month) = month_of(window[0]) else {
+            continue;
+        };
+        let (Ok(day), Ok(year)) = (window[1].parse::<u32>(), window[2].parse::<u32>()) else {
+            continue;
+        };
+        if (MIN_YEAR..=MAX_YEAR).contains(&year) && (1..=31).contains(&day) {
+            return Some(format!("{year:04}-{month:02}-{day:02}T00:00:00.000Z"));
         }
     }
     None
 }
 
+fn is_iso_date(token: &str) -> bool {
+    let bytes = token.as_bytes();
+    bytes.len() == 10 && bytes[4] == b'-' && bytes[7] == b'-'
+}
+
+/// The month number of a three-letter month name, case-insensitively.
+///
+/// `get(..3)` rather than `[..3]`: a three-byte prefix index can land inside a multi-byte character,
+/// and a news card with a non-ASCII first word is not a reason to panic.
+fn month_of(word: &str) -> Option<u32> {
+    let prefix = word.get(..3)?;
+    let position = MONTHS
+        .iter()
+        .position(|month| prefix.eq_ignore_ascii_case(month))?;
+    Some(position as u32 + 1)
+}
+
+/// `N days`, `N weeks`, `N months` before now. Hours and minutes are today.
 fn relative_date(text: &str) -> Option<String> {
-    let words: Vec<&str> = text.split_whitespace().collect();
-    for window in words.windows(2) {
+    for window in text.split_whitespace().collect::<Vec<_>>().windows(2) {
         let Ok(amount) = window[0].parse::<i64>() else {
             continue;
         };
@@ -230,27 +290,12 @@ fn relative_date(text: &str) -> Option<String> {
         };
         let now = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
-            .map(|d| d.as_millis() as i64)
+            .map(|elapsed| elapsed.as_millis() as i64)
             .unwrap_or(0);
-        let then = now - days * 86_400_000;
-        let date = super::json::epoch_seconds_to_iso(then / 1000)?;
+        let date = super::json::epoch_seconds_to_iso((now - days * MS_PER_DAY) / 1000)?;
         return Some(format!("{}T00:00:00.000Z", date.split('T').next()?));
     }
     None
-}
-
-fn encode(raw: &str) -> String {
-    let mut out = String::with_capacity(raw.len());
-    for b in raw.bytes() {
-        match b {
-            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
-                out.push(b as char)
-            }
-            b' ' => out.push('+'),
-            _ => out.push_str(&format!("%{b:02X}")),
-        }
-    }
-    out
 }
 
 #[cfg(test)]
@@ -305,6 +350,8 @@ mod tests {
             results[1].published_date.as_deref(),
             Some("2025-01-15T00:00:00.000Z")
         );
+        assert_eq!(results[0].rank, 1);
+        assert_eq!(results[1].rank, 2);
     }
 
     #[test]
@@ -325,6 +372,27 @@ mod tests {
     }
 
     #[test]
+    fn a_written_date_survives_a_word_before_it() {
+        // A non-month window used to end the search for one, so this card had no date at all.
+        assert_eq!(
+            absolute_date("Published Jan 15, 2025"),
+            Some("2025-01-15T00:00:00.000Z".to_string())
+        );
+        assert_eq!(
+            absolute_date("15 Jan 2025"),
+            None,
+            "the day-first form is not the one this reader handles"
+        );
+    }
+
+    #[test]
+    fn a_non_ascii_word_does_not_panic_the_month_reader() {
+        assert_eq!(month_of("Éan"), None);
+        assert_eq!(month_of("随时"), None);
+        assert_eq!(month_of("Feb"), Some(2));
+    }
+
+    #[test]
     fn a_card_without_a_date_has_no_date() {
         let html = r#"<ol><li class="news-card"><a class="title" href="https://e.com/a">T</a>
             <div class="snippet">no date here</div></li></ol>"#;
@@ -332,6 +400,15 @@ mod tests {
             parse_results(html, 10)[0].published_date.is_none(),
             "an undated news card must not invent a date"
         );
+    }
+
+    #[test]
+    fn hours_are_today_and_weeks_are_seven_days() {
+        let today = relative_date("3 hours ago").expect("a date");
+        let week = relative_date("1 week ago").expect("a date");
+        assert!(today.ends_with("T00:00:00.000Z"));
+        assert!(week.ends_with("T00:00:00.000Z"));
+        assert!(week < today, "{week} is before {today}");
     }
 
     #[test]

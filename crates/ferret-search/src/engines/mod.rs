@@ -23,6 +23,36 @@ pub use duckduckgo::{
 };
 pub use wikipedia::WikipediaEngine;
 
+/// How a space is spelled in a query string.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Space {
+    /// `+`, which is form encoding — what a search box sends.
+    Plus,
+    /// `%20`, which is what a path or an opaque value needs.
+    Percent20,
+}
+
+/// Percent-encode everything outside the unreserved set `[A-Za-z0-9-_.~]`.
+///
+/// One function for all three adapters that build a query string: the two spellings of a space are a
+/// parameter, and an encoder that differs per adapter is a difference nobody meant to introduce.
+pub fn percent_encode(raw: &str, space: Space) -> String {
+    let mut out = String::with_capacity(raw.len());
+    for byte in raw.bytes() {
+        match byte {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
+                out.push(byte as char)
+            }
+            b' ' => out.push_str(match space {
+                Space::Plus => "+",
+                Space::Percent20 => "%20",
+            }),
+            _ => out.push_str(&format!("%{byte:02X}")),
+        }
+    }
+    out
+}
+
 /// True when an HTML body is a captcha / bot-check interstitial rather than a
 /// result page.
 ///

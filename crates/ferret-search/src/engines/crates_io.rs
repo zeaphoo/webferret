@@ -11,6 +11,7 @@ use std::time::Duration;
 use serde_json::Value;
 
 use super::json::{as_str, as_u64, truncate};
+use super::{Space, percent_encode};
 use crate::client::{ClientError, EngineClient};
 use crate::engine::{Engine, EngineFailure, EngineFuture, EngineQuery, PrepareFuture, RawResult};
 
@@ -49,7 +50,7 @@ impl Engine for CratesIoEngine {
         Box::pin(async move {
             let url = format!(
                 "https://crates.io/api/v1/crates?q={}&per_page={}",
-                encode(&query.query),
+                percent_encode(&query.query, Space::Percent20),
                 query.max_results
             );
             let headers = [
@@ -118,20 +119,6 @@ pub fn parse_crates(payload: &Value, max: usize) -> Vec<RawResult> {
             published_date: None,
             rank: (out.len() + 1) as u32,
         });
-    }
-    out
-}
-
-fn encode(raw: &str) -> String {
-    let mut out = String::with_capacity(raw.len());
-    for b in raw.bytes() {
-        match b {
-            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
-                out.push(b as char)
-            }
-            b' ' => out.push_str("%20"),
-            _ => out.push_str(&format!("%{b:02X}")),
-        }
     }
     out
 }

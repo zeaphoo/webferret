@@ -10,6 +10,7 @@ use std::time::Duration;
 use serde_json::Value;
 
 use super::json::{as_str, as_u64, epoch_seconds_to_iso, strip_html, text_at, truncate};
+use super::{Space, percent_encode};
 use crate::client::{ClientError, EngineClient};
 use crate::engine::{Engine, EngineFailure, EngineFuture, EngineQuery, PrepareFuture, RawResult};
 
@@ -45,7 +46,7 @@ impl Engine for StackOverflowEngine {
         Box::pin(async move {
             let mut url = format!(
                 "https://api.stackexchange.com/2.3/search/advanced?order=desc&sort=relevance&q={}&site=stackoverflow&pagesize={}",
-                encode(&query.query),
+                percent_encode(&query.query, Space::Percent20),
                 query.max_results
             );
             for (param, date) in [("fromdate", &query.from_date), ("todate", &query.to_date)] {
@@ -150,7 +151,7 @@ impl Engine for GithubCodeEngine {
         Box::pin(async move {
             let url = format!(
                 "https://api.github.com/search/code?q={}&per_page={}",
-                encode(&query.query),
+                percent_encode(&query.query, Space::Percent20),
                 query.max_results
             );
             let response = match self
@@ -353,20 +354,6 @@ pub fn lookup(query: &str, max: usize) -> Vec<RawResult> {
         });
         if out.len() >= max {
             break;
-        }
-    }
-    out
-}
-
-fn encode(raw: &str) -> String {
-    let mut out = String::with_capacity(raw.len());
-    for b in raw.bytes() {
-        match b {
-            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
-                out.push(b as char)
-            }
-            b' ' => out.push_str("%20"),
-            _ => out.push_str(&format!("%{b:02X}")),
         }
     }
     out
