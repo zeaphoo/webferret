@@ -459,11 +459,19 @@ external manual check.
       — manual `timeout 4 <packed>/viewer` prints the embedded viewer URL; documented in `open.md`
 - [x] D4 docs: `pack.md` trailer section, `open.md` embedded section, README example.
 - [x] D5 `cargo test -p ferret-pack`, `cargo test -p ferret-cli --test offline_commands`
+- [x] D6 `ferret-pack/src/app.rs`: OS detection from ELF/Mach-O/PE magic, Linux `.AppDir` and macOS
+      `.app` layouts, Info.plist/PkgInfo, launcher metadata, wrong-suffix and Windows refusals.
+      — `an_appdir_has_an_apprun_and_a_desktop_entry`, `a_macos_bundle_has_a_plist_and_executable`,
+      `a_wrong_suffix_is_refused`, `windows_needs_no_bundle`
+- [x] D7 `ferret pack --app`, `--name`, `--identifier`, `--version`, `--comment`, default suffix from
+      the detected base OS.
+      — `pack_app_builds_an_appdir_around_the_viewer`
+- [x] D8 docs for the bundle layouts and what is still absent (icons, `.icns`, `appimagetool`).
 
 ## Not in this change
 
-- Desktop app bundles (`.app`/`.AppDir`/AppImage, icons). The self-contained `--format binary` is now
-  implemented; its trailer and embedded startup hook are tested.
+- Bundle icons, `.icns`/PNG generation and invoking `appimagetool`. The `.app`/`.AppDir` layouts and the
+  self-contained binary are implemented and tested.
 - `.app`, `.AppDir`, AppImage, `.icns`, icon extraction, AppImage tooling.
 - Favicon metadata, incremental cluster compression cache, XZ cluster reading, ZIM full-text index.
 - A `clone` MCP tool or REST route; the eight-tool contract is untouched.

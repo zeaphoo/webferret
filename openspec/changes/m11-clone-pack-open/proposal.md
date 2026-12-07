@@ -34,6 +34,7 @@ the clone pipeline on a single page, then the concurrent/resumable crawl.
   entries, MIME list, clusters, title index, `M/` metadata, `W/mainPage` redirect, deterministic
   UUID), with text clusters zstd-compressed and binary clusters stored. `--format binary` appends that
   archive to a copy of `ferret` with a magic trailer; the packed executable opens the site on startup.
+  `--app` wraps that executable in a macOS `.app` or Linux `.AppDir` launcher.
 - **A new `open` CLI command.** Serve a `.zim` archive or a mirror directory over loopback HTTP and
   open the system browser. For a ZIM, `/` redirects to the archive's main page so relative asset
   URLs resolve; for a directory, a static file server is enough.
@@ -83,8 +84,8 @@ not on the wire payload, so no fetch requirement changes. The eight-tool contrac
 
 ## Not covered
 
-- **Desktop app bundles** (`--app`, `.app`, AppImage, icons). The self-contained binary is included;
-  wrapping it in a platform-specific bundle is a separate, platform-heavy change.
+- **Bundle icons, `.icns`/PNG generation, and invoking `appimagetool`.** `--app` builds the `.app` and
+  `.AppDir` layouts; producing and embedding the icon assets is a separate change.
 - **Native webview window**, icon extraction, favicon metadata, incremental cluster cache, XZ
   cluster reading, and ZIM full-text search indexes.
 - **Byte-for-byte parity with kage.** The file format follows the ZIM specification and is readable by

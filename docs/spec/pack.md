@@ -85,12 +85,26 @@ default base is the running `ferret`; `--base` names another one. The output is 
 mode 0755 on Unix. At startup `ferret` checks its own tail before parsing arguments; a packed binary is
 the site, so it opens the embedded archive in the viewer and ignores the CLI.
 
+## Desktop bundles
+
+`--app` wraps the self-contained viewer for the base executable's OS:
+
+| base | output | contents |
+|---|---|---|
+| ELF | `<name>.AppDir` | `AppRun` (the packed viewer), `<exec>.desktop` with `Terminal=false` |
+| Mach-O | `<name>.app` | `Contents/MacOS/<exec>`, `Info.plist`, `PkgInfo` |
+| PE | refused | a Windows `.exe` is already the app; use `--format binary` |
+
+`--name`, `--identifier`, `--version` and `--comment` fill the launcher metadata. `--base` selects the
+platform; without it the running executable is inspected by magic bytes. The `.AppDir` is ready for
+`appimagetool`, but this build does not invoke it.
+
 ## What is not here
 
 - A full-text search index (`Xapian`/`title/xapian`). Browsing works in a ZIM reader; in-reader search
   is the reader's own index, which this pack does not build.
-- A favicon (`Illustrator_48x48@1`).
-- Incremental cluster compression, XZ output, and desktop app bundles (`.app`, AppImage, icons).
+- A favicon (`Illustrator_48x48@1`), bundle icons, and `.icns`/`.png` generation.
+- Incremental cluster compression, XZ output, and invoking `appimagetool`.
 - Byte-for-byte parity with kage. The format is the contract, not another writer's output.
 
 ## Acceptance

@@ -6,12 +6,14 @@
 
 #![forbid(unsafe_code)]
 
+pub mod app;
 pub mod binary;
 pub mod mime;
 pub mod open;
 pub mod pack;
 pub mod serve;
 
+pub use app::{AppError, AppOptions, Os, build as build_app, detect_os, detect_os_file};
 pub use binary::{
     BinaryError, BinaryOptions, assemble, build as build_binary, embedded, embedded_from,
 };

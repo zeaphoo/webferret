@@ -98,6 +98,36 @@ fn pack_binary_appends_the_archive_and_the_viewer_can_find_it() {
 }
 
 #[test]
+fn pack_app_builds_an_appdir_around_the_viewer() {
+    let out = temp_dir("app");
+    let bundle = out.join("mini.AppDir");
+    let output = Command::new(env!("CARGO_BIN_EXE_ferret"))
+        .args([
+            "pack",
+            fixture().to_str().expect("utf8"),
+            "--app",
+            "--base",
+            env!("CARGO_BIN_EXE_ferret"),
+            "--out",
+            bundle.to_str().expect("utf8"),
+            "--name",
+            "Mini",
+        ])
+        .output()
+        .expect("run ferret pack --app");
+    assert!(
+        output.status.success(),
+        "ferret pack --app failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(bundle.join("AppRun").is_file());
+    let desktop = std::fs::read_to_string(bundle.join("mini.desktop")).expect("desktop");
+    assert!(desktop.contains("Name=Mini"));
+    assert!(desktop.contains("Terminal=false"));
+    let _ = std::fs::remove_dir_all(out);
+}
+
+#[test]
 fn help_names_the_new_commands() {
     let output = Command::new(env!("CARGO_BIN_EXE_ferret"))
         .arg("--help")
