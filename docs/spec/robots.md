@@ -35,7 +35,8 @@ directive's meaning, not an oversight.
   `Disallow: /*.pdf$` matches nothing and such a page would be crawled. This is the reference's
   behaviour, kept for the same reason as the wildcard-group rule: two implementations that disagree
   about which pages exist produce two different crawls. The limitation is stated rather than silent.
-- **`Sitemap:`** — a discovery hint, not a permission, and this build has no sitemap reader.
+- **`Sitemap:`** — collected for the crawl strategies that seed from sitemaps, and never treated as
+  a permission. See [`sitemaps.md`](sitemaps.md).
 - **Agent matching.** There is no `webferret` group lookup; only `*` applies.
 
 ## Parsing

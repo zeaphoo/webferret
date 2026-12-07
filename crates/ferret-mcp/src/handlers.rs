@@ -327,7 +327,7 @@ impl WebferretServer {
                 Some(s) => s,
                 None => {
                     return Err(Failure::invalid_params(format!(
-                        "unknown strategy {raw:?}; expected bfs or dfs"
+                        "unknown strategy {raw:?}; expected bfs, dfs, sitemap, map or auto"
                     )));
                 }
             },

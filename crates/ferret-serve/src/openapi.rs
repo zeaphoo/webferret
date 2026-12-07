@@ -51,7 +51,8 @@ const TOOL_DOCS: &[(&str, &str, &str)] = &[
     (
         "crawl",
         "Crawl one origin, robots-aware.",
-        "Breadth- or depth-first from a seed, same-origin only, `robots.txt` respected, bounded by \
+        "Breadth-first, depth-first, sitemap-seeded or URL-only map from a seed. Same-origin only, \
+         `robots.txt` respected, requests paced per origin and revalidated with ETags, bounded by \
          depth and page count. Every visited page lands in the cache.",
     ),
     (

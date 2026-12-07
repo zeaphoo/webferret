@@ -1,22 +1,36 @@
 //! The `crawl` tool: a bounded, polite traversal of one origin.
 //!
-//! What is here: BFS and DFS over a same-origin frontier, depth and page bounds, include
-//! and exclude patterns, canonical dedup, `robots.txt` with crawl delays, and link edges.
+//! What is here: BFS, DFS, sitemap and map strategies; depth and page bounds; include and
+//! exclude patterns; canonical dedup; `robots.txt` with crawl delays; a per-origin request gate;
+//! link edges; and a URL-only answer for `map`.
 //!
-//! What is not, and says so: sitemaps (`strategy: sitemap|map|auto`), conditional
-//! requests, per-page evidence, and token budgets. Those are recorded in the change rather
-//! than approximated, because a half-built sitemap crawler answers with fewer pages and no
-//! indication that it did.
+//! `docs/spec/sitemaps.md` and `docs/spec/crawl.md` are the written forms. Two properties are
+//! worth stating in code because tests pin them:
+//!
+//! 1. **A wave is bounded by both the concurrency and the page budget.** A crawl must never
+//!    overshoot `max_pages` because two requests were in flight.
+//! 2. **The gate spaces request *starts*, not completions.** Concurrency overlaps slow responses
+//!    without turning a polite crawl into a burst; a `Crawl-delay` raises the gate, never lowers it.
 
 use std::collections::{HashSet, VecDeque};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use ferret_core::types::crawl::{CrawlLink, CrawlOutput, CrawlPage};
 
 use crate::robots::Robots;
+use crate::sitemap::{self, SitemapDoc};
 use crate::{FetchRequest, Fetcher};
 
-/// How a frontier is consumed.
+/// How long sitemap discovery may take in total. A site with a large index must not turn a
+/// bounded crawl into an unbounded one before the first page is read.
+const SITEMAP_DEADLINE: Duration = Duration::from_secs(20);
+/// How many sitemap documents are fetched, including index children.
+const MAX_SITEMAPS: usize = 10;
+/// How many sitemap URLs are accepted before the rest are dropped.
+const MAX_SITEMAP_URLS: usize = 5_000;
+
+/// How a frontier is consumed, and where seeds come from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Strategy {
     /// Frontier popped from the front: breadth first.
@@ -24,9 +38,11 @@ pub enum Strategy {
     Bfs,
     /// Frontier popped from the back: depth first.
     Dfs,
-    /// Recognised, not implemented.
+    /// Seed from the sitemaps the origin advertises, then breadth-first.
     Sitemap,
+    /// Discover URLs only: no page bodies in the answer.
     Map,
+    /// Sitemaps when they answer, link traversal otherwise.
     Auto,
 }
 
@@ -49,25 +65,6 @@ impl Strategy {
             Self::Sitemap => "sitemap",
             Self::Map => "map",
             Self::Auto => "auto",
-        }
-    }
-
-    /// The notice an unimplemented strategy returns, or `None` when it runs.
-    pub fn unimplemented(self) -> Option<&'static str> {
-        match self {
-            Self::Bfs | Self::Dfs => None,
-            Self::Sitemap => Some(
-                "strategy=sitemap is not implemented in this build; it needs sitemap \
-                 discovery and parsing. Use strategy=bfs or strategy=dfs.",
-            ),
-            Self::Map => Some(
-                "strategy=map is not implemented in this build; the URL-only map answer is \
-                 its own surface. Use strategy=bfs or strategy=dfs.",
-            ),
-            Self::Auto => Some(
-                "strategy=auto is not implemented in this build; it depends on sitemap \
-                 probing. Use strategy=bfs or strategy=dfs.",
-            ),
         }
     }
 }
@@ -201,15 +198,9 @@ pub async fn run(fetcher: &Fetcher, request: &CrawlRequest) -> CrawlResult {
         pages: Vec::new(),
         response_time_ms: 0,
         total_found: 0,
+        urls: None,
+        sitemap_found: None,
     };
-
-    if let Some(notice) = request.strategy.unimplemented() {
-        output.response_time_ms = started.elapsed().as_millis() as u64;
-        return CrawlResult {
-            output,
-            notice: Some(notice.to_string()),
-        };
-    }
 
     let Some(seed_origin) = origin_of(&request.url) else {
         output.response_time_ms = started.elapsed().as_millis() as u64;
@@ -224,120 +215,214 @@ pub async fn run(fetcher: &Fetcher, request: &CrawlRequest) -> CrawlResult {
     } else {
         Robots::default()
     };
-    let min_interval = robots
-        .crawl_delay()
-        .map(Duration::from_secs_f64)
-        .filter(|d| !d.is_zero());
 
     let mut visited: HashSet<String> = HashSet::new();
     let mut queued: HashSet<String> = HashSet::new();
     let mut frontier: VecDeque<(String, usize)> = VecDeque::new();
     let mut links: Vec<CrawlLink> = Vec::new();
-    let mut last_fetch: Option<Instant> = None;
+    let mut map_urls: Vec<String> = vec![canonical_for_output(&request.url)];
 
     let seed = canonical_for_crawl(&request.url);
-    queued.insert(seed.clone());
+    queued.insert(seed);
     frontier.push_back((strip_fragment(&request.url), 0));
 
-    while let Some((url, depth)) = pop(&mut frontier, request.strategy) {
-        if output.pages.len() >= request.max_pages {
-            break;
+    // Sitemaps are a seed source, not a traversal order. `sitemap` and `map` require them;
+    // `auto` uses them when they answer and falls back to link traversal when they do not.
+    let wants_sitemaps = matches!(
+        request.strategy,
+        Strategy::Sitemap | Strategy::Map | Strategy::Auto
+    );
+    if wants_sitemaps {
+        let (sitemap_urls, found) =
+            discover_sitemap_urls(fetcher, &seed_origin, &robots, request).await;
+        if request.strategy != Strategy::Auto {
+            output.sitemap_found = Some(found);
         }
-        let key = canonical_for_crawl(&url);
-        if !visited.insert(key) {
-            continue;
-        }
-
-        // Politeness before the request, not after: a refused path is a request not made.
-        if url::Url::parse(&url).is_ok_and(|parsed| !robots.is_allowed(parsed.path())) {
-            tracing::debug!(url, "robots.txt disallows this path");
-            continue;
-        }
-        if let (Some(interval), Some(last)) = (min_interval, last_fetch) {
-            let elapsed = last.elapsed();
-            if elapsed < interval {
-                tokio::time::sleep(interval - elapsed).await;
+        for url in sitemap_urls {
+            let key = canonical_for_crawl(&url);
+            if queued.insert(key) {
+                if request.strategy == Strategy::Map {
+                    map_urls.push(canonical_for_output(&url));
+                }
+                frontier.push_back((url, 0));
             }
         }
+    }
 
-        let outcome = fetcher
-            .fetch(
-                &url,
-                &FetchRequest {
-                    render: false,
-                    force_refresh: request.force_refresh,
-                    headers: Vec::new(),
-                },
-            )
-            .await;
-        last_fetch = Some(Instant::now());
-        if outcome.failure.is_some() {
-            tracing::debug!(url, "page could not be read; the crawl continues");
-            continue;
-        }
+    // The gate is per origin and shared by the wave. A crawl is same-origin by construction, so
+    // one gate is the whole politeness policy.
+    let robot_delay = robots
+        .crawl_delay()
+        .map(Duration::from_secs_f64)
+        .filter(|d| !d.is_zero())
+        .unwrap_or_default();
+    let delay = fetcher.crawl_delay().max(robot_delay);
+    let gate = Arc::new(tokio::sync::Mutex::new(
+        Instant::now()
+            .checked_sub(delay)
+            .unwrap_or_else(Instant::now),
+    ));
+    let concurrency = fetcher.crawl_concurrency().max(1);
+    let mut started_pages = 0usize;
 
-        output.crawled += 1;
-        output.pages.push(CrawlPage {
-            url: canonical_for_output(&outcome.payload.url),
-            title: outcome.payload.title.clone(),
-            markdown: outcome.payload.markdown.clone(),
-            depth: depth as i64,
-            // Not built yet — see the change's D5. The reference cites the sentences a
-            // query would match, which needs the evidence builder `m5` brings.
-            evidence: None,
-            // The same three-field object, rebuilt because each tool's payload module owns
-            // its own copy of the type rather than sharing one across tools.
-            content_completeness: outcome.payload.content_completeness.as_ref().map(|c| {
-                ferret_core::crawl::ContentCompleteness {
-                    level: c.level,
-                    reason: c.reason,
-                    settled_by: c.settled_by,
-                }
-            }),
-        });
-
-        if depth >= request.max_depth {
-            continue;
-        }
-        for target in outcome.payload.links.iter() {
-            let absolute = match url::Url::parse(&url)
-                .ok()
-                .and_then(|base| base.join(target).ok())
-            {
-                Some(u) => u.to_string(),
-                None => continue,
+    while !frontier.is_empty() && started_pages < request.max_pages {
+        let mut wave: Vec<(String, usize)> = Vec::new();
+        while wave.len() < concurrency && started_pages + wave.len() < request.max_pages {
+            let Some((url, depth)) = pop(&mut frontier, request.strategy) else {
+                break;
             };
-            if origin_of(&absolute).as_deref() != Some(seed_origin.as_str()) {
+            let key = canonical_for_crawl(&url);
+            if !visited.insert(key) {
+                continue;
+            }
+            // Politeness before the request, not after: a refused path is a request not made.
+            if url::Url::parse(&url).is_ok_and(|parsed| !robots.is_allowed(parsed.path())) {
+                tracing::debug!(url, "robots.txt disallows this path");
+                continue;
+            }
+            wave.push((url, depth));
+        }
+        if wave.is_empty() {
+            break;
+        }
+        started_pages += wave.len();
+
+        let outcomes = futures_util::future::join_all(wave.iter().map(|(url, _)| {
+            let gate = Arc::clone(&gate);
+            async move {
+                // Revalidate when this build has a validator for the URL and the caller did not
+                // ask for a forced re-read. A 304 is cheaper than a page and is the whole point of
+                // keeping the `crawl_etags` table.
+                let conditional = if request.force_refresh {
+                    None
+                } else {
+                    fetcher
+                        .store()
+                        .and_then(|store| store.get_crawl_etag(url).ok().flatten())
+                        .filter(|row| !row.is_empty())
+                        .map(|row| crate::Conditional {
+                            etag: row.etag,
+                            last_modified: row.last_modified,
+                        })
+                };
+                wait_turn(&gate, delay).await;
+                fetcher
+                    .fetch_with_conditional(
+                        url,
+                        &FetchRequest {
+                            render: false,
+                            force_refresh: request.force_refresh,
+                            headers: Vec::new(),
+                        },
+                        conditional.as_ref(),
+                    )
+                    .await
+            }
+        }))
+        .await;
+
+        for ((url, depth), outcome) in wave.into_iter().zip(outcomes) {
+            let payload = if outcome.not_modified {
+                // The origin confirmed the stored copy. Use it, and refresh the validator row
+                // only when the 304 carried one (a 304 may repeat the ETag or send nothing).
+                if let Some(store) = fetcher.store()
+                    && (outcome.etag.is_some() || outcome.last_modified.is_some())
+                {
+                    let _ = store.put_crawl_etag(
+                        &url,
+                        &seed_origin,
+                        outcome.etag.as_deref(),
+                        outcome.last_modified.as_deref(),
+                    );
+                }
+                match revalidated_copy(fetcher, &url).await {
+                    Some(payload) => payload,
+                    None => {
+                        tracing::debug!(url, "304 without a stored copy; the page is skipped");
+                        continue;
+                    }
+                }
+            } else if outcome.failure.is_some() {
+                tracing::debug!(url, "page could not be read; the crawl continues");
+                continue;
+            } else {
+                if let Some(store) = fetcher.store()
+                    && (outcome.etag.is_some() || outcome.last_modified.is_some())
+                {
+                    let _ = store.put_crawl_etag(
+                        &url,
+                        &seed_origin,
+                        outcome.etag.as_deref(),
+                        outcome.last_modified.as_deref(),
+                    );
+                }
+                outcome.payload
+            };
+            output.crawled += 1;
+            let page_url = canonical_for_output(&payload.url);
+
+            if request.strategy != Strategy::Map {
+                output.pages.push(CrawlPage {
+                    url: page_url.clone(),
+                    title: payload.title.clone(),
+                    markdown: payload.markdown.clone(),
+                    depth: depth as i64,
+                    // The evidence builder is `m5`'s; a crawl page is not a query result, so
+                    // there is no query to cite against here.
+                    evidence: None,
+                    content_completeness: payload.content_completeness.as_ref().map(|c| {
+                        ferret_core::crawl::ContentCompleteness {
+                            level: c.level,
+                            reason: c.reason,
+                            settled_by: c.settled_by,
+                        }
+                    }),
+                });
+            }
+
+            if depth >= request.max_depth {
+                continue;
+            }
+            for target in payload.links.iter() {
+                let absolute = match url::Url::parse(&url)
+                    .ok()
+                    .and_then(|base| base.join(target).ok())
+                {
+                    Some(u) => u.to_string(),
+                    None => continue,
+                };
                 if request.extract_links {
                     links.push(CrawlLink {
-                        from: canonical_for_output(&url),
+                        from: page_url.clone(),
                         to: canonical_for_output(&absolute),
                     });
                 }
-                continue;
+                if origin_of(&absolute).as_deref() != Some(seed_origin.as_str()) {
+                    continue;
+                }
+                if !matches_patterns(
+                    &absolute,
+                    &request.include_patterns,
+                    &request.exclude_patterns,
+                ) {
+                    continue;
+                }
+                let key = canonical_for_crawl(&absolute);
+                if visited.contains(&key) || !queued.insert(key) {
+                    continue;
+                }
+                if request.strategy == Strategy::Map {
+                    map_urls.push(canonical_for_output(&absolute));
+                }
+                frontier.push_back((strip_fragment(&absolute), depth + 1));
             }
-            if request.extract_links {
-                links.push(CrawlLink {
-                    from: canonical_for_output(&url),
-                    to: canonical_for_output(&absolute),
-                });
-            }
-            if !matches_patterns(
-                &absolute,
-                &request.include_patterns,
-                &request.exclude_patterns,
-            ) {
-                continue;
-            }
-            let key = canonical_for_crawl(&absolute);
-            if visited.contains(&key) || !queued.insert(key) {
-                continue;
-            }
-            frontier.push_back((strip_fragment(&absolute), depth + 1));
         }
     }
 
     output.total_found = queued.len() as i64;
+    if request.strategy == Strategy::Map {
+        output.urls = Some(map_urls);
+    }
     if request.extract_links {
         output.links = Some(links);
     }
@@ -346,6 +431,44 @@ pub async fn run(fetcher: &Fetcher, request: &CrawlRequest) -> CrawlResult {
         output,
         notice: None,
     }
+}
+
+/// The stored page a `304` just revalidated, or a real read when the copy is gone.
+///
+/// A validator can outlive the row it described — a cleared cache, a different data directory —
+/// and a 304 with nothing to reuse is not an answer. In that case the page is read unconditionally
+/// once; asking again with the same validator would only get the same 304.
+async fn revalidated_copy(fetcher: &Fetcher, url: &str) -> Option<ferret_core::FetchOutput> {
+    if let Some(row) = fetcher
+        .store()
+        .and_then(|store| store.get_content(url).ok().flatten())
+    {
+        return Some(crate::cached_outcome(row, Instant::now()).payload);
+    }
+    let fresh = fetcher
+        .fetch(
+            url,
+            &FetchRequest {
+                render: false,
+                force_refresh: true,
+                headers: Vec::new(),
+            },
+        )
+        .await;
+    fresh.failure.is_none().then_some(fresh.payload)
+}
+
+/// Wait until this request may start, and claim the slot.
+///
+/// The mutex is held across the sleep on purpose: holding it is what serialises starts. It is
+/// released before the request itself, so two responses still overlap.
+async fn wait_turn(gate: &tokio::sync::Mutex<Instant>, delay: Duration) {
+    let mut last = gate.lock().await;
+    let elapsed = last.elapsed();
+    if elapsed < delay {
+        tokio::time::sleep(delay - elapsed).await;
+    }
+    *last = Instant::now();
 }
 
 fn pop(frontier: &mut VecDeque<(String, usize)>, strategy: Strategy) -> Option<(String, usize)> {
@@ -374,6 +497,93 @@ async fn fetch_robots(fetcher: &Fetcher, origin: &str, force_refresh: bool) -> R
     }
 }
 
+/// Discover sitemap URLs, one index level deep, within a deadline.
+///
+/// Returns the seed-origin URLs that passed the scope and pattern filters, freshest first, plus
+/// whether any sitemap document actually answered. An error is an empty answer: sitemap discovery
+/// is best-effort, and a crawl that can proceed without one should.
+async fn discover_sitemap_urls(
+    fetcher: &Fetcher,
+    origin: &str,
+    robots: &Robots,
+    request: &CrawlRequest,
+) -> (Vec<String>, bool) {
+    let deadline = Instant::now() + SITEMAP_DEADLINE;
+    let mut queue: VecDeque<String> = sitemap::candidates(robots.sitemaps(), origin)
+        .into_iter()
+        .collect();
+    let mut seen_docs: HashSet<String> = HashSet::new();
+    let mut docs = 0usize;
+    let mut found = false;
+    let mut entries: Vec<sitemap::SitemapEntry> = Vec::new();
+
+    while let Some(doc_url) = queue.pop_front() {
+        if Instant::now() >= deadline || docs >= MAX_SITEMAPS || entries.len() >= MAX_SITEMAP_URLS {
+            break;
+        }
+        if !(doc_url.starts_with("http://") || doc_url.starts_with("https://")) {
+            continue;
+        }
+        if !seen_docs.insert(strip_fragment(&doc_url)) {
+            continue;
+        }
+        docs += 1;
+        let outcome = fetcher
+            .fetch(
+                &doc_url,
+                &FetchRequest {
+                    render: false,
+                    force_refresh: request.force_refresh,
+                    headers: Vec::new(),
+                },
+            )
+            .await;
+        if outcome.failure.is_some() {
+            tracing::debug!(url = %doc_url, "sitemap could not be read");
+            continue;
+        }
+        let body = outcome
+            .raw_html
+            .unwrap_or_else(|| outcome.payload.markdown.clone());
+        match sitemap::parse(&body) {
+            SitemapDoc::Urls(mut list) => {
+                found = true;
+                entries.append(&mut list);
+            }
+            SitemapDoc::Index(children) => {
+                found = true;
+                for child in children {
+                    if queue.len() < MAX_SITEMAPS {
+                        queue.push_back(child);
+                    }
+                }
+            }
+            SitemapDoc::Empty => {}
+        }
+    }
+
+    // Freshest first, so a page budget keeps the pages the site last touched.
+    sitemap::sort_entries(&mut entries);
+    let mut urls: Vec<String> = Vec::new();
+    let mut seen: HashSet<String> = HashSet::new();
+    for entry in entries {
+        let url = strip_fragment(&entry.url);
+        if origin_of(&url).as_deref() != Some(origin) {
+            continue;
+        }
+        if !matches_patterns(&url, &request.include_patterns, &request.exclude_patterns) {
+            continue;
+        }
+        if seen.insert(canonical_for_crawl(&url)) {
+            urls.push(url);
+        }
+        if urls.len() >= MAX_SITEMAP_URLS {
+            break;
+        }
+    }
+    (urls, found)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -392,7 +602,6 @@ mod tests {
 
     #[test]
     fn the_two_canonical_forms_differ_where_it_matters() {
-        // The visited set keeps the root slash; the emitted URL drops it.
         assert_eq!(canonical_for_crawl("https://x.com/"), "https://x.com/");
         assert_eq!(canonical_for_output("https://x.com/"), "https://x.com");
         assert_eq!(canonical_for_output("https://x.com"), "https://x.com");
@@ -438,19 +647,6 @@ mod tests {
     fn an_unparseable_pattern_excludes_nothing() {
         let exclude = vec!["[unclosed".to_string()];
         assert!(matches_patterns("https://x.com/a", &[], &exclude));
-    }
-
-    #[test]
-    fn the_strategies_the_port_lacks_name_themselves() {
-        for strategy in [Strategy::Sitemap, Strategy::Map, Strategy::Auto] {
-            let notice = strategy
-                .unimplemented()
-                .expect("unimplemented names itself");
-            assert!(notice.contains(strategy.as_str()), "{notice}");
-            assert!(notice.contains("strategy=bfs"), "it names what works");
-        }
-        assert!(Strategy::Bfs.unimplemented().is_none());
-        assert!(Strategy::Dfs.unimplemented().is_none());
     }
 
     #[test]

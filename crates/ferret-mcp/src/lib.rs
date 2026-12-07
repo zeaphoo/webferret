@@ -34,8 +34,9 @@ webferret is a local-first web intelligence server.
 - `fetch` retrieves one page and returns markdown, metadata and links. It reports
   which tier served the bytes.
 - `extract` reads one page in a named shape: `metadata`, a CSS `selector`, or `tables`.
-- `crawl` walks one origin breadth- or depth-first, robots-aware, and returns each
-  page extracted.
+- `crawl` walks one origin breadth- or depth-first, can seed from the site's sitemaps
+  (`strategy: sitemap|auto`) or answer with URLs only (`strategy: map`), respects
+  robots.txt, paces requests per origin and revalidates with stored ETags.
 - `diff` compares two captures or two texts as a unified diff, hunks or a summary.
   It is a pure function of its inputs and needs no network.
 - `find-similar` fuses a local full-text pass with a web search by reciprocal rank.
@@ -236,7 +237,8 @@ pub struct CrawlParams {
     /// Upper bound on pages read. Default 20.
     #[serde(default)]
     pub max_pages: Option<usize>,
-    /// `bfs` or `dfs`. `sitemap`, `map` and `auto` are not implemented and say so.
+    /// `bfs` (default), `dfs`, `sitemap` (seed from the site's sitemaps), `map` (URLs
+    /// only) or `auto` (sitemaps when they answer, link traversal otherwise).
     #[serde(default)]
     pub strategy: Option<String>,
     /// Regular expressions a URL must match to be followed.
@@ -349,7 +351,9 @@ pub struct WatchParams {
     /// How often to check, in seconds. Minimum 60.
     #[serde(default)]
     pub interval_seconds: Option<i64>,
-    /// A CSS selector to scope the diff to. Persisted; not applied yet.
+    /// A CSS selector scoping each check to the matching subtree(s). Applied to the page's
+    /// markup; a selector that matches nothing is reported as a failed check rather than an
+    /// empty diff.
     #[serde(default)]
     pub selector: Option<String>,
     /// `inline` (default) or a webhook URL that receives each change report.
@@ -677,8 +681,8 @@ pub fn tool_catalogue() -> Vec<ToolSummary> {
         },
         ToolSummary {
             name: "crawl",
-            description: "Breadth- or depth-first crawl of one origin, robots-aware, \
-                          returning extracted pages.",
+            description: "Crawl one origin: BFS, DFS, sitemap-seeded or URL-only map, \
+                          robots-aware and rate-limited, returning extracted pages.",
             input_schema: serde_json::to_value(schemars::schema_for!(CrawlParams))
                 .unwrap_or(serde_json::Value::Null),
         },

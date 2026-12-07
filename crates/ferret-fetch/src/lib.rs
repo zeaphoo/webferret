@@ -21,6 +21,7 @@ pub mod extract;
 pub mod extract_tool;
 pub mod page_read;
 pub mod robots;
+pub mod sitemap;
 pub mod ssrf;
 pub mod tier;
 pub mod watch;
@@ -41,6 +42,14 @@ use crate::tier::{Next, Signal, Tier};
 pub struct FetchOutcome {
     pub payload: FetchOutput,
     pub failure: Option<ToolError>,
+    /// True when the origin answered `304 Not Modified` to a conditional request. The payload
+    /// then has no body: the caller is expected to reuse its stored copy, which is what the 304
+    /// is a statement about.
+    pub not_modified: bool,
+    /// The `ETag` the origin sent with this response, when it sent one.
+    pub etag: Option<String>,
+    /// The `Last-Modified` the origin sent with this response, when it sent one.
+    pub last_modified: Option<String>,
     /// The page's own markup, when this rung had it.
     ///
     /// Not part of the wire payload — extraction needs it (`metadata` reads `<head>`,
@@ -53,6 +62,23 @@ pub struct FetchOutcome {
 impl FetchOutcome {
     pub fn is_ok(&self) -> bool {
         self.failure.is_none()
+    }
+}
+
+/// Validators for a conditional revalidation.
+///
+/// Both are optional because an origin may send either, both or neither. Sending an empty
+/// condition would be a plain request with extra headers; the fetch path omits the header
+/// instead.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Conditional {
+    pub etag: Option<String>,
+    pub last_modified: Option<String>,
+}
+
+impl Conditional {
+    pub fn is_empty(&self) -> bool {
+        self.etag.is_none() && self.last_modified.is_none()
     }
 }
 
@@ -86,6 +112,10 @@ pub struct Fetcher {
     /// The private-LAN policy, shared with the literal guard so the resolved and literal
     /// decisions cannot disagree.
     allow_private: bool,
+    /// Minimum gap between two requests to one origin during a crawl.
+    crawl_delay: std::time::Duration,
+    /// How many crawl requests may be in flight at once.
+    crawl_concurrency: usize,
 }
 
 impl Fetcher {
@@ -118,6 +148,8 @@ impl Fetcher {
             browser_settle: std::time::Duration::from_millis(cfg.browser_settle_ms),
             resolved_guard: cfg.fetch_resolved_guard,
             allow_private: cfg.fetch_allow_private,
+            crawl_delay: std::time::Duration::from_millis(cfg.crawl_delay_ms),
+            crawl_concurrency: cfg.crawl_concurrency.max(1),
         }
     }
 
@@ -133,8 +165,31 @@ impl Fetcher {
         self.store.as_ref()
     }
 
+    /// The per-origin gap a crawl must leave between request starts.
+    pub fn crawl_delay(&self) -> std::time::Duration {
+        self.crawl_delay
+    }
+
+    /// How many crawl requests may be in flight at once. Never zero.
+    pub fn crawl_concurrency(&self) -> usize {
+        self.crawl_concurrency
+    }
+
     /// Fetch one URL, escalating only on an observed signal.
     pub async fn fetch(&self, url: &str, request: &FetchRequest) -> FetchOutcome {
+        self.fetch_with_conditional(url, request, None).await
+    }
+
+    /// Fetch one URL with an optional validator, for a caller revalidating a stored copy.
+    ///
+    /// A `304` is a successful revalidation, not a page: the caller gets `not_modified` and no
+    /// body, and is responsible for having a copy to reuse.
+    pub async fn fetch_with_conditional(
+        &self,
+        url: &str,
+        request: &FetchRequest,
+        conditional: Option<&Conditional>,
+    ) -> FetchOutcome {
         let started = Instant::now();
 
         // The cache is a rung in front of the ladder, not a tier inside it: a served
@@ -165,8 +220,10 @@ impl Fetcher {
             return refusal;
         }
 
-        let outcome = self.ladder(url, request, started).await;
-        if outcome.failure.is_none() {
+        let outcome = self.ladder(url, request, started, conditional).await;
+        // A 304 is not new content: writing it would replace the stored copy with an empty
+        // page, which is the opposite of what the origin just said about it.
+        if outcome.failure.is_none() && !outcome.not_modified {
             self.store_outcome(&outcome.payload, outcome.raw_html.as_deref());
         }
         outcome
@@ -240,6 +297,9 @@ impl Fetcher {
                         .with_hint(refusal.hint),
                     ),
                     raw_html: None,
+                    not_modified: false,
+                    etag: None,
+                    last_modified: None,
                 })
             }
             _ => None,
@@ -286,11 +346,17 @@ impl Fetcher {
         }
     }
 
-    async fn ladder(&self, url: &str, request: &FetchRequest, started: Instant) -> FetchOutcome {
+    async fn ladder(
+        &self,
+        url: &str,
+        request: &FetchRequest,
+        started: Instant,
+        conditional: Option<&Conditional>,
+    ) -> FetchOutcome {
         let mut tier = tier::starting_tier(request.render);
 
         loop {
-            let outcome = self.attempt(url, tier, started, request).await;
+            let outcome = self.attempt(url, tier, started, request, conditional).await;
 
             // A rung that succeeded, or a rung that failed for a reason no higher
             // rung can cure, ends the ladder.
@@ -327,9 +393,10 @@ impl Fetcher {
         tier: Tier,
         started: Instant,
         request: &FetchRequest,
+        conditional: Option<&Conditional>,
     ) -> FetchOutcome {
         match tier {
-            Tier::Http => self.http_attempt(url, started, request).await,
+            Tier::Http => self.http_attempt(url, started, request, conditional).await,
             Tier::Browser => self.browser_attempt(url, started, request).await,
             other => self.unavailable(url, other, other, started),
         }
@@ -362,6 +429,9 @@ impl Fetcher {
                 raw_html: None,
                 payload: failed_payload(url, elapsed(started)),
                 failure: Some(self.browser.unavailable_error()),
+                not_modified: false,
+                etag: None,
+                last_modified: None,
             };
         };
 
@@ -372,6 +442,9 @@ impl Fetcher {
                     raw_html: None,
                     payload: failed_payload(url, elapsed(started)),
                     failure: Some(e),
+                    not_modified: false,
+                    etag: None,
+                    last_modified: None,
                 };
             }
         };
@@ -396,6 +469,9 @@ impl Fetcher {
                         Stage::Fetch,
                         e.to_string(),
                     )),
+                    not_modified: false,
+                    etag: None,
+                    last_modified: None,
                 };
             }
         };
@@ -429,6 +505,9 @@ impl Fetcher {
             raw_html: Some(raw_html),
             payload,
             failure: None,
+            not_modified: false,
+            etag: None,
+            last_modified: None,
         }
     }
 
@@ -437,8 +516,17 @@ impl Fetcher {
         url: &str,
         started: Instant,
         request: &FetchRequest,
+        conditional: Option<&Conditional>,
     ) -> FetchOutcome {
         let mut headers: Vec<(&str, &str)> = Vec::new();
+        if let Some(conditional) = conditional {
+            if let Some(etag) = conditional.etag.as_deref() {
+                headers.push(("If-None-Match", etag));
+            }
+            if let Some(last_modified) = conditional.last_modified.as_deref() {
+                headers.push(("If-Modified-Since", last_modified));
+            }
+        }
         let owned: Vec<(String, String)> = request.headers.clone();
         for (k, v) in &owned {
             headers.push((k.as_str(), v.as_str()));
@@ -461,6 +549,9 @@ impl Fetcher {
                     payload: failed_payload(url, elapsed(started)),
                     failure: Some(ToolError::new(code, stage, err.to_string())),
                     raw_html: None,
+                    not_modified: false,
+                    etag: None,
+                    last_modified: None,
                 }
             }
             Ok(response) => {
@@ -481,6 +572,23 @@ impl Fetcher {
                     response_time_ms: Some(elapsed(started)),
                     ..FetchOutput::default()
                 };
+
+                let etag = response.header("etag").map(str::to_string);
+                let last_modified = response.header("last-modified").map(str::to_string);
+
+                // A 304 is an answer about stored bytes, not a page. Returning an empty body
+                // with `not_modified` is the only honest shape: the caller reuses its copy.
+                if response.status == 304 {
+                    payload.markdown.clear();
+                    return FetchOutcome {
+                        payload,
+                        failure: None,
+                        raw_html: None,
+                        not_modified: true,
+                        etag,
+                        last_modified,
+                    };
+                }
 
                 if response.status >= 400 {
                     // A page failure: the origin answered, and the answer was an
@@ -509,6 +617,9 @@ impl Fetcher {
                         payload,
                         failure: Some(failure),
                         raw_html: Some(body_text),
+                        not_modified: false,
+                        etag,
+                        last_modified,
                     };
                 }
 
@@ -522,6 +633,9 @@ impl Fetcher {
                         payload,
                         failure: None,
                         raw_html: Some(body_text),
+                        not_modified: false,
+                        etag,
+                        last_modified,
                     };
                 }
 
@@ -547,6 +661,9 @@ impl Fetcher {
                     payload,
                     failure: None,
                     raw_html: Some(body_text),
+                    not_modified: false,
+                    etag,
+                    last_modified,
                 }
             }
         }
@@ -587,6 +704,9 @@ impl Fetcher {
                 )
                 .with_hint(hint),
             ),
+            not_modified: false,
+            etag: None,
+            last_modified: None,
         }
     }
 }
@@ -634,6 +754,9 @@ fn refusal_outcome(url: &str, started: Instant, refusal: &SsrfRejection) -> Fetc
             .with_hint(refusal.hint.clone()),
         ),
         raw_html: None,
+        not_modified: false,
+        etag: None,
+        last_modified: None,
     }
 }
 
@@ -659,7 +782,7 @@ fn truncate(s: &str, max_chars: usize) -> String {
 /// Every field a cached response carries is taken from the row; nothing is invented.
 /// `content_completeness` travels because a served capture that only had a page's frame
 /// still only has its frame, and the caller is entitled to know that.
-fn cached_outcome(row: ferret_store::CachedContent, started: Instant) -> FetchOutcome {
+pub(crate) fn cached_outcome(row: ferret_store::CachedContent, started: Instant) -> FetchOutcome {
     let raw_html = row.raw_html.clone();
     let metadata: ferret_core::fetch::PageMetadata = row
         .metadata
@@ -715,6 +838,9 @@ fn cached_outcome(row: ferret_store::CachedContent, started: Instant) -> FetchOu
             ..FetchOutput::default()
         },
         failure: None,
+        not_modified: false,
+        etag: None,
+        last_modified: None,
     }
 }
 
@@ -738,6 +864,9 @@ mod tests {
                 ..FetchOutput::default()
             },
             failure: None,
+            not_modified: false,
+            etag: None,
+            last_modified: None,
         }
     }
 

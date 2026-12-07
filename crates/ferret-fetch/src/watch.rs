@@ -429,11 +429,11 @@ async fn check_and_record(job: &WatchJob, fetcher: &Fetcher) -> ChangeReport {
     )
     .await;
 
-    let payload: FetchOutput = match fetched {
+    let outcome = match fetched {
         // A response with a status is a check that **ran**, whatever the status was. A page that
         // now answers 404 is a page that changed, and it is the single most important thing a watch
         // can report; only an exchange that produced no response is a failed check.
-        Ok(outcome) if outcome.payload.http_status.is_some() => outcome.payload,
+        Ok(outcome) if outcome.payload.http_status.is_some() => outcome,
         Ok(outcome) => {
             fail(
                 outcome
@@ -455,16 +455,44 @@ async fn check_and_record(job: &WatchJob, fetcher: &Fetcher) -> ChangeReport {
             return report;
         }
     };
+    let payload: &FetchOutput = &outcome.payload;
 
-    // The fingerprint of the **full** body, not of the view: `markdown` is clipped to a budget, so
-    // hashing it would go blind past the truncation point and stop noticing changes there.
-    let current = payload
-        .content_hash
-        .clone()
-        .unwrap_or_else(|| ferret_store::content::sha256_hex(&payload.markdown));
+    // A selector scopes the check to one subtree. Without one, the fingerprint is of the
+    // **full** body, not of the view: `markdown` is clipped to a budget, so hashing it would go
+    // blind past the truncation point and stop noticing changes there.
+    let scoped = match job.selector.as_deref() {
+        Some(selector) if !selector.trim().is_empty() => match outcome.raw_html.as_deref() {
+            Some(html) => match selector_text(html, selector) {
+                Ok(text) => Some(text),
+                Err(reason) => {
+                    fail(reason, &mut report);
+                    return report;
+                }
+            },
+            // A read that produced no markup cannot answer a CSS selector, and hashing the
+            // whole body instead would silently widen what the caller asked to watch.
+            None => {
+                fail(
+                    "the page was read without its markup, so the selector could not be applied"
+                        .to_string(),
+                    &mut report,
+                );
+                return report;
+            }
+        },
+        _ => None,
+    };
+    let body = scoped.as_deref().unwrap_or(&payload.markdown);
+    let current = match &scoped {
+        Some(text) => ferret_store::content::sha256_hex(text),
+        None => payload
+            .content_hash
+            .clone()
+            .unwrap_or_else(|| ferret_store::content::sha256_hex(&payload.markdown)),
+    };
     report.current_hash = Some(current.clone());
 
-    let verdict = compare(previous.as_deref(), &current, &payload.markdown);
+    let verdict = compare(previous.as_deref(), &current, body);
     report.changed = verdict.changed;
     report.previous_hash = verdict.previous.map(str::to_string);
     report.diff_summary = verdict.diff_summary;
@@ -489,6 +517,40 @@ async fn check_and_record(job: &WatchJob, fetcher: &Fetcher) -> ChangeReport {
         }
     }
     report
+}
+
+/// The text a CSS selector picks out of a page's markup.
+///
+/// All matches are joined with a newline in document order: a watch scoped to `.release-notes`
+/// follows every matching block, not only the first. Whitespace is collapsed per match so
+/// re-indentation alone is not a change.
+///
+/// An unparseable selector and a selector that matches nothing are both errors. The second is the
+/// interesting one: hashing an empty view would report "unchanged" forever after a site renamed its
+/// container, which is the failure mode a scoped watch exists to avoid.
+pub fn selector_text(html: &str, selector: &str) -> Result<String, String> {
+    let document = scraper::Html::parse_document(html);
+    let parsed = scraper::Selector::parse(selector)
+        .map_err(|e| format!("invalid watch selector {selector:?}: {e}"))?;
+    let mut parts: Vec<String> = Vec::new();
+    for element in document.select(&parsed) {
+        let text = element
+            .text()
+            .collect::<Vec<_>>()
+            .join(" ")
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ");
+        if !text.is_empty() {
+            parts.push(text);
+        }
+    }
+    if parts.is_empty() {
+        return Err(format!(
+            "the watch selector {selector:?} matched nothing on this page"
+        ));
+    }
+    Ok(parts.join("\n"))
 }
 
 /// What a pair of hashes means, with no I/O in it.
@@ -645,6 +707,32 @@ mod tests {
         let verdict = compare(Some("abc"), "abc", "some body");
         assert!(!verdict.changed);
         assert_eq!(verdict.previous, None, "nothing to report against");
+    }
+
+    #[test]
+    fn a_selector_scopes_the_text_and_collapses_whitespace() {
+        let html = r#"<html><body>
+            <div class="release-notes"><h2>  v1.2  </h2><p>fixed
+               a   bug</p></div>
+            <div class="release-notes">v1.3 shipped</div>
+            <div class="other">ignore me</div>
+        </body></html>"#;
+        let text = selector_text(html, ".release-notes").expect("two matches");
+        assert_eq!(text, "v1.2 fixed a bug\nv1.3 shipped");
+        assert!(!text.contains("ignore me"));
+    }
+
+    #[test]
+    fn a_selector_that_matches_nothing_is_an_error_not_an_empty_view() {
+        let html = "<html><body><div class='other'>x</div></body></html>";
+        let error = selector_text(html, ".release-notes").unwrap_err();
+        assert!(error.contains("matched nothing"), "{error}");
+    }
+
+    #[test]
+    fn an_unparseable_selector_is_named_in_the_error() {
+        let error = selector_text("<html><body><p>x</p></body></html>", "div[[").unwrap_err();
+        assert!(error.contains("invalid watch selector"), "{error}");
     }
 
     #[test]

@@ -159,7 +159,7 @@ enum Command {
         /// Maximum pages to read
         #[arg(long, default_value_t = 20)]
         max_pages: usize,
-        /// bfs (default), dfs; sitemap/map/auto are not implemented
+        /// bfs (default), dfs, sitemap, map (URLs only) or auto
         #[arg(long, default_value = "bfs")]
         strategy: String,
         /// Report link edges
@@ -909,7 +909,9 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
             json: _,
         } => {
             let Some(strategy) = ferret_fetch::crawl::Strategy::parse(&strategy) else {
-                eprintln!("ferret: unknown strategy {strategy:?}; expected bfs or dfs");
+                eprintln!(
+                    "ferret: unknown strategy {strategy:?}; expected bfs, dfs, sitemap, map or auto"
+                );
                 return Ok(ExitCode::from(EXIT_USAGE));
             };
             let mut request = ferret_fetch::crawl::CrawlRequest::new(url);

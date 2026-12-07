@@ -71,6 +71,9 @@ context: |
     ✓ m12-search-enrichment  four depth tiers, domain/date/exact narrows, a page-reading pass
                              with evidence + citations, and one token-budget rule across
                              search/fetch/crawl/extract.
+    ✓ m13-crawl-sitemaps     sitemap/map/auto strategies, a per-origin start gate with
+                             overlap, conditional ETag revalidation, and a watch selector
+                             that is actually applied.
       (surface settled: eight tools, two transports, four ops verbs)
 
   Ordering principle: the unmeasured thing moves up. Storage precedes more search
@@ -103,6 +106,11 @@ context: |
     `evidence[].score` is the result's relevance score. The reference's keyless fallback
     takes the first paragraph; the divergence is recorded in docs/spec/search-read.md.
     Do not describe the evidence as semantically ranked.
+  - Crawl revalidation sends real conditional headers; the reference's own migration says its
+    router does not, so its table is content-hash-only. Do not describe the two as identical:
+    this build reads `304`, the reference re-downloads.
+  - A watch selector that matches nothing is a failed check, not an empty diff. The reference's
+    scoping is not observable from its docs; this choice is recorded in docs/spec/watch.md.
   - `fetch_failed` is a closed enum here while the reference emits free text. The three
     non-timeout values (blocked_by_challenge, http_status, error) are source-derived;
     adding one is a core/response-contract delta.

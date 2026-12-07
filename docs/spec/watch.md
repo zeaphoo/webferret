@@ -84,6 +84,10 @@ One check, in order:
 2. Fetch the URL through the ordinary fetch path — the same ladder, the same cache, the same
    extraction.
 3. Extract the watched region: the whole extracted text, or only the text a `--selector` matches.
+   Every match contributes, in document order, with internal whitespace collapsed per match. A
+   selector that is unparseable, that matches nothing, or a read that produced no markup, is a
+   **failed check** with an `error` — not an empty view. An empty view would hash the same forever
+   after a site renamed a container, which is the failure a scoped watch exists to prevent.
 4. Hash it: sha256 hex over that text.
 5. Compare with `last_content_hash`:
    * **no previous hash** — the first check establishes a *baseline*. `changed` is `false`, and the
@@ -143,6 +147,8 @@ another tool is called. Two rules:
 ## 8. Not specified here
 
 * **Retention.** Jobs are kept until deleted; nothing expires them.
+* **Selector semantics beyond hashing.** A selector scopes the hashed and diffed text; it does not
+  change how the page is fetched, and it cannot see inside a shadow root.
 * **Concurrency between two processes.** The store is SQLite with a busy timeout, so two processes
   interleave rather than corrupt, but nothing coordinates which one runs an overdue check.
 * **Selector semantics beyond extraction.** The selector is passed to the extractor; how it matches

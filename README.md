@@ -32,7 +32,7 @@ No account. No hosted backend. No per-call pricing.
 |---|---|
 | `search` | Fans out across up to 22 engines in six verticals (general, news, code, docs, papers, images). Accepts one query or an array, merges results, reports per-engine telemetry, narrows by domain/date/phrase, and can read the top result pages for verbatim evidence with citations. |
 | `fetch` | Retrieves one URL as markdown with metadata and links, using an HTTP-first ladder and a browser tier only when the page needs it. Reports which tier served the bytes. |
-| `crawl` | Walks one origin breadth- or depth-first, honours `robots.txt`, and returns each page extracted. |
+| `crawl` | Walks one origin breadth- or depth-first, or seeds from its sitemaps, or maps URLs without bodies. Honours `robots.txt`, paces and overlaps requests, revalidates with ETags, and returns each page extracted. |
 | `extract` | Reads one page as metadata, a CSS selector match, or tables. |
 | `cache` | Inspects, searches, clears, and change-checks the local store. SQLite with FTS5, plus token-budgeted reads. |
 | `find-similar` | Fuses a local full-text pass with a live web search using reciprocal-rank fusion. No embedding index required. |

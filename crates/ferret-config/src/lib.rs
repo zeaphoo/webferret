@@ -21,6 +21,12 @@ pub struct Config {
     pub clone_asset_workers: usize,
     /// Per-asset byte cap for `clone`.
     pub clone_max_asset_bytes: u64,
+    /// Minimum gap between two requests to one origin during a `crawl`, in milliseconds.
+    /// A `Crawl-delay` in `robots.txt` overrides this upward; it never lowers it.
+    pub crawl_delay_ms: u64,
+    /// How many pages a `crawl` may have in flight at once. Kept small because the crawl
+    /// is same-origin and polite, not a bulk harvester.
+    pub crawl_concurrency: usize,
     /// Hard cap on a single response body.
     pub max_response_bytes: usize,
     /// Per-engine abort budget.
@@ -105,6 +111,8 @@ struct PartialConfig {
     clone_page_workers: Option<usize>,
     clone_asset_workers: Option<usize>,
     clone_max_asset_bytes: Option<u64>,
+    crawl_delay_ms: Option<u64>,
+    crawl_concurrency: Option<usize>,
     max_response_bytes: Option<usize>,
     engine_timeout_ms: Option<u64>,
     pool_soft_deadline_ms: Option<u64>,
@@ -152,6 +160,12 @@ impl PartialConfig {
         }
         if let Some(v) = self.clone_max_asset_bytes {
             base.clone_max_asset_bytes = v;
+        }
+        if let Some(v) = self.crawl_delay_ms {
+            base.crawl_delay_ms = v;
+        }
+        if let Some(v) = self.crawl_concurrency {
+            base.crawl_concurrency = v;
         }
         if let Some(v) = self.max_response_bytes {
             base.max_response_bytes = v;
@@ -273,6 +287,10 @@ impl Default for Config {
             clone_page_workers: 2,
             clone_asset_workers: 4,
             clone_max_asset_bytes: 25 * 1024 * 1024,
+            // The reference's `CRAWL_DELAY_MS` / `CRAWL_CONCURRENCY`: half a second between
+            // requests to one origin, two in flight. A crawl is not a scraper.
+            crawl_delay_ms: 500,
+            crawl_concurrency: 2,
         }
     }
 }
@@ -423,6 +441,7 @@ impl Config {
         for (field, value) in [
             ("clone_page_workers", self.clone_page_workers),
             ("clone_asset_workers", self.clone_asset_workers),
+            ("crawl_concurrency", self.crawl_concurrency),
         ] {
             if value == 0 {
                 return Err(ConfigError::OutOfRange {
@@ -480,6 +499,8 @@ fn env_layer(env: &BTreeMap<String, String>) -> Result<PartialConfig, ConfigErro
         clone_page_workers: number(env, "CLONE_PAGE_WORKERS", "clone_page_workers")?,
         clone_asset_workers: number(env, "CLONE_ASSET_WORKERS", "clone_asset_workers")?,
         clone_max_asset_bytes: number(env, "CLONE_MAX_ASSET_BYTES", "clone_max_asset_bytes")?,
+        crawl_delay_ms: number(env, "CRAWL_DELAY_MS", "crawl_delay_ms")?,
+        crawl_concurrency: number(env, "CRAWL_CONCURRENCY", "crawl_concurrency")?,
         max_response_bytes: number(env, "MAX_RESPONSE_BYTES", "max_response_bytes")?,
         engine_timeout_ms: number(env, "ENGINE_TIMEOUT_MS", "engine_timeout_ms")?,
         pool_soft_deadline_ms: number(env, "POOL_SOFT_DEADLINE_MS", "pool_soft_deadline_ms")?,
@@ -646,6 +667,31 @@ mod tests {
         assert_eq!(cfg.clone_page_workers, 3);
         assert_eq!(cfg.clone_asset_workers, 5);
         assert_eq!(cfg.clone_max_asset_bytes, 1024);
+    }
+
+    #[test]
+    fn the_crawl_defaults_are_polite_and_overridable() {
+        let cfg = Config::load_with(&BTreeMap::new(), None).unwrap();
+        assert_eq!(cfg.crawl_delay_ms, 500);
+        assert_eq!(cfg.crawl_concurrency, 2);
+
+        let cfg = Config::load_with(
+            &env(&[
+                ("FERRET_CRAWL_DELAY_MS", "0"),
+                ("FERRET_CRAWL_CONCURRENCY", "4"),
+            ]),
+            None,
+        )
+        .unwrap();
+        assert_eq!(cfg.crawl_delay_ms, 0, "zero delay is a deliberate choice");
+        assert_eq!(cfg.crawl_concurrency, 4);
+    }
+
+    #[test]
+    fn zero_crawl_concurrency_is_rejected() {
+        let err = Config::load_with(&env(&[("FERRET_CRAWL_CONCURRENCY", "0")]), None);
+        let msg = err.unwrap_err().to_string();
+        assert!(msg.contains("crawl_concurrency"), "got: {msg}");
     }
 
     #[test]

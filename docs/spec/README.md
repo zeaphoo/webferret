@@ -25,6 +25,7 @@ specification that no longer matches the code is a documentation bug, not an opt
 | `browser-session.md` | launch flags, the settle loop, and what is not read | `ferret-fetch/src/browser/session.rs` |
 | `cache-filter.md` | the three cache narrows, FTS sanitising, change detection | `ferret-store/src/filter.rs` |
 | `clone.md` | scope, render, rewrite, assets, path map, resume, limits | `ferret-clone/src/*` |
+| `crawl.md` | strategies, waves, pacing, bounds, revalidation | `ferret-fetch/src/crawl.rs` |
 | `cache-tool.md` | the four cache verbs, their precedence and refusals | `ferret-fetch/src/cache_tool.rs` |
 | `diff.md` | two texts in, a unified diff / hunks / summary out | `ferret-store/src/diff.rs` |
 | `doctor.md` | the probes, and the difference between `fixable` and a fix | `ferret-ops/src/doctor.rs` |
@@ -48,6 +49,7 @@ specification that no longer matches the code is a documentation bug, not an opt
 | `serve-openapi.md` | the two discovery documents a REST client needs | `ferret-serve/src/openapi.rs` |
 | `serve-routing.md` | path → route, and the order of method / auth / body | `ferret-serve/src/router.rs` |
 | `serve-runtime.md` | the socket layer: bind, accept, cap, translate | `ferret-serve/src/lib.rs` |
+| `sitemaps.md` | sitemap discovery, parsing, ordering and validators | `ferret-fetch/src/sitemap.rs` |
 | `ssrf.md` | the address classes, the three guards and the resolved gate | `ferret-fetch/src/ssrf.rs` |
 | `status.md` | the status bag and its absent-subsystem vocabulary | `ferret-ops/src/status.rs` |
 | `tokens.md` | measuring, cutting, and spending one budget across rows | `ferret-core/src/tokens.rs` |

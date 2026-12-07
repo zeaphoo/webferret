@@ -69,7 +69,7 @@ calls with a degraded payload.
 | `search` | `status`, `reason`, `results[]` with score components, `engine_telemetry[]`, `engine_warnings[]`, `query_understanding`; plus `evidence[]` and `citations[]` when the call read result pages. Accepts one query or an array. |
 | `fetch` | `url`, `title`, `markdown`, `metadata`, `links`, `images`, `fetch_method`, `cached`, `content_completeness`, and failure fields when the page could not be read. |
 | `extract` | `mode` plus `data`: metadata, one selector match (or several), or tables. Unimplemented modes are refused by name. A `max_tokens_out` cut sets `truncated` and names what was cut in `warnings`. |
-| `crawl` | `pages[]` with each page's extracted content, plus the bounded traversal result. |
+| `crawl` | `pages[]` with each page's extracted content, plus the bounded traversal result. `strategy: map` returns `urls[]` and no pages; `sitemap_found` reports whether a sitemap contributed seeds. |
 | `diff` | A unified diff, hunks, or a summary. Pure function of its two inputs; no network. |
 | `find_similar` | `results[]` fused from the local full-text index and a web search, with the method reported. |
 | `cache` | Stats, page listings, full-text search, clear, and change checks over the local store. |
@@ -103,6 +103,8 @@ The snapshots under `testdata/snapshots/` are the observed corpus. The contract 
 - a field present in **100%** of captured parent instances is required;
 - a field present in less than 100% is **conditional** and absent when it has no value;
 - `results[].markdown_content` is conditional on `include_full_markdown` and a successful read;
+- `crawl.urls` and `crawl.sitemap_found` are conditional on the strategy (map, and the sitemap
+  strategies, respectively);
 - an empty array is still a present, required field.
 
 `cargo test --workspace` checks every captured payload deserializes into its Rust type,

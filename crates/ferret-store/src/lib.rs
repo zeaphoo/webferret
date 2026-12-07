@@ -23,6 +23,7 @@
 
 pub mod content;
 pub mod diff;
+pub mod etag;
 pub mod filter;
 pub mod migrations;
 pub mod search;
@@ -36,6 +37,7 @@ use std::path::Path;
 use rusqlite::Connection;
 
 pub use content::{CachedContent, Completeness, NewContent};
+pub use etag::CrawlEtag;
 pub use filter::{CacheStats, ChangeVerdict, Filter, detect_change};
 pub use search::{CachedAnswer, NewAnswer};
 pub use url::normalize as normalize_url;

@@ -74,4 +74,12 @@ pub struct CrawlOutput {
     pub pages: Vec<CrawlPage>,
     pub response_time_ms: u64,
     pub total_found: i64,
+    /// source-derived: the URL-only answer for `strategy: map`, in discovery order. Absent for
+    /// a page crawl, and absent from every capture because no captured call used `map`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub urls: Option<Vec<String>>,
+    /// source-derived: whether a sitemap answered and contributed seeds. Present only for the
+    /// strategies that consult one (`sitemap`, `map`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sitemap_found: Option<bool>,
 }
