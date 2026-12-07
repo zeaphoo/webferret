@@ -82,10 +82,18 @@ calls with a degraded payload.
 | `actions` | ordered list of `{type: click\|type\|wait\|wait_for\|scroll\|screenshot, …}` | none |
 | `screenshot` | capture a full-page PNG into `screenshot` (base64) | `false` |
 | `use_auth` | run inside `FERRET_AUTH_STATE_PATH` or `FERRET_CDP_URL` | `false` |
+| `actions[type: upload]` | `{selector, files[]}` — set a file input's files | — |
+| `actions[type: drag]` | `{from, to}` — dispatch an HTML5 drag | — |
+| `actions[type: download]` | `{selector}` — click and return the file as `{filename, bytes, base64}` | — |
 
 Any of the three forces the browser rung and bypasses a cached read. `mode=cache` refuses all three
 by name: a stored copy cannot be clicked, captured, or read through a session. An authenticated read
 is never written to the cache.
+
+`FERRET_FETCH_TLS=off|auto|on` enables the TLS-impersonation rung (`fetch_method: tls-impersonation`):
+`auto` tries it when plain HTTP is blocked or fails at the connection level, `on` starts there.
+`FERRET_ROUTING` (default on) remembers which domains needed the browser or the impersonating client
+and starts there next time, for a week.
 
 `mode: stealth` reads statically first and escalates into a fingerprint-hardened browser when the body
 is thin or a challenge shell. `FERRET_STEALTH` (`off`/`auto`/`on`) decides when an ordinary browser
@@ -156,7 +164,7 @@ variants for cases no capture triggered; those are documented next to the varian
 | fetch | `content_completeness.level` | `partial`, `full` (also `shell`) |
 | fetch | `content_completeness.reason` | `thin_content`, `content_verified` |
 | fetch | `content_completeness.settled_by` | `budget`, `probe` |
-| fetch | `actions[].type` | `click`, `type`, `wait`, `wait_for`, `scroll`, `screenshot` (source-derived: the reference's own set) |
+| fetch | `actions[].type` | `click`, `type`, `wait`, `wait_for`, `scroll`, `screenshot` (source-derived: the reference's own set), plus `upload`, `drag`, `download` |
 | fetch | `actions[].direction` | `down` (default), `up` |
 | extract | `mode` | `metadata`, `tables`, `selector` (also `schema`, `structured`, `brand`; `schema` accepts `named_schema`) |
 | diff | `hunks[].change_type` | `added`, `removed`, `modified` |

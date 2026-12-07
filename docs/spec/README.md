@@ -29,6 +29,7 @@ specification that no longer matches the code is a documentation bug, not an opt
 | `crawl.md` | strategies, waves, pacing, bounds, revalidation | `ferret-fetch/src/crawl.rs` |
 | `cache-tool.md` | the four cache verbs, their precedence and refusals | `ferret-fetch/src/cache_tool.rs` |
 | `diff.md` | two texts in, a unified diff / hunks / summary out | `ferret-store/src/diff.rs` |
+| `domain-routing.md` | what the routing table learns, and when it expires | `ferret-store/src/routing.rs` |
 | `doctor.md` | the probes, and the difference between `fixable` and a fix | `ferret-ops/src/doctor.rs` |
 | `embeddings.md` | the opt-in service, the local vector table, backfill and the three consumers | `ferret-embed/*`, `ferret-store/src/vectors.rs` |
 | `extract.md` | body → markdown, metadata, links, images, thin flag | `ferret-fetch/src/extract.rs` |
@@ -57,6 +58,7 @@ specification that no longer matches the code is a documentation bug, not an opt
 | `ssrf.md` | the address classes, the three guards and the resolved gate | `ferret-fetch/src/ssrf.rs` |
 | `stealth.md` | the three modes, the fingerprint layers, and what is not spoofed | `ferret-fetch/src/stealth.rs` |
 | `status.md` | the status bag and its absent-subsystem vocabulary | `ferret-ops/src/status.rs` |
+| `tls-tier.md` | the impersonating client in the fetch ladder, and its three modes | `ferret-fetch/src/lib.rs`, `ferret-tls` |
 | `tokens.md` | measuring, cutting, and spending one budget across rows | `ferret-core/src/tokens.rs` |
 | `url-normalisation.md` | what counts as "the same page", quirks included | `ferret-store/src/url.rs` |
 | `verify.md` | what `verify` probes, and why `skipped` passes | `ferret-ops/src/verify.rs` |

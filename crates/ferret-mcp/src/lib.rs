@@ -419,8 +419,10 @@ impl WebferretServer {
                        host cannot render, not that the page is broken. `section` returns one \
                        heading's subtree, `max_content_chars` cuts at a boundary, `mode: cache` \
                        never dials, and a PDF is returned as its text. In the browser tier, \
-                       `actions` clicks/types/waits/scrolls before the read, `screenshot` returns \
-                       a full-page PNG, and `use_auth` runs inside the configured session."
+                       `actions` clicks/types/waits/scrolls/uploads/drags/downloads before the read, \
+                       `screenshot` returns a full-page PNG, and `use_auth` runs inside the \
+                       configured session. An optional TLS-impersonation rung and a per-domain \
+                       routing memory decide where the read starts; the method is reported."
     )]
     async fn fetch(
         &self,

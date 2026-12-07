@@ -1317,6 +1317,7 @@ dependencies = [
  "ferret-embed",
  "ferret-http",
  "ferret-store",
+ "ferret-tls",
  "futures-util",
  "htmd",
  "pdf-extract",

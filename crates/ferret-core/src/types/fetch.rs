@@ -43,6 +43,15 @@ pub enum BrowserAction {
     },
     /// Capture a full-page PNG and return it as base64 in this action's result.
     Screenshot,
+    /// Set the files of a file input. Paths are read by the browser, not by this process.
+    Upload {
+        selector: String,
+        files: Vec<String>,
+    },
+    /// Dispatch an HTML5 drag from one selector to another.
+    Drag { from: String, to: String },
+    /// Click a selector that starts a download, and return the file it produced.
+    Download { selector: String },
 }
 
 impl BrowserAction {
@@ -55,6 +64,9 @@ impl BrowserAction {
             BrowserAction::WaitFor { .. } => "wait_for",
             BrowserAction::Scroll { .. } => "scroll",
             BrowserAction::Screenshot => "screenshot",
+            BrowserAction::Upload { .. } => "upload",
+            BrowserAction::Drag { .. } => "drag",
+            BrowserAction::Download { .. } => "download",
         }
     }
 }
@@ -66,6 +78,17 @@ pub enum ScrollDirection {
     #[default]
     Down,
     Up,
+}
+
+/// A file a `download` action captured.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+pub struct DownloadedFile {
+    /// The file's name as the browser saved it.
+    pub filename: String,
+    /// Size in bytes, so a caller can decide before decoding.
+    pub bytes: u64,
+    /// The file's bytes, base64.
+    pub base64: String,
 }
 
 /// One action's outcome.
@@ -82,6 +105,9 @@ pub struct ActionResult {
     /// present for a `screenshot` action: full-page PNG, base64
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub screenshot: Option<String>,
+    /// present for a `download` action: the file the click produced
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub download: Option<DownloadedFile>,
 }
 
 /// `content_completeness`

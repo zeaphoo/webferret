@@ -154,9 +154,19 @@ pub struct Fetcher {
     auth_state: Option<std::path::PathBuf>,
     /// A running Chrome DevTools endpoint for `use_auth`.
     cdp_url: Option<String>,
+    /// Whether a `use_auth` fetch writes the session back to `auth_state_path`.
+    auth_write_back: bool,
     /// When the browser rung hardens its fingerprint: never, only on an anti-bot escalation, or
     /// always.
     stealth: ferret_config::StealthMode,
+    /// When the TLS rung runs, and the client that does it. `None` means the rung does not exist
+    /// for this install.
+    tls_tier: ferret_config::TlsTier,
+    tls: Option<std::sync::Arc<ferret_tls::Session>>,
+    /// Whether per-domain observations are read and written.
+    learn_routing: bool,
+    /// Impersonation successes before a domain is tried TLS-first.
+    tls_success_threshold: i64,
     /// The timezone a hardened page claims.
     stealth_timezone: String,
 }
@@ -196,8 +206,13 @@ impl Fetcher {
             embedder: ferret_embed::EmbeddingClient::from_config(cfg),
             auth_state: cfg.auth_state_path.clone(),
             cdp_url: cfg.cdp_url.clone(),
+            auth_write_back: cfg.auth_write_back,
             stealth: cfg.stealth,
             stealth_timezone: cfg.stealth_timezone.clone(),
+            tls_tier: cfg.fetch_tls,
+            tls: build_tls(cfg),
+            learn_routing: cfg.learn_routing,
+            tls_success_threshold: cfg.tls_success_threshold,
         }
     }
 
@@ -447,26 +462,48 @@ impl Fetcher {
         started: Instant,
         conditional: Option<&Conditional>,
     ) -> FetchOutcome {
-        let mut tier = tier::starting_tier(request.needs_dom());
+        let routing = self.routing_for(url);
+        let mut tier = self.starting_tier_with(request, routing.as_ref());
         // Whether the browser rung, when reached, hardens its fingerprint. `Auto` waits for an
         // anti-bot signal: hardening a benign SPA render costs a fresh context for no benefit.
         let mut stealth = self.harden(request, false);
+        // Whether the rung that failed was blocked or unreachable, so a success at the rung above is
+        // evidence that the higher rung is what this domain needs.
+        let mut lower_blocked = false;
 
         loop {
             let outcome = self
                 .attempt(url, tier, started, request, conditional, stealth)
                 .await;
+            let signal = classify_signal(&outcome);
+            self.note_routing(url, tier, &outcome, &signal, lower_blocked);
 
-            // A rung that succeeded, or a rung that failed for a reason no higher
-            // rung can cure, ends the ladder.
+            // A rung that failed at the *connection* level has not judged the page: an origin that
+            // resets or times out a plain client can answer an impersonating one. One retry, and
+            // only when the TLS client exists.
             if outcome.failure.is_some() {
+                if tier == Tier::Http
+                    && self.rung_is_available(Tier::Tls)
+                    && outcome.failure.as_ref().is_some_and(|failure| {
+                        matches!(failure.code, ErrorCode::Timeout | ErrorCode::FetchFailed)
+                    })
+                {
+                    tracing::debug!(
+                        url,
+                        "plain HTTP failed at the connection level; trying the TLS rung"
+                    );
+                    lower_blocked = true;
+                    tier = Tier::Tls;
+                    continue;
+                }
                 return outcome;
             }
 
-            let signal = classify_signal(&outcome);
             match tier::decide(tier, &signal) {
                 Next::Serve => return outcome,
                 Next::Escalate(mut higher) => {
+                    // A rung above exists, so whatever this one saw was worth climbing for.
+                    lower_blocked = true;
                     // An anti-bot escalation is what `auto` is for; a shell or an error status is
                     // not a bot wall, and hardening every escalation would pay for a fresh context
                     // on ordinary SPA pages.
@@ -501,8 +538,8 @@ impl Fetcher {
     ) -> FetchOutcome {
         match tier {
             Tier::Http => self.http_attempt(url, started, request, conditional).await,
+            Tier::Tls => self.tls_attempt(url, started, request, conditional).await,
             Tier::Browser => self.browser_attempt(url, started, request, stealth).await,
-            other => self.unavailable(url, other, other, started),
         }
     }
 
@@ -515,7 +552,7 @@ impl Fetcher {
     fn rung_is_available(&self, tier: Tier) -> bool {
         match tier {
             Tier::Http => true,
-            Tier::Tls => false,
+            Tier::Tls => self.tls.is_some(),
             Tier::Browser => self.browser.resolve().is_some(),
         }
     }
@@ -591,6 +628,10 @@ impl Fetcher {
                 };
             }
         };
+
+        if request.use_auth && self.auth_write_back {
+            self.write_back_auth(&session).await;
+        }
 
         session.close().await;
 
@@ -684,6 +725,41 @@ impl Fetcher {
         Ok(session)
     }
 
+    /// Persist the live session back to the configured storage-state file.
+    ///
+    /// Only a file can be written: an attached Chrome owns its own cookies, and there is nothing here
+    /// that could export them without writing to a path the caller never named. A failure is logged
+    /// and swallowed — the fetch succeeded, and losing the write-back is not a reason to report a
+    /// failed page.
+    async fn write_back_auth(&self, session: &crate::browser::BrowserSession) {
+        let Some(path) = self.auth_state.as_deref() else {
+            tracing::debug!("auth write-back needs FERRET_AUTH_STATE_PATH; skipping");
+            return;
+        };
+        if !path.exists() {
+            tracing::debug!(
+                path = %path.display(),
+                "auth state file does not exist yet; skipping write-back"
+            );
+            return;
+        }
+        let origins: Vec<String> = match crate::auth::read_state(path) {
+            Ok(state) => state
+                .origins
+                .into_iter()
+                .map(|origin| origin.origin)
+                .collect(),
+            Err(error) => {
+                tracing::warn!(error = %error, "could not read the auth state before write-back");
+                return;
+            }
+        };
+        match session.snapshot_auth_state(&origins, path).await {
+            Ok(()) => tracing::info!(path = %path.display(), "auth session written back"),
+            Err(error) => tracing::warn!(error = %error, "could not write the auth session back"),
+        }
+    }
+
     /// Whether the browser rung hardens its fingerprint for this request.
     ///
     /// `mode=stealth` and `stealth=on` always do; `auto` only when the lower tiers hit a challenge;
@@ -709,6 +785,135 @@ impl Fetcher {
         }
     }
 
+    /// Which rung a request starts at.
+    ///
+    /// A DOM request starts at the browser. `FERRET_FETCH_TLS=on` starts at the impersonating
+    /// client — the reference's "tried first for cold domains" — and a client that failed to build
+    /// silently falls back to plain HTTP rather than failing the fetch.
+    /// The starting rung, with what this install has already learned about the domain.
+    ///
+    /// A learned preference outranks the configured default but never an explicit DOM request: a
+    /// caller asking for a render gets the browser for its own reasons, and a caller asking for
+    /// `mode=cache` never reaches this function at all. A stored preference is also only acted on
+    /// when its rung is actually available, so uninstalling the browser degrades to HTTP rather than
+    /// failing every fetch.
+    fn starting_tier_with(
+        &self,
+        request: &FetchRequest,
+        routing: Option<&ferret_store::DomainRouting>,
+    ) -> Tier {
+        if request.needs_dom() {
+            return Tier::Browser;
+        }
+        if routing.is_some_and(|routing| routing.prefer_playwright)
+            && self.rung_is_available(Tier::Browser)
+        {
+            return Tier::Browser;
+        }
+        if routing.is_some_and(|routing| routing.prefer_tls) && self.rung_is_available(Tier::Tls) {
+            return Tier::Tls;
+        }
+        if self.tls_tier == ferret_config::TlsTier::On && self.rung_is_available(Tier::Tls) {
+            Tier::Tls
+        } else {
+            Tier::Http
+        }
+    }
+
+    /// What this install has learned about the URL's host, when learning is on.
+    fn routing_for(&self, url: &str) -> Option<ferret_store::DomainRouting> {
+        if !self.learn_routing {
+            return None;
+        }
+        let store = self.store.as_ref()?;
+        let host = url::Url::parse(url)
+            .ok()
+            .and_then(|parsed| parsed.host_str().map(str::to_ascii_lowercase))?;
+        match store.routing(&host) {
+            Ok(row) => row.filter(|row| !row.is_empty()),
+            Err(error) => {
+                tracing::debug!(%error, host, "could not read the routing table");
+                None
+            }
+        }
+    }
+
+    /// Record what one rung observed about the domain.
+    ///
+    /// The rules are the ones the module docs state: a served page clears the HTTP failure streak, a
+    /// block increments it, the impersonating client is promoted only after it actually served a
+    /// page that plain HTTP did not, and the browser is preferred only after it served such a page.
+    fn note_routing(
+        &self,
+        url: &str,
+        tier: Tier,
+        outcome: &FetchOutcome,
+        signal: &Signal,
+        lower_blocked: bool,
+    ) {
+        if !self.learn_routing {
+            return;
+        }
+        let Some(store) = self.store.as_ref() else {
+            return;
+        };
+        let Some(host) = url::Url::parse(url)
+            .ok()
+            .and_then(|parsed| parsed.host_str().map(str::to_ascii_lowercase))
+        else {
+            return;
+        };
+        let served = outcome.failure.is_none();
+        let blocked = matches!(signal, Signal::Challenge | Signal::Shell)
+            || matches!(signal, Signal::ErrorStatus(code) if matches!(code, 403 | 429 | 503));
+
+        let result = match (tier, served, blocked) {
+            (Tier::Http, true, false) => store.record_http_ok(&host),
+            (Tier::Http, _, true) => store.record_http_blocked(&host).map(|_| ()),
+            (Tier::Tls, true, _) if lower_blocked => {
+                match store.record_tls_success(&host, self.tls_success_threshold) {
+                    Ok(true) => {
+                        tracing::debug!(
+                            host,
+                            "domain promoted to TLS-first after repeated success"
+                        );
+                        Ok(())
+                    }
+                    Ok(false) => Ok(()),
+                    Err(error) => Err(error),
+                }
+            }
+            (Tier::Browser, true, _) if lower_blocked => store.mark_prefer_playwright(&host, true),
+            _ => Ok(()),
+        };
+        if let Err(error) = result {
+            tracing::debug!(%error, host, "could not record the routing observation");
+        }
+    }
+
+    /// The headers one page request carries: validators, the caller's own, then `Accept`.
+    fn request_headers(
+        &self,
+        request: &FetchRequest,
+        conditional: Option<&Conditional>,
+    ) -> Vec<(String, String)> {
+        let mut headers: Vec<(String, String)> = Vec::new();
+        if let Some(conditional) = conditional {
+            if let Some(etag) = conditional.etag.as_deref() {
+                headers.push(("If-None-Match".to_string(), etag.to_string()));
+            }
+            if let Some(last_modified) = conditional.last_modified.as_deref() {
+                headers.push(("If-Modified-Since".to_string(), last_modified.to_string()));
+            }
+        }
+        headers.extend(request.headers.clone());
+        headers.push((
+            "Accept".to_string(),
+            "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8".to_string(),
+        ));
+        headers
+    }
+
     async fn http_attempt(
         &self,
         url: &str,
@@ -716,23 +921,11 @@ impl Fetcher {
         request: &FetchRequest,
         conditional: Option<&Conditional>,
     ) -> FetchOutcome {
-        let mut headers: Vec<(&str, &str)> = Vec::new();
-        if let Some(conditional) = conditional {
-            if let Some(etag) = conditional.etag.as_deref() {
-                headers.push(("If-None-Match", etag));
-            }
-            if let Some(last_modified) = conditional.last_modified.as_deref() {
-                headers.push(("If-Modified-Since", last_modified));
-            }
-        }
-        let owned: Vec<(String, String)> = request.headers.clone();
-        for (k, v) in &owned {
-            headers.push((k.as_str(), v.as_str()));
-        }
-        headers.push((
-            "Accept",
-            "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-        ));
+        let pairs = self.request_headers(request, conditional);
+        let headers: Vec<(&str, &str)> = pairs
+            .iter()
+            .map(|(name, value)| (name.as_str(), value.as_str()))
+            .collect();
 
         let elapsed = |t: Instant| t.elapsed().as_millis() as u64;
 
@@ -752,106 +945,152 @@ impl Fetcher {
                     last_modified: None,
                 }
             }
-            Ok(response) => {
-                let content_type = response.content_type.clone();
-                let is_html = content_type
-                    .as_deref()
-                    .map(|ct| ct.contains("html") || ct.contains("xml"))
-                    .unwrap_or_else(|| response.text().trim_start().starts_with('<'));
+            Ok(response) => self.finish_response(started, response, FetchMethod::Http),
+        }
+    }
 
-                let body_text = response.text();
-                let mut payload = FetchOutput {
-                    // The URL after redirects: the reference reports where the page
-                    // actually came from, and `https://example.com` and
-                    // `https://example.com/` are the same page written twice.
-                    url: response.final_url.clone(),
-                    fetch_method: Some(FetchMethod::Http),
-                    http_status: Some(response.status),
-                    response_time_ms: Some(elapsed(started)),
-                    ..FetchOutput::default()
+    /// One page read through the impersonating client.
+    async fn tls_attempt(
+        &self,
+        url: &str,
+        started: Instant,
+        request: &FetchRequest,
+        conditional: Option<&Conditional>,
+    ) -> FetchOutcome {
+        let Some(session) = self.tls.clone() else {
+            return self.unavailable(url, Tier::Tls, Tier::Tls, started);
+        };
+        let pairs = self.request_headers(request, conditional);
+        let headers: Vec<(&str, &str)> = pairs
+            .iter()
+            .map(|(name, value)| (name.as_str(), value.as_str()))
+            .collect();
+        let elapsed = |t: Instant| t.elapsed().as_millis() as u64;
+
+        match session.get(url, &headers).await {
+            Err(error) => {
+                let code = match error {
+                    ferret_tls::SessionError::Timeout { .. } => ErrorCode::Timeout,
+                    _ => ErrorCode::FetchFailed,
                 };
-
-                let etag = response.header("etag").map(str::to_string);
-                let last_modified = response.header("last-modified").map(str::to_string);
-
-                // A 304 is an answer about stored bytes, not a page. Returning an empty body
-                // with `not_modified` is the only honest shape: the caller reuses its copy.
-                if response.status == 304 {
-                    payload.markdown.clear();
-                    return FetchOutcome {
-                        payload,
-                        failure: None,
-                        raw_html: None,
-                        not_modified: true,
-                        etag,
-                        last_modified,
-                    };
+                FetchOutcome {
+                    payload: failed_payload(url, elapsed(started)),
+                    failure: Some(ToolError::new(code, Stage::Fetch, error.to_string())),
+                    raw_html: None,
+                    not_modified: false,
+                    etag: None,
+                    last_modified: None,
                 }
+            }
+            Ok(response) => {
+                let http = ferret_http::HttpResponse {
+                    final_url: response.final_url,
+                    status: response.status,
+                    headers: response.headers,
+                    content_type: response.content_type,
+                    body: response.body,
+                    truncated: response.truncated,
+                };
+                self.finish_response(started, http, FetchMethod::TlsImpersonation)
+            }
+        }
+    }
 
-                if response.status >= 400 {
-                    // A page failure: the origin answered, and the answer was an
-                    // error. Escalation may still help a 403, so the tier decision
-                    // gets a chance before this is finalised.
-                    payload.error = Some(format!("Upstream returned HTTP {}", response.status));
-                    payload.title = String::new();
-                    payload.markdown = String::new();
-                    let failure = if response.status == 403 || response.status == 429 {
-                        ToolError::new(
-                            ErrorCode::HttpStatus,
-                            Stage::Fetch,
-                            format!("Upstream returned HTTP {}", response.status),
-                        )
-                        .with_hint(
-                            "A different transport may be accepted; the TLS and browser tiers are not implemented yet",
-                        )
-                    } else {
-                        ToolError::new(
-                            ErrorCode::HttpStatus,
-                            Stage::Fetch,
-                            format!("Upstream returned HTTP {}", response.status),
-                        )
-                    };
-                    return FetchOutcome {
-                        payload,
-                        failure: Some(failure),
-                        raw_html: Some(body_text),
-                        not_modified: false,
-                        etag,
-                        last_modified,
-                    };
-                }
+    /// Turn one HTTP-shaped response into a payload, whatever transport produced it.
+    ///
+    /// The HTTP and TLS rungs differ only in the client: the status handling, the PDF path, the
+    /// byte-serving fallback and the extraction are the page's, not the transport's.
+    fn finish_response(
+        &self,
+        started: Instant,
+        response: ferret_http::HttpResponse,
+        method: FetchMethod,
+    ) -> FetchOutcome {
+        let elapsed = |t: Instant| t.elapsed().as_millis() as u64;
 
-                // A PDF is a page whose bytes are not HTML. Extract its text rather than
-                // serving mojibake; a document the extractor cannot read falls back to the
-                // byte-serving path below.
-                let declared_pdf = content_type.as_deref().is_some_and(|ct| ct.contains("pdf"));
-                if declared_pdf || response.body.starts_with(b"%PDF") {
-                    match pdf_extract::extract_text_from_mem(&response.body) {
-                        Ok(text) if !text.trim().is_empty() => {
-                            payload.markdown = truncate(&text, self.max_content_chars);
-                            payload.content_hash = Some(sha256_hex(payload.markdown.as_bytes()));
-                            payload.title = String::new();
-                            return FetchOutcome {
-                                payload,
-                                failure: None,
-                                raw_html: Some(body_text),
-                                not_modified: false,
-                                etag,
-                                last_modified,
-                            };
-                        }
-                        Ok(_) => {
-                            tracing::debug!(url, "pdf had no extractable text; serving bytes");
-                        }
-                        Err(error) => {
-                            tracing::debug!(url, %error, "pdf text extraction failed; serving bytes");
-                        }
+        let content_type = response.content_type.clone();
+        let is_html = content_type
+            .as_deref()
+            .map(|ct| ct.contains("html") || ct.contains("xml"))
+            .unwrap_or_else(|| response.text().trim_start().starts_with('<'));
+
+        let body_text = response.text();
+        let mut payload = FetchOutput {
+            // The URL after redirects: the reference reports where the page
+            // actually came from, and `https://example.com` and
+            // `https://example.com/` are the same page written twice.
+            url: response.final_url.clone(),
+            fetch_method: Some(method),
+            http_status: Some(response.status),
+            response_time_ms: Some(elapsed(started)),
+            ..FetchOutput::default()
+        };
+
+        let etag = response.header("etag").map(str::to_string);
+        let last_modified = response.header("last-modified").map(str::to_string);
+
+        // A 304 is an answer about stored bytes, not a page. Returning an empty body
+        // with `not_modified` is the only honest shape: the caller reuses its copy.
+        if response.status == 304 {
+            payload.markdown.clear();
+            return FetchOutcome {
+                payload,
+                failure: None,
+                raw_html: None,
+                not_modified: true,
+                etag,
+                last_modified,
+            };
+        }
+
+        if response.status >= 400 {
+            // A page failure: the origin answered, and the answer was an
+            // error. Escalation may still help a 403, so the tier decision
+            // gets a chance before this is finalised.
+            payload.error = Some(format!("Upstream returned HTTP {}", response.status));
+            payload.title = String::new();
+            payload.markdown = String::new();
+            let failure = if response.status == 403 || response.status == 429 {
+                ToolError::new(
+                    ErrorCode::HttpStatus,
+                    Stage::Fetch,
+                    format!("Upstream returned HTTP {}", response.status),
+                )
+                .with_hint(match method {
+                    FetchMethod::TlsImpersonation => {
+                        "a browser may be accepted where the HTTP clients are not; \
+                         install one with `ferret browser install`"
                     }
-                }
+                    _ => {
+                        "a different transport may be accepted; enable the TLS tier with \
+                          FERRET_FETCH_TLS=auto or install a browser"
+                    }
+                })
+            } else {
+                ToolError::new(
+                    ErrorCode::HttpStatus,
+                    Stage::Fetch,
+                    format!("Upstream returned HTTP {}", response.status),
+                )
+            };
+            return FetchOutcome {
+                payload,
+                failure: Some(failure),
+                raw_html: Some(body_text),
+                not_modified: false,
+                etag,
+                last_modified,
+            };
+        }
 
-                if !is_html {
-                    // Plain text is already served: the byte tier is the HTTP rung.
-                    payload.markdown = truncate(&body_text, self.max_content_chars);
+        // A PDF is a page whose bytes are not HTML. Extract its text rather than
+        // serving mojibake; a document the extractor cannot read falls back to the
+        // byte-serving path below.
+        let declared_pdf = content_type.as_deref().is_some_and(|ct| ct.contains("pdf"));
+        if declared_pdf || response.body.starts_with(b"%PDF") {
+            match pdf_extract::extract_text_from_mem(&response.body) {
+                Ok(text) if !text.trim().is_empty() => {
+                    payload.markdown = truncate(&text, self.max_content_chars);
                     payload.content_hash = Some(sha256_hex(payload.markdown.as_bytes()));
                     payload.title = String::new();
                     return FetchOutcome {
@@ -863,34 +1102,55 @@ impl Fetcher {
                         last_modified,
                     };
                 }
-
-                let extracted = extract::extract(&body_text, &response.final_url);
-                payload.title = extracted.title.clone();
-                payload.markdown = truncate(&extracted.markdown, self.max_content_chars);
-                payload.metadata = extracted.metadata;
-                payload.links = extracted.links;
-                payload.images = extracted.images;
-                payload.content_hash = Some(extracted.content_hash);
-                if extracted.is_thin {
-                    // The contract already has the vocabulary for this: a partial
-                    // body whose thinness was settled by a probe. Using it means the
-                    // signal is on the wire, not hidden in a local heuristic.
-                    payload.content_completeness = Some(ContentCompleteness::new(
-                        ContentLevel::Partial,
-                        ContentReason::ThinContent,
-                        SettledBy::Probe,
-                    ));
+                Ok(_) => {
+                    tracing::debug!(url = %response.final_url, "pdf had no extractable text; serving bytes");
                 }
-
-                FetchOutcome {
-                    payload,
-                    failure: None,
-                    raw_html: Some(body_text),
-                    not_modified: false,
-                    etag,
-                    last_modified,
+                Err(error) => {
+                    tracing::debug!(url = %response.final_url, %error, "pdf text extraction failed; serving bytes");
                 }
             }
+        }
+
+        if !is_html {
+            // Plain text is already served: the byte tier is the HTTP rung.
+            payload.markdown = truncate(&body_text, self.max_content_chars);
+            payload.content_hash = Some(sha256_hex(payload.markdown.as_bytes()));
+            payload.title = String::new();
+            return FetchOutcome {
+                payload,
+                failure: None,
+                raw_html: Some(body_text),
+                not_modified: false,
+                etag,
+                last_modified,
+            };
+        }
+
+        let extracted = extract::extract(&body_text, &response.final_url);
+        payload.title = extracted.title.clone();
+        payload.markdown = truncate(&extracted.markdown, self.max_content_chars);
+        payload.metadata = extracted.metadata;
+        payload.links = extracted.links;
+        payload.images = extracted.images;
+        payload.content_hash = Some(extracted.content_hash);
+        if extracted.is_thin {
+            // The contract already has the vocabulary for this: a partial
+            // body whose thinness was settled by a probe. Using it means the
+            // signal is on the wire, not hidden in a local heuristic.
+            payload.content_completeness = Some(ContentCompleteness::new(
+                ContentLevel::Partial,
+                ContentReason::ThinContent,
+                SettledBy::Probe,
+            ));
+        }
+
+        FetchOutcome {
+            payload,
+            failure: None,
+            raw_html: Some(body_text),
+            not_modified: false,
+            etag,
+            last_modified,
         }
     }
 
@@ -902,7 +1162,7 @@ impl Fetcher {
         let (code, hint) = match wanted {
             Tier::Tls => (
                 ErrorCode::TlsTierUnavailable,
-                "the TLS-impersonation tier is not built into this version",
+                "set FERRET_FETCH_TLS=auto to build the impersonating client for this install",
             ),
             Tier::Browser => (
                 ErrorCode::BrowserUnavailable,
@@ -932,6 +1192,59 @@ impl Fetcher {
             not_modified: false,
             etag: None,
             last_modified: None,
+        }
+    }
+}
+
+/// Build the TLS-impersonating client, when the tier is enabled.
+///
+/// A failure is logged and the tier becomes unavailable: refusing every fetch because the optional
+/// client did not build would turn an opt-in rung into an outage.
+fn build_tls(cfg: &Config) -> Option<std::sync::Arc<ferret_tls::Session>> {
+    if cfg.fetch_tls == ferret_config::TlsTier::Off {
+        return None;
+    }
+    let profile = cfg
+        .fetch_tls_profile
+        .as_deref()
+        .map(|raw| {
+            ferret_tls::BrowserProfile::parse(raw).unwrap_or_else(|| {
+                tracing::warn!(
+                    profile = raw,
+                    "unknown FERRET_FETCH_TLS_PROFILE; using the built-in pin"
+                );
+                ferret_tls::BrowserProfile::Chrome149
+            })
+        })
+        .unwrap_or(ferret_tls::BrowserProfile::Chrome149);
+    let platform = cfg
+        .fetch_tls_platform
+        .as_deref()
+        .map(|raw| {
+            ferret_tls::ClaimedPlatform::parse(raw).unwrap_or_else(|| {
+                tracing::warn!(
+                    platform = raw,
+                    "unknown FERRET_FETCH_TLS_PLATFORM; matching the host"
+                );
+                ferret_tls::ClaimedPlatform::default_claim()
+            })
+        })
+        .unwrap_or_else(ferret_tls::ClaimedPlatform::default_claim);
+
+    let spec = ferret_tls::SessionSpec {
+        engine: "fetch",
+        warmup_url: None,
+        headers: vec![("Accept-Language", "en-US,en;q=0.9")],
+        max_bytes: cfg.max_response_bytes,
+        timeout: std::time::Duration::from_millis(cfg.http_timeout_ms),
+        profile,
+        platform,
+    };
+    match ferret_tls::Session::new(spec) {
+        Ok(session) => Some(std::sync::Arc::new(session)),
+        Err(error) => {
+            tracing::warn!(error = %error, "could not build the TLS-impersonating client");
+            None
         }
     }
 }
@@ -1173,6 +1486,213 @@ mod tests {
         let on = fetcher(ferret_config::StealthMode::On);
         assert!(on.harden(&plain, false));
         assert!(on.harden(&plain, true));
+    }
+
+    fn fetcher_with_tls(mode: ferret_config::TlsTier) -> Fetcher {
+        let cfg = Config {
+            cache_enabled: false,
+            fetch_tls: mode,
+            data_dir: std::env::temp_dir().join(format!(
+                "ferret-fetch-tls-{}-{}",
+                std::process::id(),
+                std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .unwrap()
+                    .as_nanos()
+            )),
+            ..Config::default()
+        };
+        let http = HttpClient::new(&cfg).expect("client");
+        Fetcher::new(http, &cfg)
+    }
+
+    #[test]
+    fn the_tls_rung_exists_only_when_the_tier_is_enabled() {
+        assert!(!fetcher_with_tls(ferret_config::TlsTier::Off).rung_is_available(Tier::Tls));
+        for mode in [ferret_config::TlsTier::Auto, ferret_config::TlsTier::On] {
+            assert!(
+                fetcher_with_tls(mode).rung_is_available(Tier::Tls),
+                "{mode:?} should build the client"
+            );
+        }
+    }
+
+    /// `on` starts at the impersonating client; `auto` keeps the cheap client first; a DOM request
+    /// always starts at the browser.
+    #[test]
+    fn the_tls_tier_changes_the_starting_rung() {
+        let plain = FetchRequest::default();
+        let dom = FetchRequest {
+            render: true,
+            ..FetchRequest::default()
+        };
+        assert_eq!(
+            fetcher_with_tls(ferret_config::TlsTier::Off).starting_tier_with(&plain, None),
+            Tier::Http
+        );
+        assert_eq!(
+            fetcher_with_tls(ferret_config::TlsTier::Auto).starting_tier_with(&plain, None),
+            Tier::Http
+        );
+        assert_eq!(
+            fetcher_with_tls(ferret_config::TlsTier::On).starting_tier_with(&plain, None),
+            Tier::Tls
+        );
+        for mode in [
+            ferret_config::TlsTier::Off,
+            ferret_config::TlsTier::Auto,
+            ferret_config::TlsTier::On,
+        ] {
+            assert_eq!(
+                fetcher_with_tls(mode).starting_tier_with(&dom, None),
+                Tier::Browser
+            );
+        }
+    }
+
+    fn routing(prefer_playwright: bool, prefer_tls: bool) -> ferret_store::DomainRouting {
+        ferret_store::DomainRouting {
+            domain: "example.com".to_string(),
+            prefer_playwright,
+            prefer_tls,
+            http_failures: 0,
+            tls_successes: 0,
+            last_updated: Some("2026-01-01 00:00:00".to_string()),
+        }
+    }
+
+    /// A learned preference outranks the configured default; a missing rung degrades instead of
+    /// failing; an explicit DOM request still wins.
+    #[test]
+    fn a_learned_preference_changes_the_starting_rung() {
+        let plain = FetchRequest::default();
+        let dom = FetchRequest {
+            render: true,
+            ..FetchRequest::default()
+        };
+        let auto = fetcher_with_tls(ferret_config::TlsTier::Auto);
+
+        assert_eq!(
+            auto.starting_tier_with(&plain, Some(&routing(false, true))),
+            Tier::Tls,
+            "a promoted domain starts at the impersonating client"
+        );
+        assert_eq!(
+            auto.starting_tier_with(&dom, Some(&routing(false, true))),
+            Tier::Browser,
+            "a DOM request is not routed away from the browser"
+        );
+
+        // The browser rung is unavailable on a host without one, so the preference is ignored rather
+        // than turning every fetch into a launch failure.
+        let off = fetcher_with_tls(ferret_config::TlsTier::Off);
+        assert_eq!(
+            off.starting_tier_with(&plain, Some(&routing(true, false))),
+            Tier::Http
+        );
+        assert_eq!(
+            off.starting_tier_with(&plain, Some(&routing(false, true))),
+            Tier::Http,
+            "no TLS client means no TLS start"
+        );
+        assert_eq!(auto.starting_tier_with(&plain, None), Tier::Http);
+    }
+
+    fn blocked_outcome(url: &str) -> FetchOutcome {
+        FetchOutcome {
+            raw_html: None,
+            payload: FetchOutput {
+                url: url.to_string(),
+                http_status: Some(403),
+                ..FetchOutput::default()
+            },
+            failure: Some(ToolError::new(
+                ErrorCode::HttpStatus,
+                Stage::Fetch,
+                "Upstream returned HTTP 403",
+            )),
+            not_modified: false,
+            etag: None,
+            last_modified: None,
+        }
+    }
+
+    fn fetcher_with_cache() -> Fetcher {
+        let cfg = Config {
+            data_dir: std::env::temp_dir().join(format!(
+                "ferret-fetch-routing-{}-{}",
+                std::process::id(),
+                std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .unwrap()
+                    .as_nanos()
+            )),
+            fetch_tls: ferret_config::TlsTier::Auto,
+            tls_success_threshold: 1,
+            ..Config::default()
+        };
+        let http = HttpClient::new(&cfg).expect("client");
+        Fetcher::new(http, &cfg)
+    }
+
+    /// The observations the ladder records: a block counts, a browser that served a blocked domain is
+    /// remembered, and the impersonating client is promoted after it served one.
+    #[test]
+    fn routing_observations_are_recorded_from_evidence() {
+        let fetcher = fetcher_with_cache();
+        let store = fetcher.store.as_ref().expect("cache is enabled");
+        let url = "https://example.com/page";
+
+        fetcher.note_routing(
+            url,
+            Tier::Http,
+            &outcome_with("prose", "title"),
+            &Signal::Ordinary,
+            false,
+        );
+        assert_eq!(
+            store.routing("example.com").unwrap().unwrap().http_failures,
+            0
+        );
+
+        fetcher.note_routing(
+            url,
+            Tier::Http,
+            &blocked_outcome(url),
+            &Signal::ErrorStatus(403),
+            false,
+        );
+        assert_eq!(
+            store.routing("example.com").unwrap().unwrap().http_failures,
+            1
+        );
+
+        // The browser served the page that HTTP could not: that is the evidence for the mark.
+        fetcher.note_routing(
+            url,
+            Tier::Browser,
+            &outcome_with("prose", "title"),
+            &Signal::Ordinary,
+            true,
+        );
+        assert!(
+            store
+                .routing("example.com")
+                .unwrap()
+                .unwrap()
+                .prefer_playwright
+        );
+
+        // The impersonating client served a blocked domain too; threshold 1 promotes it.
+        store.record_http_ok("example.com").unwrap();
+        fetcher.note_routing(
+            "https://other.example/x",
+            Tier::Tls,
+            &outcome_with("prose", "title"),
+            &Signal::Ordinary,
+            true,
+        );
+        assert!(store.routing("other.example").unwrap().unwrap().prefer_tls);
     }
 
     #[test]

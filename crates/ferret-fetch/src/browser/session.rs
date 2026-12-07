@@ -230,6 +230,25 @@ impl BrowserSession {
         self
     }
 
+    /// Read the live session back to a storage-state file.
+    ///
+    /// `origins` are the origins to read local storage for; CDP cannot enumerate origins, and the
+    /// file's own list is the only honest source for them.
+    pub async fn snapshot_auth_state(
+        &self,
+        origins: &[String],
+        path: &std::path::Path,
+    ) -> Result<(), String> {
+        let page = self
+            .acquire_page(AUTH_PAGE_BUDGET, "about:blank")
+            .await
+            .map_err(|error| format!("could not open a page to read the auth state: {error}"))?;
+        let state = crate::auth::snapshot(&page, origins).await;
+        self.release_page(page).await;
+        let state = state?;
+        crate::auth::write_state(path, &state)
+    }
+
     /// Install a storage state into this session's browser context.
     ///
     /// A throwaway page carries the CDP commands: cookies and DOM storage belong to the context, so

@@ -19,10 +19,16 @@ use std::time::Duration;
 
 use base64::Engine as _;
 use chromiumoxide::Page;
+use chromiumoxide::cdp::browser_protocol::browser::{
+    SetDownloadBehaviorBehavior, SetDownloadBehaviorParams,
+};
+use chromiumoxide::cdp::browser_protocol::dom::{
+    GetDocumentParams, QuerySelectorParams, SetFileInputFilesParams,
+};
 use chromiumoxide::cdp::browser_protocol::page::{
     CaptureScreenshotParams, GetLayoutMetricsParams, Viewport,
 };
-use ferret_core::types::fetch::{ActionResult, BrowserAction, ScrollDirection};
+use ferret_core::types::fetch::{ActionResult, BrowserAction, DownloadedFile, ScrollDirection};
 
 /// Ceiling for one action that talks to the page. A `wait` is exempt: it is already bounded by
 /// [`MAX_WAIT_MS`], which is larger.
@@ -38,6 +44,10 @@ const DEFAULT_WAIT_FOR_MS: u64 = 5_000;
 const POLL_INTERVAL: Duration = Duration::from_millis(100);
 /// Viewport height assumed when the page will not report one (a headless page before layout).
 const FALLBACK_VIEWPORT: u32 = 720;
+/// How long a `download` action waits for the click to produce a complete file.
+const DOWNLOAD_BUDGET: Duration = Duration::from_secs(10);
+/// How often the download directory is checked.
+const DOWNLOAD_POLL: Duration = Duration::from_millis(100);
 
 /// Run `actions` in order and report one outcome per action.
 pub async fn execute(page: &Page, actions: &[BrowserAction]) -> Vec<ActionResult> {
@@ -52,9 +62,11 @@ pub async fn execute(page: &Page, actions: &[BrowserAction]) -> Vec<ActionResult
                     action_timeout(action).as_millis()
                 ))
             });
-        let (success, error, screenshot) = match outcome {
-            Ok(maybe_screenshot) => (true, None, maybe_screenshot),
-            Err(error) => (false, Some(error), None),
+        let (success, error, screenshot, download) = match outcome {
+            Ok(Capture::None) => (true, None, None, None),
+            Ok(Capture::Screenshot(encoded)) => (true, None, Some(encoded), None),
+            Ok(Capture::Download(file)) => (true, None, None, Some(file)),
+            Err(error) => (false, Some(error), None, None),
         };
         results.push(ActionResult {
             action_index: index as u32,
@@ -62,6 +74,7 @@ pub async fn execute(page: &Page, actions: &[BrowserAction]) -> Vec<ActionResult
             success,
             error,
             screenshot,
+            download,
         });
     }
     results
@@ -84,8 +97,15 @@ pub fn clamp_wait(ms: u64) -> u64 {
     ms.min(MAX_WAIT_MS)
 }
 
-/// One action. `Ok(Some(base64))` only from a `screenshot`.
-async fn run(page: &Page, action: &BrowserAction) -> Result<Option<String>, String> {
+/// What one action produced.
+enum Capture {
+    None,
+    Screenshot(String),
+    Download(DownloadedFile),
+}
+
+/// One action.
+async fn run(page: &Page, action: &BrowserAction) -> Result<Capture, String> {
     match action {
         BrowserAction::Click { selector } => {
             let element = wait_for(
@@ -98,7 +118,7 @@ async fn run(page: &Page, action: &BrowserAction) -> Result<Option<String>, Stri
                 .click()
                 .await
                 .map_err(|error| format!("click {selector}: {error}"))?;
-            Ok(None)
+            Ok(Capture::None)
         }
         BrowserAction::Type { selector, text } => {
             let element = wait_for(
@@ -111,17 +131,17 @@ async fn run(page: &Page, action: &BrowserAction) -> Result<Option<String>, Stri
                 .type_str(text)
                 .await
                 .map_err(|error| format!("type into {selector}: {error}"))?;
-            Ok(None)
+            Ok(Capture::None)
         }
         BrowserAction::Wait { ms } => {
             tokio::time::sleep(Duration::from_millis(clamp_wait(*ms))).await;
-            Ok(None)
+            Ok(Capture::None)
         }
         BrowserAction::WaitFor { selector, timeout } => {
             let budget =
                 Duration::from_millis(timeout.map(clamp_wait).unwrap_or(DEFAULT_WAIT_FOR_MS));
             wait_for(page, selector, budget).await?;
-            Ok(None)
+            Ok(Capture::None)
         }
         BrowserAction::Scroll { direction, amount } => {
             let pixels = match amount {
@@ -135,10 +155,202 @@ async fn run(page: &Page, action: &BrowserAction) -> Result<Option<String>, Stri
             page.evaluate(format!("window.scrollBy(0, {delta})"))
                 .await
                 .map_err(|error| format!("scroll: {error}"))?;
-            Ok(None)
+            Ok(Capture::None)
         }
-        BrowserAction::Screenshot => Ok(Some(capture(page).await?)),
+        BrowserAction::Screenshot => Ok(Capture::Screenshot(capture(page).await?)),
+        BrowserAction::Upload { selector, files } => {
+            upload(page, selector, files).await?;
+            Ok(Capture::None)
+        }
+        BrowserAction::Drag { from, to } => {
+            drag(page, from, to).await?;
+            Ok(Capture::None)
+        }
+        BrowserAction::Download { selector } => {
+            Ok(Capture::Download(download(page, selector).await?))
+        }
     }
+}
+
+/// Set a file input's files through the DOM domain.
+///
+/// Paths are resolved here, before the browser sees them: a missing path becomes this action's error
+/// rather than a browser error about a path the caller cannot see.
+async fn upload(page: &Page, selector: &str, files: &[String]) -> Result<(), String> {
+    if files.is_empty() {
+        return Err("upload needs at least one file".to_string());
+    }
+    for file in files {
+        if !std::path::Path::new(file).is_file() {
+            return Err(format!("upload file not found: {file}"));
+        }
+    }
+    let document = page
+        .execute(GetDocumentParams::default())
+        .await
+        .map_err(|error| format!("upload: could not read the document: {error}"))?;
+    let found = page
+        .execute(QuerySelectorParams::new(document.root.node_id, selector))
+        .await
+        .map_err(|error| format!("upload: could not query {selector}: {error}"))?;
+    if *found.node_id.inner() == 0 {
+        return Err(format!("no element for {selector}"));
+    }
+    let mut params = SetFileInputFilesParams::new(files.to_vec());
+    params.node_id = Some(found.node_id);
+    page.execute(params)
+        .await
+        .map_err(|error| format!("upload into {selector}: {error}"))?;
+    Ok(())
+}
+
+/// Dispatch an HTML5 drag from one element to another.
+///
+/// Synthesised DragEvents, not a mouse trajectory: a page that listens for `dragstart`/`drop` sees
+/// the same sequence, while a canvas widget driven by pointer coordinates does not. The limitation is
+/// stated in the spec rather than hidden.
+async fn drag(page: &Page, from: &str, to: &str) -> Result<(), String> {
+    let from = serde_json::to_string(from).map_err(|error| error.to_string())?;
+    let to = serde_json::to_string(to).map_err(|error| error.to_string())?;
+    let script = format!(
+        r#"(() => {{
+  const source = document.querySelector({from});
+  const target = document.querySelector({to});
+  if (!source || !target) return 'missing';
+  const data = new DataTransfer();
+  const fire = (element, type) => element.dispatchEvent(
+    new DragEvent(type, {{ bubbles: true, cancelable: true, dataTransfer: data }})
+  );
+  fire(source, 'dragstart');
+  fire(target, 'dragenter');
+  fire(target, 'dragover');
+  fire(target, 'drop');
+  fire(source, 'dragend');
+  return 'ok';
+}})()"#
+    );
+    let value = page
+        .evaluate(script)
+        .await
+        .map_err(|error| format!("drag: {error}"))?
+        .into_value::<String>()
+        .map_err(|error| format!("drag: {error}"))?;
+    if value == "ok" {
+        Ok(())
+    } else {
+        Err(format!("drag: no element for {from} or {to}"))
+    }
+}
+
+/// Click a selector and return the file the click downloaded.
+async fn download(page: &Page, selector: &str) -> Result<DownloadedFile, String> {
+    let dir = std::env::temp_dir().join(format!(
+        "ferret-download-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|elapsed| elapsed.as_nanos())
+            .unwrap_or(0)
+    ));
+    std::fs::create_dir_all(&dir)
+        .map_err(|error| format!("download: could not create {}: {error}", dir.display()))?;
+    let outcome = download_into(page, selector, &dir).await;
+    // The directory is this action's alone, so removing it cannot touch a caller's files.
+    let _ = std::fs::remove_dir_all(&dir);
+    outcome
+}
+
+async fn download_into(
+    page: &Page,
+    selector: &str,
+    dir: &std::path::Path,
+) -> Result<DownloadedFile, String> {
+    let mut params = SetDownloadBehaviorParams::new(SetDownloadBehaviorBehavior::Allow);
+    params.download_path = Some(dir.display().to_string());
+    params.events_enabled = Some(true);
+    page.execute(params)
+        .await
+        .map_err(|error| format!("download: could not allow downloads: {error}"))?;
+
+    let result = async {
+        let element = wait_for(
+            page,
+            selector,
+            PER_ACTION_TIMEOUT.saturating_sub(SELECTOR_HEADROOM),
+        )
+        .await?;
+        element
+            .click()
+            .await
+            .map_err(|error| format!("download: click {selector}: {error}"))?;
+
+        let started = std::time::Instant::now();
+        loop {
+            if let Some(path) = completed_download(dir) {
+                let bytes = std::fs::read(&path)
+                    .map_err(|error| format!("download: could not read the file: {error}"))?;
+                if bytes.is_empty() {
+                    // A zero-byte file is still being written; give it another round.
+                    tokio::time::sleep(DOWNLOAD_POLL).await;
+                    continue;
+                }
+                let filename = path
+                    .file_name()
+                    .map(|name| name.to_string_lossy().into_owned())
+                    .unwrap_or_default();
+                return Ok(DownloadedFile {
+                    filename,
+                    bytes: bytes.len() as u64,
+                    base64: base64::engine::general_purpose::STANDARD.encode(&bytes),
+                });
+            }
+            if started.elapsed() >= DOWNLOAD_BUDGET {
+                return Err(format!(
+                    "no download appeared within {}ms after clicking {selector}",
+                    DOWNLOAD_BUDGET.as_millis()
+                ));
+            }
+            tokio::time::sleep(DOWNLOAD_POLL).await;
+        }
+    }
+    .await;
+
+    // Leave the browser denying downloads again: the next render in a pooled session should not
+    // silently accept one just because a previous action allowed it.
+    let _ = page
+        .execute(SetDownloadBehaviorParams::new(
+            SetDownloadBehaviorBehavior::Deny,
+        ))
+        .await;
+    result
+}
+
+/// The newest complete file in `dir`, ignoring Chrome's in-progress `.crdownload` sidecars.
+fn completed_download(dir: &std::path::Path) -> Option<std::path::PathBuf> {
+    let mut best: Option<(std::time::SystemTime, std::path::PathBuf)> = None;
+    for entry in std::fs::read_dir(dir).ok()?.flatten() {
+        let path = entry.path();
+        if !path.is_file() {
+            continue;
+        }
+        let name = path.file_name()?.to_string_lossy().into_owned();
+        if name.ends_with(".crdownload") || name.ends_with(".tmp") || name.starts_with('.') {
+            continue;
+        }
+        let Ok(metadata) = entry.metadata() else {
+            continue;
+        };
+        if metadata.len() == 0 {
+            continue;
+        }
+        let Ok(modified) = metadata.modified() else {
+            continue;
+        };
+        if best.as_ref().is_none_or(|(seen, _)| modified > *seen) {
+            best = Some((modified, path));
+        }
+    }
+    best.map(|(_, path)| path)
 }
 
 /// Capture the whole document as a base64 PNG.
@@ -260,6 +472,45 @@ mod tests {
             "wait_for"
         );
         assert_eq!(BrowserAction::Screenshot.type_name(), "screenshot");
+        assert_eq!(
+            BrowserAction::Upload {
+                selector: "input".into(),
+                files: vec!["/tmp/a".into()]
+            }
+            .type_name(),
+            "upload"
+        );
+        assert_eq!(
+            BrowserAction::Drag {
+                from: "#a".into(),
+                to: "#b".into()
+            }
+            .type_name(),
+            "drag"
+        );
+        assert_eq!(
+            BrowserAction::Download {
+                selector: "a".into()
+            }
+            .type_name(),
+            "download"
+        );
+    }
+
+    /// The three transfer actions deserialize from the same tagged shape as the rest.
+    #[test]
+    fn transfer_actions_deserialize_from_the_wire_shape() {
+        let actions: Vec<BrowserAction> = serde_json::from_str(
+            r##"[
+                {"type":"upload","selector":"#file","files":["/tmp/a.txt"]},
+                {"type":"drag","from":"#src","to":"#dst"},
+                {"type":"download","selector":"#dl"}
+            ]"##,
+        )
+        .expect("parse");
+        assert_eq!(actions.len(), 3);
+        assert_eq!(actions[0].type_name(), "upload");
+        assert_eq!(actions[2].type_name(), "download");
     }
 
     /// The wire shape is the reference's: a tagged object, `snake_case` variants, `scroll`

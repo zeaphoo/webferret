@@ -17,10 +17,13 @@
 //! Neither source configured is a **machine failure**, not a page failure: the same URL is readable
 //! once `use_auth` has something to borrow, and caching it as unreadable would hide the fix.
 
-use chromiumoxide::cdp::browser_protocol::dom_storage::{self, StorageId};
+use chromiumoxide::cdp::browser_protocol::dom_storage::{
+    self, GetDomStorageItemsParams, StorageId,
+};
 use chromiumoxide::cdp::browser_protocol::network::{
     CookieParam, CookieSameSite, SetCookiesParams, TimeSinceEpoch,
 };
+use chromiumoxide::cdp::browser_protocol::storage::GetCookiesParams as GetAllCookiesParams;
 use serde::Deserialize;
 
 /// A storage-state file, read.
@@ -286,10 +289,181 @@ pub async fn apply(page: &chromiumoxide::Page, state: &AuthState) -> Result<Auth
     Ok(applied)
 }
 
+/// Read the live session back into a storage state.
+///
+/// Cookies come from `Network.getAllCookies` — every cookie in the context, not only the origins the
+/// file listed, because a login flow sets cookies on domains the caller never named. Local storage is
+/// read only for the origins the existing file named: CDP has no "enumerate every origin" call, and
+/// inventing one by navigating would touch each site again.
+///
+/// A local-storage origin that cannot be read is logged and dropped, not fatal: the cookies are the
+/// session.
+pub async fn snapshot(page: &chromiumoxide::Page, origins: &[String]) -> Result<AuthState, String> {
+    let cookies = page
+        .execute(GetAllCookiesParams::default())
+        .await
+        .map_err(|error| format!("could not read the session cookies: {error}"))?
+        .cookies
+        .clone();
+
+    let mut state = AuthState::default();
+    for cookie in cookies {
+        let same_site = match cookie.same_site {
+            Some(CookieSameSite::Strict) => Some(CookieSameSiteWire::Strict),
+            Some(CookieSameSite::Lax) => Some(CookieSameSiteWire::Lax),
+            Some(CookieSameSite::None) => Some(CookieSameSiteWire::None),
+            None => None,
+        };
+        state.cookies.push(CookieSeed {
+            name: cookie.name,
+            value: cookie.value,
+            domain: (!cookie.domain.is_empty()).then_some(cookie.domain),
+            path: (!cookie.path.is_empty()).then_some(cookie.path),
+            expires: (!cookie.session && cookie.expires > 0.0).then_some(cookie.expires),
+            http_only: cookie.http_only,
+            secure: cookie.secure,
+            same_site,
+        });
+    }
+
+    for origin in origins {
+        let storage_id = StorageId {
+            security_origin: Some(origin.clone()),
+            storage_key: None,
+            is_local_storage: true,
+        };
+        match page
+            .execute(GetDomStorageItemsParams::new(storage_id))
+            .await
+        {
+            Ok(items) => {
+                let mut local_storage = Vec::new();
+                for item in items.entries.clone() {
+                    let pair = item.inner();
+                    if let [name, value, ..] = pair.as_slice() {
+                        local_storage.push((name.clone(), value.clone()));
+                    }
+                }
+                if !local_storage.is_empty() {
+                    state.origins.push(OriginStorage {
+                        origin: origin.clone(),
+                        local_storage,
+                    });
+                }
+            }
+            Err(error) => {
+                tracing::warn!(
+                    origin = %origin,
+                    error = %error,
+                    "could not read local storage for the auth state"
+                );
+            }
+        }
+    }
+
+    Ok(state)
+}
+
+/// Write a storage state in the shape the reader accepts.
+///
+/// Written to a sibling temp file and renamed, with owner-only permissions: a cookie jar is a
+/// credential, and a crash halfway through a write must not leave a truncated one.
+pub fn write_state(path: &std::path::Path, state: &AuthState) -> Result<(), String> {
+    let cookies: Vec<serde_json::Value> = state
+        .cookies
+        .iter()
+        .map(|cookie| {
+            serde_json::json!({
+                "name": cookie.name,
+                "value": cookie.value,
+                "domain": cookie.domain.clone().unwrap_or_default(),
+                "path": cookie.path.clone().unwrap_or_else(|| "/".to_string()),
+                "expires": cookie.expires.unwrap_or(-1.0),
+                "httpOnly": cookie.http_only,
+                "secure": cookie.secure,
+                "sameSite": match cookie.same_site {
+                    Some(CookieSameSiteWire::Strict) => Some("Strict"),
+                    Some(CookieSameSiteWire::Lax) => Some("Lax"),
+                    Some(CookieSameSiteWire::None) => Some("None"),
+                    None => None,
+                },
+            })
+        })
+        .collect();
+    let origins: Vec<serde_json::Value> = state
+        .origins
+        .iter()
+        .map(|origin| {
+            serde_json::json!({
+                "origin": origin.origin,
+                "localStorage": origin
+                    .local_storage
+                    .iter()
+                    .map(|(name, value)| serde_json::json!({ "name": name, "value": value }))
+                    .collect::<Vec<_>>(),
+            })
+        })
+        .collect();
+    let body = serde_json::to_vec_pretty(&serde_json::json!({
+        "cookies": cookies,
+        "origins": origins,
+    }))
+    .map_err(|error| format!("could not serialize the auth state: {error}"))?;
+
+    let temp = path.with_file_name(format!(
+        "{}.tmp",
+        path.file_name()
+            .map(|name| name.to_string_lossy().into_owned())
+            .unwrap_or_else(|| "auth-state".to_string())
+    ));
+    std::fs::write(&temp, &body)
+        .map_err(|error| format!("could not write {}: {error}", temp.display()))?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = std::fs::set_permissions(&temp, std::fs::Permissions::from_mode(0o600));
+    }
+    std::fs::rename(&temp, path)
+        .map_err(|error| format!("could not replace {}: {error}", path.display()))?;
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use std::io::Write as _;
+
+    #[test]
+    fn a_written_state_round_trips_through_the_reader() {
+        let state = AuthState {
+            cookies: vec![CookieSeed {
+                name: "sid".into(),
+                value: "abc".into(),
+                domain: Some(".example.com".into()),
+                path: Some("/".into()),
+                expires: Some(1_893_456_000.0),
+                http_only: true,
+                secure: true,
+                same_site: Some(CookieSameSiteWire::Lax),
+            }],
+            origins: vec![OriginStorage {
+                origin: "https://example.com".into(),
+                local_storage: vec![("theme".into(), "dark".into())],
+            }],
+        };
+        let path = std::env::temp_dir().join(format!(
+            "ferret-auth-write-{}-{}.json",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        write_state(&path, &state).expect("write");
+        let read = read_state(&path).expect("read");
+        assert_eq!(read, state);
+        let _ = std::fs::remove_file(&path);
+    }
 
     fn state_file(name: &str, contents: &str) -> std::path::PathBuf {
         let path =

@@ -7,6 +7,38 @@ use serde::{Deserialize, Serialize};
 ///
 /// Unknown keys in a config file are an error: a typo that silently does nothing
 /// is worse than a startup failure.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TlsTier {
+    /// The rung does not exist for this install; a challenge escalates straight to the browser.
+    #[default]
+    Off,
+    /// Try plain HTTP first, then the impersonating client when the origin blocks or the
+    /// connection fails.
+    Auto,
+    /// Start every page read at the impersonating client.
+    On,
+}
+
+impl TlsTier {
+    pub fn parse(raw: &str) -> Option<Self> {
+        match raw.trim().to_ascii_lowercase().as_str() {
+            "off" | "" => Some(Self::Off),
+            "auto" => Some(Self::Auto),
+            "on" => Some(Self::On),
+            _ => None,
+        }
+    }
+
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Off => "off",
+            Self::Auto => "auto",
+            Self::On => "on",
+        }
+    }
+}
+
 /// When the browser rung hardens its fingerprint.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -83,11 +115,26 @@ pub struct Config {
     /// A running Chrome DevTools endpoint to attach to for `use_auth` (`ws://…` or
     /// `http://host:port`). Attaching borrows the human's live session without copying it.
     pub cdp_url: Option<String>,
+    /// Whether a `use_auth` fetch writes its cookies and local storage back to `auth_state_path`.
+    /// Off by default: silently rewriting a credentials file is a surprise, so it is opt-in.
+    pub auth_write_back: bool,
     /// When the browser rung hardens its fingerprint. `auto` (the default) hardens only an
     /// anti-bot escalation; `mode=stealth` on a request forces it regardless.
     pub stealth: StealthMode,
     /// The timezone a hardened page claims.
     pub stealth_timezone: String,
+    /// Whether the fetch ladder may use the TLS/JA3/JA4 impersonating client, and when.
+    pub fetch_tls: TlsTier,
+    /// Browser profile the TLS rung presents. `None` uses the built-in pin.
+    pub fetch_tls_profile: Option<String>,
+    /// Platform the TLS rung claims. `None` matches the host.
+    pub fetch_tls_platform: Option<String>,
+    /// Whether per-domain routing is remembered in `domain_routing` and consulted before a fetch.
+    /// On by default: it is how a domain that needed the browser avoids paying for two failed rungs
+    /// on every visit. An observation expires after a week.
+    pub learn_routing: bool,
+    /// Successful impersonations before a domain is tried TLS-first.
+    pub tls_success_threshold: i64,
     /// Minimum gap between two requests to one origin during a `crawl`, in milliseconds.
     /// A `Crawl-delay` in `robots.txt` overrides this upward; it never lowers it.
     pub crawl_delay_ms: u64,
@@ -189,8 +236,14 @@ struct PartialConfig {
     context_rank: Option<bool>,
     auth_state_path: Option<PathBuf>,
     cdp_url: Option<String>,
+    auth_write_back: Option<bool>,
     stealth: Option<StealthMode>,
     stealth_timezone: Option<String>,
+    fetch_tls: Option<TlsTier>,
+    fetch_tls_profile: Option<String>,
+    fetch_tls_platform: Option<String>,
+    learn_routing: Option<bool>,
+    tls_success_threshold: Option<i64>,
     crawl_delay_ms: Option<u64>,
     crawl_concurrency: Option<usize>,
     max_response_bytes: Option<usize>,
@@ -274,11 +327,29 @@ impl PartialConfig {
         if let Some(v) = self.cdp_url {
             base.cdp_url = Some(v);
         }
+        if let Some(v) = self.auth_write_back {
+            base.auth_write_back = v;
+        }
         if let Some(v) = self.stealth {
             base.stealth = v;
         }
         if let Some(v) = self.stealth_timezone {
             base.stealth_timezone = v;
+        }
+        if let Some(v) = self.fetch_tls {
+            base.fetch_tls = v;
+        }
+        if let Some(v) = self.fetch_tls_profile {
+            base.fetch_tls_profile = Some(v);
+        }
+        if let Some(v) = self.fetch_tls_platform {
+            base.fetch_tls_platform = Some(v);
+        }
+        if let Some(v) = self.learn_routing {
+            base.learn_routing = v;
+        }
+        if let Some(v) = self.tls_success_threshold {
+            base.tls_success_threshold = v;
         }
         if let Some(v) = self.crawl_delay_ms {
             base.crawl_delay_ms = v;
@@ -421,9 +492,18 @@ impl Default for Config {
             context_rank: false,
             auth_state_path: None,
             cdp_url: None,
+            auth_write_back: false,
             // The reference's default: harden an anti-bot escalation, not every render.
             stealth: StealthMode::Auto,
             stealth_timezone: "America/New_York".to_string(),
+            // The reference's default: the impersonating client is an opt-in rung, because it is
+            // a heavier client and a pinned identity, not a strictly better HTTP.
+            fetch_tls: TlsTier::Off,
+            fetch_tls_profile: None,
+            fetch_tls_platform: None,
+            learn_routing: true,
+            // The reference's `tlsSuccessThreshold`.
+            tls_success_threshold: 3,
             crawl_delay_ms: 500,
             crawl_concurrency: 2,
         }
@@ -620,6 +700,13 @@ impl Config {
                 });
             }
         }
+        if self.tls_success_threshold < 1 {
+            return Err(ConfigError::OutOfRange {
+                field: "tls_success_threshold",
+                expectation: "at least 1",
+                value: self.tls_success_threshold.to_string(),
+            });
+        }
         if self.embed_model.trim().is_empty() {
             return Err(ConfigError::OutOfRange {
                 field: "embed_model",
@@ -720,6 +807,9 @@ fn env_layer(env: &BTreeMap<String, String>) -> Result<PartialConfig, ConfigErro
         embed_dimensions: number(env, "EMBED_DIMENSIONS", "embed_dimensions")?,
         auth_state_path: get(env, "AUTH_STATE_PATH").map(PathBuf::from),
         cdp_url: get(env, "CDP_URL").map(str::to_string),
+        auth_write_back: get(env, "AUTH_WRITE_BACK")
+            .map(|raw| parse_flag(raw, "auth_write_back"))
+            .transpose()?,
         stealth: get(env, "STEALTH")
             .map(|raw| {
                 StealthMode::parse(raw).ok_or_else(|| ConfigError::NotParsable {
@@ -729,6 +819,20 @@ fn env_layer(env: &BTreeMap<String, String>) -> Result<PartialConfig, ConfigErro
             })
             .transpose()?,
         stealth_timezone: get(env, "STEALTH_TIMEZONE").map(str::to_string),
+        fetch_tls: get(env, "FETCH_TLS")
+            .map(|raw| {
+                TlsTier::parse(raw).ok_or_else(|| ConfigError::NotParsable {
+                    field: "fetch_tls",
+                    value: raw.to_string(),
+                })
+            })
+            .transpose()?,
+        fetch_tls_profile: get(env, "FETCH_TLS_PROFILE").map(str::to_string),
+        fetch_tls_platform: get(env, "FETCH_TLS_PLATFORM").map(str::to_string),
+        learn_routing: get(env, "ROUTING")
+            .map(|raw| parse_flag(raw, "learn_routing"))
+            .transpose()?,
+        tls_success_threshold: number(env, "TLS_SUCCESS_THRESHOLD", "tls_success_threshold")?,
         context_rank: get(env, "CONTEXT_RANK")
             .map(|raw| parse_flag(raw, "context_rank"))
             .transpose()?,
@@ -1031,6 +1135,60 @@ mod tests {
         let cfg =
             Config::load_with(&env(&[("FERRET_STEALTH_TIMEZONE", "Europe/Berlin")]), None).unwrap();
         assert_eq!(cfg.stealth_timezone, "Europe/Berlin");
+    }
+
+    #[test]
+    fn auth_write_back_is_opt_in() {
+        let cfg = Config::load_with(&BTreeMap::new(), None).unwrap();
+        assert!(!cfg.auth_write_back);
+        let cfg = Config::load_with(&env(&[("FERRET_AUTH_WRITE_BACK", "1")]), None).unwrap();
+        assert!(cfg.auth_write_back);
+    }
+
+    #[test]
+    fn routing_is_on_by_default_and_can_be_turned_off() {
+        let cfg = Config::load_with(&BTreeMap::new(), None).unwrap();
+        assert!(cfg.learn_routing);
+        assert_eq!(cfg.tls_success_threshold, 3);
+
+        let cfg = Config::load_with(
+            &env(&[
+                ("FERRET_ROUTING", "0"),
+                ("FERRET_TLS_SUCCESS_THRESHOLD", "5"),
+            ]),
+            None,
+        )
+        .unwrap();
+        assert!(!cfg.learn_routing);
+        assert_eq!(cfg.tls_success_threshold, 5);
+
+        let err = Config::load_with(&env(&[("FERRET_TLS_SUCCESS_THRESHOLD", "0")]), None);
+        assert!(err.is_err());
+    }
+
+    #[test]
+    fn the_tls_tier_is_off_by_default_and_can_be_enabled() {
+        let cfg = Config::load_with(&BTreeMap::new(), None).unwrap();
+        assert_eq!(cfg.fetch_tls, TlsTier::Off);
+        assert_eq!(cfg.fetch_tls_profile, None);
+
+        let cfg = Config::load_with(
+            &env(&[
+                ("FERRET_FETCH_TLS", "auto"),
+                ("FERRET_FETCH_TLS_PROFILE", "chrome142"),
+                ("FERRET_FETCH_TLS_PLATFORM", "windows"),
+            ]),
+            None,
+        )
+        .unwrap();
+        assert_eq!(cfg.fetch_tls, TlsTier::Auto);
+        assert_eq!(cfg.fetch_tls_profile.as_deref(), Some("chrome142"));
+        assert_eq!(cfg.fetch_tls_platform.as_deref(), Some("windows"));
+
+        let err = Config::load_with(&env(&[("FERRET_FETCH_TLS", "sometimes")]), None)
+            .unwrap_err()
+            .to_string();
+        assert!(err.contains("fetch_tls"), "{err}");
     }
 
     #[test]

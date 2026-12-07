@@ -89,6 +89,10 @@ context: |
     ✓ m19-stealth             a coherent desktop-Chrome fingerprint: off/auto/on modes,
                              mode=stealth (static first, then hardened), UA/platform/init
                              coherence, and a WebGL tell check. No CAPTCHA solving.
+    ✓ m20-tls-routing         the TLS-impersonation rung in the fetch ladder, and
+                             domain_routing learned from evidence with a 7-day TTL.
+    ✓ m21-browser-transfer    upload, HTML5 drag and download actions, and opt-in atomic
+                             write-back of a use_auth session to its storage-state file.
       (surface settled: eight tools, two transports, four ops verbs)
 
   Ordering principle: the unmeasured thing moves up. Storage precedes more search
@@ -154,6 +158,17 @@ context: |
     keeps the pooled fingerprint; do not widen it without a measurement.
   - WebGL strings are deliberately not spoofed from JS; a software renderer on a GPU-less host is
     logged, not hidden.
+  - `FERRET_ROUTING` writes only evidence: `prefer_playwright` means the browser *served* the page,
+    not that an escalation happened. The row expires after 7 days; do not remove the TTL without a
+    replacement clearing rule, or one blocked afternoon pins a domain forever.
+  - The TLS rung is a page client, not a browser transport. It has no DOM and does not make
+    client-side content appear; do not describe it as rendering.
+  - `drag` dispatches HTML5 DragEvents, not a pointer trajectory. Canvas/coordinate widgets do not
+    respond; do not claim otherwise.
+  - `download` reads the file whole into base64. There is no streaming handle; large files are
+    bounded by the process.
+  - `FERRET_AUTH_WRITE_BACK` is off by default and only writes a state file (never an attached
+    Chrome). A credentials file is not rewritten as a side effect of a fetch.
   - A failed action is reported in `action_results[]` and the fetch continues; only an unknown
     action *type* is a request error. Keep those two failure modes distinct.
   - With no embedding service, `find-similar`'s vector leg is absent and says so. A keyword
