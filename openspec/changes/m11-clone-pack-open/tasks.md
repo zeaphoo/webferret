@@ -308,7 +308,7 @@ check; the archive has been read back by kage's Go ZIM reader as an independent 
 - [x] B6.6 Fill `raw_html` in `ferret-fetch`'s browser rung; the HTTP rung already does.
       — `a_browser_fetch_exposes_raw_html` (unit path or existing live test)
 - [x] B6.7 `ferret-clone/src/render.rs`: `PageSource` trait, `BrowserPageSource` (one shared session,
-      one page per job), `HttpPageSource`, `FixturePageSource`.
+      pooled pages, `HttpPageSource`, `FixturePageSource`.
       — `the_fixture_source_feeds_the_same_rewrite_pipeline`
 - [x] B6.8 `--no-render` selects HTTP; the default selects browser and fails before the first page
       when no managed browser is installed.
@@ -470,9 +470,11 @@ returned 200.
       — `an_index_round_trips_through_zip`, `the_search_route_returns_json_when_an_index_exists`,
       `pack_index_builds_a_searchable_private_index`
 - [x] D13 Docs: private index vs Kiwix Xapian, `--index`, `/search`, determinism trade-off.
+- [x] D14 Page pool: reuse up to eight pages, reset each to `about:blank`, close the pool at session
+      end; a page that cannot reset is dropped.
+      — browser-session pins and a live clone run
 
 ## Not in this change
 
 - ZIM full-text index (Tantivy/route C below); no desktop bundles.
 - A `clone` MCP tool or REST route; the eight-tool contract is untouched.
-- A dedicated page pool beyond one page per job inside the one shared browser session.

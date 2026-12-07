@@ -111,8 +111,8 @@ corrupt or future-version file is a warning, never a refusal.
 ## Limits and known gaps
 
 - **The default worker counts are conservative** (2 pages, 4 assets): a browser is the expensive
-  resource. Page jobs share one browser session and each opens its own page; a dedicated page pool is
-  a later optimisation.
+  resource. Page jobs share one browser session and reuse pages from a small pool; a page is
+  navigated to `about:blank` before it is returned, and the pool is capped at eight.
 - **Redirect hops inside the browser** are not re-guarded, and the socket is not pinned to the
   validated address. This is inherited from `fetch` and stated rather than hidden.
 - A failed asset is recorded and not retried on the next run; a failed page is.

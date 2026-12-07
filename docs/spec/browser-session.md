@@ -75,7 +75,8 @@ therefore absent. The session reads `document.doctype`'s name, public id and sys
 rebuilds the exact source form and prepends it. A page that genuinely had no doctype stays without
 one.
 
-The page is read with a timeout, closed, and the document's URL taken from the page after navigation
+The page is read with a timeout, returned to a small pool after a reset to `about:blank`, and the
+document's URL is taken from the page after navigation
 (the site may have redirected). If the URL cannot be read, the requested URL is used. A scroll pass, when
 asked for, runs between settle and read with a budget of half the render timeout, clamped to 3–10
 seconds; it scrolls the real scroller, stops after five no-progress ticks or 200 steps, and returns to
@@ -97,7 +98,9 @@ exchange and aborting the driver first leaves the command unanswered.
 | the settle loop needs two equal non-zero samples | a paused render is not read early |
 | a zero-length document is not settled | the shell case |
 | the settle budget is a ceiling | the loop's bound |
-| a page is closed after reading | no leaked pages in a reused session |
+| a page is reset to `about:blank` and returned to the pool | reuse without leaking the previous DOM |
+| the pool is capped and every pooled page is closed at session end | no leaked pages |
+| a page that cannot be reset is dropped instead of reused | a broken page does not poison the pool |
 | a redirecting page reports the final URL | read after navigation |
 | a doctype is restored from its three DOM parts | `a_doctype_is_rebuilt_from_its_parts` |
 | a doctype with an injected quote is dropped | `a_doctype_with_an_injected_quote_is_dropped` |

@@ -90,7 +90,12 @@ pub struct BrowserSession {
     _profile: TempProfile,
     /// Recorded at launch, for diagnostics and the snapshot tests.
     pub user_agent: Option<String>,
+    /// Pages kept for reuse. A page is navigated to `about:blank` before it returns to the pool.
+    pages: Mutex<Vec<Page>>,
 }
+
+/// How many pages a session keeps for reuse.
+const PAGE_POOL_LIMIT: usize = 8;
 
 /// Options for one navigation.
 #[derive(Debug, Clone, Copy)]
@@ -176,17 +181,7 @@ impl BrowserSession {
         url: &str,
         options: &RenderOptions,
     ) -> Result<PageContent, RenderError> {
-        let page = tokio::time::timeout(options.timeout, self.browser.new_page("about:blank"))
-            .await
-            .map_err(|_| {
-                RenderError::Failed(format!(
-                    "browser did not open {url} within {}ms",
-                    options.timeout.as_millis()
-                ))
-            })?
-            .map_err(|error| {
-                RenderError::Failed(format!("browser could not open {url}: {error}"))
-            })?;
+        let page = self.acquire_page(options.timeout, url).await?;
 
         if !options.allow_downloads {
             // Best effort: the non-HTML detection still keeps a binary out of the mirror when the
@@ -214,7 +209,7 @@ impl BrowserSession {
         if let Some(main) = wait_for_main_response(&main_response).await
             && !is_html(&main.mime_type)
         {
-            close_page(&page).await;
+            self.release_page(page).await;
             if let Some(watcher) = watcher.take() {
                 watcher.abort();
             }
@@ -224,7 +219,7 @@ impl BrowserSession {
             });
         }
         if let Err(error) = navigation {
-            close_page(&page).await;
+            self.release_page(page).await;
             if let Some(watcher) = watcher.take() {
                 watcher.abort();
             }
@@ -258,8 +253,7 @@ impl BrowserSession {
             .unwrap_or_else(|| url.to_string());
         let main = main_response.lock().ok().and_then(|guard| guard.clone());
 
-        // Closed explicitly: a session may outlive one page, and a page left open holds a renderer.
-        close_page(&page).await;
+        self.release_page(page).await;
         if let Some(watcher) = watcher.take() {
             watcher.abort();
         }
@@ -272,8 +266,51 @@ impl BrowserSession {
         })
     }
 
+    async fn acquire_page(&self, timeout: Duration, url: &str) -> Result<Page, RenderError> {
+        let reused = {
+            self.pages
+                .lock()
+                .unwrap_or_else(|poison| poison.into_inner())
+                .pop()
+        };
+        if let Some(page) = reused
+            && page.goto("about:blank").await.is_ok()
+        {
+            return Ok(page);
+        }
+        tokio::time::timeout(timeout, self.browser.new_page("about:blank"))
+            .await
+            .map_err(|_| {
+                RenderError::Failed(format!(
+                    "browser did not open {url} within {}ms",
+                    timeout.as_millis()
+                ))
+            })?
+            .map_err(|error| RenderError::Failed(format!("browser could not open {url}: {error}")))
+    }
+
+    async fn release_page(&self, page: Page) {
+        let _ = page.goto("about:blank").await;
+        let mut pages = self
+            .pages
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner());
+        if pages.len() < PAGE_POOL_LIMIT {
+            pages.push(page);
+        }
+    }
+
     /// Shut the browser down deterministically.
     pub async fn close(mut self) {
+        let pages = std::mem::take(
+            &mut *self
+                .pages
+                .lock()
+                .unwrap_or_else(|poison| poison.into_inner()),
+        );
+        for page in pages {
+            let _ = page.close().await;
+        }
         // Close BEFORE the driver is aborted: `Browser::close` sends a CDP command and waits for the
         // handler to observe the reply. Aborting first leaves the command unanswered, Chromium is
         // then killed in the background, and the caller sees a "not closed manually" warning for what
@@ -352,6 +389,7 @@ pub async fn launch(source: &BrowserSource) -> Result<BrowserSession, String> {
         driver,
         _profile: profile,
         user_agent,
+        pages: Mutex::new(Vec::new()),
     })
 }
 
@@ -439,10 +477,6 @@ fn running_as_root() -> bool {
     {
         false
     }
-}
-
-async fn close_page(page: &Page) {
-    let _ = page.clone().close().await;
 }
 
 /// Subscribe to network responses before navigation and keep the first document response.
