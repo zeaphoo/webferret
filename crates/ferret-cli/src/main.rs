@@ -211,24 +211,9 @@ enum Command {
         /// Output format: zim (default) or binary
         #[arg(long, default_value = "zim")]
         format: String,
-        /// Base executable for --format binary / --app (default this ferret)
+        /// Base executable for --format binary (default this ferret)
         #[arg(long)]
         base: Option<PathBuf>,
-        /// Wrap the viewer in a desktop app bundle (.app or .AppDir)
-        #[arg(long)]
-        app: bool,
-        /// Display name for --app
-        #[arg(long)]
-        name: Option<String>,
-        /// macOS bundle identifier for --app
-        #[arg(long)]
-        identifier: Option<String>,
-        /// Version recorded in --app
-        #[arg(long)]
-        version: Option<String>,
-        /// One-line launcher comment for --app
-        #[arg(long)]
-        comment: Option<String>,
         /// Archive title (default the main page's <title>, then the host name)
         #[arg(long)]
         title: Option<String>,
@@ -879,11 +864,6 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
             out,
             format,
             base,
-            app,
-            name,
-            identifier,
-            version,
-            comment,
             title,
             description,
             language,
@@ -906,70 +886,6 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
                 incremental,
                 cache_path: None,
             };
-            if app {
-                let (zim, stats) = ferret_pack::pack_bytes(&mirror, &options)
-                    .map_err(|error| anyhow::anyhow!(error))?;
-                let base_path = match base.clone() {
-                    Some(path) => path,
-                    None => std::env::current_exe()?,
-                };
-                let os = ferret_pack::detect_os_file(&base_path)
-                    .map_err(|error| anyhow::anyhow!(error))?;
-                let default_name = mirror
-                    .file_name()
-                    .map(|name| name.to_string_lossy().into_owned())
-                    .unwrap_or_else(|| "site".to_string());
-                let exec_name = default_name
-                    .chars()
-                    .map(|ch| {
-                        if ch.is_ascii_alphanumeric() {
-                            ch.to_ascii_lowercase()
-                        } else {
-                            '-'
-                        }
-                    })
-                    .collect::<String>()
-                    .trim_matches('-')
-                    .to_string();
-                let exec_name = if exec_name.is_empty() {
-                    "site".to_string()
-                } else {
-                    exec_name
-                };
-                let display_name = name.unwrap_or_else(|| default_name.clone());
-                let out = options.out.clone().unwrap_or_else(|| {
-                    let suffix = match os {
-                        ferret_pack::Os::Linux => ".AppDir",
-                        ferret_pack::Os::MacOs => ".app",
-                        ferret_pack::Os::Windows => "",
-                    };
-                    if suffix.is_empty() {
-                        PathBuf::from(&default_name)
-                    } else {
-                        PathBuf::from(format!("{default_name}{suffix}"))
-                    }
-                });
-                let app_options = ferret_pack::AppOptions {
-                    out: out.clone(),
-                    base: Some(base_path),
-                    name: display_name,
-                    exec_name: exec_name.clone(),
-                    identifier: identifier.unwrap_or_else(|| format!("com.webferret.{exec_name}")),
-                    version: version.unwrap_or_else(|| env!("CARGO_PKG_VERSION").to_string()),
-                    comment,
-                    icon: ferret_pack::find_icon(&mirror).map(|icon| icon.image),
-                };
-                let bytes = ferret_pack::build_app(&zim, &app_options)
-                    .map_err(|error| anyhow::anyhow!(error))?;
-                eprintln!(
-                    "ferret pack {}  ({} entries, {} bytes)",
-                    out.display(),
-                    stats.entries,
-                    bytes
-                );
-                eprintln!("  run {}", out.display());
-                return Ok(ExitCode::SUCCESS);
-            }
             match format.as_str() {
                 "zim" => {
                     let outcome = ferret_pack::pack(&mirror, &options)

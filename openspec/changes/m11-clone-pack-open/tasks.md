@@ -459,15 +459,6 @@ returned 200.
       — manual `timeout 4 <packed>/viewer` prints the embedded viewer URL; documented in `open.md`
 - [x] D4 docs: `pack.md` trailer section, `open.md` embedded section, README example.
 - [x] D5 `cargo test -p ferret-pack`, `cargo test -p ferret-cli --test offline_commands`
-- [x] D6 `ferret-pack/src/app.rs`: OS detection from ELF/Mach-O/PE magic, Linux `.AppDir` and macOS
-      `.app` layouts, Info.plist/PkgInfo, launcher metadata, wrong-suffix and Windows refusals.
-      — `an_appdir_has_an_apprun_and_a_desktop_entry`, `a_macos_bundle_has_a_plist_and_executable`,
-      `a_wrong_suffix_is_refused`, `windows_needs_no_bundle`
-- [x] D7 `ferret pack --app`, `--name`, `--identifier`, `--version`, `--comment`, default suffix from
-      the detected base OS.
-      — `pack_app_builds_an_appdir_around_the_viewer`
-- [x] D8 docs for the bundle layouts; `.app`/`.AppDir` icons from the mirror favicon; `appimagetool`
-      still absent.
 - [x] D9 `Writer::set_compress` plus a content-addressed `<out>.ferretcache`; `--incremental`; stats.
       — `an_incremental_pack_reuses_compressed_clusters`
 - [x] D10 docs for the cache sidecar and its failure semantics.
@@ -476,10 +467,7 @@ returned 200.
 
 ## Not in this change
 
-- Invoking `appimagetool`. The `.app`/`.AppDir` layouts, their icons, the ZIM favicon and the
-  self-contained binary are implemented.
-- `.app`, `.AppDir`, AppImage, `.icns`, icon extraction, AppImage tooling.
-- ZIM full-text index; `appimagetool`.
+- ZIM full-text index (Tantivy/route C below); no desktop bundles.
 - A `clone` MCP tool or REST route; the eight-tool contract is untouched.
 - A dedicated page pool beyond one page per job inside the one shared browser session.
 - Case-insensitive filesystem collision resolution (detected and reported, not silently overwritten).

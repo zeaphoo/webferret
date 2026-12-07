@@ -255,9 +255,8 @@ the name would make one command mean two incompatible things, so the mirror prev
 
 `--format binary` is included: a 24-byte trailer (`FERROFF1`, u64 length, `FERROFF1`) after the base
 executable and the ZIM, and a startup check before argument parsing. It needs no platform bundle; the
-same bytes work wherever the base executable runs. `--app` adds the `.app`/`.AppDir` layout around that
-binary, selected by the base's magic bytes. Icons, `.icns`/PNG generation and invoking `appimagetool`
-remain out; they are asset/tooling work, not the launcher contract.
+same bytes work wherever the base executable runs. Desktop app bundles are deliberately not built:
+the binary is the portable artifact and a launcher wrapper is not needed for the offline use case.
 
 ### D9 — rendering is a seam, not a hard dependency on Chrome
 

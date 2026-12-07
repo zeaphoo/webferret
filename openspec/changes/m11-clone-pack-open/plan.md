@@ -17,7 +17,7 @@ acceptance gates.
 | `asset/` | 415 | yes | HTML/CSS rewrite, downloader, policy |
 | `sanitize/` | 517 | yes | script/handler/metadata removal |
 | `zim/` | 990 | yes | writer + reader + format |
-| `pack/` | 1,556 | mostly | ZIM build and handlers; **no** app bundle, AppImage, `.icns`, icon cache |
+| `pack/` | 1,556 | mostly | ZIM build and handlers; no desktop bundle |
 | `robots/` | 218 | reuse | webferret already has a parser; add sitemaps |
 | `cli/` | 816 | subset | clone/pack/open flags; no app flags, no parquet |
 | viewer / webview | ~150 | no | browser launch is enough |

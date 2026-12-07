@@ -86,34 +86,13 @@ default base is the running `ferret`; `--base` names another one. The output is 
 mode 0755 on Unix. At startup `ferret` checks its own tail before parsing arguments; a packed binary is
 the site, so it opens the embedded archive in the viewer and ignores the CLI.
 
-## Desktop bundles
-
-`--app` wraps the self-contained viewer for the base executable's OS:
-
-| base | output | contents |
-|---|---|---|
-| ELF | `<name>.AppDir` | `AppRun`, `<exec>.desktop`, `<exec>.png` and `.DirIcon` when the mirror has an icon |
-| Mach-O | `<name>.app` | `Contents/MacOS/<exec>`, `Info.plist`, `PkgInfo`, `Resources/icon.icns` |
-| PE | refused | a Windows `.exe` is already the app; use `--format binary` |
-
-`--name`, `--identifier`, `--version` and `--comment` fill the launcher metadata. `--base` selects the
-platform; without it the running executable is inspected by magic bytes. The `.AppDir` is ready for
-`appimagetool`, but this build does not invoke it.
-
-## Incremental repacks
-
-`--incremental` keeps `<out>.ferretcache`, a content-addressed sidecar of compressed text clusters.
-Each cluster is keyed by SHA-256 of its uncompressed data; a repack reuses the bytes of an unchanged
-cluster and zstd-compresses only the new ones. The archive is byte-identical to a fresh pack, and the
-summary reports reused/compressed counts. A corrupt or missing sidecar is ignored; a failed pack does
-not leave a half-updated cache.
-
 ## What is not here
 
 - A full-text search index (`Xapian`/`title/xapian`). Browsing works in a ZIM reader; in-reader search
   is the reader's own index, which this pack does not build.
-- Invoking `appimagetool`. The ZIM favicon and bundle icon files are written.
-- XZ output and invoking `appimagetool`.
+- Desktop app bundles, `.icns`/`.AppDir` output and `appimagetool`; only the ZIM and the self-contained
+  binary are in scope.
+- XZ output.
 - Byte-for-byte parity with kage. The format is the contract, not another writer's output.
 
 ## Acceptance
