@@ -299,6 +299,19 @@ No MCP tool, no REST route. A clone is a long-running job with a progress stream
 result; the MCP contract is request/response JSON. Adding it would need a job model (start, poll,
 cancel, result) that is its own change. The eight-tool roster and the snapshot corpus are untouched.
 
+### D21 — obstruction overlays are removed by name, not by shape
+
+A clone captures the DOM after JavaScript has run. A consent banner that was visible during capture is
+therefore ordinary markup; removing `<script>` cannot undo it, and its buttons stop working. The
+sanitizer removes a curated list of consent, age-gate, newsletter, chat and smart-banner ids, classes
+and `data-*` markers. It does not remove every `.modal`, `[role=dialog]` or element whose class contains
+"cookie": that would delete search dialogs, navigation drawers, lightboxes and real content. The same
+list is installed as CSS in the live page before the snapshot, so a late or shadow-hosted overlay is
+hidden while its JavaScript can still re-create it. Removing an overlay also releases the body/html
+scroll lock and injects `#ferret-overlays` as the backstop. `--keep-overlays` preserves the original
+markup for archival fidelity, and `--hide-selector` adds a site-specific CSS rule for an overlay this
+build does not know.
+
 ### D13 — full text is a private Tantivy index, not Xapian
 
 Kiwix's full-text index is a single-file Xapian database in `X/fulltext/xapian`. Building it would
@@ -343,8 +356,8 @@ New `ferret-config` fields, all overridable by `FERRET_*`:
 
 `--out`, `--reserved`, `--max-pages`, `--max-depth`, `--workers`, `--asset-workers`,
 `--max-asset-mb`, `--keep-media`, `--skip-ext`, `--all-asset-hosts`, `--timeout`, `--settle`,
-`--render-timeout`, `--scroll`, `--keep-noscript`, `--mobile`, `--browser-pages`, `--chrome`,
-`--headful`, `--control-url`, `--subdomains`, `--scope-prefix`, `--exclude`, `--no-robots`,
+`--render-timeout`, `--scroll`, `--keep-noscript`, `--mobile`, `--keep-overlays`,
+`--browser-pages`, `--chrome`, `--headful`, `--control-url`, `--subdomains`, `--scope-prefix`, `--exclude`, `--no-robots`,
 `--crawl-delay`, `--no-sitemap`, `--refresh`, `--force`, `--no-resume`, `--no-render` are per-run
 overrides. `--max-asset-mb` falls back to `clone_max_asset_bytes` when omitted.
 
@@ -372,8 +385,9 @@ green without touching `testdata/snapshots/`.
 | risk | mitigation |
 |---|---|
 | a sanitisation miss leaves executable code | denylist + restrictive CSP meta + fixtures for the known carriers (inline handlers, SVG onload, conditional comments, meta refresh, javascript: URLs) |
-| many pages in one browser is heavy | default 2 page workers, configurable; each job opens one page and closes it, and a dedicated pool is a later optimisation |
+| many pages in one browser is heavy | default 2 page workers, configurable; pages are reused from a pool bounded by `--browser-pages` |
 | a huge or hostile page exhausts memory | the HTTP body cap already exists; the browser's DOM is bounded by the render timeout; asset bodies are capped |
+| an overlay rule deletes real content | the list is exact ids/classes/data markers; a functional dialog fixture pins the boundary, and `--keep-overlays` disables removal |
 | URL paths are long or illegal on another OS | segment truncation + hash suffix, percent-encoding of illegal characters, path-escape refusal |
 | case-insensitive filesystems collide `/A` and `/a` | uppercase segments receive a stable `__c-` suffix, so the two URLs map to distinct files |
 | ZIM compatibility cannot be proven offline | the reader and writer are tested against the format's byte layout, and a manual Kiwix check is part of the change's close-out; the archive is not claimed to carry a full-text index |

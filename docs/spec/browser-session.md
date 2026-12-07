@@ -42,6 +42,7 @@ assumption about it.
 |---|---|---|
 | `allow_downloads` | `true` | a clone sets `false`, so Chrome never writes a binary to the user's Downloads directory |
 | `scroll` | `false` | run one bounded scroll pass to trigger lazy content before reading the DOM |
+| `overlay_css` | `None` | CSS installed in the live document before the snapshot; the clone uses it to hide known consent overlays that JavaScript can still re-create |
 
 `fetch_with_actions` additionally takes the caller's action list and a screenshot flag; their order
 inside the session is: settle → optional scroll → actions → a bounded re-settle (2 s) → screenshot →

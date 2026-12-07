@@ -488,6 +488,12 @@ returned 200.
       — `a_page_over_the_budget_is_kept_for_the_next_run`
 - [x] D20 `--reserved` on clone/pack/open; PE binary output gets an `.exe` suffix.
       — `a_windows_image_gets_one_exe_suffix`
+- [x] D21 Obstruction overlays: render-time `#ferret-overlays` CSS plus a curated sanitizer list for
+      consent, age-gate, newsletter, chat and smart-banner markup; body/html scroll lock released;
+      `--keep-overlays` opts out.
+      — `a_known_consent_overlay_is_removed_and_scroll_is_released`,
+      `a_functional_dialog_is_kept_when_overlays_are_removed`, `keep_overlays_preserves_the_markup`,
+      `a_caller_selector_is_hidden_but_not_removed`
 
 ## Not in this change
 
@@ -498,7 +504,7 @@ returned 200.
 
 `ferret clone`, `ferret pack` and `ferret open` ship on the CLI. The clone writes a script-free mirror
 with local assets, a typed resume frontier, concurrent page/asset jobs, case-safe paths, pooled browser
-pages and Ctrl-C state saving. Pack writes a deterministic ZIM, optionally with a self-contained
+pages, known consent/obstruction overlay removal (with a summary count) and Ctrl-C state saving. Pack writes a deterministic ZIM, optionally with a self-contained
 binary trailer, a mirror favicon, an incremental compression cache and a private Tantivy index. Open
 serves an archive or a directory, redirects `/` to the main page, and answers `/search?q=` when the
 private index is present.
@@ -510,6 +516,8 @@ Measured on this host:
   charset declaration, a viewport, and `frame-src 'self'`.
 - A local fixture cloned with the browser source rendered JavaScript before stripping it; page reuse
   was exercised by a second navigation.
+- A local browser probe confirmed the render-time `#ferret-overlays` style exists before the snapshot;
+  the saved MkDocs-style consent markup and its `body` scroll lock were removed end to end.
 - The live ZIM packed to 12 entries / 2,542 bytes and was read by kage's Go ZIM reader, by `ferret
   open` (`/` → 302), and by `kiwix-serve` 3.5.0 / libzim 8.2.1 (`/content/example/index.html` → 200).
 - `ferret pack --format binary` produced a runnable artifact that printed its embedded-viewer URL.

@@ -25,9 +25,10 @@ The fixture source exists only for tests. It feeds the same post-render pipeline
 offline suite can prove clone → pack → open without a managed Chrome.
 
 Browser mode accepts `--chrome PATH`, `--headful`, `--control-url URL`, `--browser-pages N`,
-`--settle MS`, `--render-timeout SECS` and `--scroll`. `--chrome` is a per-run override and does not
-mutate the environment; `--control-url` attaches to an existing DevTools endpoint instead of
-launching. The page pool keeps at most `--browser-pages` pages (8 by default) for reuse.
+`--settle MS`, `--render-timeout SECS`, `--scroll` and `--keep-overlays`. `--chrome` is a per-run
+override and does not mutate the environment; `--control-url` attaches to an existing DevTools
+endpoint instead of launching. The page pool keeps at most `--browser-pages` pages (8 by default) for
+reuse.
 
 ## Scope and politeness
 
@@ -51,7 +52,8 @@ launching. The page pool keeps at most `--browser-pages` pages (8 by default) fo
 4. resolve references against the document `<base>` first, then the post-redirect URL when it is
    still in scope, then the URL that was enqueued. The page is written under the **enqueued** URL's
    path so an existing offline link keeps resolving after a server redirect.
-5. rewrite and sanitise, write, mark visited, offer the discovered pages and assets.
+5. hide known consent/chat/newsletter overlays in the live document before the snapshot, then
+   rewrite and sanitise, write, mark visited, offer the discovered pages and assets.
 6. normalise the charset: every saved page is UTF-8, so a source `<meta charset>` or legacy
    `Content-Type` charset is rewritten to `utf-8`; a missing declaration is inserted at the start of
    `<head>`.
@@ -66,9 +68,20 @@ preconnect/dns-prefetch/modulepreload and script preloads, conditional comments,
 `javascript:` attribute values (`href` becomes `#`; other carriers lose the attribute). With
 `--keep-noscript`, the element is unwrapped so its fallback content survives the script removal.
 
+Known obstruction overlays are removed by default: consent/CMP banners, age gates, newsletter modals,
+chat widgets and app smart banners. The list is exact (ids, classes and known `data-*` markers), not a
+wildcard over `.modal` or `[role=dialog]`, so search dialogs, navigation drawers, image lightboxes and
+table-of-contents popovers survive. `--keep-overlays` preserves the original markup for archival
+fidelity. A site-specific overlay can be hidden with `--hide-selector CSS_SELECTOR` (repeatable); it
+is hidden rather than removed because an arbitrary selector has no known body-lock cleanup. Removal
+also clears the `modal-open`/`no-scroll`/`overflow-hidden` classes and inline scroll lock left on
+`<body>`/`<html>`; otherwise a page can look unblocked but still refuse to scroll. The final summary
+reports how many overlays were removed.
+
 Injected: a restrictive `Content-Security-Policy` meta tag. The removal list is a denylist; the CSP is
 the backstop that makes an unknown carrier fail closed. `frame-src` and `object-src` allow `'self'`
-because rewritten local iframes and objects are part of the mirror.
+because rewritten local iframes and objects are part of the mirror. When overlays are removed, a
+`#ferret-overlays` style also keeps any late or shadow-hosted match hidden and restores scrolling.
 
 `--mobile` adds a viewport declaration and a small readable-layout stylesheet for legacy, font-era
 sites. Both are idempotent and carry a marker so a second rewrite does not duplicate them.
@@ -149,6 +162,9 @@ future-version file is a warning, never a refusal.
 | a nested page's asset link resolves from its own directory | `a_nested_page_links_to_a_root_asset` |
 | a third-party asset is left remote, an oversized one is not written | policy and cap tests |
 | a second run skips visited pages | `a_second_run_skips_visited_pages` |
+| a known consent overlay and its body scroll lock are removed | `a_known_consent_overlay_is_removed_and_scroll_is_released` |
+| a functional dialog is not treated as consent | `a_functional_dialog_is_kept_when_overlays_are_removed` |
+| `--keep-overlays` preserves the original markup | `keep_overlays_preserves_the_markup` |
 | an over-budget page is kept for the next run | `a_page_over_the_budget_is_kept_for_the_next_run` |
 | no-script and mobile options reach the output | `mobile_and_noscript_options_reach_the_written_page` |
 | a stale charset is rewritten and a missing one inserted | `a_source_charset_is_rewritten_to_utf8`, `a_page_without_a_charset_gets_one` |

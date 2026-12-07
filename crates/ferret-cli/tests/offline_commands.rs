@@ -175,7 +175,7 @@ fn start_static_server() -> (
             let (content_type, body): (&str, &[u8]) = match path {
                 "/" => (
                     "text/html",
-                    b"<!doctype html><title>Home</title><script>alert(1)</script><noscript><p>fallback</p></noscript><h1>home</h1><a href=\"/docs.html\">docs</a><img src=\"/logo.png\">",
+                    b"<!doctype html><title>Home</title><script>alert(1)</script><noscript><p>fallback</p></noscript><div id=\"__consent\" class=\"md-consent\">consent</div><h1>home</h1><a href=\"/docs.html\">docs</a><img src=\"/logo.png\">",
                 ),
                 "/docs.html" => ("text/html", b"<!doctype html><title>Docs</title><h1>docs</h1>"),
                 "/logo.png" => ("image/png", b"\x89PNG"),
@@ -231,6 +231,8 @@ fn clone_no_render_writes_a_script_free_mirror() {
     assert!(index.contains("fallback"), "{index}");
     assert!(!index.to_ascii_lowercase().contains("<noscript"), "{index}");
     assert!(index.contains("id=\"ferret-mobile\""), "{index}");
+    assert!(index.contains("ferret-overlays"), "{index}");
+    assert!(!index.contains("id=\"__consent\""), "{index}");
     assert!(index.contains("charset=\"utf-8\""), "{index}");
     assert!(index.contains("docs.html/index.html"), "{index}");
     assert!(mirror.join("docs.html/index.html").is_file());

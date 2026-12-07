@@ -256,6 +256,12 @@ enum Command {
         /// Inject a viewport and readable-layout CSS for legacy sites
         #[arg(long)]
         mobile: bool,
+        /// Keep known consent/chat/newsletter overlays instead of removing them
+        #[arg(long)]
+        keep_overlays: bool,
+        /// Extra CSS selector to hide, e.g. ".newsletter" (repeatable)
+        #[arg(long = "hide-selector")]
+        hide_selector: Vec<String>,
         /// Keep at most N pages for reuse in the browser session
         #[arg(long)]
         browser_pages: Option<usize>,
@@ -1096,6 +1102,8 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
             scroll,
             keep_noscript,
             mobile,
+            keep_overlays,
+            hide_selector,
             browser_pages,
             chrome,
             headful,
@@ -1136,6 +1144,8 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
             clone_config.force = force;
             clone_config.keep_noscript = keep_noscript;
             clone_config.mobile_readable = mobile;
+            clone_config.remove_overlays = !keep_overlays;
+            clone_config.hide_selectors = hide_selector.clone();
             clone_config.asset_policy = AssetPolicy {
                 same_domain_only: !all_asset_hosts,
                 skip_bulk: !keep_media,
@@ -1158,6 +1168,11 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
             let mut http_config = config.clone();
             http_config.http_timeout_ms = timeout.saturating_mul(1000).max(1);
             let http = HttpClient::new(&http_config)?;
+            let overlay_css = if keep_overlays {
+                None
+            } else {
+                Some(ferret_clone::consent::css(&hide_selector))
+            };
             let source: std::sync::Arc<dyn ferret_clone::PageSource> = if no_render {
                 std::sync::Arc::new(HttpPageSource::new(http.clone()))
             } else {
@@ -1174,6 +1189,7 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
                         scroll,
                         allow_downloads: false,
                         stealth: false,
+                        overlay_css,
                     },
                     !headful,
                     browser_pages
@@ -1225,6 +1241,9 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
                 }
                 if result.stats.pages_linked > 0 {
                     eprintln!("  linked duplicates {}", result.stats.pages_linked);
+                }
+                if result.stats.overlays_removed > 0 {
+                    eprintln!("  overlays removed {}", result.stats.overlays_removed);
                 }
                 for failure in &result.stats.failures {
                     eprintln!("  {} {}: {}", failure.kind, failure.url, failure.reason);

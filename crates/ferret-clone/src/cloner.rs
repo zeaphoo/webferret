@@ -67,6 +67,10 @@ pub struct CloneConfig {
     pub keep_noscript: bool,
     /// Inject the mobile viewport and readable-layout stylesheet.
     pub mobile_readable: bool,
+    /// Remove known consent/chat/newsletter overlays while rendering and during rewrite.
+    pub remove_overlays: bool,
+    /// Extra CSS selectors to hide in addition to the built-in overlay list.
+    pub hide_selectors: Vec<String>,
 }
 
 impl CloneConfig {
@@ -91,6 +95,8 @@ impl CloneConfig {
             asset_policy: AssetPolicy::default(),
             keep_noscript: false,
             mobile_readable: false,
+            remove_overlays: true,
+            hide_selectors: Vec::new(),
         }
     }
 }
@@ -127,6 +133,8 @@ pub struct CloneStats {
     pub asset_errors: usize,
     /// Pages robots.txt disallowed.
     pub robots_skipped: usize,
+    /// Known obstruction overlays removed from saved pages.
+    pub overlays_removed: usize,
     /// Individual failures, capped at 100.
     pub failures: Vec<Failure>,
 }
@@ -523,6 +531,8 @@ async fn process_page(shared: Arc<Shared>, page: PageItem) {
     let rewrite_options = RewriteOptions {
         keep_noscript: shared.config.keep_noscript,
         mobile_readable: shared.config.mobile_readable,
+        remove_overlays: shared.config.remove_overlays,
+        hide_selectors: shared.config.hide_selectors.clone(),
     };
     let result = rewrite(
         &rendered.html,
@@ -571,6 +581,9 @@ async fn process_page(shared: Arc<Shared>, page: PageItem) {
             return;
         }
     };
+    increment(&shared.stats, |stats| {
+        stats.overlays_removed += outcome.report.overlays_removed;
+    });
     let linked = match write_page(&shared, &page_path, outcome.html.as_bytes()) {
         Ok(linked) => linked,
         Err(error) => {

@@ -33,6 +33,8 @@ pub struct SanitizeReport {
     pub noscript_unwrapped: usize,
     /// The mobile viewport/CSS shim was injected.
     pub mobile_injected: bool,
+    /// Known consent/chat/newsletter overlays removed.
+    pub overlays_removed: usize,
 }
 
 /// The policy every saved page carries.

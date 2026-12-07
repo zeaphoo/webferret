@@ -185,6 +185,73 @@ async fn mobile_and_noscript_options_reach_the_written_page() {
 }
 
 #[tokio::test]
+async fn a_consent_overlay_is_removed_by_default() {
+    let out = temp_dir("overlay");
+    let seed = Url::parse("https://example.com/").expect("seed");
+    let mut pages = HashMap::new();
+    pages.insert(
+        "https://example.com/".to_string(),
+        r#"<!doctype html><html><head><title>x</title></head><body class="modal-open" style="overflow:hidden"><div id="__consent" class="md-consent"><div class="md-consent__overlay"></div><a href="/privacy/">Accept</a></div><article>readable</article></body></html>"#.to_string(),
+    );
+    let mut config = CloneConfig::new(&out);
+    config.respect_robots = false;
+    config.follow_sitemap = false;
+    config.resume = false;
+    config.persist = false;
+    let http = HttpClient::new(&Config::default()).expect("http");
+    let result = Cloner::new(
+        seed,
+        config,
+        Arc::new(FixturePageSource::new(pages)) as Arc<dyn PageSource>,
+        http,
+    )
+    .run()
+    .await
+    .expect("clone");
+    let index = std::fs::read_to_string(result.mirror.join("index.html")).expect("index");
+    assert!(!index.contains("id=\"__consent\""), "{index}");
+    assert!(!index.contains("modal-open"), "{index}");
+    assert!(
+        !index.to_ascii_lowercase().contains("overflow:hidden"),
+        "{index}"
+    );
+    assert!(index.contains("readable"), "{index}");
+    assert!(index.contains("ferret-overlays"), "{index}");
+    assert!(result.stats.overlays_removed >= 1);
+    let _ = std::fs::remove_dir_all(out);
+}
+
+#[tokio::test]
+async fn keep_overlays_preserves_the_markup() {
+    let out = temp_dir("keep-overlay");
+    let seed = Url::parse("https://example.com/").expect("seed");
+    let mut pages = HashMap::new();
+    pages.insert(
+        "https://example.com/".to_string(),
+        r#"<!doctype html><html><head><title>x</title></head><body><div id="__consent" class="md-consent">consent</div></body></html>"#.to_string(),
+    );
+    let mut config = CloneConfig::new(&out);
+    config.respect_robots = false;
+    config.follow_sitemap = false;
+    config.resume = false;
+    config.persist = false;
+    config.remove_overlays = false;
+    let http = HttpClient::new(&Config::default()).expect("http");
+    let result = Cloner::new(
+        seed,
+        config,
+        Arc::new(FixturePageSource::new(pages)) as Arc<dyn PageSource>,
+        http,
+    )
+    .run()
+    .await
+    .expect("clone");
+    let index = std::fs::read_to_string(result.mirror.join("index.html")).expect("index");
+    assert!(index.contains("id=\"__consent\""), "{index}");
+    let _ = std::fs::remove_dir_all(out);
+}
+
+#[tokio::test]
 async fn a_page_over_the_budget_is_kept_for_the_next_run() {
     let out = temp_dir("budget");
     let (origin, server) = start_server().await;

@@ -8,6 +8,7 @@
 
 pub mod asset;
 pub mod cloner;
+pub mod consent;
 pub mod frontier;
 pub mod render;
 pub mod rewrite;

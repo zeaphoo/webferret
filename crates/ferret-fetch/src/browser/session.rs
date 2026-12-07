@@ -110,7 +110,7 @@ pub struct BrowserSession {
 pub const PAGE_POOL_LIMIT: usize = 8;
 
 /// Options for one navigation.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 pub struct RenderOptions {
     /// Ceiling for opening the page, navigating and reading content.
     pub timeout: Duration,
@@ -123,6 +123,9 @@ pub struct RenderOptions {
     /// Apply the stealth fingerprint before navigating. A property of the request: the same session
     /// can serve a plain render and a hardened one.
     pub stealth: bool,
+    /// CSS injected into the live page before the snapshot. The clone uses this to hide known
+    /// consent overlays while their JavaScript can still re-create them.
+    pub overlay_css: Option<String>,
 }
 
 impl Default for RenderOptions {
@@ -133,6 +136,7 @@ impl Default for RenderOptions {
             scroll: false,
             allow_downloads: true,
             stealth: false,
+            overlay_css: None,
         }
     }
 }
@@ -327,6 +331,11 @@ impl BrowserSession {
                 watcher.abort();
             }
             return Err(error);
+        }
+
+        if let Some(css) = options.overlay_css.as_deref() {
+            let expression = overlay_expression(css);
+            let _ = tokio::time::timeout(options.timeout, page.evaluate(expression)).await;
         }
 
         let settled_ms = settle_until_stable(&page, options.settle).await;
@@ -831,6 +840,23 @@ fn valid_doctype_id(id: &str) -> bool {
         && id.bytes().all(|byte| {
             (0x20..=0x7e).contains(&byte) && !matches!(byte, b'"' | b'\'' | b'<' | b'>')
         })
+}
+
+fn overlay_expression(css: &str) -> String {
+    let css = serde_json::to_string(css).unwrap_or_else(|_| "\"\"".to_string());
+    format!(
+        r#"() => {{
+            const id = "ferret-overlays";
+            let style = document.getElementById(id);
+            if (!style) {{
+                style = document.createElement("style");
+                style.id = id;
+                (document.head || document.documentElement).appendChild(style);
+            }}
+            style.textContent = {css};
+            return true;
+        }}"#
+    )
 }
 
 fn scroll_budget(timeout: Duration) -> Duration {

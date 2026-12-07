@@ -33,12 +33,17 @@ pub enum ReferenceKind {
 pub type Sink<'a> = dyn FnMut(&Url, ReferenceKind) -> Option<String> + 'a;
 
 /// Options for one rewrite.
-#[derive(Debug, Clone, Copy, Default)]
+#[derive(Debug, Clone, Default)]
 pub struct RewriteOptions {
     /// Unwrap `<noscript>` content instead of removing it. Off by default.
     pub keep_noscript: bool,
     /// Inject a viewport and a small readable-layout stylesheet for legacy sites.
     pub mobile_readable: bool,
+    /// Remove known consent/chat/newsletter overlays and release their scroll lock.
+    pub remove_overlays: bool,
+    /// Extra CSS selectors to hide. They are hidden, not removed, because an arbitrary selector has
+    /// no known body-lock cleanup.
+    pub hide_selectors: Vec<String>,
 }
 
 /// What one rewrite discovered and removed.
@@ -70,6 +75,8 @@ struct Context {
     assets: Vec<Url>,
     keep_noscript: bool,
     mobile_readable: bool,
+    remove_overlays: bool,
+    hide_selectors: Vec<String>,
 }
 
 /// Rewrite `html`, resolving relative references against `base`, and hand every rewriteable
@@ -91,6 +98,8 @@ where
         assets: Vec::new(),
         keep_noscript: options.keep_noscript,
         mobile_readable: options.mobile_readable,
+        remove_overlays: options.remove_overlays,
+        hide_selectors: options.hide_selectors.clone(),
     }));
 
     let c = Rc::clone(&context);
@@ -182,6 +191,12 @@ where
             element!("*", {
                 let c = Rc::clone(&context);
                 move |el| {
+                    if c.borrow().remove_overlays {
+                        if remove_overlay(el, &c) {
+                            return Ok(());
+                        }
+                        release_scroll_lock(el);
+                    }
                     scrub(el, &c);
                     Ok(())
                 }
@@ -203,6 +218,8 @@ where
         pages,
         assets,
         mobile_readable,
+        remove_overlays,
+        hide_selectors,
         ..
     } = context;
 
@@ -219,6 +236,11 @@ where
         (html, false)
     };
     report.mobile_injected = mobile_injected;
+    let html = if remove_overlays {
+        inject_overlay_style(&html, &hide_selectors)
+    } else {
+        html
+    };
 
     Ok(RewriteOutcome {
         html,
@@ -369,6 +391,91 @@ fn rewrite_srcset(element: &mut Element<'_, '_>, context: &Rc<RefCell<Context>>)
         }
     }
     let _ = element.set_attribute("srcset", &candidates.join(", "));
+}
+
+fn remove_overlay(element: &mut Element<'_, '_>, context: &Rc<RefCell<Context>>) -> bool {
+    let tag = element.tag_name();
+    let id = element.get_attribute("id");
+    if tag.eq_ignore_ascii_case("style") && id.as_deref() == Some(crate::consent::STYLE_ID) {
+        element.remove();
+        return true;
+    }
+    let is_marked = id.as_deref().is_some_and(crate::consent::is_overlay_id)
+        || element
+            .get_attribute("class")
+            .as_deref()
+            .is_some_and(crate::consent::is_overlay_class)
+        || element.attributes().iter().any(|attribute| {
+            crate::consent::is_overlay_attribute(&attribute.name(), &attribute.value())
+        });
+    let is_consent_iframe = (tag.eq_ignore_ascii_case("iframe")
+        || tag.eq_ignore_ascii_case("frame"))
+        && element
+            .get_attribute("src")
+            .as_deref()
+            .is_some_and(crate::consent::is_overlay_url);
+    if !is_marked && !is_consent_iframe {
+        return false;
+    }
+    element.remove();
+    context.borrow_mut().report.overlays_removed += 1;
+    true
+}
+
+/// A modal library leaves `overflow:hidden` and an `aria-hidden`/`inert` body behind after its
+/// overlay is removed. Without this cleanup the page is unblocked visually but cannot scroll.
+fn release_scroll_lock(element: &mut Element<'_, '_>) {
+    let tag = element.tag_name();
+    if !tag.eq_ignore_ascii_case("body") && !tag.eq_ignore_ascii_case("html") {
+        return;
+    }
+    if element.has_attribute("inert") {
+        element.remove_attribute("inert");
+    }
+    if element
+        .get_attribute("aria-hidden")
+        .is_some_and(|value| value.eq_ignore_ascii_case("true"))
+    {
+        element.remove_attribute("aria-hidden");
+    }
+    if let Some(classes) = element.get_attribute("class") {
+        let kept: Vec<&str> = classes
+            .split_whitespace()
+            .filter(|class| {
+                !crate::consent::LOCK_CLASSES
+                    .iter()
+                    .any(|known| class.eq_ignore_ascii_case(known))
+            })
+            .collect();
+        if kept.len() != classes.split_whitespace().count() {
+            if kept.is_empty() {
+                element.remove_attribute("class");
+            } else {
+                let _ = element.set_attribute("class", &kept.join(" "));
+            }
+        }
+    }
+    if let Some(style) = element.get_attribute("style") {
+        let kept: Vec<&str> = style
+            .split(';')
+            .filter(|declaration| {
+                let Some((name, value)) = declaration.split_once(':') else {
+                    return true;
+                };
+                let name = name.trim().to_ascii_lowercase();
+                let value = value.trim().to_ascii_lowercase();
+                !(matches!(name.as_str(), "overflow" | "overflow-x" | "overflow-y")
+                    && value.contains("hidden"))
+                    && !(name == "position" && value == "fixed")
+            })
+            .collect();
+        let cleaned = kept.join(";");
+        if cleaned.trim().is_empty() {
+            element.remove_attribute("style");
+        } else {
+            let _ = element.set_attribute("style", &cleaned);
+        }
+    }
 }
 
 fn scrub(element: &mut Element<'_, '_>, context: &Rc<RefCell<Context>>) {
@@ -632,6 +739,25 @@ fn inject_after_html(html: &str, markup: &str) -> (String, bool) {
     (format!("{markup}{html}"), true)
 }
 
+fn inject_overlay_style(html: &str, hide_selectors: &[String]) -> String {
+    let style = format!(
+        "<style id=\"{}\">{}</style>",
+        crate::consent::STYLE_ID,
+        crate::consent::css(hide_selectors)
+    );
+    let lower = html.to_ascii_lowercase();
+    if let Some(end) = lower.find("</head>") {
+        return format!("{}{}{}", &html[..end], style, &html[end..]);
+    }
+    if let Some(start) = lower.find("<head")
+        && let Some(end) = lower[start..].find('>')
+    {
+        let at = start + end + 1;
+        return format!("{}{}{}", &html[..at], style, &html[at..]);
+    }
+    inject_after_html(html, &style).0
+}
+
 /// Rewrite a standalone stylesheet (a downloaded `.css` asset).
 pub fn rewrite_stylesheet(
     css: &str,
@@ -871,6 +997,57 @@ mod tests {
         );
         assert!(out.html.contains("fallback"), "{}", out.html);
         assert_eq!(out.report.noscript_unwrapped, 1);
+    }
+
+    #[test]
+    fn a_known_consent_overlay_is_removed_and_scroll_is_released() {
+        let out = run_with(
+            r#"<html><head><title>x</title></head><body class="modal-open prose" style="overflow: hidden; color: red" aria-hidden="true" inert><div id="__consent" class="md-consent"><div class="md-consent__overlay"></div><p>consent</p></div><article>readable</article></body></html>"#,
+            &RewriteOptions {
+                remove_overlays: true,
+                ..RewriteOptions::default()
+            },
+        );
+        assert!(!out.html.contains("id=\"__consent\""), "{}", out.html);
+        assert!(!out.html.contains(">consent<"), "{}", out.html);
+        assert!(!out.html.contains("modal-open"), "{}", out.html);
+        assert!(!out.html.contains("aria-hidden"), "{}", out.html);
+        assert!(!out.html.contains("inert"), "{}", out.html);
+        assert!(!out.html.to_ascii_lowercase().contains("overflow: hidden"));
+        assert!(out.html.contains("prose"), "{}", out.html);
+        assert!(out.html.contains("color: red"), "{}", out.html);
+        assert!(out.html.contains("readable"), "{}", out.html);
+        assert!(out.html.contains("ferret-overlays"), "{}", out.html);
+        assert!(out.report.overlays_removed >= 1);
+    }
+
+    #[test]
+    fn a_caller_selector_is_hidden_but_not_removed() {
+        let out = run_with(
+            r#"<html><head></head><body><div class="my-overlay">custom</div></body></html>"#,
+            &RewriteOptions {
+                remove_overlays: true,
+                hide_selectors: vec![".my-overlay".to_string()],
+                ..RewriteOptions::default()
+            },
+        );
+        assert!(out.html.contains(".my-overlay"), "{}", out.html);
+        assert!(out.html.contains("my-overlay"), "{}", out.html);
+        assert!(out.html.contains("ferret-overlays"), "{}", out.html);
+    }
+
+    #[test]
+    fn a_functional_dialog_is_kept_when_overlays_are_removed() {
+        let out = run_with(
+            r#"<html><head></head><body><dialog id="search" open><p>search</p></dialog></body></html>"#,
+            &RewriteOptions {
+                remove_overlays: true,
+                ..RewriteOptions::default()
+            },
+        );
+        assert!(out.html.contains("<dialog"), "{}", out.html);
+        assert!(out.html.contains("open"), "{}", out.html);
+        assert_eq!(out.report.overlays_removed, 0);
     }
 
     #[test]
