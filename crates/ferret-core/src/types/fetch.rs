@@ -69,6 +69,11 @@ pub struct PageMetadata {
     /// present in 57% of parent instances — conditional: the key is absent when None
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub title: Option<String>,
+    /// source-derived: present only when the call asked for a section. `true` means the section
+    /// was found and the markdown is it; `false` means it was not found, and the markdown is empty
+    /// rather than the whole page.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub section_matched: Option<bool>,
 }
 
 /// `(root)`

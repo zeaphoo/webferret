@@ -76,6 +76,8 @@ context: |
                              that is actually applied.
     ✓ m14-extract-structure  structured and brand extraction, plus seven named shapes via
                              mode=schema + named_schema. JSON-Schema mode still refuses.
+    ✓ m15-fetch-view         one heading's section, boundary-aware cuts, cache-only reads,
+                             and PDF text. Stealth mode is refused by decision.
       (surface settled: eight tools, two transports, four ops verbs)
 
   Ordering principle: the unmeasured thing moves up. Storage precedes more search
@@ -113,6 +115,10 @@ context: |
     this build reads `304`, the reference re-downloads.
   - A watch selector that matches nothing is a failed check, not an empty diff. The reference's
     scoping is not observable from its docs; this choice is recorded in docs/spec/watch.md.
+  - `fetch mode=stealth` is refused rather than run: no stealth browser ships. A caller that
+    wants a rendered read uses `render_js`; do not describe that as fingerprint hardening.
+  - PDF text extraction is best-effort. A scanned or malformed PDF falls back to the byte
+    path and its markdown is the lossy body; there is no OCR.
   - `brand` never emits `palette-extraction`: there is no logo fetch inside `extract`. A page
     whose only colours live in a raster logo reports `colors: css-vars` or nothing.
   - Named shapes read JSON-LD and metadata/DOM; they do not resolve a caller-supplied JSON

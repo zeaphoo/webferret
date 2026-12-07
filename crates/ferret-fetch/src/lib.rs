@@ -20,6 +20,7 @@ pub mod crawl;
 pub mod extract;
 pub mod extract_modes;
 pub mod extract_tool;
+pub mod fetch_view;
 pub mod named_schema;
 pub mod page_read;
 pub mod robots;
@@ -180,6 +181,38 @@ impl Fetcher {
     /// Fetch one URL, escalating only on an observed signal.
     pub async fn fetch(&self, url: &str, request: &FetchRequest) -> FetchOutcome {
         self.fetch_with_conditional(url, request, None).await
+    }
+
+    /// Serve only the stored copy, stale or not, without touching the network.
+    ///
+    /// `mode: cache` is for a caller that wants what this install already has. A miss is a machine
+    /// failure (`cache_miss`), not a page failure: the page may be perfectly reachable.
+    pub fn cache_only(&self, url: &str) -> FetchOutcome {
+        let started = Instant::now();
+        let Some(row) = self
+            .store
+            .as_ref()
+            .and_then(|store| store.get_content(url).ok().flatten())
+        else {
+            let mut payload = failed_payload(url, started.elapsed().as_millis() as u64);
+            payload.error = Some("cache_miss".to_string());
+            return FetchOutcome {
+                payload,
+                failure: Some(
+                    ToolError::new(
+                        ErrorCode::CacheMiss,
+                        Stage::Fetch,
+                        "no stored copy for this URL",
+                    )
+                    .with_hint("fetch it once without mode=cache to populate the store"),
+                ),
+                raw_html: None,
+                not_modified: false,
+                etag: None,
+                last_modified: None,
+            };
+        };
+        cached_outcome(row, started)
     }
 
     /// Fetch one URL with an optional validator, for a caller revalidating a stored copy.
@@ -625,9 +658,36 @@ impl Fetcher {
                     };
                 }
 
+                // A PDF is a page whose bytes are not HTML. Extract its text rather than
+                // serving mojibake; a document the extractor cannot read falls back to the
+                // byte-serving path below.
+                let declared_pdf = content_type.as_deref().is_some_and(|ct| ct.contains("pdf"));
+                if declared_pdf || response.body.starts_with(b"%PDF") {
+                    match pdf_extract::extract_text_from_mem(&response.body) {
+                        Ok(text) if !text.trim().is_empty() => {
+                            payload.markdown = truncate(&text, self.max_content_chars);
+                            payload.content_hash = Some(sha256_hex(payload.markdown.as_bytes()));
+                            payload.title = String::new();
+                            return FetchOutcome {
+                                payload,
+                                failure: None,
+                                raw_html: Some(body_text),
+                                not_modified: false,
+                                etag,
+                                last_modified,
+                            };
+                        }
+                        Ok(_) => {
+                            tracing::debug!(url, "pdf had no extractable text; serving bytes");
+                        }
+                        Err(error) => {
+                            tracing::debug!(url, %error, "pdf text extraction failed; serving bytes");
+                        }
+                    }
+                }
+
                 if !is_html {
-                    // PDFs and plain text are already served: the byte tier is the
-                    // HTTP rung.
+                    // Plain text is already served: the byte tier is the HTTP rung.
                     payload.markdown = truncate(&body_text, self.max_content_chars);
                     payload.content_hash = Some(sha256_hex(payload.markdown.as_bytes()));
                     payload.title = String::new();

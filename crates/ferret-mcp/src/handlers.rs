@@ -216,12 +216,24 @@ impl WebferretServer {
     pub async fn fetch_json(&self, params: FetchParams) -> Result<Reply, Failure> {
         self.sweep_watch();
 
+        let mode = params.mode.unwrap_or_default();
+        if mode == ferret_core::FetchMode::Stealth {
+            return Err(Failure::invalid_params(
+                "mode=stealth is not available in this build: the managed browser has no \
+                 fingerprint hardening. Use render_js for a rendered read.",
+            ));
+        }
         let request = FetchRequest {
             render: params.render_js.unwrap_or(false),
             force_refresh: params.force_refresh.unwrap_or(false),
             headers: Vec::new(),
         };
-        let outcome = self.fetcher.fetch(&params.url, &request).await;
+        let outcome = if mode == ferret_core::FetchMode::Cache {
+            // `cache` is a promise not to dial, so it bypasses the ladder entirely.
+            self.fetcher.cache_only(&params.url)
+        } else {
+            self.fetcher.fetch(&params.url, &request).await
+        };
 
         if let Some(failure) = &outcome.failure {
             // Over MCP a failure is a stage envelope, not the payload. The payload
@@ -230,19 +242,20 @@ impl WebferretServer {
             return Ok(Reply::error(envelope));
         }
 
-        let mut payload =
-            serde_json::to_value(&outcome.payload).map_err(|e| Failure::internal(e.to_string()))?;
-        if let Some(max) = params.max_chars
-            && let Some(md) = payload.get_mut("markdown").and_then(|v| v.as_str())
-        {
-            let clipped: String = md.chars().take(max).collect();
-            payload["markdown"] = serde_json::Value::String(clipped);
+        let mut payload = outcome.payload;
+        ferret_fetch::fetch_view::apply(
+            &mut payload,
+            &ferret_fetch::fetch_view::ViewOptions {
+                section: params.section,
+                section_index: params.section_index.unwrap_or(0),
+                max_content_chars: params.max_content_chars,
+            },
+        );
+        if let Some(max) = params.max_chars {
+            payload.markdown = payload.markdown.chars().take(max).collect();
         }
-        if let Some(max) = params.max_tokens_out
-            && let Some(md) = payload.get("markdown").and_then(|v| v.as_str())
-        {
-            payload["markdown"] =
-                serde_json::Value::String(ferret_core::tokens::truncate_by_tokens(md, max));
+        if let Some(max) = params.max_tokens_out {
+            payload.markdown = ferret_core::tokens::truncate_by_tokens(&payload.markdown, max);
         }
 
         Ok(Reply::ok(

@@ -113,7 +113,19 @@ enum Command {
         /// Force browser rendering
         #[arg(long)]
         render_js: bool,
-        /// Truncate markdown to this many characters
+        /// default, cache (stored copy only) or stealth (not available in this build)
+        #[arg(long)]
+        mode: Option<String>,
+        /// Return only the section under this markdown heading
+        #[arg(long)]
+        section: Option<String>,
+        /// Which matching section to take (default 0)
+        #[arg(long, default_value_t = 0)]
+        section_index: usize,
+        /// Cut markdown at this many characters, preferring a paragraph boundary
+        #[arg(long)]
+        max_content_chars: Option<usize>,
+        /// Truncate markdown to this many characters (hard slice)
         #[arg(long)]
         max_chars: Option<usize>,
         /// Budget for the returned markdown, in cl100k tokens
@@ -773,53 +785,85 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
         Command::Fetch {
             url,
             render_js,
+            mode,
+            section,
+            section_index,
+            max_content_chars,
             max_chars,
             max_tokens_out,
             force_refresh,
             json: _,
         } => {
+            let mode = match mode.as_deref() {
+                None => ferret_core::FetchMode::default(),
+                Some(raw) => match ferret_core::FetchMode::parse(raw) {
+                    Some(mode) => mode,
+                    None => {
+                        eprintln!(
+                            "ferret: unknown --mode {raw:?}; expected cache, default or stealth"
+                        );
+                        return Ok(ExitCode::from(EXIT_USAGE));
+                    }
+                },
+            };
+            if mode == ferret_core::FetchMode::Stealth {
+                eprintln!(
+                    "ferret: mode=stealth is not available in this build: the managed browser \
+                     has no fingerprint hardening. Use --render-js for a rendered read."
+                );
+                return Ok(ExitCode::from(EXIT_USAGE));
+            }
             let fetcher = Fetcher::from_config(&config)?;
-            let outcome = fetcher
-                .fetch(
-                    &url,
-                    &FetchRequest {
-                        render: render_js,
-                        force_refresh,
-                        headers: Vec::new(),
-                    },
-                )
-                .await;
+            let outcome = if mode == ferret_core::FetchMode::Cache {
+                fetcher.cache_only(&url)
+            } else {
+                fetcher
+                    .fetch(
+                        &url,
+                        &FetchRequest {
+                            render: render_js,
+                            force_refresh,
+                            headers: Vec::new(),
+                        },
+                    )
+                    .await
+            };
 
             // The CLI failure shape IS the payload with `error` set — there is no
             // envelope here, which is exactly the divergence D-3 records.
-            let mut payload = serde_json::to_value(&outcome.payload)?;
-            if let Some(max) = max_chars
-                && let Some(md) = payload.get("markdown").and_then(|v| v.as_str())
-            {
-                payload["markdown"] = serde_json::Value::String(md.chars().take(max).collect());
+            let ok = outcome.is_ok();
+            let mut payload = outcome.payload;
+            ferret_fetch::fetch_view::apply(
+                &mut payload,
+                &ferret_fetch::fetch_view::ViewOptions {
+                    section,
+                    section_index,
+                    max_content_chars,
+                },
+            );
+            if let Some(max) = max_chars {
+                payload.markdown = payload.markdown.chars().take(max).collect();
             }
-            if let Some(max) = max_tokens_out
-                && let Some(md) = payload.get("markdown").and_then(|v| v.as_str())
-            {
-                payload["markdown"] =
-                    serde_json::Value::String(ferret_core::tokens::truncate_by_tokens(md, max));
+            if let Some(max) = max_tokens_out {
+                payload.markdown = ferret_core::tokens::truncate_by_tokens(&payload.markdown, max);
             }
-            if let Some(failure) = &outcome.payload.error {
+            if let Some(failure) = &payload.error {
                 tracing::debug!(error = %failure, "fetch failed");
             }
+            let mut value = serde_json::to_value(&payload)?;
             if let Some(failure) = &outcome.failure {
                 // Mirror the code onto the payload the way the reference does: prose
                 // in `error`, no `stage`.
-                if let Some(obj) = payload.as_object_mut() {
+                if let Some(obj) = value.as_object_mut() {
                     obj.insert(
                         "error".to_string(),
                         serde_json::Value::String(failure.reason.clone()),
                     );
                 }
             }
-            print_json(&payload)?;
+            print_json(&value)?;
 
-            Ok(if outcome.is_ok() {
+            Ok(if ok {
                 ExitCode::SUCCESS
             } else {
                 ExitCode::from(EXIT_TOOL_FAILURE)

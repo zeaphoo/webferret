@@ -32,7 +32,9 @@ webferret is a local-first web intelligence server.
   `citations[]`. Narrow with `include_domains`/`exclude_domains`, `exact_match`,
   `from_date`/`to_date` or `time_range`.
 - `fetch` retrieves one page and returns markdown, metadata and links. It reports
-  which tier served the bytes.
+  which tier served the bytes, can return one heading's section (`section`), cut at a
+  paragraph boundary (`max_content_chars`), serve only the stored copy (`mode: cache`),
+  and reads PDFs as text.
 - `extract` reads one page in a named shape: `metadata`, `selector`, `tables`, `structured`
   (definitions, charts, key-value pairs and JSON-LD at once), `brand`, or `schema` with a
   `named_schema` (Article, Recipe, Product, CodeSnippet, Paper, EventListing, JobPosting).
@@ -151,7 +153,21 @@ pub struct FetchParams {
     /// Force browser rendering, skipping the cheap tiers.
     #[serde(default)]
     pub render_js: Option<bool>,
-    /// Truncate the markdown to this many characters.
+    /// `default`, `cache` (serve the stored copy, stale or not, and never dial) or `stealth`
+    /// (recognised and refused: this build ships no stealth browser).
+    #[serde(default)]
+    pub mode: Option<ferret_core::FetchMode>,
+    /// Return only the section under this markdown heading. A section that is not found empties
+    /// the body and reports `metadata.section_matched: false`.
+    #[serde(default)]
+    pub section: Option<String>,
+    /// Which match to take when several headings share the section text. Default 0.
+    #[serde(default)]
+    pub section_index: Option<usize>,
+    /// Cut the markdown at this many characters, preferring a paragraph or heading boundary.
+    #[serde(default)]
+    pub max_content_chars: Option<usize>,
+    /// Truncate the markdown to this many characters (a hard slice; prefer `max_content_chars`).
     #[serde(default)]
     pub max_chars: Option<usize>,
     /// Read the page again instead of serving a stored capture, then replace it.
@@ -387,9 +403,11 @@ impl WebferretServer {
     }
 
     #[tool(
-        description = "Fetch one URL and return clean markdown, metadata and links. \
-                       Reports which tier served the bytes; a `browser_unavailable` \
-                       failure means this host cannot render, not that the page is broken."
+        description = "Fetch one URL and return clean markdown, metadata and links. Reports \
+                       which tier served the bytes; a `browser_unavailable` failure means this \
+                       host cannot render, not that the page is broken. `section` returns one \
+                       heading's subtree, `max_content_chars` cuts at a boundary, `mode: cache` \
+                       never dials, and a PDF is returned as its text."
     )]
     async fn fetch(
         &self,
@@ -676,7 +694,8 @@ pub fn tool_catalogue() -> Vec<ToolSummary> {
         },
         ToolSummary {
             name: "fetch",
-            description: "Fetch one URL and return clean markdown, metadata and links.",
+            description: "Fetch one URL as clean markdown, metadata and links; one section, a \
+                          boundary cut, cache-only, or PDF text on request.",
             input_schema: serde_json::to_value(schemars::schema_for!(FetchParams))
                 .unwrap_or(serde_json::Value::Null),
         },

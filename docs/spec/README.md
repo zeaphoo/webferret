@@ -30,7 +30,8 @@ specification that no longer matches the code is a documentation bug, not an opt
 | `diff.md` | two texts in, a unified diff / hunks / summary out | `ferret-store/src/diff.rs` |
 | `doctor.md` | the probes, and the difference between `fixable` and a fix | `ferret-ops/src/doctor.rs` |
 | `extract.md` | body → markdown, metadata, links, images, thin flag | `ferret-fetch/src/extract.rs` |
-| `extract-modes.md` | metadata, selector and tables — and the modes that refuse | `ferret-fetch/src/extract_tool.rs` |
+| `extract-modes.md` | metadata, selector, tables, structured, brand and named shapes | `ferret-fetch/src/extract_tool.rs` |
+| `fetch-view.md` | one section, a character bound, cache-only mode and PDFs | `ferret-fetch/src/fetch_view.rs` |
 | `fanout.md` | query lists and the two bounded variants | `ferret-search/src/fanout.rs` |
 | `find-similar.md` | two retriever legs, reciprocal-rank fusion, and the advisory | `ferret-search/src/similar.rs` |
 | `health.md` | the five states, and what each one means | `ferret-ops/src/health.rs` |

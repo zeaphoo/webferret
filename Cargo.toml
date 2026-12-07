@@ -103,6 +103,9 @@ chromiumoxide = "0.9"
 zip = "9.9"
 dom_smoothie = "0.20"
 htmd = "0.7"
+# PDF text extraction for `fetch`. Pure Rust: the page is already in memory, and a PDF is a page
+# whose bytes are not HTML.
+pdf-extract = "0.12"
 # The offline archive: mirror traversal, MIME lookup, atomic output.
 walkdir = "2"
 mime_guess = "2"

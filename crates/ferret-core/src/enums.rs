@@ -195,6 +195,42 @@ impl TimeRange {
     }
 }
 
+/// How much work a `fetch` call may do for one URL.
+///
+/// Request-side: `cache` never leaves the machine, `default` runs the ladder, and `stealth` is
+/// recognised for compatibility but refused by this build's browser policy (a managed Chrome for
+/// Testing build with no fingerprint hardening).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum FetchMode {
+    /// Serve the stored copy, stale or not, and never touch the network.
+    Cache,
+    /// The ordinary ladder: cache when fresh, HTTP, then a browser when the page needs one.
+    #[default]
+    Default,
+    /// Recognised, refused: this build ships no stealth browser.
+    Stealth,
+}
+
+impl FetchMode {
+    pub fn parse(raw: &str) -> Option<Self> {
+        Some(match raw.trim().to_ascii_lowercase().as_str() {
+            "cache" => Self::Cache,
+            "default" => Self::Default,
+            "stealth" => Self::Stealth,
+            _ => return None,
+        })
+    }
+
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Cache => "cache",
+            Self::Default => "default",
+            Self::Stealth => "stealth",
+        }
+    }
+}
+
 /// Which tier served a successful fetch.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]

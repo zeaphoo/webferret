@@ -281,6 +281,7 @@ fn extract_metadata(doc: &Html, base_url: &str, title: String) -> PageMetadata {
         og_image: meta_content(doc, Meta::OgImage).map(|image| absolutise(&image, base_url)),
         og_type: meta_content(doc, Meta::OgType),
         canonical_url: canonical(doc, base_url),
+        section_matched: None,
     }
 }
 

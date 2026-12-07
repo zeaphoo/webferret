@@ -67,7 +67,7 @@ calls with a degraded payload.
 | Tool | What a caller gets |
 |---|---|
 | `search` | `status`, `reason`, `results[]` with score components, `engine_telemetry[]`, `engine_warnings[]`, `query_understanding`; plus `evidence[]` and `citations[]` when the call read result pages. Accepts one query or an array. |
-| `fetch` | `url`, `title`, `markdown`, `metadata`, `links`, `images`, `fetch_method`, `cached`, `content_completeness`, and failure fields when the page could not be read. |
+| `fetch` | `url`, `title`, `markdown`, `metadata`, `links`, `images`, `fetch_method`, `cached`, `content_completeness`, and failure fields when the page could not be read. `metadata.section_matched` is present when the call asked for a section; a PDF's markdown is its extracted text. |
 | `extract` | `mode` plus `data`: metadata, one selector match (or several), tables, a structured object, a brand object, or a named shape (`mode: schema` + `named_schema`). A caller-supplied JSON Schema is refused by name. A `max_tokens_out` cut sets `truncated` and names what was cut in `warnings`. |
 | `crawl` | `pages[]` with each page's extracted content, plus the bounded traversal result. `strategy: map` returns `urls[]` and no pages; `sitemap_found` reports whether a sitemap contributed seeds. |
 | `diff` | A unified diff, hunks, or a summary. Pure function of its two inputs; no network. |
@@ -105,6 +105,7 @@ The snapshots under `testdata/snapshots/` are the observed corpus. The contract 
 - `results[].markdown_content` is conditional on `include_full_markdown` and a successful read;
 - `crawl.urls` and `crawl.sitemap_found` are conditional on the strategy (map, and the sitemap
   strategies, respectively);
+- `fetch.metadata.section_matched` is conditional on `section` being set;
 - an empty array is still a present, required field.
 
 `cargo test --workspace` checks every captured payload deserializes into its Rust type,

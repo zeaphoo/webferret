@@ -45,8 +45,10 @@ const TOOL_DOCS: &[(&str, &str, &str)] = &[
         "fetch",
         "Fetch one URL as clean markdown.",
         "Fetches one URL through the ladder — cache, then plain HTTP — and reports which rung \
-         served the bytes. A `browser_unavailable` failure means this host cannot render, which is \
-         a fact about the host and not about the page.",
+         served the bytes. `section` returns one heading's subtree, `max_content_chars` cuts at a \
+         boundary, `mode=cache` serves only the stored copy, and a PDF is returned as its text. A \
+         `browser_unavailable` failure means this host cannot render, which is a fact about the \
+         host and not about the page.",
     ),
     (
         "crawl",

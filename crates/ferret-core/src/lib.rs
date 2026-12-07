@@ -29,6 +29,7 @@
 pub mod enums;
 pub mod error;
 pub mod surface;
+pub mod text;
 pub mod tokens;
 pub mod tristate;
 pub mod types;

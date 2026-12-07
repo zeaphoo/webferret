@@ -27,6 +27,7 @@ impl Default for PageMetadata {
             og_image: None,
             og_type: None,
             title: None,
+            section_matched: None,
         }
     }
 }
