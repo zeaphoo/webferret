@@ -93,7 +93,9 @@ context: |
                              domain_routing learned from evidence with a 7-day TTL.
     ✓ m21-browser-transfer    upload, HTML5 drag and download actions, and opt-in atomic
                              write-back of a use_auth session to its storage-state file.
-      (surface settled: eight tools, two transports, four ops verbs)
+    ✓ m22-mcp-http            MCP over StreamableHTTP at /mcp, behind the REST auth gate;
+                             /sse remains a documented 404.
+      (surface settled: eight tools, three transports, four ops verbs)
 
   Ordering principle: the unmeasured thing moves up. Storage precedes more search
   engines not because the gap is larger but because nine remaining behaviours are
@@ -108,9 +110,12 @@ context: |
     real results (its own telemetry shows it dropping 7-10 raw results as off_query).
     Do not "fix" that by reproducing its failure, and do not treat the old 15/19
     target as live.
-  - `/mcp` and `/sse` are NOT served by `ferret serve`: the MCP transport is stdio.
-    Both are documented 404s, printed at startup. Do not describe the daemon as an
-    MCP endpoint.
+  - `/mcp` IS served by `ferret serve` (`m22-mcp-http`), over StreamableHTTP only. `/sse` and
+    `/compat/firecrawl` are the remaining documented 404s. Do not describe `/sse` as available.
+  - MCP sessions are in-process: one daemon is one process. A scaled deployment would need
+    rmcp's external session store, which is not configured here.
+  - The MCP `Host` allowlist is explicit. `0.0.0.0` is not a wildcard; a named deployment must set
+    FERRET_SERVE_ALLOWED_HOSTS.
   - `fetch` runs two SSRF guards (literal, then resolved) but NOT on redirect hops,
     and it does not pin the socket to the validated address: rebinding is out of scope, as
     it is in the reference's own docs. Do not describe the guard as complete.

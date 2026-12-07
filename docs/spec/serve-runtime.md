@@ -41,11 +41,15 @@ directory; a test has neither. The route takes a **probe**, injected:
 The probe is a trait with one method returning the report or an `HttpError`, so a probe that fails
 produces the same error envelope as any other route rather than a half-filled report.
 
-## What this build does not serve
+## What this build serves, and what it does not
 
-`/mcp` and `/sse` are 404s with a documented reason, printed at startup. `ferret mcp` is stdio; a
-route answering a *different* protocol under the same name would be worse than an honest 404. The
-Firecrawl-compatibility route is absent for the same reason.
+REST at `/v1/{tool}`, MCP over StreamableHTTP at `/mcp`, and MCP over stdio via `ferret mcp`. The
+connection loop routes `/mcp` to the protocol service before the REST router, so the two cannot
+disagree about a path. `/sse` (the legacy transport) and `/compat/firecrawl` are 404s with documented
+reasons, printed at startup.
+
+The response body is a boxed body rather than a single buffer, because the MCP transport streams
+`text/event-stream`; a REST response is one buffer boxed into the same type.
 
 ## Acceptance
 

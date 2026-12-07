@@ -21,16 +21,16 @@ The query string is not part of the path. Neither is a fragment.
 
 ## 2. Refused routes
 
-Three paths are **not served**, and they are refused *before* authentication:
+Two paths are **not served by this router**, and they are refused *before* authentication:
 
-* `/mcp`
-* `/sse`
+* `/sse` — the legacy SSE transport; MCP over HTTP is `/mcp` (StreamableHTTP, see `serve-mcp.md`)
 * `/compat/firecrawl` (and anything beneath it)
 
-Each answers the standard `404 not_found` envelope. Each is also printed at startup with its reason.
-The order matters: an unauthenticated request to `/mcp` gets a 404 rather than a 401, because "this
-route does not exist" is the true statement and "you are not allowed" would send a caller looking for
-a token that would not help.
+Each answers the standard `404 not_found` envelope, and each is printed at startup with its reason.
+
+`/mcp` never reaches this function: the daemon's connection loop hands it to the MCP transport before
+the router is consulted, and that transport applies its own gate first (`serve-mcp.md`). A REST
+router that classified `/mcp` would be answering the wrong protocol.
 
 ## 3. The order of checks
 

@@ -51,6 +51,7 @@ specification that no longer matches the code is a documentation bug, not an opt
 | `serve-auth.md` | the bind gate, the request gate, the token rules | `ferret-serve/src/auth.rs` |
 | `serve-errors.md` | the envelope and the status classification | `ferret-serve/src/errors.rs` |
 | `serve-limits.md` | body caps, deadlines, concurrency, clamps | `ferret-serve/src/limits.rs` |
+| `serve-mcp.md` | MCP over StreamableHTTP: auth, methods, hosts, sessions | `ferret-serve/src/lib.rs` |
 | `serve-openapi.md` | the two discovery documents a REST client needs | `ferret-serve/src/openapi.rs` |
 | `serve-routing.md` | path → route, and the order of method / auth / body | `ferret-serve/src/router.rs` |
 | `serve-runtime.md` | the socket layer: bind, accept, cap, translate | `ferret-serve/src/lib.rs` |

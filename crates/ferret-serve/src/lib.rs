@@ -1,9 +1,16 @@
 //! `ferret serve`: the same tools over HTTP.
 //!
-//! The reference's `serve` has three transports (REST, StreamableHTTP MCP, SSE) and an optional
-//! Firecrawl shim. This build ships **REST only**, and says so: `/mcp` and `/sse` are 404s with a
-//! documented reason, because `ferret mcp` is stdio and a route that answered a *different* protocol
-//! under the same name would be worse than an honest 404.
+//! Three transports, and one deliberate absence:
+//!
+//! * REST at `POST /v1/{tool}` (and the discovery documents);
+//! * MCP StreamableHTTP at `/mcp` (POST, GET for the server-sent stream, DELETE to end a session);
+//! * stdio via `ferret mcp`, unchanged.
+//!
+//! The legacy `/sse` transport and the Firecrawl-compat shim remain 404s with a documented reason.
+//!
+//! `/mcp` is delegated to `rmcp`'s `StreamableHttpService`, which speaks the protocol, validates
+//! `Host`, owns sessions and streams its own responses. It is gated by the same bearer token / Host
+//! / Origin rules as REST, checked here before a single protocol byte is read.
 //!
 //! # What is shared with the MCP surface
 //!
@@ -34,15 +41,26 @@ use std::sync::Arc;
 
 use ferret_config::Config;
 use ferret_mcp::WebferretServer;
-use http_body_util::Full;
+use http_body_util::combinators::BoxBody;
+use http_body_util::{BodyExt, Full};
 use hyper::body::Bytes;
 use hyper_util::rt::TokioIo;
+use rmcp::transport::streamable_http_server::session::local::LocalSessionManager;
+use rmcp::transport::streamable_http_server::{StreamableHttpServerConfig, StreamableHttpService};
+use tower_service::Service as _;
 
 pub use auth::{AuthContext, BindGate, evaluate_bind_gate, is_loopback_bind, resolve_token};
 pub use router::{NOT_SERVED, Request, Response, Router, TOOLS};
 
 /// The response body type this layer produces.
-type Body = Full<Bytes>;
+///
+/// Boxed rather than `Full`: the MCP transport streams (text/event-stream), while REST responses are
+/// one buffer. Both become the same type at the connection boundary.
+type Body = BoxBody<Bytes, Infallible>;
+
+fn full_body(bytes: Bytes) -> Body {
+    Full::new(bytes).map_err(|never| match never {}).boxed()
+}
 
 /// Something that can answer `GET /health`.
 ///
@@ -97,7 +115,19 @@ pub async fn serve(
     auth: AuthContext,
     health: HealthSource,
 ) -> std::io::Result<Serving> {
-    let router = Arc::new(Router::new(server, auth, health));
+    let router = Arc::new(Router::new(Arc::clone(&server), auth.clone(), health));
+    // The MCP transport needs its own service. Its session manager is per-process, which is what a
+    // single daemon wants; a horizontally scaled deployment would need the external store.
+    let mcp_config =
+        StreamableHttpServerConfig::default().with_allowed_hosts(allowed_hosts(bind_host));
+    let mcp = Arc::new(StreamableHttpService::new(
+        {
+            let server = Arc::clone(&server);
+            move || Ok((*server).clone())
+        },
+        Arc::new(LocalSessionManager::default()),
+        mcp_config,
+    ));
     let listener = tokio::net::TcpListener::bind((bind_host, port)).await?;
     let local = listener.local_addr()?;
     // The port comes from the listener, not from the argument: with `0` the kernel chose it.
@@ -109,10 +139,14 @@ pub async fn serve(
                 continue;
             };
             let router = Arc::clone(&router);
+            let mcp = Arc::clone(&mcp);
+            let auth = auth.clone();
             tokio::spawn(async move {
                 let service = hyper::service::service_fn(move |request| {
                     let router = Arc::clone(&router);
-                    async move { Ok::<_, Infallible>(handle_http(router, request).await) }
+                    let mcp = Arc::clone(&mcp);
+                    let auth = auth.clone();
+                    async move { Ok::<_, Infallible>(handle_http(router, mcp, auth, request).await) }
                 });
                 if let Err(error) = hyper::server::conn::http1::Builder::new()
                     .serve_connection(TokioIo::new(stream), service)
@@ -149,8 +183,15 @@ impl Drop for Serving {
 /// One HTTP request, translated into the router's vocabulary and back.
 async fn handle_http(
     router: Arc<Router>,
+    mcp: Arc<StreamableHttpService<WebferretServer, LocalSessionManager>>,
+    auth: AuthContext,
     request: hyper::Request<hyper::body::Incoming>,
 ) -> hyper::Response<Body> {
+    // The MCP transport is a protocol of its own, not a REST tool: it owns the request body, the
+    // session headers and the response stream. The daemon's gate still runs first.
+    if request.uri().path().trim_end_matches('/') == "/mcp" {
+        return handle_mcp(mcp, &auth, request).await;
+    }
     let (parts, body) = request.into_parts();
     // A header value that is not valid text becomes nothing rather than a guess, which is the safe
     // direction: a malformed `Authorization` reads as "no token" and the request is refused.
@@ -195,6 +236,83 @@ async fn handle_http(
     to_http(response)
 }
 
+/// Answer one MCP StreamableHTTP request.
+///
+/// The auth gate runs before the protocol sees the body: an unauthenticated caller must not be able to
+/// open a session, let alone spend the server's memory on one. `Host` and `Origin` are checked by the
+/// same rules as REST; `rmcp` additionally validates `Host` against [`allowed_hosts`].
+async fn handle_mcp(
+    mcp: Arc<StreamableHttpService<WebferretServer, LocalSessionManager>>,
+    auth: &AuthContext,
+    request: hyper::Request<hyper::body::Incoming>,
+) -> hyper::Response<Body> {
+    let (parts, body) = request.into_parts();
+    let header = |name: &str| {
+        parts
+            .headers
+            .get(name)
+            .and_then(|value| value.to_str().ok())
+    };
+    let verdict = auth.check(&crate::auth::RequestAuth {
+        host: header("host"),
+        origin: header("origin"),
+        authorization: header("authorization"),
+    });
+    match verdict {
+        crate::auth::AuthResult::Allow => {}
+        crate::auth::AuthResult::Unauthorized { hint } => {
+            return to_http(Response::from(errors::unauthorized(hint)));
+        }
+        crate::auth::AuthResult::Forbidden { reason, hint } => {
+            return to_http(Response::from(errors::forbidden(reason, hint)));
+        }
+    }
+    // GET opens the server-sent stream, POST carries a message, DELETE ends a session.
+    if !matches!(parts.method.as_str(), "GET" | "POST" | "DELETE") {
+        return to_http(Response::from(errors::method_not_allowed(
+            "GET, POST, DELETE",
+        )));
+    }
+
+    let mut service = (*mcp).clone();
+    let request = hyper::Request::from_parts(parts, body);
+    match service.call(request).await {
+        Ok(response) => response,
+        // The service's error type is `Infallible`; this arm cannot be reached, and is written
+        // without an `unreachable!()` so a future fallible service cannot panic a request.
+        Err(never) => match never {},
+    }
+}
+
+/// The `Host` values the MCP transport accepts.
+///
+/// `rmcp` refuses a `Host` it was not told about (DNS-rebinding defence), so the list is the bind host
+/// plus loopback, plus `FERRET_SERVE_ALLOWED_HOSTS` for a deployment behind a name. A bind of
+/// `0.0.0.0` does not auto-allow every name: a public host must be named explicitly.
+fn allowed_hosts(bind_host: &str) -> Vec<String> {
+    let mut hosts = vec![
+        "localhost".to_string(),
+        "127.0.0.1".to_string(),
+        "::1".to_string(),
+    ];
+    let bind = bind_host.trim().trim_matches(['[', ']']);
+    if !bind.is_empty() && !hosts.iter().any(|host| host == bind) {
+        hosts.push(bind.to_string());
+    }
+    if let Ok(extra) = std::env::var("FERRET_SERVE_ALLOWED_HOSTS") {
+        for host in extra
+            .split(',')
+            .map(str::trim)
+            .filter(|host| !host.is_empty())
+        {
+            if !hosts.iter().any(|known| known == host) {
+                hosts.push(host.to_string());
+            }
+        }
+    }
+    hosts
+}
+
 fn to_http(response: Response) -> hyper::Response<Body> {
     let mut builder = hyper::Response::builder()
         .status(response.status)
@@ -202,7 +320,7 @@ fn to_http(response: Response) -> hyper::Response<Body> {
     for (name, value) in &response.headers {
         builder = builder.header(*name, value);
     }
-    match builder.body(Body::new(Bytes::from(response.body))) {
+    match builder.body(full_body(Bytes::from(response.body))) {
         Ok(response) => response,
         Err(error) => {
             // A `200` with a body nothing can read is the worst answer available: it says the tool
@@ -215,7 +333,7 @@ fn to_http(response: Response) -> hyper::Response<Body> {
 
 /// The last-resort response.
 fn internal_error() -> hyper::Response<Body> {
-    let mut response = hyper::Response::new(Body::new(Bytes::from_static(
+    let mut response = hyper::Response::new(full_body(Bytes::from_static(
         b"{\"ok\":false,\"error\":\"internal_error\"}",
     )));
     *response.status_mut() = hyper::StatusCode::INTERNAL_SERVER_ERROR;

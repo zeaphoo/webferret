@@ -136,7 +136,11 @@ rmcp = { version = "3.12", features = [
   "macros",
   "schemars",
   "transport-async-rw",
+  # `ferret serve` answers StreamableHTTP MCP at POST/GET /mcp.
+  "transport-streamable-http-server",
 ] }
+# Calling the rmcp StreamableHTTP service from our hyper connection loop.
+tower-service = "0.3"
 
 ferret-core = { path = "crates/ferret-core" }
 ferret-config = { path = "crates/ferret-config" }

@@ -5,7 +5,7 @@
 webferret is a single Rust binary that gives humans and AI agents one surface for everything
 web-related: search, fetch, crawl, extract, cache, find-similar, diff, and watch. It runs on your
 machine, keeps its state in a local SQLite file, and speaks the same tool contract over a CLI, MCP
-(stdio), and a REST API.
+(stdio), a REST API, and MCP over HTTP (StreamableHTTP).
 
 No account. No hosted backend. No per-call pricing.
 
@@ -109,6 +109,7 @@ files of Cursor, VS Code, Zed, Gemini CLI, Windsurf, OpenCode, and Codex, and re
 
 ```bash
 ferret serve --port 3333
+# MCP over HTTP (StreamableHTTP) is at http://127.0.0.1:3333/mcp
 curl http://127.0.0.1:3333/health
 curl http://127.0.0.1:3333/v1/tools
 curl -X POST http://127.0.0.1:3333/v1/search \

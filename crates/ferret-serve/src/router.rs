@@ -23,11 +23,14 @@
 //! unauthenticated caller cannot spend the server's memory. And a path this build does not serve is
 //! a 404 **before** auth, because "no such route" is what a caller needs to hear.
 //!
-//! # What is not served
+//! # What this router does not serve
 //!
-//! `/mcp`, `/sse` and `/compat/firecrawl` are 404s, and [`NOT_SERVED`] carries the reason each one is
-//! printed at startup. The MCP transport in this build is stdio; a route that answered a *different*
-//! protocol under the same name would look like it worked.
+//! `/mcp` never reaches this function: the daemon's connection loop delegates it to the MCP
+//! StreamableHTTP service before the router is consulted (`crate::handle_mcp`). A direct call here
+//! finds no route, which is honest for a REST router.
+//!
+//! `/sse` and `/compat/firecrawl` are 404s, and [`NOT_SERVED`] carries the reason each one is printed
+//! at startup. The legacy SSE transport is not implemented; `/mcp` is the HTTP MCP transport.
 
 use std::sync::Arc;
 
@@ -58,12 +61,8 @@ pub const TOOLS: &[&str] = &[
 /// code rather than a route somebody forgot.
 pub const NOT_SERVED: &[(&str, &str)] = &[
     (
-        "/mcp",
-        "the MCP transport is stdio in this build (`ferret mcp`); StreamableHTTP is not implemented",
-    ),
-    (
         "/sse",
-        "the SSE transport is not implemented; stdio is the supported MCP transport",
+        "the legacy SSE transport is not implemented; MCP over HTTP is served at /mcp          (StreamableHTTP)",
     ),
     (
         "/compat/firecrawl",
@@ -442,6 +441,7 @@ pub fn serve_startup_lines(base: &str, auth: &AuthContext) -> Vec<String> {
         format!("Health check: curl {base}/health"),
         format!("REST API: {base}/v1  (OpenAPI: {base}/openapi.json)"),
         format!("Auth: {auth_state}"),
+        format!("MCP (StreamableHTTP): {base}/mcp  (stdio: `ferret mcp`)"),
     ];
     for (path, why) in NOT_SERVED {
         lines.push(format!("Not served: {path} — {why}"));
@@ -472,7 +472,9 @@ mod tests {
 
     #[test]
     fn the_unserved_paths_are_recognised_with_their_subpaths() {
-        assert_eq!(Route::of("/mcp"), Route::NotServed("/mcp"));
+        // `/mcp` is delegated by the connection loop, never classified here: a REST router that
+        // claimed it would answer the wrong protocol.
+        assert_eq!(Route::of("/mcp"), Route::Nothing);
         assert_eq!(Route::of("/sse"), Route::NotServed("/sse"));
         assert_eq!(
             Route::of("/compat/firecrawl/v1/scrape"),
@@ -513,7 +515,7 @@ mod tests {
 
     #[test]
     fn the_unserved_list_has_a_reason_for_each_entry() {
-        assert_eq!(NOT_SERVED.len(), 3);
+        assert_eq!(NOT_SERVED.len(), 2);
         for (path, why) in NOT_SERVED {
             assert!(path.starts_with('/'), "{path}");
             assert!(!why.is_empty(), "{path} has no reason");
