@@ -19,6 +19,7 @@ pub mod cache_tool;
 pub mod crawl;
 pub mod extract;
 pub mod extract_tool;
+pub mod page_read;
 pub mod robots;
 pub mod ssrf;
 pub mod tier;

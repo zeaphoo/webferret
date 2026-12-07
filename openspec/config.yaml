@@ -68,6 +68,9 @@ context: |
                              dependencies removed; relicensed Apache-2.0.
     ✓ m11-clone-pack-open     clone/pack/open on the CLI: ZIM + pack/open, script-free mirror,
                              concurrent clone, resume, offline clone -> pack -> open loop.
+    ✓ m12-search-enrichment  four depth tiers, domain/date/exact narrows, a page-reading pass
+                             with evidence + citations, and one token-budget rule across
+                             search/fetch/crawl/extract.
       (surface settled: eight tools, two transports, four ops verbs)
 
   Ordering principle: the unmeasured thing moves up. Storage precedes more search
@@ -95,6 +98,14 @@ context: |
     purpose.
   - No tool in this build calls a language model. `verify` reports `synthesis` as
     `skipped` for that reason, not `failed`.
+  - Search evidence has no reranker. `read`/`deep` choose a page's best block lexically
+    (most distinct query-token hits, else the first substantive block), and
+    `evidence[].score` is the result's relevance score. The reference's keyless fallback
+    takes the first paragraph; the divergence is recorded in docs/spec/search-read.md.
+    Do not describe the evidence as semantically ranked.
+  - `fetch_failed` is a closed enum here while the reference emits free text. The three
+    non-timeout values (blocked_by_challenge, http_status, error) are source-derived;
+    adding one is a core/response-contract delta.
   - Token budgets are counted with `magi-tokenizer`'s cl100k, not `gpt-tokenizer`'s:
     measured one token apart in 42 on the same body, so `max_tokens_out` can cut one
     token earlier. Recorded in `m6-cache`; the budget is still an upper bound.

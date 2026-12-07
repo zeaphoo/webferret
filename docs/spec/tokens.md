@@ -45,6 +45,19 @@ character count compared against byte offsets would make the rule more permissiv
 a CJK sentence end at 40% of the characters would pass a 70% test expressed in bytes — so the two are
 the same unit by construction, and a test with non-ASCII text pins it.
 
+## Where the budget is spent
+
+| tool | the budget covers |
+|---|---|
+| `cache` | the returned page bodies, spent from the front; bodies past it are emptied |
+| `search` | page text: `evidence[].excerpt` and, with `include_full_markdown`, `results[].markdown_content` |
+| `fetch` | `markdown` |
+| `crawl` | every `pages[].markdown`, in order; a page past it keeps URL and title with an empty body |
+| `extract` | the `data` value: trailing table rows, selector matches, or JSON-LD blocks are dropped |
+
+The JSON envelope is never counted: keys, URLs and titles are what a caller needs in order to ask
+for a body that did not fit. This is the same rule `cache` has always had, now shared.
+
 ## Spending one budget across rows
 
 Bodies are spent in order. A body that does not fit in what is left is **emptied, never dropped**: the

@@ -37,6 +37,8 @@ specification that no longer matches the code is a documentation bug, not an opt
 | `key-terms.md` | document or concept → terms → an FTS expression | `ferret-search/src/key_terms.rs` |
 | `ledger.md` | the on-disk engine health record and its backoff | `ferret-search/src/ledger.rs` |
 | `off-query.md` | when a whole engine answer is about something else | `ferret-search/src/off_query.rs` |
+| `search-filters.md` | domain, phrase, date and time-window narrows — and the cache rule | `ferret-search/src/filters.rs` |
+| `search-read.md` | reading result pages: passages, evidence, citations, budgets | `ferret-fetch/src/page_read.rs` |
 | `open.md` | archive vs directory serving, the main-page redirect, state privacy | `ferret-pack/src/serve.rs`, `open.rs` |
 | `pack.md` | mirror walk, main page, metadata, deterministic ZIM output | `ferret-pack/src/pack.rs` |
 | `robots.md` | what a crawler honours, and what it does not | `ferret-fetch/src/robots.rs` |

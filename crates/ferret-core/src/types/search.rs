@@ -158,6 +158,11 @@ pub struct SearchResultItem {
     /// present in 4% of parent instances — conditional: the key is absent when None
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub content_truncated: Option<bool>,
+    /// source-derived, never captured: the page body, present only when the caller asked for
+    /// it (`include_full_markdown`) and the page was read. Reading is a separate tier from
+    /// dispatch, so a fast-tier search never carries this key.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub markdown_content: Option<String>,
     pub evidence_score: EvidenceScore,
     /// present in 12% of parent instances — conditional: the key is absent when None
     #[serde(default, skip_serializing_if = "Option::is_none")]

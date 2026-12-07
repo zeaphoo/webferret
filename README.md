@@ -30,7 +30,7 @@ No account. No hosted backend. No per-call pricing.
 
 | Tool | What it does |
 |---|---|
-| `search` | Fans out across up to 22 engines in six verticals (general, news, code, docs, papers, images). Accepts one query or an array, merges results, and reports per-engine telemetry. |
+| `search` | Fans out across up to 22 engines in six verticals (general, news, code, docs, papers, images). Accepts one query or an array, merges results, reports per-engine telemetry, narrows by domain/date/phrase, and can read the top result pages for verbatim evidence with citations. |
 | `fetch` | Retrieves one URL as markdown with metadata and links, using an HTTP-first ladder and a browser tier only when the page needs it. Reports which tier served the bytes. |
 | `crawl` | Walks one origin breadth- or depth-first, honours `robots.txt`, and returns each page extracted. |
 | `extract` | Reads one page as metadata, a CSS selector match, or tables. |

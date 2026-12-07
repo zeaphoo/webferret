@@ -18,3 +18,8 @@ schemars.workspace = true
 rmcp.workspace = true
 tokio.workspace = true
 anyhow.workspace = true
+
+[dev-dependencies]
+# The parameter-surface tests build a real `SearchService` and `Fetcher`; both take the
+# resolved config, and a fake one would be a second definition of the defaults.
+ferret-config.workspace = true

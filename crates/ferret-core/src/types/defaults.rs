@@ -86,6 +86,8 @@ impl Default for ExtractOutput {
             source_url: None,
             error: None,
             response_time_ms: None,
+            truncated: None,
+            warnings: None,
         }
     }
 }

@@ -28,4 +28,12 @@ pub struct ExtractOutput {
     /// present in 75% of parent instances — conditional: the key is absent when None
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source_url: Option<String>,
+    /// source-derived: true when `max_tokens_out` cut the data. Absent otherwise, and absent
+    /// from every capture because no captured call set a budget.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub truncated: Option<bool>,
+    /// source-derived: what the budget cut, in the caller's words. Present only with
+    /// `truncated`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub warnings: Option<Vec<String>>,
 }

@@ -25,7 +25,8 @@ use ferret_core::search::{
     EnginePool, EngineTelemetry, EngineWarning, QueryUnderstanding, SearchOutput, SearchResultItem,
 };
 use ferret_core::{
-    EngineOutcome as WireOutcome, EngineWarningCode, SearchStatus, SearchStatusReason, Vertical,
+    EngineOutcome as WireOutcome, EngineWarningCode, SearchDepth, SearchStatus, SearchStatusReason,
+    Vertical,
 };
 use tokio::task::JoinSet;
 
@@ -34,6 +35,7 @@ use crate::engine::{
     SkipReason, Transport,
 };
 use crate::fanout;
+use crate::filters::ResultFilters;
 use crate::fusion::{self, EngineList};
 use crate::intent;
 use crate::ledger::Ledger;
@@ -64,6 +66,14 @@ pub struct SearchRequest {
     /// Resolved from the query by the classifier unless the caller set it.
     pub from_date: Option<String>,
     pub to_date: Option<String>,
+    /// Hosts to keep. Empty means every host is eligible.
+    pub include_domains: Vec<String>,
+    /// Hosts to drop. An exclude wins over an include.
+    pub exclude_domains: Vec<String>,
+    /// Require the query's phrase in each result's title or snippet.
+    pub exact_match: bool,
+    /// How much work this call may do. Fast and ultra-fast never read result pages.
+    pub depth: SearchDepth,
 }
 
 impl SearchRequest {
@@ -79,6 +89,21 @@ impl SearchRequest {
             force_refresh: false,
             from_date: None,
             to_date: None,
+            include_domains: Vec::new(),
+            exclude_domains: Vec::new(),
+            exact_match: false,
+            depth: SearchDepth::Balanced,
+        }
+    }
+
+    /// The post-fusion narrows this request asks for.
+    pub fn filters(&self) -> ResultFilters {
+        ResultFilters {
+            include_domains: self.include_domains.clone(),
+            exclude_domains: self.exclude_domains.clone(),
+            exact_match: self.exact_match,
+            from_date: self.from_date.clone(),
+            to_date: self.to_date.clone(),
         }
     }
 
@@ -232,14 +257,38 @@ impl SearchService {
         let date_bound = request.from_date.is_some() || request.to_date.is_some();
         let vertical = intent::resolve(&request.query, date_bound, request.vertical);
 
+        let filters = request.filters();
+
+        // A cache-only tier answers from the store or says it missed. It never dispatches,
+        // which is the whole difference between it and `fast`.
+        if request.depth == SearchDepth::UltraFast {
+            if let Some(store) = self.store.as_ref().filter(|_| !request.force_refresh) {
+                match store.get_search(&request.query) {
+                    Ok(Some(answer)) => {
+                        tracing::debug!(query = %request.query, "served from the answer cache");
+                        return replay(answer, &request, &filters);
+                    }
+                    Ok(None) => {}
+                    Err(e) => tracing::warn!(error = %e, "answer cache lookup failed"),
+                }
+            }
+            return cache_miss(&request, vertical);
+        }
+
         // A stored answer, if there is one. Deliberately before engine selection:
         // a cache hit must not depend on which engines are configured today, and
         // must not pay for a warm-up to answer a question asked yesterday.
-        if let Some(store) = self.store.as_ref().filter(|_| !request.force_refresh) {
+        //
+        // A narrowed request skips the answer cache: the key is the query alone, so a
+        // filtered answer would be another question's results. The cache itself only ever
+        // holds unfiltered answers, which is what makes the replay path filter correctly.
+        if filters.is_empty()
+            && let Some(store) = self.store.as_ref().filter(|_| !request.force_refresh)
+        {
             match store.get_search(&request.query) {
                 Ok(Some(answer)) => {
                     tracing::debug!(query = %request.query, "served from the answer cache");
-                    return replay(answer, &request);
+                    return replay(answer, &request, &filters);
                 }
                 Ok(None) => {}
                 Err(e) => tracing::warn!(error = %e, "answer cache lookup failed"),
@@ -301,10 +350,15 @@ impl SearchService {
             .map(|(q, _)| q.clone())
             .collect();
 
+        let narrowed = !filters.is_empty();
         let output = self.assemble(
-            request, vertical, reached, executed, variants, elapsed_ms, &roster,
+            request, vertical, reached, executed, variants, elapsed_ms, &roster, &filters,
         );
-        self.store_answer(&output);
+        // A filtered answer is not stored: the cache key is the query alone, and a later
+        // unfiltered call would replay this subset as if it were the whole answer.
+        if !narrowed {
+            self.store_answer(&output);
+        }
         output
     }
 
@@ -493,6 +547,7 @@ impl SearchService {
         rewrites: Vec<String>,
         elapsed_ms: u64,
         roster: &[Arc<EngineEntry>],
+        filters: &ResultFilters,
     ) -> SearchOutput {
         // Persist health before anything else: a failure discovered here must hold for
         // the next process, not just this call.
@@ -538,6 +593,12 @@ impl SearchService {
         }
 
         let mut fused = merge_dispatches(lists_per_query);
+        // Narrow before telemetry and truncation: the counts a caller reads describe the
+        // answer they received. A filter that removes every result is `empty`, not
+        // `failed` — the web answered, the narrows did not accept the answer.
+        let before_filters = fused.len();
+        fused.retain(|f| filters.accepts(&f.item, &request.query));
+        let filtered_out = before_filters > 0 && fused.is_empty();
         let kept: BTreeSet<String> = fused.iter().map(|f| f.item.url.clone()).collect();
 
         // One telemetry row per engine, aggregated across every dispatch it served.
@@ -588,7 +649,11 @@ impl SearchService {
             total,
         };
 
-        let (status, reason) = compute_status(fused.len(), &rows, &pool_reasons);
+        let (status, reason) = if filtered_out {
+            (SearchStatus::Empty, Some(SearchStatusReason::NoResults))
+        } else {
+            compute_status(fused.len(), &rows, &pool_reasons)
+        };
         fused.truncate(request.max_results);
         let results: Vec<SearchResultItem> = fused.into_iter().map(|f| f.item).collect();
 
@@ -1106,6 +1171,94 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn an_ultra_fast_miss_is_empty_with_a_notice_and_no_dispatch() {
+        let svc = service(vec![Stub {
+            name: "a",
+            behaviour: Behaviour::Results(3),
+        }]);
+        let mut req = SearchRequest::new("on topic");
+        req.depth = SearchDepth::UltraFast;
+        let out = svc.search(req).await;
+
+        assert_eq!(out.status, SearchStatus::Empty);
+        assert_eq!(out.reason, Some(SearchStatusReason::NoResults));
+        assert!(out.results.is_empty());
+        assert!(
+            out.engine_telemetry.is_empty(),
+            "a cache-only tier must not dispatch"
+        );
+        assert!(
+            out.warning
+                .as_deref()
+                .unwrap_or_default()
+                .contains("cache miss")
+        );
+    }
+
+    #[tokio::test]
+    async fn a_domain_filter_narrows_the_answer_and_its_counts() {
+        let svc = service(vec![Stub {
+            name: "a",
+            behaviour: Behaviour::Results(3),
+        }]);
+        let mut req = SearchRequest::new("on topic");
+        req.exclude_domains = vec!["example.com".into()];
+        let out = svc.search(req).await;
+
+        assert!(out.results.is_empty());
+        assert_eq!(out.status, SearchStatus::Empty);
+        assert_eq!(out.reason, Some(SearchStatusReason::NoResults));
+        assert!(
+            out.engines_used.is_empty(),
+            "an engine whose results were all filtered is not a contributor"
+        );
+        assert_eq!(
+            out.engine_telemetry[0].dedup_kept, 0,
+            "dedup_kept describes the answer the caller received"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_filter_that_removes_everything_is_empty_even_when_an_engine_failed() {
+        let svc = service(vec![
+            Stub {
+                name: "good",
+                behaviour: Behaviour::Results(2),
+            },
+            Stub {
+                name: "bad",
+                behaviour: Behaviour::Fail(EngineFailure::Error("500".into())),
+            },
+        ]);
+        let mut req = SearchRequest::new("on topic");
+        req.exclude_domains = vec!["example.com".into()];
+        let out = svc.search(req).await;
+
+        assert_eq!(out.status, SearchStatus::Empty);
+        assert_eq!(out.reason, Some(SearchStatusReason::NoResults));
+    }
+
+    #[tokio::test]
+    async fn an_exact_phrase_drops_results_that_do_not_quote_it() {
+        let svc = service(vec![Stub {
+            name: "a",
+            behaviour: Behaviour::Results(2),
+        }]);
+        let mut keep = SearchRequest::new("on topic");
+        keep.exact_match = true;
+        assert!(
+            !svc.search(keep).await.results.is_empty(),
+            "the stub titles contain the phrase"
+        );
+
+        let mut drop = SearchRequest::new("something absent");
+        drop.exact_match = true;
+        let out = svc.search(drop).await;
+        assert!(out.results.is_empty());
+        assert_eq!(out.status, SearchStatus::Empty);
+    }
+
+    #[tokio::test]
     async fn the_caller_vertical_is_reported() {
         let svc = service(vec![Stub {
             name: "a",
@@ -1124,9 +1277,16 @@ mod tests {
 /// a cache hit has no engine telemetry, so its `failed` count is zero and a run that was
 /// `partial` when captured replays as `ok` (or `empty` when the set is empty). Doing the
 /// same thing is the only way two implementations agree about the same row.
-fn replay(answer: ferret_store::search::CachedAnswer, request: &SearchRequest) -> SearchOutput {
+fn replay(
+    answer: ferret_store::search::CachedAnswer,
+    request: &SearchRequest,
+    filters: &ResultFilters,
+) -> SearchOutput {
     let mut results: Vec<SearchResultItem> =
         serde_json::from_str(&answer.results).unwrap_or_default();
+    // The cache only stores unfiltered answers, so the narrows this call asked for are
+    // applied here rather than trusted to have been applied when the answer was stored.
+    results.retain(|item| filters.accepts(item, &request.query));
     let engines_used: Vec<String> = serde_json::from_str(&answer.engines_used).unwrap_or_default();
     for item in &mut results {
         item.cached_at = Some(answer.searched_at.clone());
@@ -1171,6 +1331,55 @@ fn replay(answer: ferret_store::search::CachedAnswer, request: &SearchRequest) -
         images: None,
         brand_collision_warning: None,
         warning: None,
+    }
+}
+
+/// The answer a cache-only tier gives on a miss.
+///
+/// An empty result set with a notice, not an error: the caller's question is valid, this
+/// tier simply did not have an answer for it.
+fn cache_miss(request: &SearchRequest, vertical: Vertical) -> SearchOutput {
+    SearchOutput {
+        status: SearchStatus::Empty,
+        reason: Some(SearchStatusReason::NoResults),
+        results: Vec::new(),
+        query: request.query.clone(),
+        engines_used: Vec::new(),
+        total_time_ms: 0,
+        response_time_ms: 0,
+        search_time_ms: 0,
+        fetch_time_ms: 0,
+        query_understanding: QueryUnderstanding {
+            intent: vertical,
+            entities: Vec::new(),
+            date_hint: request.from_date.clone().map(|from| {
+                ferret_core::types::handwritten::DateHint {
+                    from_date: Some(from),
+                    to_date: request.to_date.clone(),
+                }
+            }),
+            language: request.language.clone().unwrap_or_else(|| "en".to_string()),
+            is_brand_collision_prone: false,
+            rewrites: Vec::new(),
+            compound_terms: fanout::compound_tokens(&request.query),
+        },
+        queries_executed: Vec::new(),
+        engine_telemetry: Vec::new(),
+        engine_warnings: Vec::new(),
+        engine_pool: EnginePool {
+            degraded: false,
+            healthy: 0,
+            reasons: None,
+            total: 0,
+        },
+        evidence: None,
+        citations: None,
+        images: None,
+        brand_collision_warning: None,
+        warning: Some(
+            "cache miss at search_depth=ultra-fast; retry with search_depth=fast or higher"
+                .to_string(),
+        ),
     }
 }
 
@@ -1305,6 +1514,52 @@ mod cache_tests {
         let fresh = svc.search(request).await;
         assert_eq!(fresh.engine_telemetry.len(), 1, "force_refresh dispatched");
         assert!(fresh.results.iter().all(|r| r.cached_at.is_none()));
+    }
+
+    #[tokio::test]
+    async fn an_ultra_fast_hit_is_served_from_cache_without_dispatching() {
+        let dir = temp_dir();
+        let svc = cached_service(
+            &dir,
+            vec![Stub {
+                name: "good",
+                behaviour: Behaviour::Results(3),
+            }],
+        );
+        let _ = svc.search(SearchRequest::new(ON_TOPIC)).await;
+
+        let mut request = SearchRequest::new(ON_TOPIC);
+        request.depth = SearchDepth::UltraFast;
+        let cached = svc.search(request).await;
+        assert!(cached.engine_telemetry.is_empty());
+        assert_eq!(cached.results.len(), 3);
+        assert!(cached.results.iter().all(|r| r.cached_at.is_some()));
+        assert!(cached.warning.is_none());
+    }
+
+    #[tokio::test]
+    async fn a_narrowed_search_neither_reads_nor_writes_the_answer_cache() {
+        let dir = temp_dir();
+        let svc = cached_service(
+            &dir,
+            vec![Stub {
+                name: "good",
+                behaviour: Behaviour::Results(3),
+            }],
+        );
+        // A narrowed search does not store: the key is the query alone.
+        let mut narrowed = SearchRequest::new(ON_TOPIC);
+        narrowed.include_domains = vec!["example.com".into()];
+        let first = svc.search(narrowed).await;
+        assert_eq!(first.results.len(), 3);
+
+        // The unfiltered call must dispatch, not replay the narrowed subset.
+        let second = svc.search(SearchRequest::new(ON_TOPIC)).await;
+        assert_eq!(
+            second.engine_telemetry.len(),
+            1,
+            "an unfiltered call must not replay a narrowed answer"
+        );
     }
 
     #[tokio::test]

@@ -16,6 +16,7 @@ pub mod client;
 pub mod engine;
 pub mod engines;
 pub mod fanout;
+pub mod filters;
 pub mod fusion;
 pub mod intent;
 pub mod key_terms;

@@ -119,6 +119,28 @@ impl WebferretServer {
                 "query must contain at least one non-empty string",
             ));
         }
+        let depth = params.search_depth.unwrap_or_default();
+        if let Some(read) = params.read {
+            ferret_fetch::page_read::validate_read(read).map_err(Failure::invalid_params)?;
+        }
+        if params.time_range.is_some() && (params.from_date.is_some() || params.to_date.is_some()) {
+            return Err(Failure::invalid_params(
+                "time_range cannot be combined with from_date or to_date; use one form",
+            ));
+        }
+        for (field, value) in [
+            ("from_date", &params.from_date),
+            ("to_date", &params.to_date),
+        ] {
+            if let Some(value) = value
+                && !ferret_search::filters::is_valid_date(value)
+            {
+                return Err(Failure::invalid_params(format!(
+                    "{field} must be YYYY-MM-DD; got {value:?}"
+                )));
+            }
+        }
+
         let mut request = SearchRequest::over(queries.clone());
         if let Some(n) = params.max_results {
             request.max_results = n.clamp(1, 50);
@@ -128,17 +150,47 @@ impl WebferretServer {
         request.language = params.language;
         request.country = params.country;
         request.force_refresh = params.force_refresh.unwrap_or(false);
+        request.depth = depth;
+        request.include_domains = params.include_domains.unwrap_or_default();
+        request.exclude_domains = params.exclude_domains.unwrap_or_default();
+        request.exact_match = params.exact_match.unwrap_or(false);
+        request.from_date = params.from_date.or_else(|| {
+            params
+                .time_range
+                .map(ferret_search::filters::from_date_for_time_range)
+        });
+        request.to_date = params.to_date;
 
         let mut output = self.search.search(request).await;
 
-        // Depth is accepted but only the fast tier exists. Saying so is the whole
-        // point: a caller must not believe it received page text.
-        let requested_depth = params.search_depth.as_deref().unwrap_or("fast");
-        if requested_depth != "fast" && requested_depth != "ultra-fast" {
+        // Reading is a second tier. The search crate has no dependency on the fetch crate
+        // precisely so this cannot happen by accident (see the dependency-graph test).
+        let include_full_markdown = params.include_full_markdown.unwrap_or(false);
+        let plan = ferret_fetch::page_read::plan(
+            depth,
+            params.read,
+            include_full_markdown,
+            params.max_fetches,
+        );
+        if plan.read {
+            let query = output.query.clone();
+            ferret_fetch::page_read::enrich(
+                &mut output,
+                &self.fetcher,
+                &query,
+                &ferret_fetch::page_read::ReadOptions {
+                    plan,
+                    include_full_markdown,
+                    max_tokens_out: params.max_tokens_out,
+                },
+            )
+            .await;
+        } else if (params.read.unwrap_or(0) > 0 || include_full_markdown) && !depth.reads_pages() {
+            // An explicit request the tier cannot honour is labelled, not silently ignored.
             let note = format!(
-                "search_depth={requested_depth} is not implemented yet; this response is \
-             the fast tier (engines only, no page text). Page reading and reranking \
-             arrive with the fetch-extract layer."
+                "search_depth={} does not read result pages; use balanced or deep to use \
+                 read or include_full_markdown",
+                depth.as_str()
             );
             output.warning = Some(match output.warning {
                 Some(existing) => format!("{existing} {note}"),
@@ -185,6 +237,12 @@ impl WebferretServer {
         {
             let clipped: String = md.chars().take(max).collect();
             payload["markdown"] = serde_json::Value::String(clipped);
+        }
+        if let Some(max) = params.max_tokens_out
+            && let Some(md) = payload.get("markdown").and_then(|v| v.as_str())
+        {
+            payload["markdown"] =
+                serde_json::Value::String(ferret_core::tokens::truncate_by_tokens(md, max));
         }
 
         Ok(Reply::ok(
@@ -236,6 +294,14 @@ impl WebferretServer {
             elapsed_ms,
             &fetch.payload.url,
         );
+        if let Some(max) = params.max_tokens_out
+            && ferret_fetch::extract_tool::apply_budget(&mut payload.data, max)
+        {
+            payload.truncated = Some(true);
+            payload.warnings = Some(vec![format!(
+                "output trimmed to fit max_tokens_out: {max} tokens"
+            )]);
+        }
         if let Some(notice) = notice {
             // `notice` is in the contract as advisory text; an unimplemented mode is
             // the case it exists for.
@@ -276,8 +342,19 @@ impl WebferretServer {
         request.force_refresh = params.force_refresh.unwrap_or(false);
 
         let result = ferret_fetch::crawl::run(&self.fetcher, &request).await;
+        let mut output = result.output;
+        // A page past the budget keeps its URL and title with an empty body: the caller
+        // knows the page exists and can ask for it specifically.
+        if let Some(max) = params.max_tokens_out {
+            ferret_core::tokens::apply_aggregate_markdown_budget(
+                &mut output.pages,
+                |page| page.markdown.clone(),
+                |page, body| page.markdown = body,
+                max,
+            );
+        }
         let mut value =
-            serde_json::to_value(&result.output).map_err(|e| Failure::internal(e.to_string()))?;
+            serde_json::to_value(&output).map_err(|e| Failure::internal(e.to_string()))?;
         if let Some(notice) = result.notice {
             value["notice"] = serde_json::Value::String(notice);
         }

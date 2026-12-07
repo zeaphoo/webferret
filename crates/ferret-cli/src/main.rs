@@ -69,6 +69,39 @@ enum Command {
         /// Ask the engines again instead of serving a stored answer
         #[arg(long)]
         force_refresh: bool,
+        /// Depth tier: ultra-fast (cache only), fast, balanced (default), deep
+        #[arg(long)]
+        search_depth: Option<String>,
+        /// Keep only results on these hosts (comma separated)
+        #[arg(long)]
+        include_domains: Option<String>,
+        /// Drop results on these hosts (comma separated)
+        #[arg(long)]
+        exclude_domains: Option<String>,
+        /// Inclusive YYYY-MM-DD lower bound on publication date
+        #[arg(long)]
+        from_date: Option<String>,
+        /// Inclusive YYYY-MM-DD upper bound on publication date
+        #[arg(long)]
+        to_date: Option<String>,
+        /// Relative window: day, week, month or year
+        #[arg(long)]
+        time_range: Option<String>,
+        /// Require the query's phrase in each result
+        #[arg(long)]
+        exact_match: bool,
+        /// Read the top N result pages for evidence (0-3)
+        #[arg(long)]
+        read: Option<usize>,
+        /// Cap the pages an implied read opens (default 3, max 20)
+        #[arg(long)]
+        max_fetches: Option<usize>,
+        /// Attach each read page's markdown (implies reading)
+        #[arg(long)]
+        include_full_markdown: bool,
+        /// Budget for page text, in cl100k tokens
+        #[arg(long)]
+        max_tokens_out: Option<usize>,
         /// Emit one JSON document on stdout
         #[arg(long)]
         json: bool,
@@ -83,6 +116,9 @@ enum Command {
         /// Truncate markdown to this many characters
         #[arg(long)]
         max_chars: Option<usize>,
+        /// Budget for the returned markdown, in cl100k tokens
+        #[arg(long)]
+        max_tokens_out: Option<usize>,
         /// Read the page again instead of serving a stored capture
         #[arg(long)]
         force_refresh: bool,
@@ -106,6 +142,9 @@ enum Command {
         /// Read the page again instead of using a stored capture
         #[arg(long)]
         force_refresh: bool,
+        /// Budget for the extracted data, in cl100k tokens
+        #[arg(long)]
+        max_tokens_out: Option<usize>,
         /// Emit one JSON document on stdout
         #[arg(long)]
         json: bool,
@@ -129,6 +168,9 @@ enum Command {
         /// Read pages again instead of using stored captures
         #[arg(long)]
         force_refresh: bool,
+        /// Aggregate budget for every page body, in cl100k tokens
+        #[arg(long)]
+        max_tokens_out: Option<usize>,
         /// Emit one JSON document on stdout
         #[arg(long)]
         json: bool,
@@ -595,6 +637,17 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
             engines,
             category,
             force_refresh,
+            search_depth,
+            include_domains,
+            exclude_domains,
+            from_date,
+            to_date,
+            time_range,
+            exact_match,
+            read,
+            max_fetches,
+            include_full_markdown,
+            max_tokens_out,
             json: _,
         } => {
             let service = build_search(&config);
@@ -603,18 +656,102 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
                 eprintln!("ferret: query must contain at least one non-empty string");
                 return Ok(ExitCode::from(EXIT_USAGE));
             }
+
+            let depth = match search_depth.as_deref() {
+                None => ferret_core::SearchDepth::default(),
+                Some(raw) => match ferret_core::SearchDepth::parse(raw) {
+                    Some(depth) => depth,
+                    None => {
+                        eprintln!(
+                            "ferret: unknown --search-depth {raw:?}; expected ultra-fast, fast, \
+                             balanced or deep"
+                        );
+                        return Ok(ExitCode::from(EXIT_USAGE));
+                    }
+                },
+            };
+            if let Some(n) = read
+                && let Err(message) = ferret_fetch::page_read::validate_read(n)
+            {
+                eprintln!("ferret: {message}");
+                return Ok(ExitCode::from(EXIT_USAGE));
+            }
+            if time_range.is_some() && (from_date.is_some() || to_date.is_some()) {
+                eprintln!(
+                    "ferret: --time-range cannot be combined with --from-date or --to-date; \
+                     use one form"
+                );
+                return Ok(ExitCode::from(EXIT_USAGE));
+            }
+            for (field, value) in [("--from-date", &from_date), ("--to-date", &to_date)] {
+                if let Some(value) = value
+                    && !ferret_search::filters::is_valid_date(value)
+                {
+                    eprintln!("ferret: {field} must be YYYY-MM-DD; got {value:?}");
+                    return Ok(ExitCode::from(EXIT_USAGE));
+                }
+            }
+
             let mut request = SearchRequest::over(queries);
             request.max_results = max_results;
-            request.engines = engines.map(|e| {
-                e.split(',')
-                    .map(|s| s.trim().to_ascii_lowercase())
-                    .filter(|s| !s.is_empty())
-                    .collect()
-            });
+            request.engines = engines.map(|e| split_list(&e));
             request.vertical = category.as_deref().and_then(parse_vertical);
             request.force_refresh = force_refresh;
+            request.depth = depth;
+            request.include_domains = include_domains
+                .as_deref()
+                .map(split_list)
+                .unwrap_or_default();
+            request.exclude_domains = exclude_domains
+                .as_deref()
+                .map(split_list)
+                .unwrap_or_default();
+            request.exact_match = exact_match;
+            request.from_date = from_date.clone().or_else(|| {
+                time_range
+                    .as_deref()
+                    .and_then(ferret_core::TimeRange::parse)
+                    .map(ferret_search::filters::from_date_for_time_range)
+            });
+            if time_range.is_some() && request.from_date.is_none() {
+                eprintln!(
+                    "ferret: unknown --time-range {:?}; expected day, week, month or year",
+                    time_range.unwrap_or_default()
+                );
+                return Ok(ExitCode::from(EXIT_USAGE));
+            }
+            request.to_date = to_date.clone();
 
-            let output = service.search(request).await;
+            let mut output = service.search(request).await;
+
+            let plan =
+                ferret_fetch::page_read::plan(depth, read, include_full_markdown, max_fetches);
+            if plan.read {
+                let fetcher = Fetcher::from_config(&config)?;
+                let query = output.query.clone();
+                ferret_fetch::page_read::enrich(
+                    &mut output,
+                    &fetcher,
+                    &query,
+                    &ferret_fetch::page_read::ReadOptions {
+                        plan,
+                        include_full_markdown,
+                        max_tokens_out,
+                    },
+                )
+                .await;
+            } else if (read.unwrap_or(0) > 0 || include_full_markdown) && !depth.reads_pages() {
+                let note = format!(
+                    "search_depth={} does not read result pages; use balanced or deep to use \
+                     read or include_full_markdown",
+                    depth.as_str()
+                );
+                output.warning = Some(match output.warning {
+                    Some(existing) => format!("{existing} {note}"),
+                    None => note,
+                });
+            }
+
             let failed = output.status == ferret_core::SearchStatus::Failed;
 
             // The CLI projection keeps `warning`; the MCP one renames it. Only one
@@ -633,6 +770,7 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
             url,
             render_js,
             max_chars,
+            max_tokens_out,
             force_refresh,
             json: _,
         } => {
@@ -655,6 +793,12 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
                 && let Some(md) = payload.get("markdown").and_then(|v| v.as_str())
             {
                 payload["markdown"] = serde_json::Value::String(md.chars().take(max).collect());
+            }
+            if let Some(max) = max_tokens_out
+                && let Some(md) = payload.get("markdown").and_then(|v| v.as_str())
+            {
+                payload["markdown"] =
+                    serde_json::Value::String(ferret_core::tokens::truncate_by_tokens(md, max));
             }
             if let Some(failure) = &outcome.payload.error {
                 tracing::debug!(error = %failure, "fetch failed");
@@ -684,6 +828,7 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
             css_selector,
             multiple,
             force_refresh,
+            max_tokens_out,
             json: _,
         } => {
             let mode = match mode.as_str() {
@@ -731,12 +876,20 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
                 .unwrap_or_else(|| outcome.payload.markdown.clone());
             let elapsed_ms = started.elapsed().as_millis() as u64;
             let (extracted, notice) = ferret_fetch::extract_tool::run(&request, &html);
-            let payload = ferret_fetch::extract_tool::output_for(
+            let mut payload = ferret_fetch::extract_tool::output_for(
                 &request,
                 extracted,
                 elapsed_ms,
                 &outcome.payload.url,
             );
+            if let Some(max) = max_tokens_out
+                && ferret_fetch::extract_tool::apply_budget(&mut payload.data, max)
+            {
+                payload.truncated = Some(true);
+                payload.warnings = Some(vec![format!(
+                    "output trimmed to fit max_tokens_out: {max} tokens"
+                )]);
+            }
             let mut value = serde_json::to_value(&payload)?;
             if let Some(notice) = notice {
                 value["notice"] = serde_json::Value::String(notice);
@@ -752,6 +905,7 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
             strategy,
             extract_links,
             force_refresh,
+            max_tokens_out,
             json: _,
         } => {
             let Some(strategy) = ferret_fetch::crawl::Strategy::parse(&strategy) else {
@@ -767,7 +921,16 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
 
             let fetcher = Fetcher::from_config(&config)?;
             let result = ferret_fetch::crawl::run(&fetcher, &request).await;
-            let mut value = serde_json::to_value(&result.output)?;
+            let mut output = result.output;
+            if let Some(max) = max_tokens_out {
+                ferret_core::tokens::apply_aggregate_markdown_budget(
+                    &mut output.pages,
+                    |page| page.markdown.clone(),
+                    |page, body| page.markdown = body,
+                    max,
+                );
+            }
+            let mut value = serde_json::to_value(&output)?;
             if let Some(notice) = result.notice {
                 value["notice"] = serde_json::Value::String(notice);
             }
@@ -1548,6 +1711,14 @@ fn print_json(value: &serde_json::Value) -> anyhow::Result<()> {
     stdout.write_all(b"\n")?;
     stdout.flush()?;
     Ok(())
+}
+
+/// Split a comma-separated CLI list, lowercasing and dropping empties.
+fn split_list(raw: &str) -> Vec<String> {
+    raw.split(',')
+        .map(|s| s.trim().to_ascii_lowercase())
+        .filter(|s| !s.is_empty())
+        .collect()
 }
 
 fn parse_vertical(raw: &str) -> Option<ferret_core::Vertical> {

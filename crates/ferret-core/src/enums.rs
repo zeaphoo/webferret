@@ -88,16 +88,111 @@ pub enum EngineWarningCode {
 
 /// Why a result's page body is missing from a search response.
 ///
-/// All three are timeouts in one sense, but they mean different things: the
+/// The first three are timeouts in one sense, but they mean different things: the
 /// per-fetch stage ran out, the single fetch ran out, or the whole call's
 /// deadline ran out. The distinction matters because only the last one is a
 /// property of the caller's budget rather than the page.
+///
+/// The last three are source-derived: the reference reports this field as free text,
+/// so the classes below are the non-timeout outcomes this build distinguishes. They
+/// are a closed set rather than the reference's prose because a caller branches on
+/// them — a challenge, an HTTP status and a transport error are different answers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
+#[non_exhaustive]
 pub enum FetchFailedReason {
     StageTimeout,
     Timeout,
     TotalTimeout,
+    /// An anti-bot interstitial the ladder could not clear.
+    BlockedByChallenge,
+    /// The origin answered with a non-success status.
+    HttpStatus,
+    /// Anything else: a transport error, a missing browser, an unreadable body.
+    Error,
+}
+
+/// How much work one `search` call may do.
+///
+/// A request-side value, not a wire field: it decides whether the answer comes from the
+/// cache, whether the engines are asked, and whether result pages are read. The default is
+/// [`SearchDepth::Balanced`] — engines plus the full ranking, no page reads.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "kebab-case")]
+pub enum SearchDepth {
+    /// The answer cache only. A miss is an empty answer with a notice, never a dispatch.
+    UltraFast,
+    /// Engines only: no page reading, so `fetch_time_ms` is always zero.
+    Fast,
+    /// The default: engines, fusion, filters and the full score decomposition.
+    #[default]
+    Balanced,
+    /// Balanced plus reading the top result pages for evidence.
+    Deep,
+}
+
+impl SearchDepth {
+    /// Parse the wire spelling (`ultra-fast`, `fast`, `balanced`, `deep`).
+    pub fn parse(raw: &str) -> Option<Self> {
+        Some(match raw.trim().to_ascii_lowercase().as_str() {
+            "ultra-fast" | "ultrafast" => Self::UltraFast,
+            "fast" => Self::Fast,
+            "balanced" => Self::Balanced,
+            "deep" => Self::Deep,
+            _ => return None,
+        })
+    }
+
+    /// The wire spelling, used in notices and refusals.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::UltraFast => "ultra-fast",
+            Self::Fast => "fast",
+            Self::Balanced => "balanced",
+            Self::Deep => "deep",
+        }
+    }
+
+    /// Whether this tier may read result pages at all.
+    pub const fn reads_pages(self) -> bool {
+        !matches!(self, Self::UltraFast | Self::Fast)
+    }
+}
+
+/// A relative date window for `search`.
+///
+/// Resolved to a `from_date` bound against the current UTC day. A caller with exact dates
+/// uses `from_date` / `to_date` instead; this is the coarse spelling.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum TimeRange {
+    Day,
+    Week,
+    Month,
+    Year,
+}
+
+impl TimeRange {
+    pub fn parse(raw: &str) -> Option<Self> {
+        Some(match raw.trim().to_ascii_lowercase().as_str() {
+            "day" => Self::Day,
+            "week" => Self::Week,
+            "month" => Self::Month,
+            "year" => Self::Year,
+            _ => return None,
+        })
+    }
+
+    /// How many days back the window starts. Months are thirty days and a year is 365 —
+    /// these are search-window bounds, not calendar arithmetic.
+    pub const fn days(self) -> i64 {
+        match self {
+            Self::Day => 1,
+            Self::Week => 7,
+            Self::Month => 30,
+            Self::Year => 365,
+        }
+    }
 }
 
 /// Which tier served a successful fetch.

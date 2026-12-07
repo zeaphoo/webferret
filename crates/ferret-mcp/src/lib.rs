@@ -25,7 +25,12 @@ const INSTRUCTIONS: &str = "\
 webferret is a local-first web intelligence server.
 
 - `search` fans out across public engines and returns ranked results with a
-  per-result score decomposition. It never fetches page bodies.
+  per-result score decomposition. `search_depth` picks the work: `ultra-fast` is
+  the answer cache only, `fast` never reads a page, `balanced` is the default, and
+  `deep` reads the top result pages. Set `read: N` (0-3) or `include_full_markdown`
+  to get `evidence[]` with verbatim excerpts and byte-exact source spans plus
+  `citations[]`. Narrow with `include_domains`/`exclude_domains`, `exact_match`,
+  `from_date`/`to_date` or `time_range`.
 - `fetch` retrieves one page and returns markdown, metadata and links. It reports
   which tier served the bytes.
 - `extract` reads one page in a named shape: `metadata`, a CSS `selector`, or `tables`.
@@ -88,13 +93,52 @@ pub struct SearchParams {
     /// Ask the engines again instead of serving a stored answer.
     #[serde(default)]
     pub force_refresh: Option<bool>,
-    /// `fast` is the only implemented depth. Anything else runs the fast tier and
-    /// reports that page reading is not available yet.
+    /// How much work this call may do. Defaults to `balanced`.
+    ///
+    /// `ultra-fast` serves the answer cache only; a miss is an empty response with a
+    /// notice. `fast` dispatches the engines and never reads a page. `balanced` is the
+    /// full ranking. `deep` reads the top result pages for evidence.
     #[serde(default)]
-    pub search_depth: Option<String>,
+    pub search_depth: Option<ferret_core::SearchDepth>,
     /// `evidence` (default) or `stream_answer`.
     #[serde(default)]
     pub format: Option<String>,
+    /// Read the named top N result pages and return `evidence[]` plus `citations[]`.
+    ///
+    /// `0` turns reading off; the maximum is 3. Fast and ultra-fast tiers never read,
+    /// and say so in `notice` when this is set.
+    #[serde(default)]
+    pub read: Option<usize>,
+    /// Cap the pages an implied read (`deep`, `include_full_markdown`) opens. Default 3,
+    /// maximum 20.
+    #[serde(default)]
+    pub max_fetches: Option<usize>,
+    /// Attach each read page's markdown as `results[].markdown_content`. Implies reading.
+    #[serde(default)]
+    pub include_full_markdown: Option<bool>,
+    /// Budget for page text: evidence excerpts and full markdown each stay within it.
+    #[serde(default)]
+    pub max_tokens_out: Option<usize>,
+    /// Keep only results on these hosts (apex or subdomain).
+    #[serde(default)]
+    pub include_domains: Option<Vec<String>>,
+    /// Drop results on these hosts. An exclude wins over an include.
+    #[serde(default)]
+    pub exclude_domains: Option<Vec<String>>,
+    /// Inclusive `YYYY-MM-DD` lower bound on a result's publication date.
+    #[serde(default)]
+    pub from_date: Option<String>,
+    /// Inclusive `YYYY-MM-DD` upper bound on a result's publication date.
+    #[serde(default)]
+    pub to_date: Option<String>,
+    /// Coarse relative date window, resolved to `from_date` against the current UTC day:
+    /// `day`, `week`, `month` or `year`.
+    #[serde(default)]
+    pub time_range: Option<ferret_core::TimeRange>,
+    /// Require the query's phrase (the first quoted run, or the whole query) in each
+    /// result's title or snippet.
+    #[serde(default)]
+    pub exact_match: Option<bool>,
 }
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -110,6 +154,9 @@ pub struct FetchParams {
     /// Read the page again instead of serving a stored capture, then replace it.
     #[serde(default)]
     pub force_refresh: Option<bool>,
+    /// Budget for the returned markdown, in cl100k tokens.
+    #[serde(default)]
+    pub max_tokens_out: Option<usize>,
 }
 
 pub mod handlers;
@@ -173,6 +220,10 @@ pub struct ExtractParams {
     /// Read the page again instead of using a stored capture.
     #[serde(default)]
     pub force_refresh: Option<bool>,
+    /// Budget for the extracted data, in cl100k tokens. Trailing table rows or selector
+    /// matches are dropped past it, and the response says it was truncated.
+    #[serde(default)]
+    pub max_tokens_out: Option<usize>,
 }
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -200,6 +251,10 @@ pub struct CrawlParams {
     /// Read pages again instead of using stored captures.
     #[serde(default)]
     pub force_refresh: Option<bool>,
+    /// Aggregate budget for every page body, in cl100k tokens. A page past the budget
+    /// keeps its URL and title with an empty body.
+    #[serde(default)]
+    pub max_tokens_out: Option<usize>,
 }
 
 /// One side of a comparison: the text itself, or a URL to read from the cache.
@@ -308,8 +363,10 @@ pub struct WatchParams {
 #[tool_router]
 impl WebferretServer {
     #[tool(
-        description = "Multi-engine web search with weighted rank fusion and a per-result \
-                       score decomposition. Never fetches page bodies."
+        description = "Multi-engine web search with weighted rank fusion, a per-result score \
+                       decomposition, domain/date/exact-phrase narrows, and an optional page-reading \
+                       pass (`read: N`, `deep`, `include_full_markdown`) that returns verbatim \
+                       evidence with byte-exact source spans and citations."
     )]
     async fn search(
         &self,
@@ -600,8 +657,9 @@ pub fn tool_catalogue() -> Vec<ToolSummary> {
     vec![
         ToolSummary {
             name: "search",
-            description: "Multi-engine web search with weighted rank fusion and a per-result \
-                          score decomposition. Never fetches page bodies.",
+            description: "Multi-engine web search with weighted rank fusion, a per-result \
+                          score decomposition, domain/date/exact-phrase narrows, and an \
+                          optional page-reading pass that returns evidence and citations.",
             input_schema: serde_json::to_value(schemars::schema_for!(SearchParams))
                 .unwrap_or(serde_json::Value::Null),
         },

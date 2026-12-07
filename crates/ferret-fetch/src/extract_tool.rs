@@ -151,7 +151,77 @@ pub fn output_for(
         source_url: Some(source_url.to_string()),
         error,
         response_time_ms: Some(elapsed_ms),
+        truncated: None,
+        warnings: None,
     }
+}
+
+/// Cut an extracted `data` value to a token budget, in place.
+///
+/// Returns true when something was cut. The strategy is shape-aware because the shapes are:
+///
+/// * an array of tables — trailing rows are dropped, so a table that fits keeps its headers;
+/// * an array of selector matches — trailing matches are dropped;
+/// * one selector match, or a string — the text is truncated at a boundary;
+/// * a metadata object — trailing JSON-LD blocks are dropped, because they are the only
+///   unbounded member of that shape.
+///
+/// A shape with nothing droppable is left alone and still reports `true`, because the caller's
+/// budget was not met; the handler turns that into a notice rather than pretending the data fits.
+pub fn apply_budget(data: &mut Value, max_tokens: usize) -> bool {
+    use ferret_core::tokens::{count_tokens, truncate_by_tokens};
+
+    let measured = |data: &Value| count_tokens(&data.to_string());
+    if measured(data) <= max_tokens {
+        return false;
+    }
+
+    for _ in 0..10_000 {
+        if measured(data) <= max_tokens {
+            return true;
+        }
+        match data {
+            Value::Array(items) => {
+                // A table row is the smallest droppable unit when the array holds tables.
+                let mut dropped = false;
+                for table in items.iter_mut().rev() {
+                    if let Some(rows) = table.get_mut("rows").and_then(Value::as_array_mut)
+                        && !rows.is_empty()
+                    {
+                        rows.pop();
+                        dropped = true;
+                        break;
+                    }
+                }
+                if dropped {
+                    continue;
+                }
+                if items.pop().is_none() {
+                    return true;
+                }
+            }
+            Value::String(text) => {
+                *text = truncate_by_tokens(text, max_tokens);
+                return true;
+            }
+            Value::Object(map) => {
+                let mut dropped = false;
+                for key in ["jsonld", "keywords"] {
+                    if let Some(array) = map.get_mut(key).and_then(Value::as_array_mut)
+                        && array.pop().is_some()
+                    {
+                        dropped = true;
+                        break;
+                    }
+                }
+                if !dropped {
+                    return true;
+                }
+            }
+            _ => return true,
+        }
+    }
+    true
 }
 
 /// The modes this build does not implement, each naming itself and what does work.
@@ -861,6 +931,61 @@ mod tests {
             assert_eq!(error.as_deref(), Some(notice));
         }
         assert!(unimplemented_notice(ExtractMode::Metadata).is_none());
+    }
+
+    #[test]
+    fn a_table_budget_drops_trailing_rows_and_keeps_the_headers() {
+        let table = serde_json::json!([{
+            "headers": ["name", "value"],
+            "rows": (0..50).map(|i| serde_json::json!({
+                "name": format!("row {i}"),
+                "value": "a value that costs tokens ".repeat(4),
+            })).collect::<Vec<_>>()
+        }]);
+        let mut data = table.clone();
+        let budget = 120;
+        assert!(apply_budget(&mut data, budget));
+        let rows = data[0]["rows"].as_array().unwrap();
+        assert!(rows.len() < 50, "rows must be dropped: {}", rows.len());
+        assert_eq!(data[0]["headers"], table[0]["headers"]);
+    }
+
+    #[test]
+    fn a_selector_array_budget_drops_trailing_matches() {
+        let mut data = serde_json::json!(
+            (0..40)
+                .map(|i| format!("match {i} with enough words to cost a few tokens"))
+                .collect::<Vec<_>>()
+        );
+        assert!(apply_budget(&mut data, 40));
+        assert!(data.as_array().unwrap().len() < 40);
+    }
+
+    #[test]
+    fn a_string_budget_truncates_and_metadata_drops_jsonld() {
+        let mut text = serde_json::to_value("word ".repeat(400)).unwrap();
+        assert!(apply_budget(&mut text, 30));
+        assert!(ferret_core::tokens::count_tokens(text.as_str().unwrap()) <= 30);
+
+        let mut metadata = serde_json::json!({
+            "title": "T",
+            "jsonld": (0..20).map(|i| serde_json::json!({
+                "@type": "Article",
+                "headline": format!("block {i}"),
+                "body": "text ".repeat(60),
+            })).collect::<Vec<_>>(),
+        });
+        assert!(apply_budget(&mut metadata, 200));
+        assert!(metadata["jsonld"].as_array().unwrap().len() < 20);
+        assert_eq!(metadata["title"], "T");
+    }
+
+    #[test]
+    fn data_under_the_budget_is_left_byte_for_byte_alone() {
+        let original = serde_json::json!({"title": "T", "keywords": ["a", "b"]});
+        let mut data = original.clone();
+        assert!(!apply_budget(&mut data, 1000));
+        assert_eq!(data, original);
     }
 
     #[test]

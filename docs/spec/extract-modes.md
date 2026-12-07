@@ -133,7 +133,20 @@ naming what it needs and which modes do work. `data` is `{}` and `error` carries
 A `schema` request answered with metadata would be the worst outcome available: a caller parsing the
 result against its own schema would get a document that validates nowhere and says nothing about why.
 
-## 6. How to check an implementation
+## 6. A token budget
+
+`max_tokens_out` cuts `data` after the mode has produced it, shape-aware:
+
+- an array of tables loses trailing `rows` (headers are never dropped);
+- an array of selector matches loses trailing matches;
+- a single selector string is truncated at a token boundary;
+- a metadata object loses trailing `jsonld` (and then `keywords`) entries.
+
+When anything was cut the response carries `truncated: true` and a one-line `warnings` entry. A
+shape with nothing droppable still reports the cut, because the caller's budget was not met; the
+data is left intact rather than mangled. Neither field is present on an unbudgeted call.
+
+## 7. How to check an implementation
 
 Eight captures, each fetched live and compared on `data` byte for byte:
 

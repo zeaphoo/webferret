@@ -34,10 +34,12 @@ const TOOL_DOCS: &[(&str, &str, &str)] = &[
     (
         "search",
         "Search the web across public engines.",
-        "Multi-engine search with weighted rank fusion, and a per-result score decomposition. \
-         Never fetches page bodies. A response whose `status` is `failed` is a 502 that still \
-         carries `results`, `reason` and `engine_telemetry`: the failure and its explanation arrive \
-         together.",
+        "Multi-engine search with weighted rank fusion, a per-result score decomposition, \
+         domain/date/exact-phrase narrows, and an optional page-reading pass (`read`, `deep`, \
+         `include_full_markdown`) that returns verbatim evidence with source spans and citations. \
+         The default `balanced` tier does not read pages and reports `fetch_time_ms: 0`. A \
+         response whose `status` is `failed` is a 502 that still carries `results`, `reason` and \
+         `engine_telemetry`: the failure and its explanation arrive together.",
     ),
     (
         "fetch",

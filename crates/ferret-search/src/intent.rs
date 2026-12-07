@@ -446,6 +446,14 @@ impl Offset {
         self.plus_days(-days).ymd()
     }
 
+    /// `YYYY-MM-DD`, `days` before now, UTC.
+    ///
+    /// Public because `search`'s `time_range` resolves to the same window form, and two
+    /// calendar helpers would eventually disagree about a month's length.
+    pub fn days_ago(self, days: i64) -> String {
+        self.minus_days(days)
+    }
+
     fn plus_days(self, days: i64) -> Self {
         Self(self.0 + days * MS_PER_DAY)
     }

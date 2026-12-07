@@ -1260,6 +1260,7 @@ name = "ferret-mcp"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "ferret-config",
  "ferret-core",
  "ferret-fetch",
  "ferret-search",

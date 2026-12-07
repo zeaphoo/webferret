@@ -66,21 +66,43 @@ calls with a degraded payload.
 
 | Tool | What a caller gets |
 |---|---|
-| `search` | `status`, `reason`, `results[]` with score components and evidence, `engine_telemetry[]`, `engine_warnings[]`, `query_understanding`. Accepts one query or an array. |
+| `search` | `status`, `reason`, `results[]` with score components, `engine_telemetry[]`, `engine_warnings[]`, `query_understanding`; plus `evidence[]` and `citations[]` when the call read result pages. Accepts one query or an array. |
 | `fetch` | `url`, `title`, `markdown`, `metadata`, `links`, `images`, `fetch_method`, `cached`, `content_completeness`, and failure fields when the page could not be read. |
-| `extract` | `mode` plus `data`: metadata, one selector match (or several), or tables. Unimplemented modes are refused by name. |
+| `extract` | `mode` plus `data`: metadata, one selector match (or several), or tables. Unimplemented modes are refused by name. A `max_tokens_out` cut sets `truncated` and names what was cut in `warnings`. |
 | `crawl` | `pages[]` with each page's extracted content, plus the bounded traversal result. |
 | `diff` | A unified diff, hunks, or a summary. Pure function of its two inputs; no network. |
 | `find_similar` | `results[]` fused from the local full-text index and a web search, with the method reported. |
 | `cache` | Stats, page listings, full-text search, clear, and change checks over the local store. |
 | `watch` | `job` or `jobs[]` with status, interval, last check, and any change report. |
 
-## Field presence
+### Reading, filters and depth
+
+`search` accepts a small set of request-only knobs. None of them adds a required response field.
+
+| knob | values | default |
+|---|---|---|
+| `search_depth` | `ultra-fast` (answer cache only), `fast` (engines only), `balanced`, `deep` (reads result pages) | `balanced` |
+| `read` | `0`..`3` result pages to read for evidence | unset |
+| `max_fetches` | cap on an implied read, at most 20 | 3 |
+| `include_full_markdown` | attach `results[].markdown_content`; implies reading | `false` |
+| `max_tokens_out` | budget for page text (evidence excerpts and full markdown) | evidence: 4000 |
+| `include_domains` / `exclude_domains` | host allow/deny; an exclude wins | none |
+| `exact_match` | require the query's phrase in title or snippet | `false` |
+| `from_date` / `to_date` | inclusive `YYYY-MM-DD` publication bounds; an undated result passes | none |
+| `time_range` | `day`, `week`, `month`, `year`; resolves to `from_date`; cannot be combined with it | none |
+
+`fetch`, `crawl` and `extract` accept `max_tokens_out`: for `fetch` it bounds the returned markdown,
+for `crawl` it is spent across page bodies in order (a page past the budget keeps its URL and title
+with an empty body), and for `extract` it drops trailing rows or matches. Only `extract` reports the
+cut on the wire, through `truncated` and `warnings`.
+
+### Field presence
 
 The snapshots under `testdata/snapshots/` are the observed corpus. The contract rule is:
 
 - a field present in **100%** of captured parent instances is required;
 - a field present in less than 100% is **conditional** and absent when it has no value;
+- `results[].markdown_content` is conditional on `include_full_markdown` and a successful read;
 - an empty array is still a present, required field.
 
 `cargo test --workspace` checks every captured payload deserializes into its Rust type,
@@ -99,7 +121,7 @@ variants for cases no capture triggered; those are documented next to the varian
 | search | `query_understanding.intent` | `code`, `docs`, `general`, `images`, `news`, `papers` |
 | search | `engine_telemetry[].outcome` | `ok`, `error` (also `skipped`) |
 | search | `engine_warnings[].code` | `error`, `timeout`, `off_query`, `http_429`, `http_400` |
-| search | `results[].fetch_failed` | `stage_timeout`, `timeout`, `total_timeout` |
+| search | `results[].fetch_failed` | `stage_timeout`, `timeout`, `total_timeout` (the other three — `blocked_by_challenge`, `http_status`, `error` — are source-derived) |
 | fetch | `fetch_method` | `browser`, `http` (also `cache`, `tls_impersonation`, `reddit_api`) |
 | fetch | `content_completeness.level` | `partial`, `full` (also `shell`) |
 | fetch | `content_completeness.reason` | `thin_content`, `content_verified` |
@@ -111,6 +133,8 @@ variants for cases no capture triggered; those are documented next to the varian
 ## Compatibility
 
 - Adding an optional field is compatible.
+- Adding a value to a search-side `fetch_failed` set is a compatible addition: the reference reports
+  that field as free text, so a client that talks to both must already tolerate new values.
 - Renaming or removing a field is a breaking change: update the snapshots, the types, and this
   document in one change.
 - `ferret tools --json`, `GET /v1/tools`, and `GET /openapi.json` always describe the current
