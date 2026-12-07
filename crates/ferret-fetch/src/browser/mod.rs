@@ -85,6 +85,8 @@ pub struct BrowserManager {
     pinned: String,
     /// An explicit executable from a per-run flag. It outranks the environment.
     chrome_override: Option<PathBuf>,
+    /// `--proxy-server` value, credentials stripped. `None` launches direct.
+    proxy: Option<String>,
 }
 
 impl BrowserManager {
@@ -96,7 +98,30 @@ impl BrowserManager {
                 .clone()
                 .unwrap_or_else(|| cft::DEFAULT_VERSION.to_string()),
             chrome_override: None,
+            proxy: cfg.effective_proxy().and_then(|url| {
+                let server = proxy_server(url);
+                if server.is_none() {
+                    tracing::warn!(
+                        %url,
+                        "proxy_url is not usable as a browser proxy; the browser rung goes direct"
+                    );
+                }
+                if url.contains('@') {
+                    // Chrome has no way to take proxy credentials on the command line. Say so once,
+                    // instead of letting every browser fetch fail with a 407 nobody can explain.
+                    tracing::warn!(
+                        "the browser rung uses the proxy without credentials: Chrome cannot take \
+                         proxy auth on the command line. A proxy that requires auth will answer 407"
+                    );
+                }
+                server
+            }),
         }
+    }
+
+    /// The `--proxy-server` value this manager launches with.
+    pub fn proxy_server(&self) -> Option<&str> {
+        self.proxy.as_deref()
     }
 
     /// Prefer this binary for the next launch, without mutating the process environment.
@@ -314,7 +339,7 @@ impl BrowserManager {
         headless: bool,
         page_pool_limit: usize,
     ) -> Result<BrowserSession, ToolError> {
-        session::launch_with(source, headless, page_pool_limit)
+        session::launch_with(source, headless, page_pool_limit, self.proxy.as_deref())
             .await
             .map_err(launch_error)
     }
@@ -328,6 +353,27 @@ impl BrowserManager {
         session::connect(url, page_pool_limit)
             .await
             .map_err(launch_error)
+    }
+}
+
+/// The `--proxy-server` value for a configured proxy URL.
+///
+/// Credentials are removed: Chrome cannot take them on the command line, and putting a password on a
+/// child process's argv would leak it to every process on the machine anyway.
+pub fn proxy_server(url: &str) -> Option<String> {
+    let parsed = url::Url::parse(url).ok()?;
+    if !matches!(parsed.scheme(), "http" | "https") {
+        return None;
+    }
+    let host = parsed.host_str()?;
+    let host = if host.contains(':') && !host.starts_with('[') {
+        format!("[{host}]")
+    } else {
+        host.to_string()
+    };
+    match parsed.port() {
+        Some(port) => Some(format!("{}://{host}:{port}", parsed.scheme())),
+        None => Some(format!("{}://{host}", parsed.scheme())),
     }
 }
 
@@ -464,6 +510,41 @@ mod tests {
             src.describe().contains("1.0.0.0"),
             "the pin must win when present"
         );
+    }
+
+    /// The browser takes a `--proxy-server` value without credentials: Chrome cannot accept proxy
+    /// auth on the command line, and a password on a child's argv would leak to every process.
+    #[test]
+    fn the_browser_proxy_strips_credentials_and_keeps_the_endpoint() {
+        assert_eq!(
+            proxy_server("http://user:p%40ss@127.0.0.1:3128").as_deref(),
+            Some("http://127.0.0.1:3128")
+        );
+        assert_eq!(
+            proxy_server("https://proxy.example.com:8443").as_deref(),
+            Some("https://proxy.example.com:8443")
+        );
+        assert_eq!(
+            proxy_server("http://[::1]:3128").as_deref(),
+            Some("http://[::1]:3128")
+        );
+        assert_eq!(proxy_server("socks5://127.0.0.1:1080"), None);
+        assert_eq!(proxy_server("not a url"), None);
+    }
+
+    #[test]
+    fn a_configured_proxy_reaches_the_browser_manager() {
+        let dir = tempdir("proxy");
+        let mut config = Config {
+            data_dir: dir.clone(),
+            proxy_url: Some("http://user:pass@127.0.0.1:3128".to_string()),
+            ..Config::default()
+        };
+        let manager = BrowserManager::new(&config);
+        assert_eq!(manager.proxy_server(), Some("http://127.0.0.1:3128"));
+
+        config.use_proxy = false;
+        assert_eq!(BrowserManager::new(&config).proxy_server(), None);
     }
 
     #[test]

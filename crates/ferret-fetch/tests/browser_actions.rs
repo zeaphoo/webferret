@@ -229,7 +229,7 @@ async fn a_stealth_session_does_not_advertise_automation() {
         eprintln!("no browser installed; skipping (run `ferret browser install`)");
         return;
     };
-    let session = ferret_fetch::browser::session::launch_stealth(&source, "America/New_York")
+    let session = ferret_fetch::browser::session::launch_stealth(&source, "America/New_York", None)
         .await
         .expect("launch stealth");
 

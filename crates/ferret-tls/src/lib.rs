@@ -254,6 +254,10 @@ pub struct SessionSpec {
     pub timeout: Duration,
     pub profile: BrowserProfile,
     pub platform: ClaimedPlatform,
+    /// Outbound proxy (with optional inline credentials). `None` goes direct.
+    pub proxy: Option<String>,
+    /// Comma-separated hosts that bypass the proxy.
+    pub no_proxy: Option<String>,
 }
 
 impl Session {
@@ -264,11 +268,28 @@ impl Session {
             .platform(spec.platform.platform())
             .build();
 
-        let client = wreq::Client::builder()
+        let mut builder = wreq::Client::builder()
             .emulation(emulation)
             .timeout(spec.timeout)
             .cookie_store(true)
-            .redirect(wreq::redirect::Policy::limited(10))
+            .redirect(wreq::redirect::Policy::limited(10));
+        if let Some(url) = spec.proxy.as_deref().filter(|url| !url.trim().is_empty()) {
+            let mut proxy = wreq::Proxy::all(url).map_err(|e| {
+                SessionError::Build(format!(
+                    "invalid proxy for {engine}: {e}",
+                    engine = spec.engine
+                ))
+            })?;
+            if let Some(no_proxy) = spec
+                .no_proxy
+                .as_deref()
+                .and_then(wreq::NoProxy::from_string)
+            {
+                proxy = proxy.no_proxy(Some(no_proxy));
+            }
+            builder = builder.proxy(proxy);
+        }
+        let client = builder
             .build()
             .map_err(|e| SessionError::Build(e.to_string()))?;
 
@@ -310,6 +331,8 @@ impl Session {
             timeout: Duration::from_millis(cfg.engine_timeout_ms),
             profile,
             platform,
+            proxy: cfg.effective_proxy().map(str::to_string),
+            no_proxy: cfg.effective_proxy().map(|_| cfg.no_proxy_string()),
         })
     }
 
@@ -525,6 +548,8 @@ mod tests {
             timeout: Duration::from_secs(5),
             profile: BrowserProfile::Chrome149,
             platform: ClaimedPlatform::Linux,
+            proxy: None,
+            no_proxy: None,
         }
     }
 

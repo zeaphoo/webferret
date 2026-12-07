@@ -92,6 +92,8 @@ async fn main() {
         timeout: Duration::from_secs(10),
         profile,
         platform,
+        proxy: None,
+        no_proxy: None,
     };
 
     if args.iter().any(|a| a == "fp") {

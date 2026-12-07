@@ -46,6 +46,7 @@ specification that no longer matches the code is a documentation bug, not an opt
 | `search-read.md` | reading result pages: passages, evidence, citations, budgets | `ferret-fetch/src/page_read.rs` |
 | `open.md` | archive vs directory serving, the main-page redirect, state privacy | `ferret-pack/src/serve.rs`, `open.rs` |
 | `pack.md` | mirror walk, main page, metadata, deterministic ZIM output | `ferret-pack/src/pack.rs` |
+| `proxy.md` | the outbound proxy, its scope, and the loopback bypass | `ferret-config/src/lib.rs`, `ferret-http`, `ferret-tls` |
 | `rerank.md` | the opt-in second opinion: request, rules, threshold, fallback | `ferret-search/src/rerank.rs` |
 | `robots.md` | what a crawler honours, and what it does not | `ferret-fetch/src/robots.rs` |
 | `serve-auth.md` | the bind gate, the request gate, the token rules | `ferret-serve/src/auth.rs` |

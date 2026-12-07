@@ -176,7 +176,18 @@ With embeddings configured and backfilled, `find-similar` gains a vector leg, `c
 fuses text and vectors, and `FERRET_CONTEXT_RANK=1` adds a `context_cosine` pass to search. With no
 service configured, all three stay keyword-only and report that in the payload.
 
-### 5. Optional: install the browser tier
+### 5. Optional: route through a proxy
+
+```bash
+export FERRET_PROXY_URL=http://127.0.0.1:3128     # http(s) only; user:pass@ is accepted
+export FERRET_NO_PROXY=example.com,.internal      # loopback always bypasses
+```
+
+The proxy covers the HTTP ladder, the TLS rung, engine sessions, the browser launch and the optional
+model clients. `FERRET_USE_PROXY=0` keeps the URL but goes direct. Chrome cannot take proxy
+credentials on the command line, so a proxy that requires auth will answer 407 in the browser tier.
+
+### 6. Optional: install the browser tier
 
 The HTTP ladder handles ordinary pages. For pages that require JavaScript, install the managed
 browser once:
@@ -188,7 +199,7 @@ ferret browser install
 Nothing is probed or installed behind your back: without this command, browser-dependent calls fail
 fast with `browser_unavailable` instead of hanging on a download.
 
-### 5. Connect an agent
+### 7. Connect an agent
 
 Start with the MCP snippet above, or run `ferret serve` and use REST. `ferret doctor` will tell you
 which detected clients are wired to the server.

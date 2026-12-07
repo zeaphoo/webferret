@@ -113,7 +113,7 @@ pub struct HttpClient {
 
 impl HttpClient {
     pub fn new(cfg: &Config) -> Result<Self, HttpError> {
-        let inner = reqwest::Client::builder()
+        let mut builder = reqwest::Client::builder()
             .user_agent(cfg.user_agent.clone())
             .timeout(Duration::from_millis(cfg.http_timeout_ms))
             .redirect(reqwest::redirect::Policy::limited(MAX_REDIRECTS))
@@ -121,12 +121,23 @@ impl HttpClient {
             // the decoded body, which is what the caller will actually parse.
             .gzip(true)
             .brotli(true)
-            .deflate(true)
-            .build()
-            .map_err(|source| HttpError::Request {
-                url: "<client build>".to_string(),
-                source,
+            .deflate(true);
+        if let Some(url) = cfg.effective_proxy() {
+            // A proxy the caller configured is used for both schemes; loopback never leaves the
+            // machine through it, because a local test server behind a remote proxy is a mystery
+            // nobody needs.
+            let mut proxy = reqwest::Proxy::all(url).map_err(|error| HttpError::Error {
+                message: format!("invalid proxy_url: {error}"),
             })?;
+            if let Some(no_proxy) = reqwest::NoProxy::from_string(&cfg.no_proxy_string()) {
+                proxy = proxy.no_proxy(Some(no_proxy));
+            }
+            builder = builder.proxy(proxy);
+        }
+        let inner = builder.build().map_err(|source| HttpError::Request {
+            url: "<client build>".to_string(),
+            source,
+        })?;
         Ok(Self {
             inner,
             max_bytes: cfg.max_response_bytes,

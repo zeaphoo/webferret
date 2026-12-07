@@ -777,9 +777,13 @@ impl Fetcher {
         stealth: bool,
     ) -> Result<crate::browser::BrowserSession, ToolError> {
         if stealth {
-            crate::browser::session::launch_stealth(source, &self.stealth_timezone)
-                .await
-                .map_err(|error| ToolError::new(ErrorCode::BrowserUnavailable, Stage::Fetch, error))
+            crate::browser::session::launch_stealth(
+                source,
+                &self.stealth_timezone,
+                self.browser.proxy_server(),
+            )
+            .await
+            .map_err(|error| ToolError::new(ErrorCode::BrowserUnavailable, Stage::Fetch, error))
         } else {
             self.browser.launch(source).await
         }
@@ -1239,6 +1243,8 @@ fn build_tls(cfg: &Config) -> Option<std::sync::Arc<ferret_tls::Session>> {
         timeout: std::time::Duration::from_millis(cfg.http_timeout_ms),
         profile,
         platform,
+        proxy: cfg.effective_proxy().map(str::to_string),
+        no_proxy: cfg.effective_proxy().map(|_| cfg.no_proxy_string()),
     };
     match ferret_tls::Session::new(spec) {
         Ok(session) => Some(std::sync::Arc::new(session)),

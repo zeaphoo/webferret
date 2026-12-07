@@ -177,6 +177,8 @@ mod tests {
             timeout: Duration::from_secs(1),
             profile: BrowserProfile::Chrome149,
             platform: ClaimedPlatform::Linux,
+            proxy: None,
+            no_proxy: None,
         })
         .expect("session builds")
     }

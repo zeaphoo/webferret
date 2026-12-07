@@ -135,6 +135,13 @@ pub struct Config {
     pub learn_routing: bool,
     /// Successful impersonations before a domain is tried TLS-first.
     pub tls_success_threshold: i64,
+    /// Outbound proxy for page traffic (`http://host:port`, optionally `user:pass@`). Used by the
+    /// HTTP ladder, the TLS rung and the browser launch.
+    pub proxy_url: Option<String>,
+    /// Whether the configured proxy is used. `false` keeps the URL but goes direct.
+    pub use_proxy: bool,
+    /// Hosts that bypass the proxy. Loopback is always included.
+    pub no_proxy: Vec<String>,
     /// Minimum gap between two requests to one origin during a `crawl`, in milliseconds.
     /// A `Crawl-delay` in `robots.txt` overrides this upward; it never lowers it.
     pub crawl_delay_ms: u64,
@@ -244,6 +251,9 @@ struct PartialConfig {
     fetch_tls_platform: Option<String>,
     learn_routing: Option<bool>,
     tls_success_threshold: Option<i64>,
+    proxy_url: Option<String>,
+    use_proxy: Option<bool>,
+    no_proxy: Option<Vec<String>>,
     crawl_delay_ms: Option<u64>,
     crawl_concurrency: Option<usize>,
     max_response_bytes: Option<usize>,
@@ -350,6 +360,15 @@ impl PartialConfig {
         }
         if let Some(v) = self.tls_success_threshold {
             base.tls_success_threshold = v;
+        }
+        if let Some(v) = self.proxy_url {
+            base.proxy_url = Some(v);
+        }
+        if let Some(v) = self.use_proxy {
+            base.use_proxy = v;
+        }
+        if let Some(v) = self.no_proxy {
+            base.no_proxy = v;
         }
         if let Some(v) = self.crawl_delay_ms {
             base.crawl_delay_ms = v;
@@ -504,6 +523,15 @@ impl Default for Config {
             learn_routing: true,
             // The reference's `tlsSuccessThreshold`.
             tls_success_threshold: 3,
+            proxy_url: None,
+            use_proxy: true,
+            // Loopback never leaves the machine through a proxy. A local test server behind a
+            // remote proxy is a mystery nobody needs.
+            no_proxy: vec![
+                "localhost".to_string(),
+                "127.0.0.1".to_string(),
+                "::1".to_string(),
+            ],
             crawl_delay_ms: 500,
             crawl_concurrency: 2,
         }
@@ -700,6 +728,29 @@ impl Config {
                 });
             }
         }
+        if let Some(proxy) = &self.proxy_url {
+            let proxy = proxy.trim();
+            if !proxy.is_empty() {
+                match url::Url::parse(proxy) {
+                    Ok(parsed) if matches!(parsed.scheme(), "http" | "https") => {
+                        if parsed.host_str().is_none() {
+                            return Err(ConfigError::OutOfRange {
+                                field: "proxy_url",
+                                expectation: "an http(s) proxy URL with a host",
+                                value: proxy.to_string(),
+                            });
+                        }
+                    }
+                    _ => {
+                        return Err(ConfigError::OutOfRange {
+                            field: "proxy_url",
+                            expectation: "an http(s) proxy URL, e.g. http://127.0.0.1:3128",
+                            value: proxy.to_string(),
+                        });
+                    }
+                }
+            }
+        }
         if self.tls_success_threshold < 1 {
             return Err(ConfigError::OutOfRange {
                 field: "tls_success_threshold",
@@ -833,6 +884,17 @@ fn env_layer(env: &BTreeMap<String, String>) -> Result<PartialConfig, ConfigErro
             .map(|raw| parse_flag(raw, "learn_routing"))
             .transpose()?,
         tls_success_threshold: number(env, "TLS_SUCCESS_THRESHOLD", "tls_success_threshold")?,
+        proxy_url: get(env, "PROXY_URL").map(str::to_string),
+        use_proxy: get(env, "USE_PROXY")
+            .map(|raw| parse_flag(raw, "use_proxy"))
+            .transpose()?,
+        no_proxy: get(env, "NO_PROXY").map(|raw| {
+            raw.split(',')
+                .map(str::trim)
+                .filter(|host| !host.is_empty())
+                .map(str::to_string)
+                .collect()
+        }),
         context_rank: get(env, "CONTEXT_RANK")
             .map(|raw| parse_flag(raw, "context_rank"))
             .transpose()?,
@@ -897,6 +959,42 @@ fn parse_flag(raw: &str, field: &'static str) -> Result<bool, ConfigError> {
             field,
             value: other.to_string(),
         }),
+    }
+}
+
+impl Config {
+    /// The proxy URL in force, or `None` for a direct connection.
+    pub fn effective_proxy(&self) -> Option<&str> {
+        if !self.use_proxy {
+            return None;
+        }
+        self.proxy_url
+            .as_deref()
+            .map(str::trim)
+            .filter(|url| !url.is_empty())
+    }
+
+    /// The `no_proxy` hosts, loopback always included.
+    ///
+    /// Deduplicated and lowercased, because a proxy bypass list is matched case-insensitively and an
+    /// entry written twice is a longer list to read, not a stronger rule.
+    pub fn no_proxy_hosts(&self) -> Vec<String> {
+        let mut hosts: Vec<String> = Vec::new();
+        for host in ["localhost", "127.0.0.1", "::1"]
+            .into_iter()
+            .map(str::to_string)
+            .chain(self.no_proxy.iter().map(|host| host.trim().to_lowercase()))
+        {
+            if !host.is_empty() && !hosts.contains(&host) {
+                hosts.push(host);
+            }
+        }
+        hosts
+    }
+
+    /// The bypass list as the comma-separated string the proxy clients take.
+    pub fn no_proxy_string(&self) -> String {
+        self.no_proxy_hosts().join(",")
     }
 }
 
@@ -1143,6 +1241,49 @@ mod tests {
         assert!(!cfg.auth_write_back);
         let cfg = Config::load_with(&env(&[("FERRET_AUTH_WRITE_BACK", "1")]), None).unwrap();
         assert!(cfg.auth_write_back);
+    }
+
+    #[test]
+    fn the_proxy_is_off_until_a_url_is_configured_and_can_be_bypassed() {
+        let cfg = Config::load_with(&BTreeMap::new(), None).unwrap();
+        assert_eq!(cfg.effective_proxy(), None);
+        assert!(cfg.no_proxy_hosts().iter().any(|host| host == "127.0.0.1"));
+
+        let cfg = Config::load_with(
+            &env(&[
+                ("FERRET_PROXY_URL", "http://user:pass@127.0.0.1:3128"),
+                ("FERRET_NO_PROXY", "example.com, .internal"),
+            ]),
+            None,
+        )
+        .unwrap();
+        assert_eq!(
+            cfg.effective_proxy(),
+            Some("http://user:pass@127.0.0.1:3128")
+        );
+        let bypass = cfg.no_proxy_hosts();
+        assert!(bypass.iter().any(|host| host == "example.com"));
+        assert!(bypass.iter().any(|host| host == ".internal"));
+        assert!(bypass.iter().any(|host| host == "localhost"));
+
+        let cfg = Config::load_with(
+            &env(&[
+                ("FERRET_PROXY_URL", "http://127.0.0.1:3128"),
+                ("FERRET_USE_PROXY", "0"),
+            ]),
+            None,
+        )
+        .unwrap();
+        assert_eq!(cfg.effective_proxy(), None, "use_proxy=0 goes direct");
+    }
+
+    #[test]
+    fn a_bad_proxy_url_is_rejected() {
+        for bad in ["127.0.0.1:3128", "socks5://127.0.0.1:1080", "not a url"] {
+            let err = Config::load_with(&env(&[("FERRET_PROXY_URL", bad)]), None);
+            let message = err.unwrap_err().to_string();
+            assert!(message.contains("proxy_url"), "{bad}: {message}");
+        }
     }
 
     #[test]

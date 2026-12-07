@@ -25,6 +25,7 @@ The switches that keep Chromium quiet and self-contained:
 | `--disable-component-update`, `--disable-background-networking` | a fetch makes no requests it did not ask for |
 | `--disable-gpu` | headless rendering does not need one, and a GPU probe can hang in a container |
 | `--no-sandbox` | added **only** when the process is running as root: root in a container cannot use the sandbox, and the failure without the switch does not mention sandboxing |
+| `--proxy-server=<scheme>://host:port` | added when a proxy is configured (`proxy.md`). Credentials are stripped: Chrome cannot take proxy auth on the command line |
 
 A managed source contributes no extra switches; an external binary may carry its own, and they are
 appended.

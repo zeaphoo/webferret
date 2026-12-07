@@ -500,15 +500,16 @@ impl Drop for TempProfile {
 
 /// Launch `source` headless and connect over CDP.
 pub async fn launch(source: &BrowserSource) -> Result<BrowserSession, String> {
-    launch_with(source, true, PAGE_POOL_LIMIT).await
+    launch_with(source, true, PAGE_POOL_LIMIT, None).await
 }
 
 /// Launch a session whose pages default to the stealth fingerprint, claiming `timezone`.
 pub async fn launch_stealth(
     source: &BrowserSource,
     timezone: &str,
+    proxy: Option<&str>,
 ) -> Result<BrowserSession, String> {
-    launch_with_options(source, true, PAGE_POOL_LIMIT, true, timezone).await
+    launch_with_options(source, true, PAGE_POOL_LIMIT, true, timezone, proxy).await
 }
 
 /// Launch `source` with explicit window and page-pool options.
@@ -516,6 +517,7 @@ pub async fn launch_with(
     source: &BrowserSource,
     headless: bool,
     page_pool_limit: usize,
+    proxy: Option<&str>,
 ) -> Result<BrowserSession, String> {
     launch_with_options(
         source,
@@ -523,6 +525,7 @@ pub async fn launch_with(
         page_pool_limit,
         false,
         crate::stealth::DEFAULT_TIMEZONE,
+        proxy,
     )
     .await
 }
@@ -534,6 +537,7 @@ pub async fn launch_with_options(
     page_pool_limit: usize,
     stealth: bool,
     timezone: &str,
+    proxy: Option<&str>,
 ) -> Result<BrowserSession, String> {
     let profile_dir = unique_profile_dir();
     std::fs::create_dir_all(&profile_dir)
@@ -562,6 +566,11 @@ pub async fn launch_with_options(
             builder = builder.arg(*flag);
         }
         builder = builder.arg(crate::stealth::window_size_arg());
+    }
+    if let Some(proxy) = proxy.filter(|proxy| !proxy.trim().is_empty()) {
+        // Chrome does not accept inline credentials here; the URL this receives has them removed,
+        // and a proxy that demands auth will answer 407 (reported as a page failure).
+        builder = builder.arg(format!("--proxy-server={proxy}"));
     }
     // Running as root inside a container cannot use the sandbox. Detected rather than configured,
     // because a wrong answer here becomes a launch failure whose message never mentions sandboxing.
