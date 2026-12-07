@@ -466,7 +466,8 @@ returned 200.
 - [x] D7 `ferret pack --app`, `--name`, `--identifier`, `--version`, `--comment`, default suffix from
       the detected base OS.
       — `pack_app_builds_an_appdir_around_the_viewer`
-- [x] D8 docs for the bundle layouts and what is still absent (icons, `.icns`, `appimagetool`).
+- [x] D8 docs for the bundle layouts; `.app`/`.AppDir` icons from the mirror favicon; `appimagetool`
+      still absent.
 - [x] D9 `Writer::set_compress` plus a content-addressed `<out>.ferretcache`; `--incremental`; stats.
       — `an_incremental_pack_reuses_compressed_clusters`
 - [x] D10 docs for the cache sidecar and its failure semantics.
@@ -475,10 +476,10 @@ returned 200.
 
 ## Not in this change
 
-- Bundle icons, `.icns`/PNG generation and invoking `appimagetool`. The ZIM favicon (`Illustrator_48x48@1`)
-  is written from the mirror; the `.app`/`.AppDir` layouts and self-contained binary are implemented.
+- Invoking `appimagetool`. The `.app`/`.AppDir` layouts, their icons, the ZIM favicon and the
+  self-contained binary are implemented.
 - `.app`, `.AppDir`, AppImage, `.icns`, icon extraction, AppImage tooling.
-- ZIM full-text index; bundle icons; `appimagetool`.
+- ZIM full-text index; `appimagetool`.
 - A `clone` MCP tool or REST route; the eight-tool contract is untouched.
 - A dedicated page pool beyond one page per job inside the one shared browser session.
 - Case-insensitive filesystem collision resolution (detected and reported, not silently overwritten).

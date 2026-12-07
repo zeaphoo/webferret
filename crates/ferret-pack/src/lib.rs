@@ -8,6 +8,7 @@
 
 pub mod app;
 pub mod binary;
+pub mod icns;
 pub mod icon;
 pub mod mime;
 pub mod open;
@@ -18,7 +19,8 @@ pub use app::{AppError, AppOptions, Os, build as build_app, detect_os, detect_os
 pub use binary::{
     BinaryError, BinaryOptions, assemble, build as build_binary, embedded, embedded_from,
 };
-pub use icon::{Icon, favicon48, find as find_icon};
+pub use icns::encode as encode_icns;
+pub use icon::{Icon, encode_png as encode_icon_png, favicon48, find as find_icon};
 pub use open::{OpenError, Target};
 pub use pack::{
     PackError, PackOptions, PackOutcome, PackStats, default_output, pack, pack_bytes,

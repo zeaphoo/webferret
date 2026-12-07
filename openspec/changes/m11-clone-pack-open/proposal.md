@@ -85,10 +85,9 @@ not on the wire payload, so no fetch requirement changes. The eight-tool contrac
 ## Not covered
 
 - **Incremental cluster compression.** `--incremental` reuses compressed clusters from a sidecar.
-- **Bundle icons, `.icns`/PNG generation, and invoking `appimagetool`.** `--app` builds the `.app` and
-  `.AppDir` layouts, and the ZIM carries the mirror's favicon; producing bundle icon assets is a
-  separate change.
-- **Native webview window**, bundle icon extraction, and ZIM full-text search indexes.
+- **Invoking `appimagetool`.** `--app` builds the `.app`/`.AppDir` layouts with the mirror's icon
+  (`.icns` on macOS, PNG/`.DirIcon` on Linux), and the ZIM carries the favicon.
+- **Native webview window** and ZIM full-text search indexes.
 - **Byte-for-byte parity with kage.** The file format follows the ZIM specification and is readable by
   Kiwix-class readers; the mirror's exact HTML sanitisation and asset selection are webferret's own
   behaviour, documented in its spec, not a reimplementation of kage's line by line.

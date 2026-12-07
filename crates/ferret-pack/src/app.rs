@@ -6,7 +6,9 @@
 
 use std::path::{Path, PathBuf};
 
-use crate::binary::assemble;
+use image::DynamicImage;
+
+use crate::{binary::assemble, icns, icon};
 
 /// The platform a base executable targets.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -36,6 +38,8 @@ pub struct AppOptions {
     pub version: String,
     /// Optional one-line comment for the launcher.
     pub comment: Option<String>,
+    /// Optional source icon.
+    pub icon: Option<DynamicImage>,
 }
 
 /// Why a bundle could not be built.
@@ -61,6 +65,9 @@ pub enum AppError {
     /// Windows needs no bundle.
     #[error("a Windows app is the .exe itself; use --format binary")]
     WindowsNeedsNoBundle,
+    /// The icon could not be encoded.
+    #[error("the bundle icon could not be encoded")]
+    Icon,
 }
 
 /// Detect an executable's target OS from its leading bytes.
@@ -125,14 +132,36 @@ fn build_appdir(exe: &[u8], options: &AppOptions) -> Result<u64, AppError> {
     reset(&out)?;
     write_executable(&out.join("AppRun"), exe)?;
 
+    let mut has_icon = false;
+    if let Some(image) = &options.icon {
+        let png = icon::encode_png(image, 256).ok_or(AppError::Icon)?;
+        std::fs::write(out.join(format!("{}.png", options.exec_name)), &png).map_err(|source| {
+            AppError::Io {
+                path: out.clone(),
+                source,
+            }
+        })?;
+        std::fs::write(out.join(".DirIcon"), &png).map_err(|source| AppError::Io {
+            path: out.clone(),
+            source,
+        })?;
+        has_icon = true;
+    }
+
     let desktop = format!(
-        "[Desktop Entry]\nType=Application\nName={}\n{}Exec=AppRun\nCategories=Network;Utility;\nTerminal=false\n",
+        "[Desktop Entry]\nType=Application\nName={}\n{}Exec=AppRun\n{}{}Categories=Network;Utility;\nTerminal=false\n",
         desktop_value(&options.name),
         options
             .comment
             .as_ref()
             .map(|comment| format!("Comment={}\n", desktop_value(comment)))
-            .unwrap_or_default()
+            .unwrap_or_default(),
+        if has_icon {
+            format!("Icon={}\n", options.exec_name)
+        } else {
+            String::new()
+        },
+        ""
     );
     std::fs::write(out.join(format!("{}.desktop", options.exec_name)), desktop).map_err(
         |source| AppError::Io {
@@ -154,7 +183,22 @@ fn build_macos(exe: &[u8], options: &AppOptions) -> Result<u64, AppError> {
     })?;
     write_executable(&macos.join(&options.exec_name), exe)?;
 
-    let plist = info_plist(options);
+    let mut has_icon = false;
+    if let Some(image) = &options.icon {
+        let resources = contents.join("Resources");
+        std::fs::create_dir_all(&resources).map_err(|source| AppError::Io {
+            path: resources.clone(),
+            source,
+        })?;
+        let icns = icns::encode(image).ok_or(AppError::Icon)?;
+        std::fs::write(resources.join("icon.icns"), icns).map_err(|source| AppError::Io {
+            path: resources.clone(),
+            source,
+        })?;
+        has_icon = true;
+    }
+
+    let plist = info_plist(options, has_icon);
     std::fs::write(contents.join("Info.plist"), plist).map_err(|source| AppError::Io {
         path: contents.clone(),
         source,
@@ -166,7 +210,7 @@ fn build_macos(exe: &[u8], options: &AppOptions) -> Result<u64, AppError> {
     Ok(exe.len() as u64)
 }
 
-fn info_plist(options: &AppOptions) -> String {
+fn info_plist(options: &AppOptions, has_icon: bool) -> String {
     let pairs = [
         ("CFBundleName", options.name.as_str()),
         ("CFBundleDisplayName", options.name.as_str()),
@@ -188,6 +232,9 @@ fn info_plist(options: &AppOptions) -> String {
             escape(key),
             escape(value)
         ));
+    }
+    if has_icon {
+        out.push_str("\t<key>CFBundleIconFile</key>\n\t<string>icon</string>\n");
     }
     out.push_str("\t<key>NSHighResolutionCapable</key>\n\t<true/>\n</dict>\n</plist>\n");
     out
@@ -288,6 +335,7 @@ mod tests {
             identifier: "com.example.example".to_string(),
             version: "1.0".to_string(),
             comment: Some("Offline example".to_string()),
+            icon: None,
         };
         let bytes = build(b"ZIM", &options).expect("appdir");
         assert!(bytes > 0);
@@ -310,6 +358,35 @@ mod tests {
     }
 
     #[test]
+    fn an_appdir_uses_the_supplied_icon() {
+        let out = temp_path(".AppDir");
+        let base = temp_path(".base");
+        std::fs::write(&base, b"\x7fELFbase").expect("base");
+        let icon = image::DynamicImage::ImageRgba8(image::ImageBuffer::from_pixel(
+            64,
+            64,
+            image::Rgba([9, 9, 9, 255]),
+        ));
+        let options = AppOptions {
+            out: out.clone(),
+            base: Some(base.clone()),
+            name: "Example".to_string(),
+            exec_name: "example".to_string(),
+            identifier: "com.example.example".to_string(),
+            version: "1.0".to_string(),
+            comment: None,
+            icon: Some(icon),
+        };
+        build(b"ZIM", &options).expect("appdir");
+        assert!(out.join("example.png").is_file());
+        assert!(out.join(".DirIcon").is_file());
+        let desktop = std::fs::read_to_string(out.join("example.desktop")).expect("desktop");
+        assert!(desktop.contains("Icon=example"));
+        let _ = std::fs::remove_dir_all(out);
+        let _ = std::fs::remove_file(base);
+    }
+
+    #[test]
     fn a_macos_bundle_has_a_plist_and_executable() {
         let out = temp_path(".app");
         let base = temp_path(".base");
@@ -322,6 +399,7 @@ mod tests {
             identifier: "com.example.example".to_string(),
             version: "1.0".to_string(),
             comment: None,
+            icon: None,
         };
         build(b"ZIM", &options).expect("app");
         let plist = std::fs::read_to_string(out.join("Contents/Info.plist")).expect("plist");
@@ -345,6 +423,7 @@ mod tests {
             identifier: "com.example.example".to_string(),
             version: "1.0".to_string(),
             comment: None,
+            icon: None,
         };
         assert!(matches!(
             build(b"ZIM", &options),
@@ -365,6 +444,7 @@ mod tests {
             identifier: "com.example.example".to_string(),
             version: "1.0".to_string(),
             comment: None,
+            icon: None,
         };
         assert!(matches!(
             build(b"ZIM", &options),

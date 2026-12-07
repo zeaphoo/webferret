@@ -78,8 +78,17 @@ pub fn favicon48(mirror: &Path) -> Option<Vec<u8>> {
     Some(out.into_inner())
 }
 
+/// Encode an image as a square PNG at `size`.
+pub fn encode_png(image: &DynamicImage, size: u32) -> Option<Vec<u8>> {
+    let mut out = Cursor::new(Vec::new());
+    DynamicImage::ImageRgba8(scale_square(image, size))
+        .write_to(&mut out, ImageFormat::Png)
+        .ok()?;
+    Some(out.into_inner())
+}
+
 /// Scale an image into a transparent square, preserving aspect ratio and centring it.
-fn scale_square(image: &DynamicImage, size: u32) -> RgbaImage {
+pub(crate) fn scale_square(image: &DynamicImage, size: u32) -> RgbaImage {
     let rgba = image.to_rgba8();
     let (width, height) = rgba.dimensions();
     let side = width.max(height).max(1);

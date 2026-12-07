@@ -92,8 +92,8 @@ the site, so it opens the embedded archive in the viewer and ignores the CLI.
 
 | base | output | contents |
 |---|---|---|
-| ELF | `<name>.AppDir` | `AppRun` (the packed viewer), `<exec>.desktop` with `Terminal=false` |
-| Mach-O | `<name>.app` | `Contents/MacOS/<exec>`, `Info.plist`, `PkgInfo` |
+| ELF | `<name>.AppDir` | `AppRun`, `<exec>.desktop`, `<exec>.png` and `.DirIcon` when the mirror has an icon |
+| Mach-O | `<name>.app` | `Contents/MacOS/<exec>`, `Info.plist`, `PkgInfo`, `Resources/icon.icns` |
 | PE | refused | a Windows `.exe` is already the app; use `--format binary` |
 
 `--name`, `--identifier`, `--version` and `--comment` fill the launcher metadata. `--base` selects the
@@ -112,7 +112,7 @@ not leave a half-updated cache.
 
 - A full-text search index (`Xapian`/`title/xapian`). Browsing works in a ZIM reader; in-reader search
   is the reader's own index, which this pack does not build.
-- Bundle icons and `.icns`/`.png` generation for the desktop bundles. The ZIM favicon is written.
+- Invoking `appimagetool`. The ZIM favicon and bundle icon files are written.
 - XZ output and invoking `appimagetool`.
 - Byte-for-byte parity with kage. The format is the contract, not another writer's output.
 

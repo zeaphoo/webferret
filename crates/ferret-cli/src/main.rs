@@ -957,6 +957,7 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
                     identifier: identifier.unwrap_or_else(|| format!("com.webferret.{exec_name}")),
                     version: version.unwrap_or_else(|| env!("CARGO_PKG_VERSION").to_string()),
                     comment,
+                    icon: ferret_pack::find_icon(&mirror).map(|icon| icon.image),
                 };
                 let bytes = ferret_pack::build_app(&zim, &app_options)
                     .map_err(|error| anyhow::anyhow!(error))?;
