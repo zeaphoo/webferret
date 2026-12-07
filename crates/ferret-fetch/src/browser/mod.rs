@@ -26,7 +26,7 @@ use ferret_config::Config;
 use ferret_core::{ErrorCode, Stage, ToolError};
 
 pub use cft::{DownloadSize, Platform};
-pub use session::{BrowserSession, PageContent};
+pub use session::{BrowserSession, PageContent, RenderError, RenderOptions};
 
 /// Where a browser came from.
 ///

@@ -1,0 +1,24 @@
+[package]
+name = "ferret-pack"
+description = "Pack a cloned mirror into a ZIM archive and serve it offline"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+ferret-zim.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+scraper.workspace = true
+walkdir.workspace = true
+mime_guess.workspace = true
+tempfile.workspace = true
+percent-encoding.workspace = true
+tokio.workspace = true
+hyper.workspace = true
+hyper-util.workspace = true
+http-body-util.workspace = true
+bytes.workspace = true

@@ -1,0 +1,18 @@
+[package]
+name = "ferret-zim"
+description = "Read and write ZIM offline archives"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+md-5.workspace = true
+thiserror.workspace = true
+zstd.workspace = true
+
+[lints.rust]
+missing_debug_implementations = "warn"
+missing_docs = "warn"

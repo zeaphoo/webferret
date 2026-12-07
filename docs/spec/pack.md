@@ -1,0 +1,92 @@
+# `pack`
+
+Turn a cloned mirror into one ZIM archive. The format is in `ferret-zim`; this module owns the walk,
+the MIME types, the main page and the metadata.
+
+## Input and output
+
+`ferret pack <mirror|host>` accepts:
+
+- an existing directory;
+- a bare name that exists under `mirror_dir` (`$FERRET_DATA_DIR/mirrors` by default).
+
+The output is `--out`, or `<mirror-directory-name>.zim` in the current directory. A path that exists
+but is not a directory is `NotADirectory`; a bare name with no matching directory is `Missing`.
+
+## What becomes an entry
+
+Every regular file under the mirror becomes a `C/<relative-path>` entry. Directories and symlinks are
+skipped. The reserved directory's `state.json` and `state.json.tmp` are skipped; assets under the
+reserved directory are published, because a saved page links to them.
+
+The MIME type comes from the extension. The table covers the web types a mirror produces (HTML, CSS,
+JS, JSON, XML, SVG, images, fonts, PDF, WASM, media); `mime_guess` handles the tail; an unknown
+extension is `application/octet-stream`.
+
+An HTML entry's title is its first `<title>`, whitespace-collapsed. A missing title falls back to the
+URL, which the writer applies.
+
+## Main page
+
+1. `index.html` when it exists;
+2. otherwise the shallowest HTML page, ties broken lexicographically;
+3. when the chosen page is not `index.html` and the mirror has more than one HTML page, a synthetic
+   `index.html` is generated, listing pages by title (500-link cap, HTML-escaped, script-free), and
+   that becomes the main page.
+
+The main page is recorded in the archive header and in a `W/mainPage` redirect. A mirror with no HTML
+has no main page, and that is a valid archive.
+
+## Metadata
+
+Always written:
+
+| key | value |
+|---|---|
+| `Title` | `--title`, else the main page's `<title>`, else the host directory name |
+| `Name` | host directory name |
+| `Language` | `--language`, default `eng` |
+| `Description` | `--description`, else `Offline mirror of <host>, cloned by ferret.` |
+| `Creator` / `Publisher` | `ferret` |
+| `Date` | `--date`; the CLI supplies today |
+| `Source` | host directory name |
+| `Scraper` | `ferret <version>` |
+| `Counter` | `mime=count;…`, sorted |
+
+`Date` is omitted when the caller passes an empty string. The library never reads a clock, which is
+what makes a pack reproducible.
+
+## Determinism and compression
+
+Entries are sorted by `namespace || url`; the MIME list follows first-seen order over that sort; the
+UUID hashes each entry's key, length and bytes. Packing the same mirror twice with the same options
+produces the same bytes.
+
+Text MIME types are packed into zstd clusters, everything else is stored. `--no-compress` stores
+every cluster raw. The archive remains readable either way.
+
+## Writing
+
+The archive is written to a temporary file in the destination directory, synced, then renamed. A
+failed pack leaves no partial archive. On Unix the final file is mode 0644; `NamedTempFile`'s
+temporary 0600 mode is not the archive's mode.
+
+## What is not here
+
+- A full-text search index (`Xapian`/`title/xapian`). Browsing works in a ZIM reader; in-reader search
+  is the reader's own index, which this pack does not build.
+- A favicon (`Illustrator_48x48@1`).
+- Incremental cluster compression, XZ output, and the self-contained binary/app formats.
+- Byte-for-byte parity with kage. The format is the contract, not another writer's output.
+
+## Acceptance
+
+| pin | means |
+|---|---|
+| `testdata/mirrors/mini` packs and every page/asset is readable | the walk and MIME path |
+| `_ferret/state.json` is absent from the archive | state is private |
+| a mirror without `index.html` but with two pages gets a synthetic index | the main-page rule |
+| two packs of one mirror are byte-identical | determinism |
+| `--no-compress` still round-trips | the stored-cluster path |
+| a failed output leaves no partial archive | atomic write |
+| the archive is read back by kage's Go ZIM reader | an independent implementation agrees on the layout |

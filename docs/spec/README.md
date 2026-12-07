@@ -24,6 +24,7 @@ specification that no longer matches the code is a documentation bug, not an opt
 | `bing-news.md` | the news vertical: request, failure mapping, four markups, dates | `ferret-search/src/engines/bing_news.rs` |
 | `browser-session.md` | launch flags, the settle loop, and what is not read | `ferret-fetch/src/browser/session.rs` |
 | `cache-filter.md` | the three cache narrows, FTS sanitising, change detection | `ferret-store/src/filter.rs` |
+| `clone.md` | scope, render, rewrite, assets, path map, resume, limits | `ferret-clone/src/*` |
 | `cache-tool.md` | the four cache verbs, their precedence and refusals | `ferret-fetch/src/cache_tool.rs` |
 | `diff.md` | two texts in, a unified diff / hunks / summary out | `ferret-store/src/diff.rs` |
 | `doctor.md` | the probes, and the difference between `fixable` and a fix | `ferret-ops/src/doctor.rs` |
@@ -36,6 +37,8 @@ specification that no longer matches the code is a documentation bug, not an opt
 | `key-terms.md` | document or concept → terms → an FTS expression | `ferret-search/src/key_terms.rs` |
 | `ledger.md` | the on-disk engine health record and its backoff | `ferret-search/src/ledger.rs` |
 | `off-query.md` | when a whole engine answer is about something else | `ferret-search/src/off_query.rs` |
+| `open.md` | archive vs directory serving, the main-page redirect, state privacy | `ferret-pack/src/serve.rs`, `open.rs` |
+| `pack.md` | mirror walk, main page, metadata, deterministic ZIM output | `ferret-pack/src/pack.rs` |
 | `robots.md` | what a crawler honours, and what it does not | `ferret-fetch/src/robots.rs` |
 | `serve-auth.md` | the bind gate, the request gate, the token rules | `ferret-serve/src/auth.rs` |
 | `serve-errors.md` | the envelope and the status classification | `ferret-serve/src/errors.rs` |

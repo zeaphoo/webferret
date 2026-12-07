@@ -8,9 +8,17 @@
 //! settle wait is **a ceiling with a stopping condition** rather than a fixed sleep.
 
 use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use chromiumoxide::Page;
 use chromiumoxide::browser::{Browser, BrowserConfig};
+use chromiumoxide::cdp::browser_protocol::browser::{
+    SetDownloadBehaviorBehavior, SetDownloadBehaviorParams,
+};
+use chromiumoxide::cdp::browser_protocol::network::{
+    EnableParams as NetworkEnable, EventResponseReceived, ResourceType,
+};
 use futures_util::StreamExt;
 
 use super::BrowserSource;
@@ -42,6 +50,36 @@ const SHUTDOWN_BUDGET: Duration = Duration::from_secs(5);
 /// scripts run.
 const TEXT_LENGTH_EXPRESSION: &str = "document.body ? document.body.innerText.length : 0";
 
+/// How long to poll for the main document's response after a navigation.
+const MAIN_RESPONSE_BUDGET: Duration = Duration::from_secs(2);
+/// Read the document's doctype as its three DOM parts.
+const DOCTYPE_EXPRESSION: &str = r#"() => {
+    const d = document.doctype;
+    return d ? JSON.stringify([d.name, d.publicId, d.systemId]) : "";
+}"#;
+
+/// Scroll to trigger lazy content, then return to the top. The step budget is the Rust-side timeout;
+/// the JS also stops after a run of no-progress ticks.
+const AUTO_SCROLL_EXPRESSION: &str = r#"() => new Promise((resolve) => {
+    const target = document.scrollingElement || document.documentElement;
+    if (!target) { resolve(0); return; }
+    const step = Math.max(200, Math.round(target.clientHeight * 0.8));
+    let ticks = 0, stalls = 0, lastTop = -1, lastHeight = -1;
+    const timer = setInterval(() => {
+        const top = target.scrollTop, height = target.scrollHeight;
+        if (top === lastTop && height === lastHeight) { stalls++; } else { stalls = 0; }
+        lastTop = top; lastHeight = height;
+        ticks++;
+        if (stalls >= 5 || ticks > 200) {
+            clearInterval(timer);
+            target.scrollTop = 0;
+            resolve(ticks);
+            return;
+        }
+        target.scrollTop = top + step;
+    }, 100);
+})"#;
+
 /// A live browser and the profile it owns.
 pub struct BrowserSession {
     browser: Browser,
@@ -54,60 +92,183 @@ pub struct BrowserSession {
     pub user_agent: Option<String>,
 }
 
+/// Options for one navigation.
+#[derive(Debug, Clone, Copy)]
+pub struct RenderOptions {
+    /// Ceiling for opening the page, navigating and reading content.
+    pub timeout: Duration,
+    /// Ceiling on the settle wait, not a fixed sleep.
+    pub settle: Duration,
+    /// Scroll the page once to trigger lazy content before reading the DOM.
+    pub scroll: bool,
+    /// Whether Chrome may save a download. A clone denies this.
+    pub allow_downloads: bool,
+}
+
+impl Default for RenderOptions {
+    fn default() -> Self {
+        Self {
+            timeout: Duration::from_secs(30),
+            settle: Duration::from_secs(8),
+            scroll: false,
+            allow_downloads: true,
+        }
+    }
+}
+
 /// What a navigation produced.
 #[derive(Debug, Clone)]
 pub struct PageContent {
+    /// The URL after redirects.
     pub final_url: String,
+    /// The rendered HTML, including a restored doctype when the document had one.
     pub html: String,
-    /// Always `None` today: reading it needs the navigation response wired through, and a 404 body
-    /// renders — the extractor reports that honestly downstream. The field exists so a later change
-    /// can fill it without changing the shape.
+    /// The main document's HTTP status when the network event supplied it.
     pub status: Option<u16>,
+    /// The main document's MIME type when the network event supplied it.
+    pub content_type: Option<String>,
+}
+
+/// Why a navigation failed.
+#[derive(Debug, thiserror::Error)]
+pub enum RenderError {
+    /// The main document is a file, not an HTML page.
+    #[error("not HTML ({content_type}): {url}")]
+    NotHtml {
+        /// The URL that was navigated.
+        url: String,
+        /// The response's content type.
+        content_type: String,
+    },
+    /// The page could not be opened, navigated or read.
+    #[error("{0}")]
+    Failed(String),
+}
+
+#[derive(Debug, Clone)]
+struct MainResponse {
+    mime_type: String,
+    status: u16,
 }
 
 impl BrowserSession {
-    /// Navigate and return the rendered HTML.
-    ///
-    /// `settle_budget` is a **ceiling, not a wait**: see [`settle_until_stable`].
+    /// Navigate and return the rendered HTML with the historical defaults.
     pub async fn fetch_html(
         &self,
         url: &str,
         timeout: Duration,
         settle_budget: Duration,
-    ) -> Result<PageContent, String> {
-        let page = tokio::time::timeout(timeout, self.browser.new_page(url))
+    ) -> Result<PageContent, RenderError> {
+        self.fetch_html_with_options(
+            url,
+            &RenderOptions {
+                timeout,
+                settle: settle_budget,
+                ..RenderOptions::default()
+            },
+        )
+        .await
+    }
+
+    /// Navigate with explicit options and return the rendered HTML.
+    pub async fn fetch_html_with_options(
+        &self,
+        url: &str,
+        options: &RenderOptions,
+    ) -> Result<PageContent, RenderError> {
+        let page = tokio::time::timeout(options.timeout, self.browser.new_page("about:blank"))
             .await
             .map_err(|_| {
-                format!(
+                RenderError::Failed(format!(
                     "browser did not open {url} within {}ms",
-                    timeout.as_millis()
-                )
+                    options.timeout.as_millis()
+                ))
             })?
-            .map_err(|error| format!("browser could not open {url}: {error}"))?;
+            .map_err(|error| {
+                RenderError::Failed(format!("browser could not open {url}: {error}"))
+            })?;
 
-        let settled_ms = settle_until_stable(&page, settle_budget).await;
+        if !options.allow_downloads {
+            // Best effort: the non-HTML detection still keeps a binary out of the mirror when the
+            // protocol call is unsupported.
+            let _ = self
+                .browser
+                .execute(SetDownloadBehaviorParams::new(
+                    SetDownloadBehaviorBehavior::Deny,
+                ))
+                .await;
+        }
+
+        let (main_response, mut watcher) = watch_main_document(&page).await;
+
+        let navigation = tokio::time::timeout(options.timeout, page.goto(url)).await;
+        let navigation = match navigation {
+            Err(_) => Err(RenderError::Failed(format!(
+                "browser did not navigate to {url} within {}ms",
+                options.timeout.as_millis()
+            ))),
+            Ok(Err(error)) => Err(RenderError::Failed(format!("navigate {url}: {error}"))),
+            Ok(Ok(_)) => Ok(()),
+        };
+
+        if let Some(main) = wait_for_main_response(&main_response).await
+            && !is_html(&main.mime_type)
+        {
+            close_page(&page).await;
+            if let Some(watcher) = watcher.take() {
+                watcher.abort();
+            }
+            return Err(RenderError::NotHtml {
+                url: url.to_string(),
+                content_type: main.mime_type,
+            });
+        }
+        if let Err(error) = navigation {
+            close_page(&page).await;
+            if let Some(watcher) = watcher.take() {
+                watcher.abort();
+            }
+            return Err(error);
+        }
+
+        let settled_ms = settle_until_stable(&page, options.settle).await;
         tracing::debug!(url, settled_ms, "document settled");
 
-        let html = tokio::time::timeout(timeout, page.content())
-            .await
-            .map_err(|_| format!("browser did not return content for {url}"))?
-            .map_err(|error| format!("browser could not read content for {url}: {error}"))?;
+        if options.scroll {
+            let budget = scroll_budget(options.timeout);
+            let _ = tokio::time::timeout(budget, page.evaluate(AUTO_SCROLL_EXPRESSION)).await;
+            let _ = tokio::time::sleep(Duration::from_millis(300)).await;
+        }
 
-        // Read after navigation, because the site may have redirected.
+        let html = tokio::time::timeout(options.timeout, page.content())
+            .await
+            .map_err(|_| RenderError::Failed(format!("browser did not return content for {url}")))?
+            .map_err(|error| {
+                RenderError::Failed(format!("browser could not read content for {url}: {error}"))
+            })?;
+
+        let doctype = read_doctype(&page).await;
+        let html = prepend_doctype(html, doctype.as_deref());
+
         let final_url = page
             .url()
             .await
             .ok()
             .flatten()
             .unwrap_or_else(|| url.to_string());
+        let main = main_response.lock().ok().and_then(|guard| guard.clone());
 
         // Closed explicitly: a session may outlive one page, and a page left open holds a renderer.
-        let _ = page.close().await;
+        close_page(&page).await;
+        if let Some(watcher) = watcher.take() {
+            watcher.abort();
+        }
 
         Ok(PageContent {
             final_url,
             html,
-            status: None,
+            status: main.as_ref().map(|main| main.status),
+            content_type: main.map(|main| main.mime_type),
         })
     }
 
@@ -249,7 +410,7 @@ async fn probe_user_agent(browser: &Browser) -> Option<String> {
         .ok()?
         .into_value::<String>()
         .ok()?;
-    let _ = page.close().await;
+    let _ = page.clone().close().await;
     Some(user_agent)
 }
 
@@ -280,9 +441,223 @@ fn running_as_root() -> bool {
     }
 }
 
+async fn close_page(page: &Page) {
+    let _ = page.clone().close().await;
+}
+
+/// Subscribe to network responses before navigation and keep the first document response.
+async fn watch_main_document(
+    page: &Page,
+) -> (
+    Arc<Mutex<Option<MainResponse>>>,
+    Option<tokio::task::JoinHandle<()>>,
+) {
+    let state = Arc::new(Mutex::new(None));
+    if page.execute(NetworkEnable::default()).await.is_err() {
+        return (state, None);
+    }
+    let Ok(mut events) = page.event_listener::<EventResponseReceived>().await else {
+        return (state, None);
+    };
+    let state_for_task = Arc::clone(&state);
+    let handle = tokio::spawn(async move {
+        while let Some(event) = events.next().await {
+            if event.r#type != ResourceType::Document {
+                continue;
+            }
+            let mut guard = match state_for_task.lock() {
+                Ok(guard) => guard,
+                Err(_) => break,
+            };
+            if guard.is_none() {
+                *guard = Some(MainResponse {
+                    mime_type: event.response.mime_type.clone(),
+                    status: u16::try_from(event.response.status).unwrap_or(0),
+                });
+            }
+        }
+    });
+    (state, Some(handle))
+}
+
+async fn wait_for_main_response(state: &Arc<Mutex<Option<MainResponse>>>) -> Option<MainResponse> {
+    let deadline = Instant::now() + MAIN_RESPONSE_BUDGET;
+    loop {
+        if let Ok(guard) = state.lock()
+            && let Some(main) = guard.clone()
+        {
+            return Some(main);
+        }
+        if Instant::now() >= deadline {
+            return None;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+}
+
+/// Prepend a doctype only when the serialiser did not already include one.
+///
+/// Chromium's `content()` is the outerHTML of `<html>` in the version kage measured, but newer
+/// builds include the doctype in the serialised document. Both shapes occur, so check instead of
+/// assuming either.
+fn prepend_doctype(html: String, doctype: Option<&str>) -> String {
+    let Some(doctype) = doctype else {
+        return html;
+    };
+    if html
+        .trim_start()
+        .to_ascii_lowercase()
+        .starts_with("<!doctype")
+    {
+        return html;
+    }
+    format!("{doctype}\n{html}")
+}
+
+fn is_html(content_type: &str) -> bool {
+    let mime = content_type
+        .split(';')
+        .next()
+        .unwrap_or_default()
+        .trim()
+        .to_ascii_lowercase();
+    mime.is_empty() || mime == "text/html" || mime == "application/xhtml+xml"
+}
+
+async fn read_doctype(page: &Page) -> Option<String> {
+    let value = page
+        .evaluate(DOCTYPE_EXPRESSION)
+        .await
+        .ok()?
+        .into_value::<String>()
+        .ok()?;
+    if value.is_empty() {
+        return None;
+    }
+    let parts: Vec<String> = serde_json::from_str(&value).ok()?;
+    render_doctype(&parts)
+}
+
+/// Rebuild a doctype from its DOM parts, dropping anything that could break the token.
+fn render_doctype(parts: &[String]) -> Option<String> {
+    let name = parts.first()?;
+    let public_id = parts.get(1).map(String::as_str).unwrap_or_default();
+    let system_id = parts.get(2).map(String::as_str).unwrap_or_default();
+    if !valid_doctype_name(name) || !valid_doctype_id(public_id) || !valid_doctype_id(system_id) {
+        return None;
+    }
+    let mut out = format!("<!DOCTYPE {name}");
+    if !public_id.is_empty() {
+        out.push_str(&format!(" PUBLIC \"{public_id}\""));
+        if !system_id.is_empty() {
+            out.push_str(&format!(" \"{system_id}\""));
+        }
+    } else if !system_id.is_empty() {
+        out.push_str(&format!(" SYSTEM \"{system_id}\""));
+    }
+    out.push('>');
+    Some(out)
+}
+
+fn valid_doctype_name(name: &str) -> bool {
+    !name.is_empty() && name.len() <= 32 && name.bytes().all(|byte| byte.is_ascii_alphabetic())
+}
+
+fn valid_doctype_id(id: &str) -> bool {
+    id.len() <= 256
+        && id.bytes().all(|byte| {
+            (0x20..=0x7e).contains(&byte) && !matches!(byte, b'"' | b'\'' | b'<' | b'>')
+        })
+}
+
+fn scroll_budget(timeout: Duration) -> Duration {
+    let half = timeout / 2;
+    let floor = Duration::from_secs(3);
+    let ceiling = Duration::from_secs(10);
+    half.max(floor).min(ceiling)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_doctype_is_not_duplicated() {
+        let html = "<!DOCTYPE html><html></html>".to_string();
+        assert_eq!(
+            prepend_doctype(html, Some("<!DOCTYPE html>")),
+            "<!DOCTYPE html><html></html>"
+        );
+        let bare = "<html></html>".to_string();
+        assert_eq!(
+            prepend_doctype(bare, Some("<!DOCTYPE html>")),
+            "<!DOCTYPE html>\n<html></html>"
+        );
+        assert_eq!(
+            prepend_doctype("<html></html>".to_string(), None),
+            "<html></html>"
+        );
+    }
+
+    #[test]
+    fn a_doctype_is_rebuilt_from_its_parts() {
+        let doctype =
+            render_doctype(&["html".to_string(), String::new(), String::new()]).expect("doctype");
+        assert_eq!(doctype, "<!DOCTYPE html>");
+
+        let legacy = render_doctype(&[
+            "html".to_string(),
+            "-//W3C//DTD HTML 4.01 Transitional//EN".to_string(),
+            "http://www.w3.org/TR/html4/loose.dtd".to_string(),
+        ])
+        .expect("legacy");
+        assert!(legacy.contains("PUBLIC"));
+        assert!(legacy.contains("SYSTEM") || legacy.contains("http://www.w3.org"));
+    }
+
+    #[test]
+    fn a_doctype_with_an_injected_quote_is_dropped() {
+        assert!(
+            render_doctype(&["html\"><script>".to_string(), String::new(), String::new(),])
+                .is_none()
+        );
+        assert!(
+            render_doctype(&["html".to_string(), "bad\"id".to_string(), String::new(),]).is_none()
+        );
+    }
+
+    #[test]
+    fn html_content_types_are_recognised() {
+        assert!(is_html("text/html"));
+        assert!(is_html("text/html; charset=utf-8"));
+        assert!(is_html("application/xhtml+xml"));
+        assert!(is_html(""));
+        assert!(!is_html("application/pdf"));
+        assert!(!is_html("image/png"));
+    }
+
+    #[test]
+    fn the_scroll_budget_is_bounded() {
+        assert_eq!(
+            scroll_budget(Duration::from_secs(1)),
+            Duration::from_secs(3)
+        );
+        assert_eq!(
+            scroll_budget(Duration::from_secs(30)),
+            Duration::from_secs(10)
+        );
+        assert_eq!(scroll_budget(Duration::ZERO), Duration::from_secs(3));
+    }
+
+    #[test]
+    fn the_render_defaults_keep_downloads_allowed() {
+        let options = RenderOptions::default();
+        assert!(
+            options.allow_downloads,
+            "ordinary fetch keeps Chrome's default"
+        );
+        assert!(!options.scroll);
+    }
 
     #[test]
     fn a_profile_directory_is_unique_per_call() {

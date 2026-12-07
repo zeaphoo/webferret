@@ -30,6 +30,18 @@ The **user agent is recorded, not enforced**: the browser is asked what it think
 goes into the session for diagnostics. A measured fact about this host's build is worth more than an
 assumption about it.
 
+## Options
+
+`fetch_html` keeps the historical `(timeout, settle)` arguments. The clone uses
+`fetch_html_with_options`, whose `RenderOptions` also carries:
+
+| option | default | meaning |
+|---|---|---|
+| `allow_downloads` | `true` | a clone sets `false`, so Chrome never writes a binary to the user's Downloads directory |
+| `scroll` | `false` | run one bounded scroll pass to trigger lazy content before reading the DOM |
+
+The HTTP page source is a separate source, not a browser option.
+
 ## Settling
 
 `fetch_html` takes a **settle budget**, which is a ceiling and not a wait:
@@ -51,12 +63,23 @@ The time spent is logged, so "the tier was slow" and "the tier waited" are disti
 
 ## Reading and closing
 
-The page is read with a timeout, closed, and the document's URL taken from the page after navigation
-(the site may have redirected). If the URL cannot be read, the requested URL is used.
+Before navigation the session subscribes to `Network.responseReceived` and keeps the first `Document`
+response. From it the result carries `status` and `content_type`. If the main document is not
+`text/html`, `application/xhtml+xml`, or an unlabelled response, the render fails with
+`RenderError::NotHtml` and the clone hands the URL to the asset policy. A navigation that Chrome
+aborted because downloads are denied is checked the same way, so the answer is "this is a file", not
+"this page is broken".
 
-**The navigation status is not read.** Wiring the response through would be a second code path for a
-value the extractor reports honestly downstream anyway: a 404 body renders, and an empty extraction
-says so. The field exists in the result so a later change can fill it without changing the shape.
+Chrome's `content()` is the `outerHTML` of `<html>`; the doctype is a sibling of `<html>` and is
+therefore absent. The session reads `document.doctype`'s name, public id and system id, validates them,
+rebuilds the exact source form and prepends it. A page that genuinely had no doctype stays without
+one.
+
+The page is read with a timeout, closed, and the document's URL taken from the page after navigation
+(the site may have redirected). If the URL cannot be read, the requested URL is used. A scroll pass, when
+asked for, runs between settle and read with a budget of half the render timeout, clamped to 3–10
+seconds; it scrolls the real scroller, stops after five no-progress ticks or 200 steps, and returns to
+the top.
 
 Closing is deterministic because a session dropped without it leaves Chromium to be killed in the
 background: that prints a warning and, in a long-running process, accumulates zombie children. The
@@ -76,6 +99,11 @@ exchange and aborting the driver first leaves the command unanswered.
 | the settle budget is a ceiling | the loop's bound |
 | a page is closed after reading | no leaked pages in a reused session |
 | a redirecting page reports the final URL | read after navigation |
+| a doctype is restored from its three DOM parts | `a_doctype_is_rebuilt_from_its_parts` |
+| a doctype with an injected quote is dropped | `a_doctype_with_an_injected_quote_is_dropped` |
+| a PDF content type is `NotHtml` | `html_content_types_are_recognised` |
+| the scroll budget is bounded | `the_scroll_budget_is_bounded` |
+| an ordinary fetch still allows downloads | `the_render_defaults_keep_downloads_allowed` |
 
 **Not covered:** the live path. No capture runs a browser, and the download is unverified on this
 host, so the properties above are the ones that can be read from the code and argued about; none of

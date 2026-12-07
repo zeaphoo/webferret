@@ -66,6 +66,8 @@ context: |
     ✓ provenance              all 31 modules that declared an upstream source re-derived
                              from docs/spec/; no such header remains; dead code and unused
                              dependencies removed; relicensed Apache-2.0.
+    ✓ m11-clone-pack-open     clone/pack/open on the CLI: ZIM + pack/open, script-free mirror,
+                             concurrent clone, resume, offline clone -> pack -> open loop.
       (surface settled: eight tools, two transports, four ops verbs)
 
   Ordering principle: the unmeasured thing moves up. Storage precedes more search

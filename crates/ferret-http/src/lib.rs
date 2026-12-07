@@ -149,8 +149,22 @@ impl HttpClient {
         url: &str,
         extra_headers: &[(&str, &str)],
     ) -> Result<HttpResponse, HttpError> {
+        self.get_with_cap(url, extra_headers, self.max_bytes).await
+    }
+
+    /// One GET with a caller-supplied byte cap.
+    ///
+    /// Assets use this so their 25 MiB policy does not inherit the page cap. A response whose
+    /// `Content-Length` is already over the cap is refused before reading; a chunked body is read to
+    /// the cap and reported as truncated, which the asset caller turns into a skip.
+    pub async fn get_with_cap(
+        &self,
+        url: &str,
+        extra_headers: &[(&str, &str)],
+        cap: usize,
+    ) -> Result<HttpResponse, HttpError> {
         let request = self.inner.get(self.parse(url)?);
-        self.send(request, url, extra_headers).await
+        self.send_with_cap(request, url, extra_headers, cap).await
     }
 
     /// One `application/x-www-form-urlencoded` POST, read to the cap.
@@ -169,7 +183,8 @@ impl HttpClient {
             .post(self.parse(url)?)
             .header("Content-Type", "application/x-www-form-urlencoded")
             .body(body.to_string());
-        self.send(request, url, extra_headers).await
+        self.send_with_cap(request, url, extra_headers, self.max_bytes)
+            .await
     }
 
     /// Stream a response straight to `dest`, hashing as it writes.
@@ -271,11 +286,12 @@ impl HttpClient {
         Ok(parsed)
     }
 
-    async fn send(
+    async fn send_with_cap(
         &self,
         mut request: reqwest::RequestBuilder,
         url: &str,
         extra_headers: &[(&str, &str)],
+        cap: usize,
     ) -> Result<HttpResponse, HttpError> {
         for (name, value) in extra_headers {
             request = request.header(*name, *value);
@@ -318,7 +334,17 @@ impl HttpClient {
             .find(|(k, _)| k == "content-type")
             .map(|(_, v)| v.split(';').next().unwrap_or(v).trim().to_ascii_lowercase());
 
-        let (body, truncated) = read_capped(response.bytes_stream(), self.max_bytes)
+        if response
+            .content_length()
+            .is_some_and(|length| length > cap as u64)
+        {
+            return Err(HttpError::TooLarge {
+                url: url.to_string(),
+                limit: cap as u64,
+            });
+        }
+
+        let (body, truncated) = read_capped(response.bytes_stream(), cap)
             .await
             .map_err(|source| HttpError::Body { source })?;
 

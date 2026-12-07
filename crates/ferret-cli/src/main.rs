@@ -10,14 +10,19 @@
 //!    failed, `2` the invocation itself was wrong. A script must be able to branch
 //!    without parsing output.
 
+use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::Arc;
 
 use clap::{Parser, Subcommand};
+use ferret_clone::{AssetPolicy, BrowserPageSource, CloneConfig, Cloner, HttpPageSource, UrlMap};
 use ferret_config::Config;
 use ferret_core::surface::search_for_cli;
+use ferret_fetch::browser::{BrowserManager, RenderOptions};
 use ferret_fetch::{FetchRequest, Fetcher};
+use ferret_http::HttpClient;
 use ferret_mcp::WebferretServer;
+use ferret_pack::{PackOptions, Target};
 use ferret_search::{
     BING_SESSION_HEADERS, BING_WARMUP, BingEngine, DUCKDUCKGO_SESSION_HEADERS, DUCKDUCKGO_WARMUP,
     DuckDuckGoEngine, EngineClient, SearchRequest, SearchService, WikipediaEngine,
@@ -127,6 +132,108 @@ enum Command {
         /// Emit one JSON document on stdout
         #[arg(long)]
         json: bool,
+    },
+    /// Clone a site into a script-free mirror directory
+    Clone {
+        /// Seed URL, or a bare host (assumed HTTPS)
+        url: String,
+        /// Root directory; the mirror lands in <out>/<host>/
+        #[arg(long)]
+        out: Option<PathBuf>,
+        /// Queue at most N page URLs (0 = unlimited)
+        #[arg(long, default_value_t = 0)]
+        max_pages: usize,
+        /// Concurrent page renders
+        #[arg(long)]
+        workers: Option<usize>,
+        /// Concurrent asset downloads
+        #[arg(long)]
+        asset_workers: Option<usize>,
+        /// Link depth cap (0 = unlimited)
+        #[arg(long, default_value_t = 0)]
+        max_depth: usize,
+        /// Skip assets larger than N MB, leaving them on the live web
+        #[arg(long, default_value_t = 25)]
+        max_asset_mb: u64,
+        /// Download bulk media, installers and PDFs instead of leaving them remote
+        #[arg(long)]
+        keep_media: bool,
+        /// Extra asset extensions to leave remote, e.g. .svg
+        #[arg(long = "skip-ext")]
+        skip_ext: Vec<String>,
+        /// Localise assets from any host, not just the seed's domain
+        #[arg(long)]
+        all_asset_hosts: bool,
+        /// Per-request timeout in seconds
+        #[arg(long, default_value_t = 30)]
+        timeout: u64,
+        /// Treat subdomains of the seed host as in scope
+        #[arg(long)]
+        subdomains: bool,
+        /// Only crawl this path and its descendants
+        #[arg(long)]
+        scope_prefix: Option<String>,
+        /// Path prefixes to skip, repeatable
+        #[arg(long)]
+        exclude: Vec<String>,
+        /// Ignore robots.txt
+        #[arg(long)]
+        no_robots: bool,
+        /// Override robots.txt Crawl-delay, in seconds
+        #[arg(long)]
+        crawl_delay: Option<f64>,
+        /// Do not seed URLs from sitemaps
+        #[arg(long)]
+        no_sitemap: bool,
+        /// Re-render pages in place
+        #[arg(long)]
+        refresh: bool,
+        /// Delete the host's mirror before starting
+        #[arg(long)]
+        force: bool,
+        /// Do not read or write resume state
+        #[arg(long)]
+        no_resume: bool,
+        /// Read raw HTML over HTTP instead of rendering with a browser
+        #[arg(long)]
+        no_render: bool,
+        /// Suppress the progress line
+        #[arg(long)]
+        quiet: bool,
+    },
+    /// Pack a clone into one ZIM archive
+    Pack {
+        /// Mirror directory, or a host name under the mirror root
+        mirror: String,
+        /// Output path (default <mirror-base>.zim)
+        #[arg(long)]
+        out: Option<PathBuf>,
+        /// Archive title (default the main page's <title>, then the host name)
+        #[arg(long)]
+        title: Option<String>,
+        /// Archive description
+        #[arg(long)]
+        description: Option<String>,
+        /// Archive language code
+        #[arg(long, default_value = "eng")]
+        language: String,
+        /// Archive date (YYYY-MM-DD); defaults to today
+        #[arg(long)]
+        date: Option<String>,
+        /// Store every cluster raw, without zstd
+        #[arg(long)]
+        no_compress: bool,
+    },
+    /// Serve a mirror directory or a .zim archive in a browser
+    Open {
+        /// A mirror directory or a .zim archive
+        path: String,
+        /// Address to listen on
+        #[arg(long, default_value = "127.0.0.1:0")]
+        addr: String,
+        /// Do not launch a browser
+        #[arg(long)]
+        no_open: bool,
     },
     /// Compare two texts and report what changed
     Diff {
@@ -605,6 +712,176 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
                 value["notice"] = serde_json::Value::String(notice);
             }
             print_json(&value)?;
+            Ok(ExitCode::SUCCESS)
+        }
+
+        Command::Clone {
+            url,
+            out,
+            max_pages,
+            workers,
+            asset_workers,
+            max_depth,
+            max_asset_mb,
+            keep_media,
+            skip_ext,
+            all_asset_hosts,
+            timeout,
+            subdomains,
+            scope_prefix,
+            exclude,
+            no_robots,
+            crawl_delay,
+            no_sitemap,
+            refresh,
+            force,
+            no_resume,
+            no_render,
+            quiet,
+        } => {
+            let seed = UrlMap::parse_seed(&url).map_err(|error| anyhow::anyhow!(error))?;
+            let out_dir = out.unwrap_or_else(|| config.mirror_dir.clone());
+            let mut clone_config = CloneConfig::new(out_dir);
+            clone_config.reserved = config.clone_reserved.clone();
+            clone_config.scope = ferret_clone::Scope {
+                include_subdomains: subdomains,
+                prefix: scope_prefix,
+                exclude,
+            };
+            clone_config.max_pages = max_pages;
+            clone_config.page_workers = workers.unwrap_or(config.clone_page_workers).max(1);
+            clone_config.asset_workers = asset_workers.unwrap_or(config.clone_asset_workers).max(1);
+            clone_config.max_depth = max_depth;
+            clone_config.page_workers = workers.unwrap_or(config.clone_page_workers);
+            clone_config.asset_workers = asset_workers.unwrap_or(config.clone_asset_workers);
+            clone_config.crawl_delay = crawl_delay
+                .filter(|seconds| *seconds > 0.0)
+                .map(std::time::Duration::from_secs_f64);
+            clone_config.respect_robots = !no_robots;
+            clone_config.follow_sitemap = !no_sitemap;
+            clone_config.resume = !no_resume;
+            clone_config.persist = !no_resume;
+            clone_config.refresh = refresh;
+            clone_config.force = force;
+            clone_config.asset_policy = AssetPolicy {
+                same_domain_only: !all_asset_hosts,
+                skip_bulk: !keep_media,
+                skip_extensions: skip_ext
+                    .into_iter()
+                    .map(|extension| {
+                        let extension = extension.trim().to_ascii_lowercase();
+                        if extension.starts_with('.') {
+                            extension
+                        } else {
+                            format!(".{extension}")
+                        }
+                    })
+                    .collect(),
+                max_bytes: max_asset_mb.saturating_mul(1024 * 1024),
+            };
+
+            let mut http_config = config.clone();
+            http_config.http_timeout_ms = timeout.saturating_mul(1000).max(1);
+            let http = HttpClient::new(&http_config)?;
+            let source: std::sync::Arc<dyn ferret_clone::PageSource> = if no_render {
+                std::sync::Arc::new(HttpPageSource::new(http.clone()))
+            } else {
+                let browser = BrowserPageSource::with_options(
+                    BrowserManager::new(&config),
+                    RenderOptions {
+                        timeout: std::time::Duration::from_secs(timeout),
+                        settle: std::time::Duration::from_millis(config.browser_settle_ms),
+                        scroll: false,
+                        allow_downloads: false,
+                    },
+                );
+                if !browser.available() {
+                    eprintln!(
+                        "ferret: browser_unavailable: no managed browser is installed; run \
+                         `ferret browser install` or pass --no-render"
+                    );
+                    return Ok(ExitCode::from(EXIT_TOOL_FAILURE));
+                }
+                std::sync::Arc::new(browser)
+            };
+            let cloner = Cloner::new(seed, clone_config, source, http);
+            let mirror = cloner.mirror().to_path_buf();
+            let cancel = cloner.cancel_token();
+            let cancel_for_signal = std::sync::Arc::clone(&cancel);
+            let signal = tokio::spawn(async move {
+                if tokio::signal::ctrl_c().await.is_ok() {
+                    cancel_for_signal.store(true, std::sync::atomic::Ordering::Relaxed);
+                }
+            });
+            if !quiet {
+                eprintln!("ferret clone {}", mirror.display());
+            }
+            let result = cloner.run().await.map_err(|error| anyhow::anyhow!(error))?;
+            signal.abort();
+            if cancel.load(std::sync::atomic::Ordering::Relaxed) && !quiet {
+                eprintln!("interrupted; resume state saved (rerun to continue)");
+            }
+            if !quiet {
+                eprintln!(
+                    "done {}  pages {}  assets {}  skipped {}  errors {}",
+                    result.mirror.display(),
+                    result.stats.pages,
+                    result.stats.assets,
+                    result.stats.assets_skipped,
+                    result.stats.page_errors + result.stats.asset_errors
+                );
+                for failure in &result.stats.failures {
+                    eprintln!("  {} {}: {}", failure.kind, failure.url, failure.reason);
+                }
+                eprintln!("  open ferret open {}", result.mirror.display());
+            }
+            Ok(ExitCode::SUCCESS)
+        }
+
+        Command::Pack {
+            mirror,
+            out,
+            title,
+            description,
+            language,
+            date,
+            no_compress,
+        } => {
+            let mirror = ferret_pack::resolve_mirror(&mirror, &config.mirror_dir)
+                .map_err(|error| anyhow::anyhow!(error))?;
+            let date = date.unwrap_or_else(|| time::OffsetDateTime::now_utc().date().to_string());
+            let options = PackOptions {
+                out,
+                no_compress,
+                title,
+                description,
+                language,
+                date,
+                scraper_version: format!("ferret {}", env!("CARGO_PKG_VERSION")),
+                reserved: config.clone_reserved.clone(),
+            };
+            let outcome =
+                ferret_pack::pack(&mirror, &options).map_err(|error| anyhow::anyhow!(error))?;
+            eprintln!(
+                "ferret pack {}  ({} entries, {} bytes)",
+                outcome.path.display(),
+                outcome.stats.entries,
+                outcome.stats.bytes
+            );
+            eprintln!("  open ferret open {}", outcome.path.display());
+            Ok(ExitCode::SUCCESS)
+        }
+
+        Command::Open {
+            path,
+            addr,
+            no_open,
+        } => {
+            let target = Target::classify(&path).map_err(|error| anyhow::anyhow!(error))?;
+            let address = ferret_pack::serve::parse_addr(&addr)?;
+            ferret_pack::open::run(target, address, !no_open, &config.clone_reserved)
+                .await
+                .map_err(|error| anyhow::anyhow!(error))?;
             Ok(ExitCode::SUCCESS)
         }
 

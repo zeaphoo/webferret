@@ -11,6 +11,16 @@ use serde::{Deserialize, Serialize};
 pub struct Config {
     /// Where the port keeps its state. `~` is expanded.
     pub data_dir: PathBuf,
+    /// Where `clone` writes mirrors and a bare-host `pack` looks for one.
+    pub mirror_dir: PathBuf,
+    /// Reserved directory inside a mirror. It holds crawl state and localised assets.
+    pub clone_reserved: String,
+    /// Concurrent page render sources for `clone`.
+    pub clone_page_workers: usize,
+    /// Concurrent asset downloads for `clone`.
+    pub clone_asset_workers: usize,
+    /// Per-asset byte cap for `clone`.
+    pub clone_max_asset_bytes: u64,
     /// Hard cap on a single response body.
     pub max_response_bytes: usize,
     /// Per-engine abort budget.
@@ -90,6 +100,11 @@ pub struct Config {
 #[serde(default, deny_unknown_fields)]
 struct PartialConfig {
     data_dir: Option<PathBuf>,
+    mirror_dir: Option<PathBuf>,
+    clone_reserved: Option<String>,
+    clone_page_workers: Option<usize>,
+    clone_asset_workers: Option<usize>,
+    clone_max_asset_bytes: Option<u64>,
     max_response_bytes: Option<usize>,
     engine_timeout_ms: Option<u64>,
     pool_soft_deadline_ms: Option<u64>,
@@ -122,6 +137,21 @@ impl PartialConfig {
     fn overlay(self, base: &mut Config) {
         if let Some(v) = self.data_dir {
             base.data_dir = v;
+        }
+        if let Some(v) = self.mirror_dir {
+            base.mirror_dir = v;
+        }
+        if let Some(v) = self.clone_reserved {
+            base.clone_reserved = v;
+        }
+        if let Some(v) = self.clone_page_workers {
+            base.clone_page_workers = v;
+        }
+        if let Some(v) = self.clone_asset_workers {
+            base.clone_asset_workers = v;
+        }
+        if let Some(v) = self.clone_max_asset_bytes {
+            base.clone_max_asset_bytes = v;
         }
         if let Some(v) = self.max_response_bytes {
             base.max_response_bytes = v;
@@ -200,8 +230,10 @@ impl PartialConfig {
 
 impl Default for Config {
     fn default() -> Self {
+        let data_dir = default_data_dir();
         Self {
-            data_dir: default_data_dir(),
+            mirror_dir: data_dir.join("mirrors"),
+            data_dir,
             max_response_bytes: 20 * 1024 * 1024,
             engine_timeout_ms: 10_000,
             pool_soft_deadline_ms: 3_500,
@@ -237,6 +269,10 @@ impl Default for Config {
             // set of results changes when the web notices.
             cache_ttl_search: 86_400,
             cache_ttl_content: 604_800,
+            clone_reserved: "_ferret".to_string(),
+            clone_page_workers: 2,
+            clone_asset_workers: 4,
+            clone_max_asset_bytes: 25 * 1024 * 1024,
         }
     }
 }
@@ -377,6 +413,32 @@ impl Config {
                 value: String::new(),
             });
         }
+        if self.clone_reserved.is_empty() || self.clone_reserved.contains('/') {
+            return Err(ConfigError::OutOfRange {
+                field: "clone_reserved",
+                expectation: "a non-empty directory name without slashes",
+                value: self.clone_reserved.clone(),
+            });
+        }
+        for (field, value) in [
+            ("clone_page_workers", self.clone_page_workers),
+            ("clone_asset_workers", self.clone_asset_workers),
+        ] {
+            if value == 0 {
+                return Err(ConfigError::OutOfRange {
+                    field,
+                    expectation: "greater than zero",
+                    value: value.to_string(),
+                });
+            }
+        }
+        if self.clone_max_asset_bytes == 0 {
+            return Err(ConfigError::OutOfRange {
+                field: "clone_max_asset_bytes",
+                expectation: "greater than zero",
+                value: self.clone_max_asset_bytes.to_string(),
+            });
+        }
         Ok(())
     }
 }
@@ -413,6 +475,11 @@ fn env_layer(env: &BTreeMap<String, String>) -> Result<PartialConfig, ConfigErro
 
     Ok(PartialConfig {
         data_dir: get(env, "DATA_DIR").map(PathBuf::from),
+        mirror_dir: get(env, "MIRROR_DIR").map(PathBuf::from),
+        clone_reserved: get(env, "CLONE_RESERVED").map(str::to_string),
+        clone_page_workers: number(env, "CLONE_PAGE_WORKERS", "clone_page_workers")?,
+        clone_asset_workers: number(env, "CLONE_ASSET_WORKERS", "clone_asset_workers")?,
+        clone_max_asset_bytes: number(env, "CLONE_MAX_ASSET_BYTES", "clone_max_asset_bytes")?,
         max_response_bytes: number(env, "MAX_RESPONSE_BYTES", "max_response_bytes")?,
         engine_timeout_ms: number(env, "ENGINE_TIMEOUT_MS", "engine_timeout_ms")?,
         pool_soft_deadline_ms: number(env, "POOL_SOFT_DEADLINE_MS", "pool_soft_deadline_ms")?,
@@ -549,6 +616,42 @@ mod tests {
         // A CI marker like FERRET_CI=1 must not fail startup.
         let cfg = Config::load_with(&env(&[("FERRET_CI", "1")]), None).unwrap();
         assert_eq!(cfg.max_response_bytes, 20 * 1024 * 1024);
+    }
+
+    #[test]
+    fn the_mirror_defaults_are_under_the_data_directory() {
+        let cfg = Config::load_with(&BTreeMap::new(), None).unwrap();
+        assert_eq!(cfg.mirror_dir, cfg.data_dir.join("mirrors"));
+        assert_eq!(cfg.clone_reserved, "_ferret");
+        assert_eq!(cfg.clone_page_workers, 2);
+        assert_eq!(cfg.clone_asset_workers, 4);
+        assert_eq!(cfg.clone_max_asset_bytes, 25 * 1024 * 1024);
+    }
+
+    #[test]
+    fn the_mirror_knobs_can_be_overridden() {
+        let cfg = Config::load_with(
+            &env(&[
+                ("FERRET_MIRROR_DIR", "/tmp/mirrors"),
+                ("FERRET_CLONE_RESERVED", "_offline"),
+                ("FERRET_CLONE_PAGE_WORKERS", "3"),
+                ("FERRET_CLONE_ASSET_WORKERS", "5"),
+                ("FERRET_CLONE_MAX_ASSET_BYTES", "1024"),
+            ]),
+            None,
+        )
+        .unwrap();
+        assert_eq!(cfg.mirror_dir, PathBuf::from("/tmp/mirrors"));
+        assert_eq!(cfg.clone_reserved, "_offline");
+        assert_eq!(cfg.clone_page_workers, 3);
+        assert_eq!(cfg.clone_asset_workers, 5);
+        assert_eq!(cfg.clone_max_asset_bytes, 1024);
+    }
+
+    #[test]
+    fn a_reserved_name_with_a_slash_is_rejected() {
+        let err = Config::load_with(&env(&[("FERRET_CLONE_RESERVED", "a/b")]), None);
+        assert!(err.is_err());
     }
 
     #[test]

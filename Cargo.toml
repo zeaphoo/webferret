@@ -22,6 +22,13 @@ thiserror = "2.0"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 sha2 = "0.10"
+# The ZIM archive's trailing checksum and content-derived UUID. MD5 is the format's
+# choice, not ours; the archive is read-only after packing and this is not a security
+# boundary.
+md-5 = "0.10"
+# ZIM text clusters are zstd-compressed. The format names the codec, so this is not a
+# tunable transport choice.
+zstd = "0.13"
 
 tokio = { version = "1.54", features = ["rt-multi-thread", "macros", "time", "sync", "fs", "io-util", "signal", "net"] }
 futures-util = "0.3"
@@ -92,6 +99,18 @@ chromiumoxide = "0.9"
 zip = "9.9"
 dom_smoothie = "0.20"
 htmd = "0.7"
+# The offline archive: mirror traversal, MIME lookup, atomic output.
+walkdir = "2"
+mime_guess = "2"
+tempfile = "3"
+percent-encoding = "2"
+# Sitemap seeding: urlset and sitemapindex are XML with one `loc` element per entry.
+quick-xml = "0.37"
+# Streaming HTML rewrite/sanitise for the clone. A parser that cannot serialise a modified tree
+# would not let a saved page be written at all.
+lol_html = "2.9"
+# A trait for the render seam, so a fixture source and the browser source share one pipeline.
+async-trait = "0.1"
 
 toml = "0.9"
 
@@ -115,6 +134,9 @@ ferret-store = { path = "crates/ferret-store" }
 ferret-search = { path = "crates/ferret-search" }
 ferret-fetch = { path = "crates/ferret-fetch" }
 ferret-mcp = { path = "crates/ferret-mcp" }
+ferret-zim = { path = "crates/ferret-zim" }
+ferret-pack = { path = "crates/ferret-pack" }
+ferret-clone = { path = "crates/ferret-clone" }
 
 [profile.release]
 lto = "fat"

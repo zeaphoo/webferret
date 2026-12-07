@@ -1,0 +1,32 @@
+[package]
+name = "ferret-clone"
+description = "Clone a live site into a script-free, self-contained mirror"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+ferret-config.workspace = true
+ferret-http.workspace = true
+ferret-fetch.workspace = true
+bytes.workspace = true
+url.workspace = true
+percent-encoding.workspace = true
+quick-xml.workspace = true
+sha2.workspace = true
+regex.workspace = true
+lol_html.workspace = true
+async-trait.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+tokio.workspace = true
+futures-util.workspace = true
+
+[lints.rust]
+missing_debug_implementations = "warn"
+missing_docs = "warn"

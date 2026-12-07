@@ -33,6 +33,7 @@ impl Rule {
 pub struct Robots {
     rules: Vec<Rule>,
     crawl_delay_seconds: Option<f64>,
+    sitemaps: Vec<String>,
 }
 
 impl Robots {
@@ -67,6 +68,11 @@ impl Robots {
                         robots.crawl_delay_seconds = Some(seconds);
                     }
                 }
+                // A sitemap is a global hint, not a group directive: it is commonly written outside
+                // any `User-agent` block, and the file format defines it as applying to the host.
+                "sitemap" if !value.is_empty() => {
+                    robots.sitemaps.push(value.to_string());
+                }
                 _ => {}
             }
         }
@@ -91,6 +97,11 @@ impl Robots {
 
     pub fn rules(&self) -> &[Rule] {
         &self.rules
+    }
+
+    /// Sitemap URLs advertised by the file, in document order.
+    pub fn sitemaps(&self) -> &[String] {
+        &self.sitemaps
     }
 }
 
@@ -121,6 +132,20 @@ mod tests {
     }
 
     /// Only the wildcard block counts — the reference's behaviour, kept on purpose.
+    #[test]
+    fn sitemaps_are_collected_from_anywhere_in_the_file() {
+        let robots = Robots::parse(
+            "Sitemap: https://example.com/sitemap.xml\nUser-agent: *\nSitemap: https://example.com/news.xml\n",
+        );
+        assert_eq!(
+            robots.sitemaps(),
+            [
+                "https://example.com/sitemap.xml".to_string(),
+                "https://example.com/news.xml".to_string()
+            ]
+        );
+    }
+
     #[test]
     fn a_named_agent_block_is_not_ours() {
         let robots = Robots::parse("User-agent: SomeBot\nDisallow: /\n");

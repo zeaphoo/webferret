@@ -393,7 +393,7 @@ impl Fetcher {
                     failure: Some(ToolError::new(
                         ErrorCode::PlaywrightFetchFailed,
                         Stage::Fetch,
-                        e,
+                        e.to_string(),
                     )),
                 };
             }
@@ -401,7 +401,8 @@ impl Fetcher {
 
         session.close().await;
 
-        let extracted = crate::extract::extract(&page.html, &page.final_url);
+        let raw_html = page.html.clone();
+        let extracted = crate::extract::extract(&raw_html, &page.final_url);
         let mut payload = FetchOutput {
             url: url.to_string(),
             title: extracted.title.clone(),
@@ -410,6 +411,7 @@ impl Fetcher {
             links: extracted.links,
             images: extracted.images,
             fetch_method: Some(FetchMethod::Browser),
+            http_status: page.status,
             response_time_ms: Some(elapsed(started)),
             content_hash: Some(extracted.content_hash),
             ..FetchOutput::default()
@@ -423,7 +425,7 @@ impl Fetcher {
         }
 
         FetchOutcome {
-            raw_html: None,
+            raw_html: Some(raw_html),
             payload,
             failure: None,
         }
