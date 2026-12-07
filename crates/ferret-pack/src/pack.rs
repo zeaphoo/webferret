@@ -263,6 +263,9 @@ fn build_writer(mirror: &Path, opts: &PackOptions) -> Result<(Writer, PackStats)
     writer.add_metadata("Source", &host);
     writer.add_metadata("Scraper", &opts.scraper_version);
     writer.add_metadata("Counter", counter(&counts));
+    if let Some(favicon) = crate::icon::favicon48(mirror) {
+        writer.add_metadata_bytes("Illustrator_48x48@1", "image/png", favicon);
+    }
 
     let stats = PackStats {
         entries: writer.len(),
@@ -540,6 +543,22 @@ mod tests {
             reader.get(ns::METADATA, "Title").expect("title").data,
             b"Home & away"
         );
+        cleanup(&root);
+    }
+
+    #[test]
+    fn a_favicon_becomes_the_archive_icon() {
+        let root = mirror();
+        let image = image::RgbaImage::from_pixel(96, 48, image::Rgba([1, 2, 3, 255]));
+        image.save(root.join("apple-touch-icon.png")).expect("icon");
+        let (bytes, _) = pack_bytes(&root, &PackOptions::default()).expect("pack");
+        let reader = Reader::new(ferret_zim::BytesSource::new(bytes)).expect("read");
+        let icon = reader
+            .get(ns::METADATA, "Illustrator_48x48@1")
+            .expect("icon metadata");
+        assert_eq!(icon.mime_type, "image/png");
+        let decoded = image::load_from_memory(&icon.data).expect("png");
+        assert_eq!((decoded.width(), decoded.height()), (48, 48));
         cleanup(&root);
     }
 

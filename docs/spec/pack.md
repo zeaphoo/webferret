@@ -52,6 +52,7 @@ Always written:
 | `Source` | host directory name |
 | `Scraper` | `ferret <version>` |
 | `Counter` | `mime=count;…`, sorted |
+| `Illustrator_48x48@1` | the site icon as a 48×48 PNG, when the mirror has one |
 
 `Date` is omitted when the caller passes an empty string. The library never reads a clock, which is
 what makes a pack reproducible.
@@ -103,7 +104,7 @@ platform; without it the running executable is inspected by magic bytes. The `.A
 
 - A full-text search index (`Xapian`/`title/xapian`). Browsing works in a ZIM reader; in-reader search
   is the reader's own index, which this pack does not build.
-- A favicon (`Illustrator_48x48@1`), bundle icons, and `.icns`/`.png` generation.
+- Bundle icons and `.icns`/`.png` generation for the desktop bundles. The ZIM favicon is written.
 - Incremental cluster compression, XZ output, and invoking `appimagetool`.
 - Byte-for-byte parity with kage. The format is the contract, not another writer's output.
 

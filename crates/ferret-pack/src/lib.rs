@@ -8,6 +8,7 @@
 
 pub mod app;
 pub mod binary;
+pub mod icon;
 pub mod mime;
 pub mod open;
 pub mod pack;
@@ -17,6 +18,7 @@ pub use app::{AppError, AppOptions, Os, build as build_app, detect_os, detect_os
 pub use binary::{
     BinaryError, BinaryOptions, assemble, build as build_binary, embedded, embedded_from,
 };
+pub use icon::{Icon, favicon48, find as find_icon};
 pub use open::{OpenError, Target};
 pub use pack::{
     PackError, PackOptions, PackOutcome, PackStats, default_output, pack, pack_bytes,

@@ -102,6 +102,9 @@ htmd = "0.7"
 # The offline archive: mirror traversal, MIME lookup, atomic output.
 walkdir = "2"
 mime_guess = "2"
+# Favicon decoding for pack metadata and app icons. Only the raster formats a favicon
+# actually uses; no avif/rayon default stack.
+image = { version = "0.25", default-features = false, features = ["ico", "png", "jpeg", "gif"] }
 tempfile = "3"
 percent-encoding = "2"
 # Sitemap seeding: urlset and sitemapindex are XML with one `loc` element per entry.

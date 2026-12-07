@@ -470,8 +470,8 @@ external manual check.
 
 ## Not in this change
 
-- Bundle icons, `.icns`/PNG generation and invoking `appimagetool`. The `.app`/`.AppDir` layouts and the
-  self-contained binary are implemented and tested.
+- Bundle icons, `.icns`/PNG generation and invoking `appimagetool`. The ZIM favicon (`Illustrator_48x48@1`)
+  is written from the mirror; the `.app`/`.AppDir` layouts and self-contained binary are implemented.
 - `.app`, `.AppDir`, AppImage, `.icns`, icon extraction, AppImage tooling.
 - Favicon metadata, incremental cluster compression cache, XZ cluster reading, ZIM full-text index.
 - A `clone` MCP tool or REST route; the eight-tool contract is untouched.

@@ -85,7 +85,8 @@ not on the wire payload, so no fetch requirement changes. The eight-tool contrac
 ## Not covered
 
 - **Bundle icons, `.icns`/PNG generation, and invoking `appimagetool`.** `--app` builds the `.app` and
-  `.AppDir` layouts; producing and embedding the icon assets is a separate change.
+  `.AppDir` layouts, and the ZIM carries the mirror's favicon; producing bundle icon assets is a
+  separate change.
 - **Native webview window**, icon extraction, favicon metadata, incremental cluster cache, XZ
   cluster reading, and ZIM full-text search indexes.
 - **Byte-for-byte parity with kage.** The file format follows the ZIM specification and is readable by
