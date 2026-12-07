@@ -205,9 +205,10 @@ check; the archive has been read back by kage's Go ZIM reader as an independent 
 - [x] B1.5 `relative(from_file, to_file)` always slash-separated and correct for nested pages.
       — `a_nested_page_links_to_a_root_asset`
 - [x] B1.6 Path safety: decode each segment once, reject `.`/`..`, verify the root prefix, truncate
-      a >200-byte segment with a stable hash, encode illegal filename characters.
+      a >200-byte segment with a stable hash, encode illegal filename characters, and give uppercase
+      segments a stable case suffix.
       — `no_mapped_path_escapes_the_root`, `a_long_segment_keeps_a_stable_suffix`,
-      `an_illegal_filename_character_is_encoded`
+      `an_illegal_filename_character_is_encoded`, `case_variants_do_not_collide_on_a_case_insensitive_filesystem`
 - [x] B1.7 `in_scope`: same host, `--subdomains`, `--scope-prefix`, `--exclude`; asset
       registrable-domain test with `publicsuffix`.
       — `scope_matches_the_seed_site`, `a_prefix_does_not_match_a_longer_word`,
@@ -414,7 +415,7 @@ prove the post-render pipeline offline.
 ### C4. Docs
 
 - [x] C4.1 `docs/spec/clone.md`: scope, render, rewrite, sanitize, asset policy, path map, resume,
-      failures, and the known limitations (case-insensitive filesystems, redirect-hop SSRF, no page
+      failures, and the known limitations (redirect-hop SSRF, no page
       pool inside one browser).
 - [x] C4.2 `docs/spec/pack.md`: layout, determinism, metadata, main page, compression, refusals, and
       what is not written (full-text index, favicon).
@@ -475,4 +476,3 @@ returned 200.
 - ZIM full-text index (Tantivy/route C below); no desktop bundles.
 - A `clone` MCP tool or REST route; the eight-tool contract is untouched.
 - A dedicated page pool beyond one page per job inside the one shared browser session.
-- Case-insensitive filesystem collision resolution (detected and reported, not silently overwritten).

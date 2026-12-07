@@ -375,7 +375,7 @@ green without touching `testdata/snapshots/`.
 | many pages in one browser is heavy | default 2 page workers, configurable; each job opens one page and closes it, and a dedicated pool is a later optimisation |
 | a huge or hostile page exhausts memory | the HTTP body cap already exists; the browser's DOM is bounded by the render timeout; asset bodies are capped |
 | URL paths are long or illegal on another OS | segment truncation + hash suffix, percent-encoding of illegal characters, path-escape refusal |
-| case-insensitive filesystems collide `/A` and `/a` | recorded as a known limitation; a collision is detected when both map to one file and the second is reported, not silently overwritten (follow-up: hash suffix on collision) |
+| case-insensitive filesystems collide `/A` and `/a` | uppercase segments receive a stable `__c-` suffix, so the two URLs map to distinct files |
 | ZIM compatibility cannot be proven offline | the reader and writer are tested against the format's byte layout, and a manual Kiwix check is part of the change's close-out; the archive is not claimed to carry a full-text index |
 | the clone re-implements crawl politeness and drifts from `crawl` | it imports `robots` rather than reparsing, and `Crawl-delay` is the same per-host interval; a test pins both |
 | `--no-render` becomes the only tested path | the integration test uses the fixture renderer seam, and the browser path shares the post-render pipeline; the live manual check is named, not implied |

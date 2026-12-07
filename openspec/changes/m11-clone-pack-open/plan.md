@@ -291,8 +291,8 @@ A path ending in `/` or empty becomes `index`; the query hash goes before the ex
 - Reject `.` and `..` segments; join to the root and verify the result still starts with the root.
 - A segment over 200 bytes is truncated at a UTF-8 boundary and given `__h-<8 hex>` before the
   extension, so two long URLs do not collapse.
-- Case-insensitive filesystems are a documented limitation; a write collision is reported, not
-  silently overwritten.
+- A case-insensitive filesystem cannot fold `/A` and `/a` onto one file: uppercase segments get a
+  stable `__c-` suffix.
 
 **Tests** (table-driven, no I/O)
 
@@ -877,7 +877,7 @@ adapter over the session extensions in 4.6.
 | one browser process and N pages is not `Sync` | verified: `BrowserSession::fetch_html` takes `&self`, and the shared `Arc<BrowserSession>` compiles and runs; no fallback needed |
 | doctype reconstruction is wrong for quirks-mode pages | reproduce the exact doctype; a page with none stays without one |
 | a saved page is still executable through an unknown carrier | denylist + CSP backstop; add a fixture whenever a carrier is found |
-| case-insensitive filesystem collision | detect and report; hash-suffix collision resolution is a follow-up, not silently overwriting |
+| case-insensitive filesystem collision | uppercase segments get a stable `__c-` hash suffix, tested as a path-table pin |
 | SSRF redirect hops | inherited limitation of `fetch`, stated in `clone.md`; the literal and resolved guards run before the first request |
 | ZIM compatibility | unit-pin the format bytes; manual Kiwix check at G2; no full-text index claimed |
 | cross-platform filenames | segment truncation and illegal-character encoding in `urlmap`; tested as a table |

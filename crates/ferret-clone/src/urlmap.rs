@@ -344,7 +344,11 @@ fn decoded_segments(url: &Url) -> Result<Vec<String>, UrlMapError> {
 }
 
 fn sanitize_segment(segment: &str) -> String {
-    let encoded = utf8_percent_encode(segment, FILENAME_SET).to_string();
+    // A case-insensitive filesystem would fold `/A` and `/a` onto one file. Give a segment that
+    // contains an uppercase character a stable suffix, so the two URLs remain distinct without
+    // changing lower-case paths.
+    let segment = case_safe(segment);
+    let encoded = utf8_percent_encode(&segment, FILENAME_SET).to_string();
     if encoded.len() <= 200 {
         return encoded;
     }
@@ -365,6 +369,20 @@ fn sanitize_segment(segment: &str) -> String {
     digest.update(segment.as_bytes());
     let hash = format!("{:x}", digest.finalize());
     format!("{}__h-{}{}", &encoded[..end], &hash[..8], extension)
+}
+
+fn case_safe(segment: &str) -> String {
+    if !segment.chars().any(char::is_uppercase) {
+        return segment.to_string();
+    }
+    let mut digest = Sha256::new();
+    digest.update(segment.as_bytes());
+    let hash = format!("{:x}", digest.finalize());
+    let tag = format!("__c-{}", &hash[..6]);
+    match segment.rfind('.') {
+        Some(dot) if dot > 0 => format!("{}{}{}", &segment[..dot], tag, &segment[dot..]),
+        _ => format!("{segment}{tag}"),
+    }
 }
 
 fn query_suffix(query: Option<&str>) -> String {
@@ -636,6 +654,23 @@ mod tests {
                 .expect("safe")
                 .to_string_lossy()
                 .contains("..")
+        );
+    }
+
+    #[test]
+    fn case_variants_do_not_collide_on_a_case_insensitive_filesystem() {
+        let upper = page("https://example.com/Docs");
+        let lower = page("https://example.com/docs");
+        assert_ne!(
+            upper, lower,
+            "the two URLs must not fold to one output file"
+        );
+        assert!(upper.contains("__c-"), "{upper}");
+        assert!(!lower.contains("__c-"), "{lower}");
+        assert_eq!(
+            page("https://example.com/Docs"),
+            upper,
+            "the suffix must be stable"
         );
     }
 
