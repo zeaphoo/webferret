@@ -33,7 +33,9 @@ webferret is a local-first web intelligence server.
   `from_date`/`to_date` or `time_range`.
 - `fetch` retrieves one page and returns markdown, metadata and links. It reports
   which tier served the bytes.
-- `extract` reads one page in a named shape: `metadata`, a CSS `selector`, or `tables`.
+- `extract` reads one page in a named shape: `metadata`, `selector`, `tables`, `structured`
+  (definitions, charts, key-value pairs and JSON-LD at once), `brand`, or `schema` with a
+  `named_schema` (Article, Recipe, Product, CodeSnippet, Paper, EventListing, JobPosting).
 - `crawl` walks one origin breadth- or depth-first, can seed from the site's sitemaps
   (`strategy: sitemap|auto`) or answer with URLs only (`strategy: map`), respects
   robots.txt, paces requests per origin and revalidates with stored ETags.
@@ -208,8 +210,9 @@ impl WebferretServer {
 pub struct ExtractParams {
     /// Absolute URL to read. The page is fetched (and cached) before extraction.
     pub url: String,
-    /// Which extraction to run. `metadata`, `selector` and `tables` are implemented;
-    /// `schema`, `structured` and `brand` answer with a notice naming themselves.
+    /// Which extraction to run: `metadata`, `selector`, `tables`, `structured`, `brand`, or
+    /// `schema` with `named_schema`. A caller-supplied JSON Schema (`schema` without
+    /// `named_schema`) is not implemented and says so.
     #[serde(default)]
     pub mode: Option<ferret_core::ExtractMode>,
     /// CSS selector, required by `mode: selector`.
@@ -218,6 +221,10 @@ pub struct ExtractParams {
     /// Return every match of the selector instead of the first.
     #[serde(default)]
     pub multiple: Option<bool>,
+    /// A known shape for `mode: schema`: `Article`, `Recipe`, `Product`, `CodeSnippet`,
+    /// `Paper`, `EventListing` or `JobPosting`. Heuristic; no JSON Schema and no model.
+    #[serde(default)]
+    pub named_schema: Option<String>,
     /// Read the page again instead of using a stored capture.
     #[serde(default)]
     pub force_refresh: Option<bool>,
@@ -392,10 +399,10 @@ impl WebferretServer {
     }
 
     #[tool(
-        description = "Extract structured data from one page: metadata (title, description, \
-                       author, date, OpenGraph, JSON-LD), one CSS selector's text, or every \
-                       table on the page. `schema`, `structured` and `brand` modes are not \
-                       implemented and say so instead of returning a different shape."
+        description = "Extract structured data from one page: metadata, one CSS selector, every \
+                       table, a combined structured view, brand identity, or a known shape \
+                       (`named_schema`) via `mode: schema`. A caller-supplied JSON Schema is not \
+                       implemented and says so instead of returning a different shape."
     )]
     async fn extract(
         &self,
@@ -675,7 +682,8 @@ pub fn tool_catalogue() -> Vec<ToolSummary> {
         },
         ToolSummary {
             name: "extract",
-            description: "Structured extraction from one URL: metadata, CSS selectors or tables.",
+            description: "Structured extraction from one URL: metadata, CSS selectors, tables, \
+                          a combined structured view, brand identity, or a known named shape.",
             input_schema: serde_json::to_value(schemars::schema_for!(ExtractParams))
                 .unwrap_or(serde_json::Value::Null),
         },

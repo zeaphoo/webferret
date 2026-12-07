@@ -68,7 +68,7 @@ calls with a degraded payload.
 |---|---|
 | `search` | `status`, `reason`, `results[]` with score components, `engine_telemetry[]`, `engine_warnings[]`, `query_understanding`; plus `evidence[]` and `citations[]` when the call read result pages. Accepts one query or an array. |
 | `fetch` | `url`, `title`, `markdown`, `metadata`, `links`, `images`, `fetch_method`, `cached`, `content_completeness`, and failure fields when the page could not be read. |
-| `extract` | `mode` plus `data`: metadata, one selector match (or several), or tables. Unimplemented modes are refused by name. A `max_tokens_out` cut sets `truncated` and names what was cut in `warnings`. |
+| `extract` | `mode` plus `data`: metadata, one selector match (or several), tables, a structured object, a brand object, or a named shape (`mode: schema` + `named_schema`). A caller-supplied JSON Schema is refused by name. A `max_tokens_out` cut sets `truncated` and names what was cut in `warnings`. |
 | `crawl` | `pages[]` with each page's extracted content, plus the bounded traversal result. `strategy: map` returns `urls[]` and no pages; `sitemap_found` reports whether a sitemap contributed seeds. |
 | `diff` | A unified diff, hunks, or a summary. Pure function of its two inputs; no network. |
 | `find_similar` | `results[]` fused from the local full-text index and a web search, with the method reported. |
@@ -128,7 +128,7 @@ variants for cases no capture triggered; those are documented next to the varian
 | fetch | `content_completeness.level` | `partial`, `full` (also `shell`) |
 | fetch | `content_completeness.reason` | `thin_content`, `content_verified` |
 | fetch | `content_completeness.settled_by` | `budget`, `probe` |
-| extract | `mode` | `metadata`, `tables`, `selector` (also `schema`, `structured`, `brand`) |
+| extract | `mode` | `metadata`, `tables`, `selector` (also `schema`, `structured`, `brand`; `schema` accepts `named_schema`) |
 | diff | `hunks[].change_type` | `added`, `removed`, `modified` |
 | watch | `jobs[].status` | `active`, `paused` (also `errored`) |
 

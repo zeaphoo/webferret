@@ -35,6 +35,9 @@ pub struct ExtractRequest {
     pub mode: ExtractMode,
     pub css_selector: Option<String>,
     pub multiple: bool,
+    /// One of the known shapes, for `mode: schema`. Strictly heuristic: no JSON Schema and no
+    /// model. See `named_schema.rs`.
+    pub named_schema: Option<String>,
 }
 
 impl ExtractRequest {
@@ -90,6 +93,8 @@ pub enum Extracted {
     Metadata(Metadata),
     Selector(Vec<String>),
     Tables(Vec<Table>),
+    /// A structured, brand or named-schema answer: an object whose shape the mode decides.
+    Json(Value),
     /// Nothing to return, with the sentence saying why.
     Nothing(String),
 }
@@ -102,6 +107,7 @@ impl Extracted {
             Extracted::Metadata(_) => "a metadata result",
             Extracted::Selector(_) => "a selector result",
             Extracted::Tables(_) => "a tables result",
+            Extracted::Json(_) => "a structured result",
             Extracted::Nothing(_) => "nothing",
         }
     }
@@ -124,6 +130,7 @@ impl Extracted {
                 None,
             ),
             Self::Tables(tables) => (serde_json::to_value(tables).unwrap_or(Value::Null), None),
+            Self::Json(value) => (value, None),
             // `{}`, not `null`: an empty object keeps `data`'s type stable for a caller that reads it
             // before reading `error`.
             Self::Nothing(message) => (Value::Object(Map::new()), Some(message)),
@@ -227,17 +234,11 @@ pub fn apply_budget(data: &mut Value, max_tokens: usize) -> bool {
 /// The modes this build does not implement, each naming itself and what does work.
 pub fn unimplemented_notice(mode: ExtractMode) -> Option<&'static str> {
     match mode {
+        // The known-shape spelling of `schema` is handled before this is consulted.
         ExtractMode::Schema => Some(
-            "mode=schema is not implemented in this build; it needs the JSON-Schema extractor. \
-             Use mode=metadata, mode=tables or mode=selector.",
-        ),
-        ExtractMode::Structured => Some(
-            "mode=structured is not implemented in this build; it needs the definition, key-value \
-             and chart-hint extractors. Use mode=metadata, mode=tables or mode=selector.",
-        ),
-        ExtractMode::Brand => Some(
-            "mode=brand is not implemented in this build; it needs the brand palette and provenance \
-             extractors. Use mode=metadata, mode=tables or mode=selector.",
+            "mode=schema with a caller-supplied JSON Schema is not implemented in this build. \
+             Pass named_schema (Article, Recipe, Product, CodeSnippet, Paper, EventListing or \
+             JobPosting), or use mode=metadata, mode=tables, mode=structured or mode=brand.",
         ),
         _ => None,
     }
@@ -446,20 +447,22 @@ enum Rejection {
 
 /// Every table on the page, chrome and layout wrappers removed.
 pub fn tables(html: &str) -> Extracted {
-    let doc = scraper::Html::parse_document(html);
-    let Some(css) = Css::new() else {
-        return Extracted::Nothing(NO_TABLES.to_string());
-    };
-
-    let found: Vec<Table> = doc
-        .select(&css.table)
-        .filter_map(|table| extract_table(&table, &css))
-        .collect();
-
+    let found = table_list(html);
     if found.is_empty() {
         return Extracted::Nothing(NO_TABLES.to_string());
     }
     Extracted::Tables(found)
+}
+
+/// The same tables, as data, for a mode that composes several shapes.
+pub fn table_list(html: &str) -> Vec<Table> {
+    let doc = scraper::Html::parse_document(html);
+    let Some(css) = Css::new() else {
+        return Vec::new();
+    };
+    doc.select(&css.table)
+        .filter_map(|table| extract_table(&table, &css))
+        .collect()
 }
 
 /// The sentence a page with no usable table gets. Pinned by two captures.
@@ -697,6 +700,20 @@ fn direct_cells<'a>(row: &scraper::ElementRef<'a>) -> Vec<scraper::ElementRef<'a
 
 /// Run one extraction against HTML this process already has.
 pub fn run(request: &ExtractRequest, html: &str) -> (Extracted, Option<String>) {
+    // `mode: schema` has two spellings: a known shape (`named_schema`) and a caller-supplied JSON
+    // Schema. Only the first is implemented; the second is refused by name below.
+    if request.mode == ExtractMode::Schema
+        && let Some(name) = request.named_schema.as_deref()
+    {
+        return match crate::named_schema::run(name, html, &request.url) {
+            Ok(Some(value)) => (Extracted::Json(value), None),
+            Ok(None) => (
+                Extracted::Nothing(format!("No {name} data found on page")),
+                None,
+            ),
+            Err(message) => (Extracted::Nothing(message.clone()), Some(message)),
+        };
+    }
     if let Some(notice) = unimplemented_notice(request.mode) {
         return (
             Extracted::Nothing(notice.to_string()),
@@ -710,6 +727,8 @@ pub fn run(request: &ExtractRequest, html: &str) -> (Extracted, Option<String>) 
             None => Extracted::Nothing("mode=selector needs a css_selector".to_string()),
         },
         ExtractMode::Tables => tables(html),
+        ExtractMode::Structured => Extracted::Json(crate::extract_modes::structured(html)),
+        ExtractMode::Brand => Extracted::Json(crate::extract_modes::brand(html, &request.url)),
         _ => Extracted::Nothing("unsupported mode".to_string()),
     };
     (extracted, None)
@@ -909,26 +928,24 @@ mod tests {
     }
 
     #[test]
-    fn the_unimplemented_modes_say_which_one_they_are() {
-        for mode in [
-            ExtractMode::Schema,
-            ExtractMode::Structured,
-            ExtractMode::Brand,
-        ] {
-            let notice = unimplemented_notice(mode).expect("a notice");
-            assert!(notice.contains("not implemented"), "{mode:?}");
-            // Each names a mode that does work, so the sentence is actionable.
-            assert!(notice.contains("mode=metadata"), "{mode:?}");
-            let request = ExtractRequest {
-                url: "https://e.com".to_string(),
-                mode,
-                ..Default::default()
-            };
-            let (extracted, also_notice) = run(&request, PAGE);
-            assert_eq!(also_notice.as_deref(), Some(notice));
-            let (data, error) = extracted.into_data();
-            assert_eq!(data, Value::Object(Map::new()));
-            assert_eq!(error.as_deref(), Some(notice));
+    fn json_schema_extraction_is_still_refused_and_names_a_working_alternative() {
+        let notice = unimplemented_notice(ExtractMode::Schema).expect("a notice");
+        assert!(notice.contains("not implemented"), "{notice}");
+        assert!(notice.contains("named_schema"), "{notice}");
+        let request = ExtractRequest {
+            url: "https://e.com".to_string(),
+            mode: ExtractMode::Schema,
+            ..Default::default()
+        };
+        let (extracted, also_notice) = run(&request, PAGE);
+        assert_eq!(also_notice.as_deref(), Some(notice));
+        let (data, error) = extracted.into_data();
+        assert_eq!(data, Value::Object(Map::new()));
+        assert_eq!(error.as_deref(), Some(notice));
+
+        // The modes that used to share this refusal now run.
+        for mode in [ExtractMode::Structured, ExtractMode::Brand] {
+            assert!(unimplemented_notice(mode).is_none(), "{mode:?}");
         }
         assert!(unimplemented_notice(ExtractMode::Metadata).is_none());
     }

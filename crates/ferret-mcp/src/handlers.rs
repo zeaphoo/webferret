@@ -253,11 +253,24 @@ impl WebferretServer {
     pub async fn extract_json(&self, params: ExtractParams) -> Result<Reply, Failure> {
         self.sweep_watch();
 
+        let mode = params.mode.unwrap_or_default();
+        if let Some(name) = params.named_schema.as_deref() {
+            if ferret_fetch::named_schema::canonical(name).is_none() {
+                return Err(Failure::invalid_params(format!(
+                    "unknown named_schema {name:?}; valid values: {}",
+                    ferret_fetch::named_schema::NAMES.join(", ")
+                )));
+            }
+            if mode != ferret_core::ExtractMode::Schema {
+                return Err(Failure::invalid_params("named_schema requires mode=schema"));
+            }
+        }
         let request = ferret_fetch::extract_tool::ExtractRequest {
             url: params.url.clone(),
-            mode: params.mode.unwrap_or_default(),
+            mode,
             css_selector: params.css_selector,
             multiple: params.multiple.unwrap_or(false),
+            named_schema: params.named_schema,
         };
         let started = std::time::Instant::now();
 

@@ -74,6 +74,7 @@ async fn the_captured_extractions_reproduce() {
                 .get("multiple")
                 .and_then(|m| m.as_bool())
                 .unwrap_or(false),
+            named_schema: None,
         };
 
         let outcome = fetcher

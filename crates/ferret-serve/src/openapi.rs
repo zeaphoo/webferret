@@ -65,9 +65,10 @@ const TOOL_DOCS: &[(&str, &str, &str)] = &[
     (
         "extract",
         "Structured extraction from one URL.",
-        "`metadata`, `selector` and `tables` are implemented. `schema`, `structured` and `brand` are \
-         not, and say so in `notice` rather than returning a different shape under the requested \
-         name.",
+        "`metadata`, `selector`, `tables`, `structured` and `brand` are implemented, as is \
+         `schema` with a `named_schema` (Article, Recipe, Product, CodeSnippet, Paper, \
+         EventListing, JobPosting). `schema` with a caller-supplied JSON Schema is not, and says \
+         so in `notice` rather than returning a different shape under the requested name.",
     ),
     (
         "find_similar",

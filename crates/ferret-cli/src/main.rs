@@ -130,7 +130,7 @@ enum Command {
     Extract {
         /// Absolute URL
         url: String,
-        /// metadata, selector, tables (schema/structured/brand are not implemented)
+        /// metadata, selector, tables, structured, brand, or schema with --named-schema
         #[arg(long, default_value = "metadata")]
         mode: String,
         /// CSS selector, required by --mode selector
@@ -139,6 +139,10 @@ enum Command {
         /// Return every match of the selector
         #[arg(long)]
         multiple: bool,
+        /// Known shape for --mode schema: Article, Recipe, Product, CodeSnippet, Paper,
+        /// EventListing or JobPosting
+        #[arg(long)]
+        named_schema: Option<String>,
         /// Read the page again instead of using a stored capture
         #[arg(long)]
         force_refresh: bool,
@@ -827,6 +831,7 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
             mode,
             css_selector,
             multiple,
+            named_schema,
             force_refresh,
             max_tokens_out,
             json: _,
@@ -840,16 +845,31 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
                 "brand" => ferret_core::ExtractMode::Brand,
                 other => {
                     eprintln!(
-                        "ferret: unknown mode {other:?}; expected metadata, selector, tables"
+                        "ferret: unknown mode {other:?}; expected metadata, selector, tables, \
+                         structured, brand or schema"
                     );
                     return Ok(ExitCode::from(EXIT_USAGE));
                 }
             };
+            if let Some(name) = named_schema.as_deref() {
+                if ferret_fetch::named_schema::canonical(name).is_none() {
+                    eprintln!(
+                        "ferret: unknown --named-schema {name:?}; valid values: {}",
+                        ferret_fetch::named_schema::NAMES.join(", ")
+                    );
+                    return Ok(ExitCode::from(EXIT_USAGE));
+                }
+                if mode != ferret_core::ExtractMode::Schema {
+                    eprintln!("ferret: --named-schema requires --mode schema");
+                    return Ok(ExitCode::from(EXIT_USAGE));
+                }
+            }
             let request = ferret_fetch::extract_tool::ExtractRequest {
                 url: url.clone(),
                 mode,
                 css_selector,
                 multiple,
+                named_schema,
             };
             let started = std::time::Instant::now();
             let fetcher = Fetcher::from_config(&config)?;

@@ -239,11 +239,11 @@ pub enum ExtractMode {
     Selector,
     Tables,
     Metadata,
-    /// Source-derived: not implemented in this build.
+    /// Known-shape extraction with `named_schema`. A caller-supplied JSON Schema is refused.
     Schema,
-    /// Source-derived: not implemented in this build.
+    /// Tables, definitions, charts, key-value pairs and JSON-LD in one object.
     Structured,
-    /// Source-derived: not implemented in this build.
+    /// Brand identity: names, marks, colours, fonts and social links.
     Brand,
 }
 

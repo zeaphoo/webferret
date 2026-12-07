@@ -1,7 +1,11 @@
 # Extract modes
 
-One page in, structured data out. Three shapes are implemented — `metadata`, `selector`, `tables` —
-and three are not, and say so.
+One page in, structured data out. Six modes are implemented — `metadata`, `selector`, `tables`,
+`structured`, `brand`, and `schema` with a known shape — and one spelling is refused, and says so:
+`schema` with a caller-supplied JSON Schema.
+
+Every deterministic mode is heuristic. No mode in this build calls a model, fetches a logo to sample
+its palette, or invents a field to fill a shape: a field with no source is absent.
 
 Every rule below is pinned by the eight captures in `testdata/snapshots/extract/`: three metadata runs,
 three table runs (one of which found tables, two of which found none) and two selector runs.
@@ -125,15 +129,80 @@ using rank ordinals, interleaved listings and sparse-grid heuristics. Those are 
 work, and a half-port would emit tables that look structured and are not. This build skips the table
 instead, and says so here rather than silently differing.
 
-## 5. The modes that are refused
+## 5. `structured`
 
-`schema`, `structured` and `brand` are recognised and refused **by name**, each with a sentence
-naming what it needs and which modes do work. `data` is `{}` and `error` carries the sentence.
+Everything schema-free the page offers, in one object:
 
-A `schema` request answered with metadata would be the worst outcome available: a caller parsing the
-result against its own schema would get a document that validates nowhere and says nothing about why.
+| key | value |
+|---|---|
+| `tables` | exactly the `tables` mode's array |
+| `definitions` | `{term, description}` from `<dl>`; several `<dd>` values under one `<dt>` are joined |
+| `jsonld` | every flattened JSON-LD block, as in `metadata` |
+| `chart_hints` | `{title?, aria_label?, figcaption?, type_hint}` from `<svg>` and `<figure>` |
+| `key_value_pairs` | `{key, value, source}` where source is `microdata`, `data-attr`, `comparison-grid` or `text-pattern` |
 
-## 6. A token budget
+Every list is capped at 200 items and every value at 400 characters. `type_hint` is `diagram` when
+the hint text mentions a flow, `chart` when it mentions a chart/graph/plot, and `graph` otherwise.
+
+`key_value_pairs` sources, in order: `[itemprop]` (content attribute, else text); explicit
+`[data-label][data-value]` / `[data-key][data-value]`; a row whose label/value children are
+class-named; and a `Key: Value` line in an `<li>` or `<p>`. Pairs are deduplicated by
+key-and-value, case-insensitively.
+
+## 6. `brand`
+
+A page's identity: name, tagline, description, marks, colours, fonts and social links.
+
+| field | source, in order |
+|---|---|
+| `name` | JSON-LD Organization/Corporation/LocalBusiness/Brand/WebSite `name`, `og:site_name`, a logo image's `alt` |
+| `tagline` | `og:title` when it differs from `name` |
+| `description` | JSON-LD `description`/`slogan`, then `og:description`, `twitter:description`, `description` |
+| `logo_url` | JSON-LD `logo`/`image`, `og:logo`/`twitter:logo`, a header/`logo`-classed image |
+| `favicon_url` | the best declared icon (SVG > apple-touch > largest `sizes`), else `<origin>/favicon.ico` |
+| `og_image_url` | `og:image`, `og:image:secure_url`, `twitter:image`, `twitter:image:src` |
+| `primary_colors` | hex/rgb values assigned to brand-like CSS custom properties (`--brand-primary`, `--color-primary`, `--primary`, `--brand`, `--accent`, `--theme-primary`) |
+| `fonts` | `--font-heading*` / `--font-body*` custom properties, then inline heading styles, then a Google Fonts link |
+| `social_links` | platform → canonical URL, from anchors and JSON-LD `sameAs` |
+
+`provenance` records where the three provenance-bearing fields came from: `logo` (`json-ld`,
+`og:logo`, `heuristic`), `colors` (`css-vars`, `unknown`) and `fonts` (`css-vars`, `inline-style`,
+`google-fonts-link`, `unknown`).
+
+Two honesty rules are contract, not style:
+
+* **A favicon never becomes `logo_url`.** They are independent fields and a page that declares only
+  a favicon has no logo.
+* **No palette extraction.** The reference fetches the logo and runs k-means when CSS colours are
+  thin; this build does not make a second request inside `extract`, so `colors` stays `unknown`
+  rather than inventing a palette. Named as a divergence.
+
+A page with no brand sources yields an object containing only the conventional `favicon_url`.
+
+## 7. `schema` with a known shape
+
+`mode: schema` plus `named_schema` extracts one of seven known shapes, JSON-LD first and metadata/DOM
+second:
+
+| shape | fields |
+|---|---|
+| `Article` | `title`, `body`, `url`; `author`, `date`, `description`, `language` |
+| `Recipe` | `name`, `ingredients[]`, `instructions[]`; `description`, `totalTime`, `prepTime`, `cookTime`, `recipeYield`, `author`, `date` |
+| `Product` | `name`; `description`, `brand`, `price{amount,currency}`, `sku`, `rating{value,count}`, `image` |
+| `CodeSnippet` | `code`, `url`; `language`, `filename`, `description` |
+| `Paper` | `title`, `authors[]`, `abstract`; `publishedDate`, `doi`, `arxivId` |
+| `EventListing` | `name`, `startDate`, `url`; `endDate`, `location`, `description` |
+| `JobPosting` | `title`; `hiringOrganization`, `jobLocation`, `datePosted`, `validThrough`, `employmentType`, `baseSalary`, `description` |
+
+A shape the page does not have returns `data: {}` with `error: "No <Shape> data found on page"`.
+`named_schema` without `mode: schema` is refused, as is an unknown shape name (the refusal lists the
+seven). `Product.price` is emitted only when both an amount and a currency are sourced; a rating only
+when both its value and count are.
+
+`mode: schema` **without** `named_schema` is the one refused spelling: a caller-supplied JSON Schema
+is not implemented, and answering it with a different shape would be worse than refusing.
+
+## 8. A token budget
 
 `max_tokens_out` cuts `data` after the mode has produced it, shape-aware:
 
@@ -146,7 +215,7 @@ When anything was cut the response carries `truncated: true` and a one-line `war
 shape with nothing droppable still reports the cut, because the caller's budget was not met; the
 data is left intact rather than mangled. Neither field is present on an unbudgeted call.
 
-## 7. How to check an implementation
+## 9. How to check an implementation
 
 Eight captures, each fetched live and compared on `data` byte for byte:
 
