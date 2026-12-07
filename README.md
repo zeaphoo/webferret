@@ -52,12 +52,14 @@ with schemas.
 ferret clone example.com --max-pages 50
 ferret pack ~/.ferret/mirrors/example.com --out example.com.zim
 ferret open example.com.zim
+ferret pack ~/.ferret/mirrors/example.com --format binary --out example.com
 ```
 
 A clone renders through the managed browser by default, or reads raw HTML with `--no-render` for a
 static docs site. The mirror lives under `$FERRET_DATA_DIR/mirrors/<host>/` unless `--out` says
 otherwise. The ZIM is portable and readable by Kiwix-class readers; `ferret open` also accepts the
-mirror directory directly. This is a CLI-only surface for now — the eight MCP tools are unchanged.
+mirror directory directly. `--format binary` appends that ZIM to a copy of `ferret`, producing a single
+executable that serves the site offline. This is a CLI-only surface for now — the eight MCP tools are unchanged.
 
 ## Use it as a human
 

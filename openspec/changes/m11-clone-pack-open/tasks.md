@@ -447,9 +447,23 @@ external manual check.
 
 ---
 
+## D. Self-contained binary
+
+- [x] D1 `ferret-pack/src/binary.rs`: `FERROFF1` + length + magic trailer, `assemble`, atomic build,
+      0755 on Unix, `embedded_from` for a file and `embedded` for the running executable.
+      — `an_archive_can_be_found_at_the_tail`, `a_plain_executable_is_not_packed`,
+      `a_zero_length_archive_is_refused`, `a_trailer_inside_the_base_is_not_mistaken_for_the_real_one`
+- [x] D2 `ferret pack --format zim|binary`, `--base`, default output name, unknown-format refusal.
+      — `pack_binary_appends_the_archive_and_the_viewer_can_find_it`
+- [x] D3 startup hook before clap: a packed binary serves its archive and ignores CLI arguments.
+      — manual `timeout 4 <packed>/viewer` prints the embedded viewer URL; documented in `open.md`
+- [x] D4 docs: `pack.md` trailer section, `open.md` embedded section, README example.
+- [x] D5 `cargo test -p ferret-pack`, `cargo test -p ferret-cli --test offline_commands`
+
 ## Not in this change
 
-- `pack --format binary` and the `KAGEPCK1`-style trailer / embedded viewer startup hook.
+- Desktop app bundles (`.app`/`.AppDir`/AppImage, icons). The self-contained `--format binary` is now
+  implemented; its trailer and embedded startup hook are tested.
 - `.app`, `.AppDir`, AppImage, `.icns`, icon extraction, AppImage tooling.
 - Favicon metadata, incremental cluster compression cache, XZ cluster reading, ZIM full-text index.
 - A `clone` MCP tool or REST route; the eight-tool contract is untouched.

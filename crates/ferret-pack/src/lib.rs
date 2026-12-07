@@ -6,11 +6,15 @@
 
 #![forbid(unsafe_code)]
 
+pub mod binary;
 pub mod mime;
 pub mod open;
 pub mod pack;
 pub mod serve;
 
+pub use binary::{
+    BinaryError, BinaryOptions, assemble, build as build_binary, embedded, embedded_from,
+};
 pub use open::{OpenError, Target};
 pub use pack::{
     PackError, PackOptions, PackOutcome, PackStats, default_output, pack, pack_bytes,

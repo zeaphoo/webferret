@@ -205,9 +205,15 @@ enum Command {
     Pack {
         /// Mirror directory, or a host name under the mirror root
         mirror: String,
-        /// Output path (default <mirror-base>.zim)
+        /// Output path (default <mirror-base>.zim, or <mirror-base> for binary)
         #[arg(long)]
         out: Option<PathBuf>,
+        /// Output format: zim (default) or binary
+        #[arg(long, default_value = "zim")]
+        format: String,
+        /// Base executable for --format binary (default this ferret)
+        #[arg(long)]
+        base: Option<PathBuf>,
         /// Archive title (default the main page's <title>, then the host name)
         #[arg(long)]
         title: Option<String>,
@@ -495,6 +501,18 @@ enum BrowserAction {
 
 #[tokio::main]
 async fn main() -> ExitCode {
+    // A packed binary is the site, not the CLI. The trailer is checked before clap so every argument
+    // is ignored, exactly as the packed artifact intends.
+    if let Some(reader) = ferret_pack::embedded() {
+        return match ferret_pack::open::run_embedded(reader, true).await {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(error) => {
+                eprintln!("ferret: embedded viewer failed: {error}");
+                ExitCode::from(EXIT_TOOL_FAILURE)
+            }
+        };
+    }
+
     let cli = match Cli::try_parse() {
         Ok(c) => c,
         Err(e) => {
@@ -841,6 +859,8 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
         Command::Pack {
             mirror,
             out,
+            format,
+            base,
             title,
             description,
             language,
@@ -860,15 +880,46 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
                 scraper_version: format!("ferret {}", env!("CARGO_PKG_VERSION")),
                 reserved: config.clone_reserved.clone(),
             };
-            let outcome =
-                ferret_pack::pack(&mirror, &options).map_err(|error| anyhow::anyhow!(error))?;
-            eprintln!(
-                "ferret pack {}  ({} entries, {} bytes)",
-                outcome.path.display(),
-                outcome.stats.entries,
-                outcome.stats.bytes
-            );
-            eprintln!("  open ferret open {}", outcome.path.display());
+            match format.as_str() {
+                "zim" => {
+                    let outcome = ferret_pack::pack(&mirror, &options)
+                        .map_err(|error| anyhow::anyhow!(error))?;
+                    eprintln!(
+                        "ferret pack {}  ({} entries, {} bytes)",
+                        outcome.path.display(),
+                        outcome.stats.entries,
+                        outcome.stats.bytes
+                    );
+                    eprintln!("  open ferret open {}", outcome.path.display());
+                }
+                "binary" => {
+                    let (zim, stats) = ferret_pack::pack_bytes(&mirror, &options)
+                        .map_err(|error| anyhow::anyhow!(error))?;
+                    let out = options.out.clone().unwrap_or_else(|| {
+                        mirror
+                            .file_name()
+                            .map(PathBuf::from)
+                            .unwrap_or_else(|| PathBuf::from("site"))
+                    });
+                    let binary_options = ferret_pack::BinaryOptions {
+                        out: out.clone(),
+                        base,
+                    };
+                    let bytes = ferret_pack::build_binary(&zim, &binary_options)
+                        .map_err(|error| anyhow::anyhow!(error))?;
+                    eprintln!(
+                        "ferret pack {}  ({} entries, {} bytes)",
+                        out.display(),
+                        stats.entries,
+                        bytes
+                    );
+                    eprintln!("  run {}", out.display());
+                }
+                other => {
+                    eprintln!("ferret: unknown --format {other:?}; expected zim or binary");
+                    return Ok(ExitCode::from(EXIT_USAGE));
+                }
+            }
             Ok(ExitCode::SUCCESS)
         }
 

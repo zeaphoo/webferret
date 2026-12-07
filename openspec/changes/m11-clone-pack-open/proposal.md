@@ -32,7 +32,8 @@ the clone pipeline on a single page, then the concurrent/resumable crawl.
   and extension policy, and a progress line on stderr.
 - **A new `pack` CLI command.** Walk a mirror, build a standards-compatible ZIM archive (content
   entries, MIME list, clusters, title index, `M/` metadata, `W/mainPage` redirect, deterministic
-  UUID), with text clusters zstd-compressed and binary clusters stored.
+  UUID), with text clusters zstd-compressed and binary clusters stored. `--format binary` appends that
+  archive to a copy of `ferret` with a magic trailer; the packed executable opens the site on startup.
 - **A new `open` CLI command.** Serve a `.zim` archive or a mirror directory over loopback HTTP and
   open the system browser. For a ZIM, `/` redirects to the archive's main page so relative asset
   URLs resolve; for a directory, a static file server is enough.
@@ -82,9 +83,8 @@ not on the wire payload, so no fetch requirement changes. The eight-tool contrac
 
 ## Not covered
 
-- **Self-contained binary and desktop app** (`kage pack --format binary`, `--app`, `.app`,
-  AppImage, Windows `.exe`). The ZIM is the artifact this change owns; appending it to a copy of the
-  `ferret` executable and changing startup behaviour is a separate, platform-heavy change.
+- **Desktop app bundles** (`--app`, `.app`, AppImage, icons). The self-contained binary is included;
+  wrapping it in a platform-specific bundle is a separate, platform-heavy change.
 - **Native webview window**, icon extraction, favicon metadata, incremental cluster cache, XZ
   cluster reading, and ZIM full-text search indexes.
 - **Byte-for-byte parity with kage.** The file format follows the ZIM specification and is readable by

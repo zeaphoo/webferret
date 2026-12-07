@@ -5,7 +5,7 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use ferret_pack::archive_response;
+use ferret_pack::{archive_response, embedded_from};
 use ferret_zim::{Reader, ns};
 
 fn fixture() -> PathBuf {
@@ -64,6 +64,37 @@ fn pack_writes_a_readable_archive() {
         b"2026-01-01"
     );
     let _ = std::fs::remove_dir_all(out.parent().expect("parent"));
+}
+
+#[test]
+fn pack_binary_appends_the_archive_and_the_viewer_can_find_it() {
+    let out = temp_dir("binary");
+    let packed = out.join("viewer");
+    let output = Command::new(env!("CARGO_BIN_EXE_ferret"))
+        .args([
+            "pack",
+            fixture().to_str().expect("utf8"),
+            "--format",
+            "binary",
+            "--base",
+            env!("CARGO_BIN_EXE_ferret"),
+            "--out",
+            packed.to_str().expect("utf8"),
+        ])
+        .output()
+        .expect("run ferret pack --format binary");
+    assert!(
+        output.status.success(),
+        "ferret pack --format binary failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(packed.is_file());
+    let reader = embedded_from(&packed).expect("the archive is at the trailer");
+    assert_eq!(
+        reader.main_page_ref(),
+        Some((ferret_zim::ns::CONTENT, "index.html".to_string()))
+    );
+    let _ = std::fs::remove_dir_all(out);
 }
 
 #[test]

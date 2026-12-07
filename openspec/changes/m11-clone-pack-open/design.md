@@ -252,9 +252,10 @@ the name would make one command mean two incompatible things, so the mirror prev
 - Both handlers are `fn(Request) -> Response` so the offline test can replay requests without a
   socket, the same design `ferret-serve/src/router.rs` uses.
 
-`--format binary` and `--app` are not in this change. They need a platform-specific base binary, a
-trailer format, an embedded-archive startup hook, and a desktop bundle; each is its own test surface.
-The ZIM is the portable artifact and the right first step.
+`--format binary` is included: a 24-byte trailer (`FERROFF1`, u64 length, `FERROFF1`) after the base
+executable and the ZIM, and a startup check before argument parsing. It needs no platform bundle; the
+same bytes work wherever the base executable runs. `--app` and the desktop bundles are still out:
+they add `.app`/AppImage layout, icons and platform tooling, each with its own test surface.
 
 ### D9 — rendering is a seam, not a hard dependency on Chrome
 

@@ -71,12 +71,26 @@ The archive is written to a temporary file in the destination directory, synced,
 failed pack leaves no partial archive. On Unix the final file is mode 0644; `NamedTempFile`'s
 temporary 0600 mode is not the archive's mode.
 
+## Self-contained binary
+
+`--format binary` writes the base executable, then the ZIM, then a 24-byte trailer:
+
+```
+"FERROFF1" ++ u64-le(archive length) ++ "FERROFF1"
+```
+
+The magic at both ends means a stray copy inside the base binary cannot be mistaken for the real
+trailer. ELF/PE/Mach-O loaders ignore trailing bytes, so the result still runs on the target OS. The
+default base is the running `ferret`; `--base` names another one. The output is written atomically and
+mode 0755 on Unix. At startup `ferret` checks its own tail before parsing arguments; a packed binary is
+the site, so it opens the embedded archive in the viewer and ignores the CLI.
+
 ## What is not here
 
 - A full-text search index (`Xapian`/`title/xapian`). Browsing works in a ZIM reader; in-reader search
   is the reader's own index, which this pack does not build.
 - A favicon (`Illustrator_48x48@1`).
-- Incremental cluster compression, XZ output, and the self-contained binary/app formats.
+- Incremental cluster compression, XZ output, and desktop app bundles (`.app`, AppImage, icons).
 - Byte-for-byte parity with kage. The format is the contract, not another writer's output.
 
 ## Acceptance

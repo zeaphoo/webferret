@@ -6,7 +6,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use ferret_zim::Reader;
+use ferret_zim::{Reader, Source};
 use tokio::net::TcpListener;
 
 use crate::serve::{self, archive_response, directory_response};
@@ -62,6 +62,29 @@ pub enum OpenError {
     /// The listener or server failed.
     #[error("open server failed: {0}")]
     Io(#[from] std::io::Error),
+}
+
+/// Serve a ZIM that is already open, for the self-contained binary. Binds loopback, prints the URL,
+/// optionally launches a browser, and serves until Ctrl-C.
+pub async fn run_embedded<R>(reader: Reader<R>, open_browser: bool) -> Result<(), OpenError>
+where
+    R: Source + Send + Sync + 'static,
+{
+    let listener = TcpListener::bind("127.0.0.1:0").await?;
+    let local = listener.local_addr()?;
+    let url = serve::base_url(local);
+    eprintln!("ferret open (embedded archive)");
+    eprintln!("  open {url}");
+    eprintln!("  press Ctrl-C to stop");
+    if open_browser {
+        launch_browser(&url);
+    }
+    let reader = Arc::new(reader);
+    let handler = move |request_path: &str| archive_response(reader.as_ref(), request_path);
+    tokio::select! {
+        result = serve::serve(listener, handler) => result.map_err(OpenError::Io),
+        _ = tokio::signal::ctrl_c() => Ok(()),
+    }
 }
 
 /// Bind, print the URL, optionally launch a browser, and serve until Ctrl-C.

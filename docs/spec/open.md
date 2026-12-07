@@ -9,6 +9,7 @@ the REST daemon, and the two names must not be confused.
 |---|---|
 | a directory | static files under that root |
 | a file ending `.zim` (case-insensitive) | the archive reader |
+| a packed `ferret` binary | the embedded archive, checked before argument parsing |
 | a file with another extension | `Neither` error before a socket is bound |
 | a missing path | `Missing` error before a socket is bound |
 
@@ -34,6 +35,14 @@ There is no directory listing, range support, or on-the-fly compression.
 - The reserved crawl state (`<reserved>/state.json` and its temp) is `404`. Assets under the reserved
   directory are served normally.
 - A permission error is `403`; any other read error is `500`.
+
+## Embedded archive
+
+A binary produced by `ferret pack --format binary` carries a ZIM after the executable and a
+`FERROFF1` trailer. `ferret` checks that trailer first; when it is present, the command line is
+ignored and `open_embedded` binds loopback, prints the URL, launches a browser and serves the archive
+through the same handler. There is no way to run the CLI from a packed binary, which is the point: the
+artifact is the site.
 
 ## Binding and the browser
 
