@@ -1,0 +1,19 @@
+[package]
+name = "ferret-embed"
+description = "Opt-in OpenAI-compatible embeddings, and the backfill that fills the local vector table"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+ferret-config.workspace = true
+ferret-core.workspace = true
+ferret-http.workspace = true
+ferret-store.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tracing.workspace = true

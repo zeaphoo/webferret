@@ -14,6 +14,7 @@
 //! - [`error`] — one internal failure type and the two projections the reference
 //!   actually ships: a prose `error` over the CLI, a machine code plus
 //!   `error_reason` over MCP.
+//! - [`vector`] — cosine and the `f32` blob encoding the local embedding table uses.
 //!
 //! # Invariants
 //!
@@ -33,6 +34,7 @@ pub mod text;
 pub mod tokens;
 pub mod tristate;
 pub mod types;
+pub mod vector;
 
 pub use enums::*;
 pub use error::*;

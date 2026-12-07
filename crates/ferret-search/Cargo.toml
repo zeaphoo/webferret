@@ -12,6 +12,7 @@ ferret-core.workspace = true
 ferret-config.workspace = true
 ferret-http.workspace = true
 ferret-tls.workspace = true
+ferret-embed.workspace = true
 ferret-store.workspace = true
 serde.workspace = true
 serde_json.workspace = true

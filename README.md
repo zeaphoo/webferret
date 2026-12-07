@@ -34,8 +34,8 @@ No account. No hosted backend. No per-call pricing.
 | `fetch` | Retrieves one URL as markdown with metadata and links, using an HTTP-first ladder and a browser tier only when the page needs it. Reports which tier served the bytes; can return one heading's section, cut at a boundary, serve only the stored copy, and reads PDFs as text. |
 | `crawl` | Walks one origin breadth- or depth-first, or seeds from its sitemaps, or maps URLs without bodies. Honours `robots.txt`, paces and overlaps requests, revalidates with ETags, and returns each page extracted. |
 | `extract` | Reads one page as metadata, a CSS selector match, tables, a combined structured view (definitions, charts, key-value pairs, JSON-LD), brand identity, or a known shape such as Article or Product. |
-| `cache` | Inspects, searches, clears, and change-checks the local store. SQLite with FTS5, plus token-budgeted reads. |
-| `find-similar` | Fuses a local full-text pass with a live web search using reciprocal-rank fusion. No embedding index required. |
+| `cache` | Inspects, searches, clears, and change-checks the local store. SQLite with FTS5, plus token-budgeted reads, and an optional `mode=hybrid` vector leg. |
+| `find-similar` | Fuses a local full-text pass with a live web search using reciprocal-rank fusion, plus a vector leg when an embedding service is configured and backfilled. |
 | `diff` | Compares two texts or two cached pages and returns a unified diff, hunks, or a summary. Runs offline. |
 | `watch` | Registers URLs with an interval and reports what changed. There is no background daemon: checks run when you ask, or when another tool call notices a job is overdue. |
 
@@ -75,6 +75,7 @@ ferret fetch https://example.com
 ferret extract https://example.com --mode tables
 ferret crawl https://example.com --max-depth 2 --max-pages 20
 ferret cache ls --limit 10
+ferret embed --limit 100
 ferret watch add https://example.com --interval 3600
 ferret diff --old "$OLD_TEXT" --new "$NEW_TEXT"
 ```
@@ -151,7 +152,24 @@ State lives in `~/.ferret` by default; set `FERRET_DATA_DIR` to move it. `ferret
 effective configuration, and `$FERRET_DATA_DIR/config.toml` (plus `FERRET_*` environment variables)
 can override it.
 
-### 4. Optional: install the browser tier
+### 4. Optional: a semantic layer
+
+The keyless install is keyword-only by design. To add a second opinion, point at a service you
+already run:
+
+```bash
+export FERRET_EMBED_API_BASE=http://127.0.0.1:8081/v1   # OpenAI-compatible
+export FERRET_EMBED_DIMENSIONS=1536                     # match your model's width
+ferret embed --limit 100                                # fill the local vector table
+ferret cache search "postgres replication" --mode hybrid
+export FERRET_RERANK_API_BASE=http://127.0.0.1:8080/v1  # optional cross-encoder
+```
+
+With embeddings configured and backfilled, `find-similar` gains a vector leg, `cache mode=hybrid`
+fuses text and vectors, and `FERRET_CONTEXT_RANK=1` adds a `context_cosine` pass to search. With no
+service configured, all three stay keyword-only and report that in the payload.
+
+### 5. Optional: install the browser tier
 
 The HTTP ladder handles ordinary pages. For pages that require JavaScript, install the managed
 browser once:

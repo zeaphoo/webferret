@@ -71,7 +71,7 @@ calls with a degraded payload.
 | `extract` | `mode` plus `data`: metadata, one selector match (or several), tables, a structured object, a brand object, or a named shape (`mode: schema` + `named_schema`). A caller-supplied JSON Schema is refused by name. A `max_tokens_out` cut sets `truncated` and names what was cut in `warnings`. |
 | `crawl` | `pages[]` with each page's extracted content, plus the bounded traversal result. `strategy: map` returns `urls[]` and no pages; `sitemap_found` reports whether a sitemap contributed seeds. |
 | `diff` | A unified diff, hunks, or a summary. Pure function of its two inputs; no network. |
-| `find_similar` | `results[]` fused from the local full-text index and a web search, with the method reported. |
+| `find_similar` | `results[]` fused from the local full-text index, a web search and — when configured and backfilled — a vector leg, with `method` and `embedding_available` reporting which legs could answer. |
 | `cache` | Stats, page listings, full-text search, clear, and change checks over the local store. |
 | `watch` | `job` or `jobs[]` with status, interval, last check, and any change report. |
 
@@ -94,6 +94,12 @@ calls with a degraded payload.
 Reranking is configuration, not a request field: with `FERRET_RERANK_API_BASE` set, a configured
 service rescoring the fused list fills `results[].evidence_score.components.cross_encoder` and can
 drop results below `FERRET_RELEVANCE_THRESHOLD`; with it unset, `cross_encoder` stays absent.
+
+Embeddings are configuration too: `FERRET_EMBED_API_BASE` enables `find-similar`'s vector leg,
+`cache mode=hybrid` and — with `FERRET_CONTEXT_RANK=1` — a semantic pass that fills
+`results[].evidence_score.components.context_cosine` and rescales `relevance_score` within
+`[0.8, 1.2]`. With no service configured, `context_cosine` is `0.0` and the vector leg is absent.
+See `docs/spec/embeddings.md`.
 
 `fetch`, `crawl` and `extract` accept `max_tokens_out`: for `fetch` it bounds the returned markdown,
 for `crawl` it is spent across page bodies in order (a page past the budget keeps its URL and title
@@ -135,6 +141,7 @@ variants for cases no capture triggered; those are documented next to the varian
 | fetch | `content_completeness.settled_by` | `budget`, `probe` |
 | extract | `mode` | `metadata`, `tables`, `selector` (also `schema`, `structured`, `brand`; `schema` accepts `named_schema`) |
 | diff | `hunks[].change_type` | `added`, `removed`, `modified` |
+| find_similar | `method` | `fts5`, `hybrid` (also `search`, `vector`) |
 | watch | `jobs[].status` | `active`, `paused` (also `errored`) |
 
 ## Compatibility

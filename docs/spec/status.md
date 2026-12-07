@@ -9,18 +9,18 @@ answers "is it broken"; this answers "what is here".
 
 ## The subsystem states are honest about absence
 
-Three of the reference's subsystems do not exist here, and each says so in its own vocabulary rather
-than reporting the reference's success value:
+The reference's subsystems each get their own vocabulary rather than the reference's success value:
 
 | field | here | why |
 |---|---|---|
 | `searxng` | `pending` | no sidecar and no plan for one; the reference also reports `pending` until its warmup installs it, which is the closest honest value |
-| `reranker` | `missing` | no cross-encoder |
-| `embeddings` | `missing` | no embedding model; `find-similar` reports `embedding_available: false` |
+| `reranker` | `missing` / `remote` | `remote` when `FERRET_RERANK_API_BASE` names a service; `missing` otherwise, because ranking is then fusion and lexical |
+| `embeddings` | `missing` / `remote` | `remote` when `FERRET_EMBED_API_BASE` names a service; `missing` otherwise, so `find-similar` reports `embedding_available: false` |
 
-The reference reports `ok` for the last two on a machine where they are installed. Reporting `ok` here
-for a subsystem that is not present would produce a status bag that reads better than the install,
-which is the one thing a status command must not do.
+`remote` is not `ok`: this build did not install the service and cannot check it. The reference
+reports `ok` on a machine where its own model is installed; reporting `ok` here for a service that is
+not configured would produce a status bag that reads better than the install, which is the one thing
+a status command must not do.
 
 ## Cache totals
 

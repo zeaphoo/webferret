@@ -75,9 +75,10 @@ const TOOL_DOCS: &[(&str, &str, &str)] = &[
     (
         "find_similar",
         "Find pages similar to a URL or a concept.",
-        "Full-text over the local cache fused by reciprocal rank with a web search. \
-         `embedding_available` is always false in this build: there is no embedding index, and the \
-         response says which legs answered instead of implying semantic matching.",
+        "Full-text over the local cache and a web search, fused by reciprocal rank, plus a vector \
+         leg when an embedding service is configured and `ferret embed` has filled the local table. \
+         `embedding_available` says whether that third leg can answer, so a keyword-only result is \
+         never presented as a semantic one.",
     ),
     (
         "diff",

@@ -30,6 +30,7 @@ pub mod search;
 pub mod sqlite;
 pub mod timestamp;
 pub mod url;
+pub mod vectors;
 pub mod watch;
 
 use std::path::Path;
@@ -41,6 +42,7 @@ pub use etag::CrawlEtag;
 pub use filter::{CacheStats, ChangeVerdict, Filter, detect_change};
 pub use search::{CachedAnswer, NewAnswer};
 pub use url::normalize as normalize_url;
+pub use vectors::{PageForEmbedding, StoredVector};
 pub use watch::{JobStatus, NewJob, WatchJob};
 
 #[derive(Debug, thiserror::Error)]
@@ -140,6 +142,7 @@ impl Store {
         };
         store.configure()?;
         store.apply_migrations()?;
+        store.ensure_local_schema()?;
         Ok(store)
     }
 
@@ -156,6 +159,7 @@ impl Store {
         };
         store.configure()?;
         store.apply_migrations()?;
+        store.ensure_local_schema()?;
         Ok(store)
     }
 
@@ -206,6 +210,19 @@ impl Store {
         migrations::apply(&conn).map_err(|e| StoreError::Schema {
             path: self.path.clone(),
             message: e,
+        })
+    }
+
+    /// Tables this build adds that the reference has no counterpart for.
+    ///
+    /// Kept out of the migration registry so `migrations_are_verbatim` still compares exactly the
+    /// reference's set. Every statement is `IF NOT EXISTS`: an existing directory gains the table
+    /// on first open and nothing else changes.
+    fn ensure_local_schema(&mut self) -> Result<(), StoreError> {
+        let conn = self.conn();
+        vectors::ensure_schema(&conn).map_err(|e| StoreError::Schema {
+            path: self.path.clone(),
+            message: e.to_string(),
         })
     }
 

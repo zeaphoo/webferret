@@ -23,13 +23,16 @@ existing parser.
 | `engines` | which transport a search uses: in-process adapters, plain HTTP plus sessions, no sidecar |
 | `searxng` | `skipped`: no sidecar to install, which is the same answer the reference gives for its core backend |
 | `breakers` | `skipped`: breaker state is per-process, so there is nothing on disk to report |
-| `reranker` | `skipped`: no cross-encoder |
-| `embeddings` | `skipped`: no model, and `find-similar` says `embedding_available: false` |
+| `reranker` | `ok` with the configured endpoint and model, or `skipped`: no cross-encoder |
+| `embeddings` | `ok` with the configured endpoint, model and width, or `skipped`: no service, and `find-similar` says `embedding_available: false` |
 
-The last three exist so that a doctor which says nothing about a subsystem the reference has cannot
-be mistaken for one that finds it healthy. `reranker` and `embeddings` are separate rows here and one
-row in the reference, because the reference's reranker *is* a model — this build has neither, and one
-row each says which is missing.
+The last two exist so that a doctor which says nothing about a subsystem the reference has cannot be
+mistaken for one that finds it healthy. They are separate rows here and one row in the reference,
+because the reference's reranker *is* a model — this build has neither installed, and one row each
+says which is configured.
+
+Configured is `ok` and unconfigured is `skipped`, never `failed`: a model service being absent is the
+keyless default, not a defect. The `ok` detail names the endpoint, model and width but never a key.
 
 Every check name is either one the reference also reports or a recorded addition. A test enforces
 that, so a new subsystem cannot appear without the decision being written down.

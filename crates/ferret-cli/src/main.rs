@@ -385,6 +385,15 @@ enum Command {
         #[arg(long)]
         json: bool,
     },
+    /// Embed cached pages that have no current vector
+    Embed {
+        /// How many pages to embed in this run
+        #[arg(long, default_value_t = 100)]
+        limit: usize,
+        /// Re-embed pages whose stored vector is still current
+        #[arg(long)]
+        force: bool,
+    },
     /// Print the tool catalogue and its derived schemas
     Tools {
         /// Emit one JSON document on stdout
@@ -543,8 +552,8 @@ enum CacheAction {
         /// An aggregate budget for the returned bodies, in cl100k tokens
         #[arg(long)]
         max_tokens_out: Option<usize>,
-        /// `fts` (default) or `hybrid`; hybrid needs an embedding index this build
-        /// does not ship and falls through to fts
+        /// `fts` (default) or `hybrid`; hybrid needs a configured embedding service and
+        /// a filled vector table, and falls through to fts otherwise
         #[arg(long)]
         mode: Option<String>,
         /// Emit one JSON document on stdout
@@ -1346,9 +1355,37 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
             } else {
                 None
             };
-            let output = ferret_search::similar::run(&request, &service, store.as_ref()).await;
+            let embedder = ferret_embed::EmbeddingClient::from_config(&config);
+            let output =
+                ferret_search::similar::run(&request, &service, store.as_ref(), embedder.as_ref())
+                    .await;
             print_json(&serde_json::to_value(&output)?)?;
             Ok(ExitCode::SUCCESS)
+        }
+
+        Command::Embed { limit, force } => {
+            let Some(client) = ferret_embed::EmbeddingClient::from_config(&config) else {
+                eprintln!(
+                    "ferret: no embedding endpoint configured; set FERRET_EMBED_API_BASE to an \
+                     OpenAI-compatible base URL (and FERRET_EMBED_DIMENSIONS to the model's width)"
+                );
+                return Ok(ExitCode::from(EXIT_USAGE));
+            };
+            if !config.cache_enabled {
+                eprintln!(
+                    "ferret: the cache is disabled, so there are no pages to embed; \
+                     set FERRET_CACHE_ENABLED=1 to open it"
+                );
+                return Ok(ExitCode::from(EXIT_USAGE));
+            }
+            let store = ferret_store::Store::open_with(&config.cache_path(), ttl(&config))?;
+            let report = ferret_embed::backfill(&store, &client, limit, force).await;
+            print_json(&serde_json::to_value(&report)?)?;
+            Ok(if report.failed > 0 {
+                ExitCode::from(EXIT_TOOL_FAILURE)
+            } else {
+                ExitCode::SUCCESS
+            })
         }
 
         Command::Cache { action } => run_cache(&config, action).await,

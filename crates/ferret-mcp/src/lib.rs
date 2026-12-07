@@ -43,8 +43,9 @@ webferret is a local-first web intelligence server.
   robots.txt, paces requests per origin and revalidates with stored ETags.
 - `diff` compares two captures or two texts as a unified diff, hunks or a summary.
   It is a pure function of its inputs and needs no network.
-- `find-similar` fuses a local full-text pass with a web search by reciprocal rank.
-  There is no embedding index in this build, and the response says so.
+- `find-similar` fuses a local full-text pass with a web search by reciprocal rank,
+  plus a vector leg when an embedding service is configured and `ferret embed` has
+  filled the local table. `embedding_available` says which answer it is.
 - `cache` searches, counts, clears and change-checks the local store. A change check
   re-fetches each matching page and reports what moved.
 - `watch` registers a URL with an interval and reports what changed. There is no daemon:
@@ -348,8 +349,8 @@ pub struct CacheParams {
     /// Re-fetch every matching page and report what changed.
     #[serde(default)]
     pub check_changes: Option<bool>,
-    /// `fts` (default) or `hybrid`. Hybrid needs an embedding index this build does not
-    /// ship, so it falls through to `fts` and says so on stderr.
+    /// `fts` (default) or `hybrid`. Hybrid needs a configured embedding service and a
+    /// filled vector table (`ferret embed`), and falls through to `fts` otherwise.
     #[serde(default)]
     pub mode: Option<String>,
     /// How many rows to return. Default 5.
@@ -456,9 +457,9 @@ impl WebferretServer {
 
     #[tool(
         description = "Find pages similar to a URL or a concept: full-text over the local \
-                       cache fused by reciprocal rank with a web search. Reports which legs \
-                       answered and whether semantic matching was available (it is not: no \
-                       embedding index in this build)."
+                       cache fused by reciprocal rank with a web search, and a vector leg \
+                       when an embedding service is configured and backfilled. Reports which \
+                       legs answered and whether semantic matching was available."
     )]
     async fn find_similar(
         &self,

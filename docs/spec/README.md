@@ -29,11 +29,12 @@ specification that no longer matches the code is a documentation bug, not an opt
 | `cache-tool.md` | the four cache verbs, their precedence and refusals | `ferret-fetch/src/cache_tool.rs` |
 | `diff.md` | two texts in, a unified diff / hunks / summary out | `ferret-store/src/diff.rs` |
 | `doctor.md` | the probes, and the difference between `fixable` and a fix | `ferret-ops/src/doctor.rs` |
+| `embeddings.md` | the opt-in service, the local vector table, backfill and the three consumers | `ferret-embed/*`, `ferret-store/src/vectors.rs` |
 | `extract.md` | body → markdown, metadata, links, images, thin flag | `ferret-fetch/src/extract.rs` |
 | `extract-modes.md` | metadata, selector, tables, structured, brand and named shapes | `ferret-fetch/src/extract_tool.rs` |
 | `fetch-view.md` | one section, a character bound, cache-only mode and PDFs | `ferret-fetch/src/fetch_view.rs` |
 | `fanout.md` | query lists and the two bounded variants | `ferret-search/src/fanout.rs` |
-| `find-similar.md` | two retriever legs, reciprocal-rank fusion, and the advisory | `ferret-search/src/similar.rs` |
+| `find-similar.md` | up to three retriever legs, reciprocal-rank fusion, and the advisory | `ferret-search/src/similar.rs` |
 | `health.md` | the five states, and what each one means | `ferret-ops/src/health.rs` |
 | `intent.md` | vertical routing, error tokens, date hints | `ferret-search/src/intent.rs` |
 | `key-terms.md` | document or concept → terms → an FTS expression | `ferret-search/src/key_terms.rs` |

@@ -1,13 +1,15 @@
 # `find-similar`: pages that resemble a page or a concept
 
-Given either a page or a concept, return pages that belong with it. Two retrievers answer — a
-full-text index over the local store, and an ordinary web search — and their ranked lists are fused
-into one. A caller can switch either leg off.
+Given either a page or a concept, return pages that belong with it. Up to three retrievers answer —
+a full-text index over the local store, an ordinary web search, and a vector leg over the local
+embedding table — and their ranked lists are fused into one. A caller can switch the local and web
+legs off.
 
-The third retriever the concept implies, an embedding index, is **absent here and reported as
-absent**: `embedding_available: false` plus a `cold_start` advisory. That is not a stub. An
-implementation without a semantic index has to say so, because the scores it returns are keyword
-evidence and a caller who reads them as semantic similarity will over-trust them.
+The vector leg exists only when an embedding service is configured **and** the table has vectors for
+it (see `embeddings.md`). Otherwise it is **absent and reported as absent**:
+`embedding_available: false` plus a `cold_start` advisory. That is not a stub. An implementation
+without a semantic index has to say so, because the scores it returns are keyword evidence and a
+caller who reads them as semantic similarity will over-trust them.
 
 ## Request
 
@@ -46,14 +48,29 @@ Three consequences that are deliberate and are pinned by tests:
 1. **`relevance_score` is the raw fused score.** A page ranked first in one leg scores
    `1/61 ≈ 0.0164`. It is *not* normalised to 1.0. Normalising would present the best of a weak set
    as a strong match, which is the opposite of what a caller asking for similar pages needs to know.
-2. **A page both legs return scores about twice a page one leg returns**, which is the reason to run
-   both.
-3. The legs are processed cache first, web second, and the sort is **stable**, so a tie keeps the
-   cache result ahead. `source` names the first leg that returned the page: `cache` or `search`.
-   `fts5_rank` is set for cache-leg hits only, and is 1-based.
+2. **A page two legs return scores about twice a page one leg returns**, which is the reason to run
+   more than one.
+3. The legs are processed cache first, web second, vector third, and the sort is **stable**, so a tie
+   keeps the earlier leg's result ahead. `source` names the first leg that returned the page:
+   `cache`, `search` or `vector`. `fts5_rank` is set for cache-leg hits only, and is 1-based.
 
-A page is similar to itself only in a degenerate sense, so the seed page is dropped from both legs
+A page is similar to itself only in a degenerate sense, so the seed page is dropped from every leg
 before fusion.
+
+## The vector leg
+
+When an embedding service is configured and the table has vectors for it:
+
+- the query text is the concept, or — for a URL seed — the seed's title plus the opening of its body,
+  bounded at 2,000 characters;
+- the query is embedded once and compared with every stored vector by cosine; only **positive**
+  similarity is kept, because a negative cosine is not a similar page;
+- the best `limit × 2` candidates join the fusion, with no `fts5_rank`;
+- `include_cache=false` excludes the vector leg too: the table is part of the local store, and a
+  caller asking for the web did not ask for this machine's pages by another route.
+
+A failed embed is a degraded leg, not a failed tool: the other legs answer and `cold_start` already
+says what the answer does not rest on.
 
 ## Domain filters
 
@@ -65,21 +82,24 @@ whose URL has no host matches nothing and survives only when no include list was
 
 `method` names the strongest leg that answered:
 
-| cache hits | search hits | `method` |
-|---|---|---|
-| >0 | >0 | `hybrid` |
-| 0 | >0 | `search` |
-| >0 | 0 | `fts5` |
-| 0 | 0 | `fts5` |
+| legs that answered | `method` |
+|---|---|
+| two or more | `hybrid` |
+| cache only | `fts5` |
+| web only | `search` |
+| vector only | `vector` |
+| none | `fts5` |
 
-`fts5` is the honest name for a keyword answer even when both legs were empty: this build's cache
-leg *is* full-text, and there is no embedding leg that a more flattering name could refer to.
+`fts5` is the honest name for a keyword answer even when every leg was empty: this build's cache leg
+*is* full-text, and the empty answer was produced by a keyword install.
 
 ## The cold-start advisory
 
 A single string, assembled from the notices that apply, in this order, separated by one space:
 
-1. **Always**: the embedding index is unavailable, ranking falls back to keyword matching.
+1. **Always, unless the vector leg can answer**: the embedding index is unavailable, ranking falls
+   back to keyword matching. With a service configured but an empty table the sentence names the fix
+   (`ferret embed`) instead.
 2. **Thin local evidence**: when the cache leg returned between 1 and 2 hits, say how many, how
    many pages the cache holds overall, and that the signal is thin — then name what would
    corroborate it (the web leg, or crawling the sources).
@@ -98,8 +118,9 @@ that the answer rests on a page this install already had.
 
 ## Not covered
 
-- **Embeddings.** No index, no model, no download inside a request. The advisory exists to make
-  that a stated limitation rather than a silent quality difference.
+- **A bundled embedding model.** No index is shipped, and no model is downloaded inside a request.
+  A caller who configures a service still has to run `ferret embed` before the leg has anything to
+  read; the advisory makes both absences stated limitations rather than silent quality differences.
 - **Markdown in results.** `markdown` is always empty: a caller asking for similar pages wants the
   neighbours, and shipping five page bodies is a different request. The reference strips it unless
   asked, so an empty field is the same shape.
@@ -116,3 +137,5 @@ that the answer rests on a page this install already had.
 | `f04` web-only concept over an empty cache | no results at all, `0`/`0` hits, advisory with only its first notice, no error |
 | `f05` include-domain filter | two results, both `postgresql.org`, thin-cache advisory |
 | `f06` a concept nothing matches | still returns the two cache rows the full-text leg found, and says the signal is thin |
+| a configured service with vectors | a vector-only hit is `source: vector`, `embedding_available: true`, and the advisory drops its first notice |
+| a configured service with an empty table | `embedding_available: false` and the advisory names `ferret embed` |

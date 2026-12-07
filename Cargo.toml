@@ -143,6 +143,7 @@ ferret-tls = { path = "crates/ferret-tls" }
 ferret-ops = { path = "crates/ferret-ops", version = "0.1.0" }
 ferret-serve = { path = "crates/ferret-serve", version = "0.1.0" }
 ferret-store = { path = "crates/ferret-store" }
+ferret-embed = { path = "crates/ferret-embed" }
 ferret-search = { path = "crates/ferret-search" }
 ferret-fetch = { path = "crates/ferret-fetch" }
 ferret-mcp = { path = "crates/ferret-mcp" }

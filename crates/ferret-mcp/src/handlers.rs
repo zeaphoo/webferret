@@ -464,8 +464,13 @@ impl WebferretServer {
         {
             request.concept = None;
         }
-        let output =
-            ferret_search::similar::run(&request, &self.search, self.fetcher.store()).await;
+        let output = ferret_search::similar::run(
+            &request,
+            &self.search,
+            self.fetcher.store(),
+            self.fetcher.embedder(),
+        )
+        .await;
         Ok(Reply::ok(
             serde_json::to_value(&output).map_err(|e| Failure::internal(e.to_string()))?,
         ))

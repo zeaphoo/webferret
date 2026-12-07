@@ -6,15 +6,18 @@
 //!
 //! # The subsystem states are honest about absence
 //!
-//! Three of the reference's subsystems do not exist here, and each says so in its own vocabulary
-//! rather than reporting the reference's success value:
+//! The reference's subsystems each get their own vocabulary rather than the reference's success
+//! value:
 //!
 //! * `searxng: "pending"` — there is no sidecar and no plan for one; the reference also reports
 //!   `pending` until its warmup installs it, which is the closest honest value.
-//! * `reranker: "missing"` — no cross-encoder, so ranking is fusion and lexical.
-//! * `embeddings: "missing"` — `find-similar` declares its embedding leg absent.
+//! * `reranker: "missing"` — no cross-encoder is configured, so ranking is fusion and lexical.
+//!   `"remote"` when `FERRET_RERANK_API_BASE` names one.
+//! * `embeddings: "missing"` — no embedding service is configured, so `find-similar` declares its
+//!   vector leg absent. `"remote"` when `FERRET_EMBED_API_BASE` names one.
 //!
-//! Reporting `ok` for any of them would make a status bag that reads better than the install.
+//! Reporting `ok` for an unconfigured service would make a status bag that reads better than the
+//! install.
 
 use std::path::Path;
 
@@ -25,6 +28,8 @@ use crate::agents::{ConnectedAgent, home_dir, read_connected_agents};
 /// The states this build can report for a subsystem that is absent.
 const PENDING: &str = "pending";
 const MISSING: &str = "missing";
+/// A service the caller configured. Not `ok`: this build did not install it and cannot check it.
+const REMOTE: &str = "remote";
 
 /// The status bag, in the reference's field order.
 #[derive(Debug, Clone, serde::Serialize)]
@@ -84,13 +89,24 @@ pub fn status_with_home(config: &Config, home: &Path) -> StatusBag {
         version: env!("CARGO_PKG_VERSION").to_string(),
         // No sidecar, by design: the engines are in-process adapters.
         searxng: PENDING,
-        // No cross-encoder.
-        reranker: MISSING,
-        // No embedding model: `find-similar` says `embedding_available: false`.
-        embeddings: MISSING,
+        reranker: if configured(&config.rerank_api_base) {
+            REMOTE
+        } else {
+            MISSING
+        },
+        embeddings: if configured(&config.embed_api_base) {
+            REMOTE
+        } else {
+            MISSING
+        },
         cache: cache_totals(&config.cache_path()),
         agents: read_connected_agents(home),
     }
+}
+
+/// A base URL is configured when it is set and not blank.
+fn configured(base: &Option<String>) -> bool {
+    base.as_deref().is_some_and(|base| !base.trim().is_empty())
 }
 
 /// The human rendering.
@@ -111,12 +127,12 @@ pub fn format_status(bag: &StatusBag) -> String {
     out.push_str(&absent_or_ready(
         "ML reranker",
         bag.reranker,
-        "not installed",
+        "not configured (set FERRET_RERANK_API_BASE)",
     ));
     out.push_str(&absent_or_ready(
         "Embeddings",
         bag.embeddings,
-        "not installed",
+        "not configured (set FERRET_EMBED_API_BASE)",
     ));
     out.push_str(&format!(
         "  Cache: {} pages, {}\n",
@@ -143,6 +159,8 @@ pub fn format_status(bag: &StatusBag) -> String {
 fn absent_or_ready(label: &str, state: &str, absent_reason: &str) -> String {
     if state == "ok" || state == "ready" {
         format!("✓ {label} ready\n")
+    } else if state == "remote" {
+        format!("✓ {label}: configured remotely\n")
     } else {
         format!("⊘ {label}: {absent_reason}\n")
     }
@@ -232,8 +250,14 @@ mod tests {
     #[test]
     fn the_rendering_names_the_missing_pieces() {
         let text = format_status(&bag(&scratch("render")));
-        assert!(text.contains("⊘ ML reranker: not installed"), "{text}");
-        assert!(text.contains("⊘ Embeddings: not installed"), "{text}");
+        assert!(
+            text.contains("⊘ ML reranker: not configured (set FERRET_RERANK_API_BASE)"),
+            "{text}"
+        );
+        assert!(
+            text.contains("⊘ Embeddings: not configured (set FERRET_EMBED_API_BASE)"),
+            "{text}"
+        );
         assert!(
             text.contains("⊘ Search engine: not installed (built-in engine adapters in use)"),
             "{text}"

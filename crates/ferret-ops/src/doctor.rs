@@ -111,6 +111,7 @@ pub fn doctor(config: &Config) -> DoctorReport {
 
     checks.push(check_engines());
     checks.extend(check_absent_subsystems());
+    checks.extend(check_optional_services(config));
 
     DoctorReport::of(checks, fixes)
 }
@@ -223,16 +224,42 @@ fn check_absent_subsystems() -> Vec<Check> {
             "engine breaker state is per-process in this build, so there is nothing on disk to \
              report — a rest is visible in `search`'s own `engine_telemetry` while it lasts",
         ),
-        Check::skipped(
+    ]
+}
+
+/// The two opt-in services: configured is a fact worth reporting, and unconfigured is a choice
+/// rather than a defect. Neither is `failed`: a model service being absent is the keyless default.
+fn check_optional_services(config: &Config) -> Vec<Check> {
+    let reranker = match config.rerank_api_base.as_deref() {
+        Some(base) if !base.trim().is_empty() => Check::ok(
             "reranker",
-            "no cross-encoder in this build — ranking is fusion and lexical, which is the \
+            format!(
+                "remote rerank configured at {base} (model {})",
+                config.rerank_model
+            ),
+        ),
+        _ => Check::skipped(
+            "reranker",
+            "no cross-encoder configured — ranking is fusion and lexical, which is the \
              reference's own keyless path",
         ),
-        Check::skipped(
+    };
+    let embeddings = match config.embed_api_base.as_deref() {
+        Some(base) if !base.trim().is_empty() => Check::ok(
             "embeddings",
-            "no embedding model — `find-similar` reports `embedding_available: false`",
+            format!(
+                "remote embeddings configured at {base} (model {}, {} dimensions); run \
+                 `ferret embed` to fill the local table",
+                config.embed_model, config.embed_dimensions
+            ),
         ),
-    ]
+        _ => Check::skipped(
+            "embeddings",
+            "no embedding service configured — `find-similar` reports `embedding_available: \
+             false`, and `cache mode=hybrid` falls through to full-text",
+        ),
+    };
+    vec![reranker, embeddings]
 }
 
 #[cfg(test)]

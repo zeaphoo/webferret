@@ -80,6 +80,9 @@ context: |
                              and PDF text. Stealth mode is refused by decision.
     ✓ m16-rerank             opt-in remote reranking of the fused list, with a threshold
                              and an honest fallback when the service misbehaves.
+    ✓ m17-embeddings         an OpenAI-compatible embedding service, a local brute-force
+                             vector table, `ferret embed`, and three consumers:
+                             find-similar's vector leg, cache mode=hybrid, context_cosine.
       (surface settled: eight tools, two transports, four ops verbs)
 
   Ordering principle: the unmeasured thing moves up. Storage precedes more search
@@ -124,6 +127,18 @@ context: |
   - No reranker ships locally. `FERRET_RERANK_API_BASE` is the only way to get one, and without it
     `cross_encoder` is absent. Do not describe fusion scores as model-scored.
   - Reranking is configuration, not a request parameter. A caller cannot toggle it per query.
+  - No embedding model ships locally and `sqlite-vec` is not loaded. Vectors live in a plain
+    table compared by a brute-force cosine scan; at millions of rows that scan would need
+    revisiting, which is recorded rather than hidden. Do not describe the vector leg as an index.
+  - A vector is keyed by `model @ endpoint` and its page's content hash. Moving the service or
+    changing a page invalidates it; `ferret embed` refills. Do not compare vectors across ids.
+  - `context_cosine` here measures query↔result closeness, not the reference's agent-context
+    similarity: this build has no agent context. The field name is the reference's; the meaning
+    is recorded in docs/spec/embeddings.md.
+  - `ferret embed` is CLI-only. The MCP surface stays at eight tools; do not add an `embed`
+    tool without a surface delta.
+  - With no embedding service, `find-similar`'s vector leg is absent and says so. A keyword
+    answer must never be presented as a semantic one.
   - `brand` never emits `palette-extraction`: there is no logo fetch inside `extract`. A page
     whose only colours live in a raster logo reports `colors: css-vars` or nothing.
   - Named shapes read JSON-LD and metadata/DOM; they do not resolve a caller-supplied JSON

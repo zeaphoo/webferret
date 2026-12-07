@@ -1226,6 +1226,7 @@ dependencies = [
  "ferret-clone",
  "ferret-config",
  "ferret-core",
+ "ferret-embed",
  "ferret-fetch",
  "ferret-http",
  "ferret-mcp",
@@ -1289,6 +1290,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferret-embed"
+version = "0.1.0"
+dependencies = [
+ "ferret-config",
+ "ferret-core",
+ "ferret-http",
+ "ferret-store",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
 name = "ferret-fetch"
 version = "0.1.0"
 dependencies = [
@@ -1296,6 +1312,7 @@ dependencies = [
  "dom_smoothie",
  "ferret-config",
  "ferret-core",
+ "ferret-embed",
  "ferret-http",
  "ferret-store",
  "futures-util",
@@ -1394,6 +1411,7 @@ version = "0.1.0"
 dependencies = [
  "ferret-config",
  "ferret-core",
+ "ferret-embed",
  "ferret-http",
  "ferret-store",
  "ferret-tls",

@@ -30,6 +30,20 @@ pub struct Config {
     pub rerank_model: String,
     /// Drop results whose rerank score is below this. `0` keeps all, which is the default.
     pub relevance_threshold: f64,
+    /// Optional OpenAI-compatible embedding service base URL (`POST <base>/embeddings`). Unset
+    /// means no embeddings: `find_similar` reports `embedding_available: false`, `cache
+    /// mode=hybrid` falls through to full-text, and no vector table is written.
+    pub embed_api_base: Option<String>,
+    /// Bearer token for the embedding service.
+    pub embed_api_key: Option<String>,
+    /// Model name sent to the embedding service.
+    pub embed_model: String,
+    /// The width every stored vector must have. Fixed per install: a table cannot mix widths,
+    /// and a query vector of the wrong width is a configuration error, not a short comparison.
+    pub embed_dimensions: usize,
+    /// Whether a search re-scores its fused list by semantic closeness to the query. Off by
+    /// default: it costs one embedding per result, and a keyword install must not pay for it.
+    pub context_rank: bool,
     /// Minimum gap between two requests to one origin during a `crawl`, in milliseconds.
     /// A `Crawl-delay` in `robots.txt` overrides this upward; it never lowers it.
     pub crawl_delay_ms: u64,
@@ -124,6 +138,11 @@ struct PartialConfig {
     rerank_api_key: Option<String>,
     rerank_model: Option<String>,
     relevance_threshold: Option<f64>,
+    embed_api_base: Option<String>,
+    embed_api_key: Option<String>,
+    embed_model: Option<String>,
+    embed_dimensions: Option<usize>,
+    context_rank: Option<bool>,
     crawl_delay_ms: Option<u64>,
     crawl_concurrency: Option<usize>,
     max_response_bytes: Option<usize>,
@@ -185,6 +204,21 @@ impl PartialConfig {
         }
         if let Some(v) = self.relevance_threshold {
             base.relevance_threshold = v;
+        }
+        if let Some(v) = self.embed_api_base {
+            base.embed_api_base = Some(v);
+        }
+        if let Some(v) = self.embed_api_key {
+            base.embed_api_key = Some(v);
+        }
+        if let Some(v) = self.embed_model {
+            base.embed_model = v;
+        }
+        if let Some(v) = self.embed_dimensions {
+            base.embed_dimensions = v;
+        }
+        if let Some(v) = self.context_rank {
+            base.context_rank = v;
         }
         if let Some(v) = self.crawl_delay_ms {
             base.crawl_delay_ms = v;
@@ -318,6 +352,13 @@ impl Default for Config {
             rerank_api_key: None,
             rerank_model: "bge-reranker-v2-m3".to_string(),
             relevance_threshold: 0.0,
+            embed_api_base: None,
+            embed_api_key: None,
+            embed_model: "text-embedding-3-small".to_string(),
+            // The default model's width. Another model needs `FERRET_EMBED_DIMENSIONS` set to its
+            // width; the client refuses an answer whose vectors do not match.
+            embed_dimensions: 1536,
+            context_rank: false,
             crawl_delay_ms: 500,
             crawl_concurrency: 2,
         }
@@ -470,6 +511,30 @@ impl Config {
                 });
             }
         }
+        if let Some(base) = &self.embed_api_base {
+            let base = base.trim();
+            if !base.is_empty() && !(base.starts_with("http://") || base.starts_with("https://")) {
+                return Err(ConfigError::OutOfRange {
+                    field: "embed_api_base",
+                    expectation: "an http(s) base URL",
+                    value: base.to_string(),
+                });
+            }
+        }
+        if !(1..=8192).contains(&self.embed_dimensions) {
+            return Err(ConfigError::OutOfRange {
+                field: "embed_dimensions",
+                expectation: "between 1 and 8192",
+                value: self.embed_dimensions.to_string(),
+            });
+        }
+        if self.embed_model.trim().is_empty() {
+            return Err(ConfigError::OutOfRange {
+                field: "embed_model",
+                expectation: "a non-empty model name",
+                value: self.embed_model.clone(),
+            });
+        }
         if self.data_dir.as_os_str().is_empty() {
             return Err(ConfigError::OutOfRange {
                 field: "data_dir",
@@ -557,6 +622,13 @@ fn env_layer(env: &BTreeMap<String, String>) -> Result<PartialConfig, ConfigErro
                     .unwrap_or_default()
                     .to_string(),
             })?,
+        embed_api_base: get(env, "EMBED_API_BASE").map(str::to_string),
+        embed_api_key: get(env, "EMBED_API_KEY").map(str::to_string),
+        embed_model: get(env, "EMBED_MODEL").map(str::to_string),
+        embed_dimensions: number(env, "EMBED_DIMENSIONS", "embed_dimensions")?,
+        context_rank: get(env, "CONTEXT_RANK")
+            .map(|raw| parse_flag(raw, "context_rank"))
+            .transpose()?,
         crawl_delay_ms: number(env, "CRAWL_DELAY_MS", "crawl_delay_ms")?,
         crawl_concurrency: number(env, "CRAWL_CONCURRENCY", "crawl_concurrency")?,
         max_response_bytes: number(env, "MAX_RESPONSE_BYTES", "max_response_bytes")?,
@@ -781,6 +853,49 @@ mod tests {
         for bad in ["-0.1", "NaN", "inf"] {
             let err = Config::load_with(&env(&[("FERRET_RELEVANCE_THRESHOLD", bad)]), None);
             assert!(err.is_err(), "{bad} should be refused");
+        }
+    }
+
+    #[test]
+    fn embeddings_are_off_by_default_and_can_be_configured() {
+        let cfg = Config::load_with(&BTreeMap::new(), None).unwrap();
+        assert_eq!(cfg.embed_api_base, None);
+        assert_eq!(cfg.embed_model, "text-embedding-3-small");
+        assert_eq!(cfg.embed_dimensions, 1536);
+        assert!(!cfg.context_rank);
+
+        let cfg = Config::load_with(
+            &env(&[
+                ("FERRET_EMBED_API_BASE", "http://127.0.0.1:8081/v1"),
+                ("FERRET_EMBED_API_KEY", "secret"),
+                ("FERRET_EMBED_MODEL", "bge-m3"),
+                ("FERRET_EMBED_DIMENSIONS", "1024"),
+                ("FERRET_CONTEXT_RANK", "1"),
+            ]),
+            None,
+        )
+        .unwrap();
+        assert_eq!(
+            cfg.embed_api_base.as_deref(),
+            Some("http://127.0.0.1:8081/v1")
+        );
+        assert_eq!(cfg.embed_api_key.as_deref(), Some("secret"));
+        assert_eq!(cfg.embed_model, "bge-m3");
+        assert_eq!(cfg.embed_dimensions, 1024);
+        assert!(cfg.context_rank);
+    }
+
+    #[test]
+    fn a_bad_embedding_endpoint_or_width_is_rejected() {
+        let err = Config::load_with(&env(&[("FERRET_EMBED_API_BASE", "nope")]), None)
+            .unwrap_err()
+            .to_string();
+        assert!(err.contains("embed_api_base"), "{err}");
+
+        for bad in ["0", "8193"] {
+            let err = Config::load_with(&env(&[("FERRET_EMBED_DIMENSIONS", bad)]), None);
+            let msg = err.unwrap_err().to_string();
+            assert!(msg.contains("embed_dimensions"), "{bad}: {msg}");
         }
     }
 

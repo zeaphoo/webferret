@@ -119,6 +119,9 @@ pub struct Fetcher {
     crawl_delay: std::time::Duration,
     /// How many crawl requests may be in flight at once.
     crawl_concurrency: usize,
+    /// The opt-in embedding service, when one is configured. `None` means the local vector table is
+    /// never consulted or written, which is the keyless default.
+    embedder: Option<ferret_embed::EmbeddingClient>,
 }
 
 impl Fetcher {
@@ -153,6 +156,7 @@ impl Fetcher {
             allow_private: cfg.fetch_allow_private,
             crawl_delay: std::time::Duration::from_millis(cfg.crawl_delay_ms),
             crawl_concurrency: cfg.crawl_concurrency.max(1),
+            embedder: ferret_embed::EmbeddingClient::from_config(cfg),
         }
     }
 
@@ -166,6 +170,11 @@ impl Fetcher {
 
     pub fn store(&self) -> Option<&ferret_store::Store> {
         self.store.as_ref()
+    }
+
+    /// The embedding service, when one is configured.
+    pub fn embedder(&self) -> Option<&ferret_embed::EmbeddingClient> {
+        self.embedder.as_ref()
     }
 
     /// The per-origin gap a crawl must leave between request starts.

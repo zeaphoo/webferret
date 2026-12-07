@@ -62,10 +62,17 @@ as surely as reading the row afterwards would.
 
 ## `mode=hybrid`
 
-Recognised and named as unavailable: this build ships no embedding model, so the vector leg cannot run
-and the request falls through to full-text, which is what the reference's own fallback does when its
-provider is missing. The fall-through is **logged to stderr**, so it is not a silent substitution:
-stdout carries the protocol.
+Runs when an embedding service is configured **and** the local vector table has vectors for it (see
+`embeddings.md`). The full-text and vector legs are fused by reciprocal rank, `k = 60`; the caller gets
+the fused order with bodies, including vector hits the text leg missed.
+
+The filter's **query** is not applied to the vector leg: the query is what the vectors are compared
+against, so applying it as a full-text restriction would turn semantic retrieval back into keyword
+retrieval. `url_pattern` and `since` do apply — they say which pages the caller is willing to see.
+
+When the service is absent, the table is empty, or the embed call fails, the request falls through to
+full-text. The fall-through is **logged to stderr**, so it is not a silent substitution: stdout
+carries the protocol.
 
 ## Acceptance
 
@@ -79,3 +86,6 @@ stdout carries the protocol.
 | `c09`, `c11` empty result sets are `results: []`, not an error | no matches is an answer |
 | `c10` a `since` bound | the date narrow |
 | a response carries exactly one verb's field | the precedence |
+| a vector-only hit comes back with its body | the hybrid leg |
+| a page on both legs outranks one on either | the fusion |
+| `url_pattern` narrows the vector leg too | the filter split |

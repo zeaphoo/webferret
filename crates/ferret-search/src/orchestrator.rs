@@ -24,10 +24,12 @@ use ferret_config::Config;
 use ferret_core::search::{
     EnginePool, EngineTelemetry, EngineWarning, QueryUnderstanding, SearchOutput, SearchResultItem,
 };
+use ferret_core::vector::cosine;
 use ferret_core::{
     EngineOutcome as WireOutcome, EngineWarningCode, SearchDepth, SearchStatus, SearchStatusReason,
     Vertical,
 };
+use ferret_embed::EmbeddingClient;
 use tokio::task::JoinSet;
 
 use crate::engine::{
@@ -150,6 +152,10 @@ pub struct SearchService {
     reranker: Option<Arc<RerankClient>>,
     /// Results below this rerank score are dropped. `0` keeps all.
     relevance_threshold: f64,
+    /// The opt-in embedding service, used only by the context component.
+    embedder: Option<Arc<EmbeddingClient>>,
+    /// Whether a search re-scores its fused list by semantic closeness to the query.
+    context_rank: bool,
 }
 
 impl std::fmt::Debug for SearchService {
@@ -209,7 +215,74 @@ impl SearchService {
             chronic_deadline: Duration::from_millis(cfg.chronic_deadline_ms),
             reranker: RerankClient::from_config(cfg).map(Arc::new),
             relevance_threshold: cfg.relevance_threshold,
+            embedder: EmbeddingClient::from_config(cfg).map(Arc::new),
+            context_rank: cfg.context_rank,
         }
+    }
+
+    /// Re-score the fused list by semantic closeness to the query, when configured.
+    ///
+    /// Off unless `FERRET_CONTEXT_RANK` is on: it costs one embedding per result plus one for the
+    /// query, which a keyword install must not pay on every search. The multiplier is the
+    /// reference's `[0.8, 1.2]` band, so a semantic near-match can move a result two places but
+    /// cannot make a lexically empty page win.
+    ///
+    /// A failure returns a warning and leaves every score alone. That is the same rule the reranker
+    /// follows: a degraded ordering the caller can see is better than a silently different one.
+    async fn apply_context_rank(&self, query: &str, fused: &mut [fusion::Fused]) -> Option<String> {
+        if !self.context_rank || fused.is_empty() {
+            return None;
+        }
+        let Some(embedder) = self.embedder.as_ref() else {
+            return Some(
+                "context ranking is enabled but no embedding service is configured; scores kept"
+                    .to_string(),
+            );
+        };
+        let mut inputs = Vec::with_capacity(fused.len() + 1);
+        inputs.push(query.to_string());
+        inputs.extend(
+            fused
+                .iter()
+                .map(|item| format!("{}\n{}", item.item.title, item.item.snippet)),
+        );
+        let vectors = match embedder.embed(&inputs).await {
+            Ok(vectors) if vectors.len() == inputs.len() => vectors,
+            Ok(vectors) => {
+                tracing::warn!(
+                    expected = inputs.len(),
+                    got = vectors.len(),
+                    "context ranking got the wrong number of vectors; scores kept"
+                );
+                return Some("context ranking unavailable; scores kept".to_string());
+            }
+            Err(error) => {
+                tracing::warn!(error = %error, "context ranking failed; scores kept");
+                return Some(format!(
+                    "context ranking unavailable; scores kept ({error})"
+                ));
+            }
+        };
+        let query_vector = &vectors[0];
+        for (item, vector) in fused.iter_mut().zip(vectors.iter().skip(1)) {
+            let cos = cosine(query_vector, vector).clamp(-1.0, 1.0);
+            // A negative cosine is not a closeness signal, so the reported component floors at
+            // zero while the multiplier still uses the full range.
+            item.item.evidence_score.components.context_cosine = cos.max(0.0);
+            let multiplier = 0.8 + 0.4 * (cos + 1.0) / 2.0;
+            item.item.relevance_score = (item.item.relevance_score * multiplier).clamp(0.0, 1.0);
+            item.item.evidence_score.r#final =
+                (item.item.evidence_score.r#final * multiplier).clamp(0.0, 1.0);
+            item.item.evidence_score.explanation =
+                format!("{} ctx={cos:.3}", item.item.evidence_score.explanation);
+        }
+        fused.sort_by(|a, b| {
+            b.item
+                .relevance_score
+                .partial_cmp(&a.item.relevance_score)
+                .unwrap_or(std::cmp::Ordering::Equal)
+        });
+        None
     }
 
     pub fn engine_names(&self) -> Vec<&'static str> {
@@ -603,6 +676,9 @@ impl SearchService {
 
         let mut fused = merge_dispatches(lists_per_query);
         let mut rerank_note: Option<String> = None;
+        if let Some(note) = self.apply_context_rank(&request.query, &mut fused).await {
+            rerank_note = Some(note);
+        }
         if let Some(reranker) = self.reranker.as_ref() {
             let documents: Vec<String> = fused
                 .iter()
@@ -637,8 +713,11 @@ impl SearchService {
                     // keep the fusion order and say so, because a caller cannot see the difference
                     // from a model that scored everything equally.
                     tracing::warn!(error = %error, "reranker failed; keeping fusion order");
-                    rerank_note =
-                        Some(format!("reranker unavailable; fusion order kept ({error})"));
+                    let note = format!("reranker unavailable; fusion order kept ({error})");
+                    rerank_note = Some(match rerank_note {
+                        Some(existing) => format!("{existing}; {note}"),
+                        None => note,
+                    });
                 }
             }
         }
@@ -1409,6 +1488,105 @@ mod tests {
                 .as_deref()
                 .unwrap_or_default()
                 .contains("reranker unavailable"),
+            "{:?}",
+            out.warning
+        );
+    }
+
+    fn cfg_with_context(addr: Option<std::net::SocketAddr>) -> Config {
+        Config {
+            embed_api_base: addr.map(|addr| format!("http://{addr}")),
+            embed_model: "test-embed".into(),
+            embed_dimensions: 2,
+            context_rank: true,
+            ..cfg()
+        }
+    }
+
+    #[tokio::test]
+    async fn context_rank_rescores_and_reports_the_component() {
+        // One vector for the query, then one per result in fused order.
+        let addr = rerank_server(
+            200,
+            r#"{"data":[{"index":0,"embedding":[1.0,0.0]},{"index":1,"embedding":[1.0,0.0]},{"index":2,"embedding":[0.0,1.0]}]}"#,
+        );
+        let svc = SearchService::new(
+            vec![EngineEntry::new(Stub {
+                name: "a",
+                behaviour: Behaviour::Results(2),
+            })],
+            &cfg_with_context(Some(addr)),
+        );
+        let out = svc.search(SearchRequest::new("on topic")).await;
+        assert_eq!(out.results.len(), 2);
+        assert!(out.warning.is_none(), "{:?}", out.warning);
+
+        let near = out
+            .results
+            .iter()
+            .find(|r| r.url.ends_with("/0"))
+            .expect("first");
+        let far = out
+            .results
+            .iter()
+            .find(|r| r.url.ends_with("/1"))
+            .expect("second");
+        assert!((near.evidence_score.components.context_cosine - 1.0).abs() < 1e-9);
+        assert!((far.evidence_score.components.context_cosine - 0.0).abs() < 1e-9);
+        assert!(
+            near.evidence_score.explanation.contains("ctx="),
+            "{}",
+            near.evidence_score.explanation
+        );
+        assert!(
+            near.evidence_score.r#final >= far.evidence_score.r#final,
+            "the nearer result is not behind"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_failing_context_rank_keeps_scores_and_says_so() {
+        let addr = rerank_server(500, "");
+        let svc = SearchService::new(
+            vec![EngineEntry::new(Stub {
+                name: "a",
+                behaviour: Behaviour::Results(2),
+            })],
+            &cfg_with_context(Some(addr)),
+        );
+        let out = svc.search(SearchRequest::new("on topic")).await;
+        assert_eq!(out.results.len(), 2);
+        assert!(
+            out.warning
+                .as_deref()
+                .unwrap_or_default()
+                .contains("context ranking unavailable"),
+            "{:?}",
+            out.warning
+        );
+        assert_eq!(out.results[0].evidence_score.components.context_cosine, 0.0);
+        assert!(
+            !out.results[0].evidence_score.explanation.contains("ctx="),
+            "{}",
+            out.results[0].evidence_score.explanation
+        );
+    }
+
+    #[tokio::test]
+    async fn context_rank_without_a_service_says_which_knob_is_missing() {
+        let svc = SearchService::new(
+            vec![EngineEntry::new(Stub {
+                name: "a",
+                behaviour: Behaviour::Results(1),
+            })],
+            &cfg_with_context(None),
+        );
+        let out = svc.search(SearchRequest::new("on topic")).await;
+        assert!(
+            out.warning
+                .as_deref()
+                .unwrap_or_default()
+                .contains("no embedding service"),
             "{:?}",
             out.warning
         );
