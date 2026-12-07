@@ -415,10 +415,9 @@ prove the post-render pipeline offline.
 ### C4. Docs
 
 - [x] C4.1 `docs/spec/clone.md`: scope, render, rewrite, sanitize, asset policy, path map, resume,
-      failures, and the known limitations (redirect-hop SSRF, no page
-      pool inside one browser).
-- [x] C4.2 `docs/spec/pack.md`: layout, determinism, metadata, main page, compression, refusals, and
-      what is not written (full-text index, favicon).
+      failures, case-safe paths, the page pool, and the redirect-hop SSRF limitation.
+- [x] C4.2 `docs/spec/pack.md`: layout, determinism, metadata, main page, compression, refusals,
+      favicon, incremental cache, the binary format and the private Tantivy index.
 - [x] C4.3 `docs/spec/open.md`: archive vs directory, main-page redirect, reserved state, loopback,
       difference from `ferret serve`.
 - [x] C4.4 `docs/spec/README.md` table and `openspec/config.yaml` stage ledger.
@@ -433,8 +432,7 @@ prove the post-render pipeline offline.
 - [x] C5.4 Manual, live: clone one real static site with the managed browser, inspect a few pages,
       pack it, open it, and record page/asset/error counts and any visual differences.
 - [x] C5.5 Manual: open the packed archive in a Kiwix-class reader and record the result.
-- [x] C5.6 Fill in the change's `Outcome`: what shipped, what was measured, what remains (binary
-      format, app bundle, favicon, full-text index, collision resolution).
+- [x] C5.6 Fill in the change's `Outcome`: what shipped, what was measured, what remains.
 
 **Gate C:** live crawl recorded; workspace tests and clippy clean; specs match the code; limitations
 written down.
@@ -476,5 +474,32 @@ returned 200.
 
 ## Not in this change
 
-- ZIM full-text index (Tantivy/route C below); no desktop bundles.
+- The standard Xapian ZIM index. The private Tantivy index is included; no desktop bundles.
 - A `clone` MCP tool or REST route; the eight-tool contract is untouched.
+
+## Outcome
+
+`ferret clone`, `ferret pack` and `ferret open` ship on the CLI. The clone writes a script-free mirror
+with local assets, a typed resume frontier, concurrent page/asset jobs, case-safe paths, pooled browser
+pages and Ctrl-C state saving. Pack writes a deterministic ZIM, optionally with a self-contained
+binary trailer, a mirror favicon, an incremental compression cache and a private Tantivy index. Open
+serves an archive or a directory, redirects `/` to the main page, and answers `/search?q=` when the
+private index is present.
+
+Measured on this host:
+
+- `example.com` cloned with system Chromium 157 (`FERRET_BROWSER_PATH`), `--max-pages 1`: 1 page, 0
+  assets, 0 errors, one doctype, no `<script>`.
+- A local fixture cloned with the browser source rendered JavaScript before stripping it; page reuse
+  was exercised by a second navigation.
+- The live ZIM packed to 12 entries / 2,542 bytes and was read by kage's Go ZIM reader, by `ferret
+  open` (`/` → 302), and by `kiwix-serve` 3.5.0 / libzim 8.2.1 (`/content/example/index.html` → 200).
+- `ferret pack --format binary` produced a runnable artifact that printed its embedded-viewer URL.
+- `--index` produced `X/ferret/tantivy`; `ferret open` returned JSON results for `/search?q=mini`.
+- `--incremental` reported reused clusters on the second pack and kept the archive byte-identical.
+- `cargo test --workspace`, clippy with `-D warnings`, `cargo fmt --check` and
+  `openspec validate --strict` pass.
+
+Not covered: the standard Xapian ZIM index, desktop app bundles (deliberately dropped), `appimagetool`,
+ZIM full-text search in Kiwix, and a dedicated browser page pool beyond the shared eight-page pool.
+`ferret serve` remains the REST daemon; the mirror preview is `ferret open`.
