@@ -86,16 +86,19 @@ pub struct BrowserSession {
     /// Polls the CDP event stream. Without a driver the connection stalls, so this task is part of
     /// the session's contract, not an optimisation.
     driver: tokio::task::JoinHandle<()>,
-    /// Held for its `Drop`: the directory is removed with the session.
-    _profile: TempProfile,
+    /// Held for its `Drop`: the directory is removed with the session. Attaching to an existing
+    /// browser owns no profile.
+    _profile: Option<TempProfile>,
     /// Recorded at launch, for diagnostics and the snapshot tests.
     pub user_agent: Option<String>,
     /// Pages kept for reuse. A page is navigated to `about:blank` before it returns to the pool.
     pages: Mutex<Vec<Page>>,
+    /// How many pages the session keeps after a render.
+    page_pool_limit: usize,
 }
 
-/// How many pages a session keeps for reuse.
-const PAGE_POOL_LIMIT: usize = 8;
+/// How many pages a session keeps for reuse by default.
+pub const PAGE_POOL_LIMIT: usize = 8;
 
 /// Options for one navigation.
 #[derive(Debug, Clone, Copy)]
@@ -295,7 +298,7 @@ impl BrowserSession {
             .pages
             .lock()
             .unwrap_or_else(|poison| poison.into_inner());
-        if pages.len() < PAGE_POOL_LIMIT {
+        if pages.len() < self.page_pool_limit {
             pages.push(page);
         }
     }
@@ -343,6 +346,15 @@ impl Drop for TempProfile {
 
 /// Launch `source` headless and connect over CDP.
 pub async fn launch(source: &BrowserSource) -> Result<BrowserSession, String> {
+    launch_with(source, true, PAGE_POOL_LIMIT).await
+}
+
+/// Launch `source` with explicit window and page-pool options.
+pub async fn launch_with(
+    source: &BrowserSource,
+    headless: bool,
+    page_pool_limit: usize,
+) -> Result<BrowserSession, String> {
     let profile_dir = unique_profile_dir();
     std::fs::create_dir_all(&profile_dir)
         .map_err(|error| format!("could not create browser profile dir: {error}"))?;
@@ -351,8 +363,12 @@ pub async fn launch(source: &BrowserSource) -> Result<BrowserSession, String> {
 
     let mut builder = BrowserConfig::builder()
         .chrome_executable(source.executable())
-        .user_data_dir(&profile_dir)
-        .new_headless_mode();
+        .user_data_dir(&profile_dir);
+    builder = if headless {
+        builder.new_headless_mode()
+    } else {
+        builder.with_head()
+    };
     for flag in QUIET_FLAGS {
         builder = builder.arg(*flag);
     }
@@ -387,9 +403,33 @@ pub async fn launch(source: &BrowserSource) -> Result<BrowserSession, String> {
     Ok(BrowserSession {
         browser,
         driver,
-        _profile: profile,
+        _profile: Some(profile),
         user_agent,
         pages: Mutex::new(Vec::new()),
+        page_pool_limit: page_pool_limit.max(1),
+    })
+}
+
+/// Attach to an already running Chrome DevTools endpoint.
+pub async fn connect(url: &str, page_pool_limit: usize) -> Result<BrowserSession, String> {
+    let (browser, mut handler) = Browser::connect(url)
+        .await
+        .map_err(|error| format!("browser connection failed: {error}"))?;
+    let driver = tokio::spawn(async move {
+        while let Some(event) = handler.next().await {
+            if event.is_err() {
+                break;
+            }
+        }
+    });
+    let user_agent = probe_user_agent(&browser).await;
+    Ok(BrowserSession {
+        browser,
+        driver,
+        _profile: None,
+        user_agent,
+        pages: Mutex::new(Vec::new()),
+        page_pool_limit: page_pool_limit.max(1),
     })
 }
 

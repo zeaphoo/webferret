@@ -7,7 +7,7 @@ images and fonts rewritten to local paths.
 
 `ferret clone <url>` accepts a bare host (assumed HTTPS) or an absolute URL. The mirror lands in
 `<out>/<seed-host>/`; `--out` defaults to `$FERRET_DATA_DIR/mirrors`. The reserved directory
-(`_ferret`) holds localised assets and `state.json`.
+(`_ferret`, `--reserved`) holds localised assets and `state.json`.
 
 Two work sets run concurrently: page renders and asset downloads. `--workers` (default from
 `clone_page_workers`, 2) bounds page jobs; `--asset-workers` (default 4) bounds asset jobs. A job
@@ -24,13 +24,20 @@ A clone needs a `PageSource`:
 The fixture source exists only for tests. It feeds the same post-render pipeline, which is why the
 offline suite can prove clone → pack → open without a managed Chrome.
 
+Browser mode accepts `--chrome PATH`, `--headful`, `--control-url URL`, `--browser-pages N`,
+`--settle MS`, `--render-timeout SECS` and `--scroll`. `--chrome` is a per-run override and does not
+mutate the environment; `--control-url` attaches to an existing DevTools endpoint instead of
+launching. The page pool keeps at most `--browser-pages` pages (8 by default) for reuse.
+
 ## Scope and politeness
 
 - Same host by default; `--subdomains` widens it.
 - `--scope-prefix` is a path prefix (`/docs` does not match `/documentation`).
 - `--exclude` skips a path and its descendants.
-- `--max-depth` (0 = unlimited) is measured from the seed; `--max-pages` caps page offers, not
-  renders — a page that fails has already spent its slot.
+- `--max-depth` (0 = unlimited) is measured from the seed; `--max-pages` caps pages queued for the
+  run, not renders — a page that fails has already spent its slot. A page discovered after the budget is
+  spent is recorded as pending in `state.json`, with its local link written, so a later run with a
+  larger budget can fetch it.
 - `robots.txt` is honoured by default; the longest rule wins and `Allow` wins a tie. `Crawl-delay` is
   a per-host interval, overridable with `--crawl-delay`.
 - `--no-sitemap` disables seeding from `Sitemap:` lines and `/sitemap.xml`; the walk follows one
@@ -45,18 +52,26 @@ offline suite can prove clone → pack → open without a managed Chrome.
    still in scope, then the URL that was enqueued. The page is written under the **enqueued** URL's
    path so an existing offline link keeps resolving after a server redirect.
 5. rewrite and sanitise, write, mark visited, offer the discovered pages and assets.
+6. normalise the charset: every saved page is UTF-8, so a source `<meta charset>` or legacy
+   `Content-Type` charset is rewritten to `utf-8`; a missing declaration is inserted at the start of
+   `<head>`.
 
 A page that fails stays pending; a resumed run retries it. A robots-disallowed page is marked done so
 a resume does not fetch it again.
 
 ## What is removed and what is injected
 
-Removed: `<script>`, `<noscript>` (unless `--keep-noscript` is added later), `meta refresh`,
+Removed: `<script>`, `<noscript>` (unless `--keep-noscript`), `meta refresh`,
 preconnect/dns-prefetch/modulepreload and script preloads, conditional comments, `on*` attributes, and
-`javascript:` attribute values (`href` becomes `#`; other carriers lose the attribute).
+`javascript:` attribute values (`href` becomes `#`; other carriers lose the attribute). With
+`--keep-noscript`, the element is unwrapped so its fallback content survives the script removal.
 
 Injected: a restrictive `Content-Security-Policy` meta tag. The removal list is a denylist; the CSP is
-the backstop that makes an unknown carrier fail closed.
+the backstop that makes an unknown carrier fail closed. `frame-src` and `object-src` allow `'self'`
+because rewritten local iframes and objects are part of the mirror.
+
+`--mobile` adds a viewport declaration and a small readable-layout stylesheet for legacy, font-era
+sites. Both are idempotent and carry a marker so a second rewrite does not duplicate them.
 
 The doctype is preserved. A page that had none keeps none.
 
@@ -85,21 +100,24 @@ A wrong answer makes an asset conservative (left remote), never unsafe.
 `--all-asset-hosts`), extension not in the bulk-media/installer/archive/PDF set (unless
 `--keep-media`), and not an explicitly skipped extension.
 
-The downloader enforces `--max-asset-mb`: a `Content-Length` over the cap is refused before reading;
-a chunked body is read to the cap and, if over, **nothing is written**. A 403/408/425/429/5xx or
+The downloader enforces the per-asset cap: `--max-asset-mb` when given, otherwise
+`clone_max_asset_bytes` from configuration. A `Content-Length` over the cap is refused before
+reading; a chunked body is read to the cap and, if over, **nothing is written**. A 403/408/425/429/5xx or
 transport error is retried with 500 ms/1 s/2 s backoff; a 404 is not.
 
 ## Dedup
 
 A page is keyed by its output path, an asset by its local path, so one resource reached over `http`
 and `https` is processed once. Identical page bytes are stored once with a hard link; a filesystem
-that refuses the link falls back to writing the bytes.
+that refuses the link falls back to writing the bytes. `page_paths` counts distinct paths ignoring
+query strings, and `pages_linked` counts the hard-linked duplicates.
 
 ## Resume
 
-`state.json` records visited page keys and typed pending items (page **and** asset). It is written
-temp-then-rename at the end of a run, including an interrupted one. A missing file is a fresh run; a
-corrupt or future-version file is a warning, never a refusal.
+`state.json` records visited page keys and typed pending items (page **and** asset), including pages
+that were discovered but not fetched because the page budget was spent. It is written temp-then-rename
+at the end of a run, including an interrupted one. A missing file is a fresh run; a corrupt or
+future-version file is a warning, never a refusal.
 
 | flag | effect |
 |---|---|
@@ -112,12 +130,15 @@ corrupt or future-version file is a warning, never a refusal.
 
 - **The default worker counts are conservative** (2 pages, 4 assets): a browser is the expensive
   resource. Page jobs share one browser session and reuse pages from a small pool; a page is
-  navigated to `about:blank` before it is returned, and the pool is capped at eight.
+  navigated to `about:blank` before it is returned, and the pool is capped by `--browser-pages`
+  (8 by default).
 - **Redirect hops inside the browser** are not re-guarded, and the socket is not pinned to the
   validated address. This is inherited from `fetch` and stated rather than hidden.
 - A failed asset is recorded and not retried on the next run; a failed page is.
-- The browser path's doctype, non-HTML, download-denial and scroll options are implemented, but the
-  live CDP behaviour is checked manually, not in the offline suite.
+- The browser path's doctype, non-HTML, download-denial, scroll, headful and control-URL options
+  are implemented, but the live CDP behaviour is checked manually, not in the offline suite.
+- The `--mobile` stylesheet is intentionally small and opinionated; it is not a general responsive
+  redesign.
 
 ## Acceptance
 
@@ -128,5 +149,8 @@ corrupt or future-version file is a warning, never a refusal.
 | a nested page's asset link resolves from its own directory | `a_nested_page_links_to_a_root_asset` |
 | a third-party asset is left remote, an oversized one is not written | policy and cap tests |
 | a second run skips visited pages | `a_second_run_skips_visited_pages` |
+| an over-budget page is kept for the next run | `a_page_over_the_budget_is_kept_for_the_next_run` |
+| no-script and mobile options reach the output | `mobile_and_noscript_options_reach_the_written_page` |
+| a stale charset is rewritten and a missing one inserted | `a_source_charset_is_rewritten_to_utf8`, `a_page_without_a_charset_gets_one` |
 | an interrupted run leaves pending work in `state.json` | frontier tests |
 | clone → pack → archive handler serves the same page and asset | `clone_no_render_writes_a_script_free_mirror` |

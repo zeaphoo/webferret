@@ -76,7 +76,9 @@ rebuilds the exact source form and prepends it. A page that genuinely had no doc
 one.
 
 The page is read with a timeout, returned to a small pool after a reset to `about:blank`, and the
-document's URL is taken from the page after navigation
+pool size is a launch option (`--browser-pages` for a clone); a clone can also ask for a visible
+window (`--headful`) or attach to an existing DevTools endpoint (`--control-url`) instead of
+launching. The document's URL is taken from the page after navigation
 (the site may have redirected). If the URL cannot be read, the requested URL is used. A scroll pass, when
 asked for, runs between settle and read with a budget of half the render timeout, clamped to 3–10
 seconds; it scrolls the real scroller, stops after five no-progress ticks or 200 steps, and returns to

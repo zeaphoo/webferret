@@ -108,6 +108,8 @@ async fn clone_writes_pages_and_assets_without_script() {
     assert!(mirror.join("_ferret/127.0.0.1/logo.png").is_file());
     assert!(mirror.join("_ferret/127.0.0.1/font.woff2").is_file());
     assert_eq!(result.stats.pages, 2);
+    assert_eq!(result.stats.page_paths, 2);
+    assert_eq!(result.stats.pages_linked, 0);
     assert!(result.stats.assets >= 3, "{:?}", result.stats);
     let _ = std::fs::remove_dir_all(out);
 }
@@ -146,6 +148,78 @@ async fn a_second_run_skips_visited_pages() {
     .expect("second");
     server.abort();
     assert_eq!(second.stats.pages, 0, "visited pages must not be refetched");
+    let _ = std::fs::remove_dir_all(out);
+}
+
+#[tokio::test]
+async fn mobile_and_noscript_options_reach_the_written_page() {
+    let out = temp_dir("options");
+    let seed = Url::parse("https://example.com/").expect("seed");
+    let mut pages = HashMap::new();
+    pages.insert(
+        "https://example.com/".to_string(),
+        r#"<!doctype html><html><head><title>x</title></head><body><noscript><p>fallback</p></noscript><font size="2">legacy</font></body></html>"#.to_string(),
+    );
+    let mut config = CloneConfig::new(&out);
+    config.respect_robots = false;
+    config.follow_sitemap = false;
+    config.resume = false;
+    config.persist = false;
+    config.keep_noscript = true;
+    config.mobile_readable = true;
+    let http = HttpClient::new(&Config::default()).expect("http");
+    let result = Cloner::new(
+        seed,
+        config,
+        Arc::new(FixturePageSource::new(pages)) as Arc<dyn PageSource>,
+        http,
+    )
+    .run()
+    .await
+    .expect("clone");
+    let index = std::fs::read_to_string(result.mirror.join("index.html")).expect("index");
+    assert!(index.contains("fallback"), "{index}");
+    assert!(!index.to_ascii_lowercase().contains("<noscript"), "{index}");
+    assert!(index.contains("id=\"ferret-mobile\""), "{index}");
+    let _ = std::fs::remove_dir_all(out);
+}
+
+#[tokio::test]
+async fn a_page_over_the_budget_is_kept_for_the_next_run() {
+    let out = temp_dir("budget");
+    let (origin, server) = start_server().await;
+    let seed = Url::parse(&format!("{origin}/")).expect("seed");
+    let http = HttpClient::new(&Config::default()).expect("http client");
+
+    let mut config = CloneConfig::new(&out);
+    config.respect_robots = false;
+    config.follow_sitemap = false;
+    config.resume = true;
+    config.persist = true;
+    config.max_pages = 1;
+    let first = Cloner::new(
+        seed.clone(),
+        config.clone(),
+        Arc::new(FixturePageSource::new(fixture_pages(&origin))) as Arc<dyn PageSource>,
+        http.clone(),
+    )
+    .run()
+    .await
+    .expect("first");
+    assert_eq!(first.stats.pages, 1);
+
+    config.max_pages = 0;
+    let second = Cloner::new(
+        seed,
+        config,
+        Arc::new(FixturePageSource::new(fixture_pages(&origin))) as Arc<dyn PageSource>,
+        http,
+    )
+    .run()
+    .await
+    .expect("second");
+    server.abort();
+    assert_eq!(second.stats.pages, 1, "the reserved page was not resumed");
     let _ = std::fs::remove_dir_all(out);
 }
 

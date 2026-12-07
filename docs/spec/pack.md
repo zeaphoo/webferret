@@ -12,6 +12,7 @@ the MIME types, the main page and the metadata.
 
 The output is `--out`, or `<mirror-directory-name>.zim` in the current directory. A path that exists
 but is not a directory is `NotADirectory`; a bare name with no matching directory is `Missing`.
+`--reserved` overrides the directory name whose `state.json` is kept out of the archive.
 
 ## What becomes an entry
 
@@ -82,8 +83,9 @@ temporary 0600 mode is not the archive's mode.
 
 The magic at both ends means a stray copy inside the base binary cannot be mistaken for the real
 trailer. ELF/PE/Mach-O loaders ignore trailing bytes, so the result still runs on the target OS. The
-default base is the running `ferret`; `--base` names another one. The output is written atomically and
-mode 0755 on Unix. At startup `ferret` checks its own tail before parsing arguments; a packed binary is
+default base is the running `ferret`; `--base` names another one. A PE base (or a Windows host) gets
+an `.exe` suffix on the default or explicit output name. The output is written atomically and mode
+0755 on Unix. At startup `ferret` checks its own tail before parsing arguments; a packed binary is
 the site, so it opens the embedded archive in the viewer and ignores the CLI.
 
 ## What is not here

@@ -140,6 +140,9 @@ enum Command {
         /// Root directory; the mirror lands in <out>/<host>/
         #[arg(long)]
         out: Option<PathBuf>,
+        /// Reserved directory for assets and crawl state
+        #[arg(long)]
+        reserved: Option<String>,
         /// Queue at most N page URLs (0 = unlimited)
         #[arg(long, default_value_t = 0)]
         max_pages: usize,
@@ -152,9 +155,9 @@ enum Command {
         /// Link depth cap (0 = unlimited)
         #[arg(long, default_value_t = 0)]
         max_depth: usize,
-        /// Skip assets larger than N MB, leaving them on the live web
-        #[arg(long, default_value_t = 25)]
-        max_asset_mb: u64,
+        /// Skip assets larger than N MB (default: clone_max_asset_bytes)
+        #[arg(long)]
+        max_asset_mb: Option<u64>,
         /// Download bulk media, installers and PDFs instead of leaving them remote
         #[arg(long)]
         keep_media: bool,
@@ -167,6 +170,33 @@ enum Command {
         /// Per-request timeout in seconds
         #[arg(long, default_value_t = 30)]
         timeout: u64,
+        /// Settle ceiling per page, in milliseconds
+        #[arg(long)]
+        settle: Option<u64>,
+        /// Hard cap for one page render, in seconds
+        #[arg(long)]
+        render_timeout: Option<u64>,
+        /// Scroll each page once to trigger lazy content
+        #[arg(long)]
+        scroll: bool,
+        /// Unwrap noscript content instead of removing it
+        #[arg(long)]
+        keep_noscript: bool,
+        /// Inject a viewport and readable-layout CSS for legacy sites
+        #[arg(long)]
+        mobile: bool,
+        /// Keep at most N pages for reuse in the browser session
+        #[arg(long)]
+        browser_pages: Option<usize>,
+        /// Use this Chromium-compatible binary instead of the managed browser
+        #[arg(long)]
+        chrome: Option<PathBuf>,
+        /// Show the browser window instead of running headless
+        #[arg(long)]
+        headful: bool,
+        /// Attach to an existing Chrome DevTools endpoint instead of launching
+        #[arg(long)]
+        control_url: Option<String>,
         /// Treat subdomains of the seed host as in scope
         #[arg(long)]
         subdomains: bool,
@@ -214,6 +244,9 @@ enum Command {
         /// Base executable for --format binary (default this ferret)
         #[arg(long)]
         base: Option<PathBuf>,
+        /// Reserved directory inside the mirror
+        #[arg(long)]
+        reserved: Option<String>,
         /// Archive title (default the main page's <title>, then the host name)
         #[arg(long)]
         title: Option<String>,
@@ -240,9 +273,12 @@ enum Command {
     Open {
         /// A mirror directory or a .zim archive
         path: String,
-        /// Address to listen on
+        /// Address to listen on (default loopback and a free port)
         #[arg(long, default_value = "127.0.0.1:0")]
         addr: String,
+        /// Reserved directory inside a mirror
+        #[arg(long)]
+        reserved: Option<String>,
         /// Do not launch a browser
         #[arg(long)]
         no_open: bool,
@@ -742,6 +778,7 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
         Command::Clone {
             url,
             out,
+            reserved,
             max_pages,
             workers,
             asset_workers,
@@ -751,6 +788,15 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
             skip_ext,
             all_asset_hosts,
             timeout,
+            settle,
+            render_timeout,
+            scroll,
+            keep_noscript,
+            mobile,
+            browser_pages,
+            chrome,
+            headful,
+            control_url,
             subdomains,
             scope_prefix,
             exclude,
@@ -766,7 +812,7 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
             let seed = UrlMap::parse_seed(&url).map_err(|error| anyhow::anyhow!(error))?;
             let out_dir = out.unwrap_or_else(|| config.mirror_dir.clone());
             let mut clone_config = CloneConfig::new(out_dir);
-            clone_config.reserved = config.clone_reserved.clone();
+            clone_config.reserved = reserved.unwrap_or_else(|| config.clone_reserved.clone());
             clone_config.scope = ferret_clone::Scope {
                 include_subdomains: subdomains,
                 prefix: scope_prefix,
@@ -776,8 +822,6 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
             clone_config.page_workers = workers.unwrap_or(config.clone_page_workers).max(1);
             clone_config.asset_workers = asset_workers.unwrap_or(config.clone_asset_workers).max(1);
             clone_config.max_depth = max_depth;
-            clone_config.page_workers = workers.unwrap_or(config.clone_page_workers);
-            clone_config.asset_workers = asset_workers.unwrap_or(config.clone_asset_workers);
             clone_config.crawl_delay = crawl_delay
                 .filter(|seconds| *seconds > 0.0)
                 .map(std::time::Duration::from_secs_f64);
@@ -787,6 +831,8 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
             clone_config.persist = !no_resume;
             clone_config.refresh = refresh;
             clone_config.force = force;
+            clone_config.keep_noscript = keep_noscript;
+            clone_config.mobile_readable = mobile;
             clone_config.asset_policy = AssetPolicy {
                 same_domain_only: !all_asset_hosts,
                 skip_bulk: !keep_media,
@@ -801,7 +847,9 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
                         }
                     })
                     .collect(),
-                max_bytes: max_asset_mb.saturating_mul(1024 * 1024),
+                max_bytes: max_asset_mb
+                    .map(|mb| mb.saturating_mul(1024 * 1024))
+                    .unwrap_or(config.clone_max_asset_bytes),
             };
 
             let mut http_config = config.clone();
@@ -810,14 +858,24 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
             let source: std::sync::Arc<dyn ferret_clone::PageSource> = if no_render {
                 std::sync::Arc::new(HttpPageSource::new(http.clone()))
             } else {
-                let browser = BrowserPageSource::with_options(
-                    BrowserManager::new(&config),
+                let manager = BrowserManager::new(&config).with_chrome(chrome);
+                let browser = BrowserPageSource::with_launch(
+                    manager,
                     RenderOptions {
-                        timeout: std::time::Duration::from_secs(timeout),
-                        settle: std::time::Duration::from_millis(config.browser_settle_ms),
-                        scroll: false,
+                        timeout: std::time::Duration::from_secs(
+                            render_timeout.unwrap_or(30).max(1),
+                        ),
+                        settle: std::time::Duration::from_millis(
+                            settle.unwrap_or(config.browser_settle_ms),
+                        ),
+                        scroll,
                         allow_downloads: false,
                     },
+                    !headful,
+                    browser_pages
+                        .unwrap_or(ferret_fetch::browser::PAGE_POOL_LIMIT)
+                        .max(1),
+                    control_url,
                 );
                 if !browser.available() {
                     eprintln!(
@@ -847,13 +905,23 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
             }
             if !quiet {
                 eprintln!(
-                    "done {}  pages {}  assets {}  skipped {}  errors {}",
+                    "done {}  pages {} (paths {})  assets {}  skipped {}  errors {}",
                     result.mirror.display(),
                     result.stats.pages,
+                    result.stats.page_paths,
                     result.stats.assets,
                     result.stats.assets_skipped,
                     result.stats.page_errors + result.stats.asset_errors
                 );
+                if result.stats.pages > result.stats.page_paths {
+                    eprintln!(
+                        "  query variants {}",
+                        result.stats.pages - result.stats.page_paths
+                    );
+                }
+                if result.stats.pages_linked > 0 {
+                    eprintln!("  linked duplicates {}", result.stats.pages_linked);
+                }
                 for failure in &result.stats.failures {
                     eprintln!("  {} {}: {}", failure.kind, failure.url, failure.reason);
                 }
@@ -867,6 +935,7 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
             out,
             format,
             base,
+            reserved,
             title,
             description,
             language,
@@ -886,7 +955,7 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
                 language,
                 date,
                 scraper_version: format!("ferret {}", env!("CARGO_PKG_VERSION")),
-                reserved: config.clone_reserved.clone(),
+                reserved: reserved.unwrap_or_else(|| config.clone_reserved.clone()),
                 index,
                 incremental,
                 cache_path: None,
@@ -912,6 +981,15 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
                             .map(PathBuf::from)
                             .unwrap_or_else(|| PathBuf::from("site"))
                     });
+                    let windows = base
+                        .as_deref()
+                        .map(ferret_pack::binary::is_pe_image)
+                        .unwrap_or(cfg!(windows));
+                    let out = if windows {
+                        ferret_pack::binary::with_exe_suffix(out)
+                    } else {
+                        out
+                    };
                     let binary_options = ferret_pack::BinaryOptions {
                         out: out.clone(),
                         base,
@@ -937,11 +1015,13 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
         Command::Open {
             path,
             addr,
+            reserved,
             no_open,
         } => {
             let target = Target::classify(&path).map_err(|error| anyhow::anyhow!(error))?;
             let address = ferret_pack::serve::parse_addr(&addr)?;
-            ferret_pack::open::run(target, address, !no_open, &config.clone_reserved)
+            let reserved = reserved.unwrap_or_else(|| config.clone_reserved.clone());
+            ferret_pack::open::run(target, address, !no_open, &reserved)
                 .await
                 .map_err(|error| anyhow::anyhow!(error))?;
             Ok(ExitCode::SUCCESS)

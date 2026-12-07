@@ -33,7 +33,8 @@ There is no directory listing, range support, or on-the-fly compression.
   points outside) is `404`.
 - A directory resolves to its `index.html`; a missing index is `404`.
 - The reserved crawl state (`<reserved>/state.json` and its temp) is `404`. Assets under the reserved
-  directory are served normally.
+  directory are served normally. `--reserved` should match the name the clone used when it is not
+  `_ferret`.
 - A permission error is `403`; any other read error is `500`.
 
 ## Search
@@ -58,7 +59,8 @@ artifact is the site.
 
 ## Binding and the browser
 
-- Default `127.0.0.1:0`: loopback and a free port. `--addr` accepts any `host:port`.
+- Default `127.0.0.1:0`: loopback and a free port. `--addr` accepts any `host:port`; use
+  `--addr 127.0.0.1:8800` when a script expects kage's fixed port.
 - The URL is printed to stderr. stdout stays empty.
 - A browser is launched with `open` (macOS), `xdg-open` (Linux), or `cmd /C start` (Windows), unless
   `--no-open`. A failed launch is a warning; the server keeps running.

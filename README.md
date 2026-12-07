@@ -50,6 +50,7 @@ with schemas.
 
 ```bash
 ferret clone example.com --max-pages 50
+ferret clone example.com --scroll --mobile --keep-noscript
 ferret pack ~/.ferret/mirrors/example.com --out example.com.zim
 ferret open example.com.zim
 ferret pack ~/.ferret/mirrors/example.com --format binary --out example.com
@@ -58,7 +59,9 @@ ferret pack ~/.ferret/mirrors/example.com --incremental
 ```
 
 A clone renders through the managed browser by default, or reads raw HTML with `--no-render` for a
-static docs site. The mirror lives under `$FERRET_DATA_DIR/mirrors/<host>/` unless `--out` says
+static docs site. `--chrome`, `--headful`, `--control-url` and `--browser-pages` control the browser;
+`--settle`, `--render-timeout` and `--scroll` control the page capture. Stale source encodings are
+normalised to UTF-8, and `--mobile`/`--keep-noscript` improve legacy pages. The mirror lives under `$FERRET_DATA_DIR/mirrors/<host>/` unless `--out` says
 otherwise. The ZIM is portable and readable by Kiwix-class readers; `ferret open` also accepts the
 mirror directory directly. `--format binary` appends that ZIM to a copy of `ferret`, producing a single
 executable that serves the site offline. `--index` adds a private Tantivy index; `ferret open` then

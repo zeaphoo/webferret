@@ -118,6 +118,32 @@ pub fn build(zim: &[u8], options: &BinaryOptions) -> Result<u64, BinaryError> {
     Ok(bytes.len() as u64)
 }
 
+/// Whether `path` looks like a Windows PE image. Used only to name the output; the bytes are copied
+/// unchanged and the target loader ignores the trailer.
+#[must_use]
+pub fn is_pe_image(path: &Path) -> bool {
+    let Ok(mut file) = std::fs::File::open(path) else {
+        return false;
+    };
+    let mut magic = [0u8; 2];
+    file.read_exact(&mut magic).is_ok() && &magic == b"MZ"
+}
+
+/// Append the `.exe` suffix a Windows viewer needs, unless it already has one.
+#[must_use]
+pub fn with_exe_suffix(path: PathBuf) -> PathBuf {
+    if path
+        .extension()
+        .and_then(|extension| extension.to_str())
+        .is_some_and(|extension| extension.eq_ignore_ascii_case("exe"))
+    {
+        return path;
+    }
+    let mut name = path.as_os_str().to_os_string();
+    name.push(".exe");
+    PathBuf::from(name)
+}
+
 /// Inspect the running executable for an appended archive.
 #[must_use]
 pub fn embedded() -> Option<Reader<Section<FileSource>>> {
@@ -197,6 +223,16 @@ mod tests {
                 .expect("clock")
                 .as_nanos()
         ))
+    }
+
+    #[test]
+    fn a_windows_image_gets_one_exe_suffix() {
+        let path = PathBuf::from("site");
+        assert_eq!(with_exe_suffix(path), PathBuf::from("site.exe"));
+        assert_eq!(
+            with_exe_suffix(PathBuf::from("site.EXE")),
+            PathBuf::from("site.EXE")
+        );
     }
 
     #[test]

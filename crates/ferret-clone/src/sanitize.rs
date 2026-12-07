@@ -23,12 +23,22 @@ pub struct SanitizeReport {
     pub base_hrefs: usize,
     /// Existing CSP metas removed before ours was injected.
     pub old_csp: usize,
+    /// A UTF-8 charset declaration inserted into the head.
+    pub charset_added: bool,
+    /// A charset declaration rewritten to UTF-8.
+    pub charset_rewritten: usize,
+    /// `<noscript>` elements removed.
+    pub noscript_removed: usize,
+    /// `<noscript>` elements unwrapped into their parent.
+    pub noscript_unwrapped: usize,
+    /// The mobile viewport/CSS shim was injected.
+    pub mobile_injected: bool,
 }
 
 /// The policy every saved page carries.
 pub const CSP_POLICY: &str = "default-src 'none'; img-src 'self' data:; \
 style-src 'self' 'unsafe-inline'; font-src 'self' data:; media-src 'self'; \
-script-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'";
+script-src 'none'; object-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'";
 
 /// The meta tag that carries [`CSP_POLICY`].
 #[must_use]

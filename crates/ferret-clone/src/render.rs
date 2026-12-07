@@ -8,7 +8,9 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use async_trait::async_trait;
-use ferret_fetch::browser::{BrowserManager, BrowserSession, RenderError, RenderOptions};
+use ferret_fetch::browser::{
+    BrowserManager, BrowserSession, PAGE_POOL_LIMIT, RenderError, RenderOptions,
+};
 use ferret_http::{HttpClient, HttpError};
 use tokio::sync::Mutex;
 use url::Url;
@@ -112,6 +114,9 @@ pub struct BrowserPageSource {
     manager: BrowserManager,
     session: Mutex<Option<Arc<BrowserSession>>>,
     options: RenderOptions,
+    headless: bool,
+    page_pool_limit: usize,
+    control_url: Option<String>,
 }
 
 impl std::fmt::Debug for BrowserPageSource {
@@ -124,7 +129,7 @@ impl BrowserPageSource {
     /// Whether a managed browser is installed. A clone checks this before writing anything.
     #[must_use]
     pub fn available(&self) -> bool {
-        self.manager.resolve().is_some()
+        self.control_url.is_some() || self.manager.resolve().is_some()
     }
 
     /// Build a source from the configured browser manager with the default render options.
@@ -136,10 +141,25 @@ impl BrowserPageSource {
     /// Build a source with explicit render options.
     #[must_use]
     pub fn with_options(manager: BrowserManager, options: RenderOptions) -> Self {
+        Self::with_launch(manager, options, true, PAGE_POOL_LIMIT, None)
+    }
+
+    /// Build a source with explicit render, window and page-pool options.
+    #[must_use]
+    pub fn with_launch(
+        manager: BrowserManager,
+        options: RenderOptions,
+        headless: bool,
+        page_pool_limit: usize,
+        control_url: Option<String>,
+    ) -> Self {
         Self {
             manager,
             session: Mutex::new(None),
             options,
+            headless,
+            page_pool_limit,
+            control_url,
         }
     }
 
@@ -148,16 +168,22 @@ impl BrowserPageSource {
         if let Some(session) = guard.as_ref() {
             return Ok(Arc::clone(session));
         }
-        let Some(source) = self.manager.resolve() else {
-            return Err(PageError::BrowserUnavailable(
-                "run `ferret browser install`".to_string(),
-            ));
+        let session = if let Some(url) = &self.control_url {
+            self.manager
+                .connect(url, self.page_pool_limit)
+                .await
+                .map_err(|error| PageError::BrowserUnavailable(error.to_string()))?
+        } else {
+            let Some(source) = self.manager.resolve() else {
+                return Err(PageError::BrowserUnavailable(
+                    "run `ferret browser install`".to_string(),
+                ));
+            };
+            self.manager
+                .launch_with(&source, self.headless, self.page_pool_limit)
+                .await
+                .map_err(|error| PageError::BrowserUnavailable(error.to_string()))?
         };
-        let session = self
-            .manager
-            .launch(&source)
-            .await
-            .map_err(|error| PageError::BrowserUnavailable(error.to_string()))?;
         let session = Arc::new(session);
         *guard = Some(Arc::clone(&session));
         Ok(session)
@@ -183,6 +209,10 @@ impl PageSource for BrowserPageSource {
     }
 
     async fn close(&self) {
+        // An attached browser belongs to its user; only a session we launched is ours to close.
+        if self.control_url.is_some() {
+            return;
+        }
         let session = self.session.lock().await.take();
         if let Some(session) = session
             && let Ok(session) = Arc::try_unwrap(session)

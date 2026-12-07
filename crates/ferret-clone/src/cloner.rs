@@ -63,6 +63,10 @@ pub struct CloneConfig {
     pub persist: bool,
     /// Asset selection policy.
     pub asset_policy: AssetPolicy,
+    /// Unwrap `<noscript>` content instead of dropping it.
+    pub keep_noscript: bool,
+    /// Inject the mobile viewport and readable-layout stylesheet.
+    pub mobile_readable: bool,
 }
 
 impl CloneConfig {
@@ -85,6 +89,8 @@ impl CloneConfig {
             force: false,
             persist: true,
             asset_policy: AssetPolicy::default(),
+            keep_noscript: false,
+            mobile_readable: false,
         }
     }
 }
@@ -107,6 +113,10 @@ pub struct Failure {
 pub struct CloneStats {
     /// Page documents written.
     pub pages: usize,
+    /// Distinct page paths, ignoring query-string variants.
+    pub page_paths: usize,
+    /// Pages stored as a hard link to identical content.
+    pub pages_linked: usize,
     /// Assets written.
     pub assets: usize,
     /// Assets left out because they exceeded the cap.
@@ -174,6 +184,7 @@ struct Shared {
     frontier: Mutex<Frontier>,
     stats: Mutex<CloneStats>,
     seen_content: Mutex<HashMap<String, PathBuf>>,
+    seen_page_paths: Mutex<HashSet<String>>,
     written_assets: Mutex<HashSet<String>>,
     write_lock: Mutex<()>,
     last_page: tokio::sync::Mutex<Option<Instant>>,
@@ -236,6 +247,7 @@ impl Cloner {
             frontier: Mutex::new(Frontier::new()),
             stats: Mutex::new(CloneStats::default()),
             seen_content: Mutex::new(HashMap::new()),
+            seen_page_paths: Mutex::new(HashSet::new()),
             written_assets: Mutex::new(HashSet::new()),
             write_lock: Mutex::new(()),
             last_page: tokio::sync::Mutex::new(None),
@@ -432,16 +444,19 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 }
 
 fn offer_page_locked(shared: &Shared, frontier: &mut Frontier, url: &Url, depth: usize) -> bool {
-    if shared.config.max_pages > 0 && frontier.page_offers() >= shared.config.max_pages {
-        return false;
-    }
     if shared.config.max_depth > 0 && depth > shared.config.max_depth {
         return false;
     }
     let Ok(path) = shared.map.page_path(url) else {
         return false;
     };
-    frontier.offer_page(path_key(&path), url.clone(), depth)
+    let key = path_key(&path);
+    // Record a discovered-but-over-budget page before dropping it from this run. The local link is
+    // still written, and a later run with a larger budget picks the page up from state.json.
+    if shared.config.max_pages > 0 && frontier.page_offers() >= shared.config.max_pages {
+        return frontier.reserve_page(key, url.clone(), depth);
+    }
+    frontier.offer_page(key, url.clone(), depth)
 }
 
 fn offer_asset_locked(shared: &Shared, frontier: &mut Frontier, url: &Url, referer: &Url) -> bool {
@@ -505,10 +520,14 @@ async fn process_page(shared: Arc<Shared>, page: PageItem) {
     let from_file = page_path.clone();
     let depth = page.depth;
     let max_depth = shared.config.max_depth;
+    let rewrite_options = RewriteOptions {
+        keep_noscript: shared.config.keep_noscript,
+        mobile_readable: shared.config.mobile_readable,
+    };
     let result = rewrite(
         &rendered.html,
         &base,
-        &RewriteOptions::default(),
+        &rewrite_options,
         move |url, kind| match kind {
             ReferenceKind::Page => {
                 if !map.in_scope(url) || (max_depth > 0 && depth >= max_depth) {
@@ -552,16 +571,33 @@ async fn process_page(shared: Arc<Shared>, page: PageItem) {
             return;
         }
     };
-    if let Err(error) = write_page(&shared, &page_path, outcome.html.as_bytes()) {
-        fail_page(&shared, &page.url, &error.to_string());
-        return;
-    }
+    let linked = match write_page(&shared, &page_path, outcome.html.as_bytes()) {
+        Ok(linked) => linked,
+        Err(error) => {
+            fail_page(&shared, &page.url, &error.to_string());
+            return;
+        }
+    };
 
     {
         let mut frontier = lock(&shared.frontier);
         frontier.mark_page_visited(&page.key);
     }
-    increment(&shared.stats, |stats| stats.pages += 1);
+    let path_key = shared
+        .map
+        .page_path_without_query(&page.url)
+        .map(|path| path_key(&path))
+        .unwrap_or_else(|_| page.key.clone());
+    let new_path = lock(&shared.seen_page_paths).insert(path_key);
+    increment(&shared.stats, |stats| {
+        stats.pages += 1;
+        if new_path {
+            stats.page_paths += 1;
+        }
+        if linked {
+            stats.pages_linked += 1;
+        }
+    });
 }
 
 async fn process_asset(shared: Arc<Shared>, asset: AssetItem) {
@@ -678,7 +714,7 @@ async fn wait_for_delay(shared: &Shared) {
     *last = Some(Instant::now());
 }
 
-fn write_page(shared: &Shared, path: &Path, data: &[u8]) -> Result<(), std::io::Error> {
+fn write_page(shared: &Shared, path: &Path, data: &[u8]) -> Result<bool, std::io::Error> {
     let _guard = lock(&shared.write_lock);
     let mut digest = Sha256::new();
     digest.update(data);
@@ -695,13 +731,13 @@ fn write_page(shared: &Shared, path: &Path, data: &[u8]) -> Result<(), std::io::
             }
             let _ = std::fs::remove_file(&full);
             if std::fs::hard_link(&canonical_full, &full).is_ok() {
-                return Ok(());
+                return Ok(true);
             }
         }
     }
     write_file(shared, path, data)?;
     lock(&shared.seen_content).insert(hash, path.to_path_buf());
-    Ok(())
+    Ok(false)
 }
 
 fn write_file(shared: &Shared, path: &Path, data: &[u8]) -> Result<(), std::io::Error> {

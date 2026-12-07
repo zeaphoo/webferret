@@ -26,7 +26,7 @@ use ferret_config::Config;
 use ferret_core::{ErrorCode, Stage, ToolError};
 
 pub use cft::{DownloadSize, Platform};
-pub use session::{BrowserSession, PageContent, RenderError, RenderOptions};
+pub use session::{BrowserSession, PAGE_POOL_LIMIT, PageContent, RenderError, RenderOptions};
 
 /// Where a browser came from.
 ///
@@ -83,6 +83,8 @@ pub struct BrowserManager {
     /// The version `install` fetches when none is named. Overridable so a
     /// deployment can pin without a rebuild.
     pinned: String,
+    /// An explicit executable from a per-run flag. It outranks the environment.
+    chrome_override: Option<PathBuf>,
 }
 
 impl BrowserManager {
@@ -93,7 +95,15 @@ impl BrowserManager {
                 .browser_version
                 .clone()
                 .unwrap_or_else(|| cft::DEFAULT_VERSION.to_string()),
+            chrome_override: None,
         }
+    }
+
+    /// Prefer this binary for the next launch, without mutating the process environment.
+    #[must_use]
+    pub fn with_chrome(mut self, path: Option<PathBuf>) -> Self {
+        self.chrome_override = path;
+        self
     }
 
     pub fn root(&self) -> &Path {
@@ -110,6 +120,18 @@ impl BrowserManager {
     /// from a human outranks our own bookkeeping. It is only ever read, never
     /// discovered: nothing here scans `/usr/bin` or `$PATH`.
     pub fn resolve(&self) -> Option<BrowserSource> {
+        if let Some(path) = &self.chrome_override {
+            if path.is_file() {
+                return Some(BrowserSource::External {
+                    executable: path.clone(),
+                    extra_args: Vec::new(),
+                });
+            }
+            tracing::warn!(
+                path = %path.display(),
+                "--chrome is not a file; ignoring it"
+            );
+        }
         if let Some(path) = std::env::var_os("FERRET_BROWSER_PATH") {
             let path = PathBuf::from(path);
             if path.is_file() {
@@ -281,15 +303,41 @@ impl BrowserManager {
 
     /// Launch a session against `source`.
     pub async fn launch(&self, source: &BrowserSource) -> Result<BrowserSession, ToolError> {
-        session::launch(source).await.map_err(|e| {
-            ToolError::new(
-                ErrorCode::BrowserUnavailable,
-                Stage::Fetch,
-                format!("browser failed to launch: {e}"),
-            )
-            .with_hint("run `ferret doctor` to check the installed build")
-        })
+        self.launch_with(source, true, session::PAGE_POOL_LIMIT)
+            .await
     }
+
+    /// Launch a session with explicit window and page-pool options.
+    pub async fn launch_with(
+        &self,
+        source: &BrowserSource,
+        headless: bool,
+        page_pool_limit: usize,
+    ) -> Result<BrowserSession, ToolError> {
+        session::launch_with(source, headless, page_pool_limit)
+            .await
+            .map_err(launch_error)
+    }
+
+    /// Attach to an existing Chrome DevTools endpoint.
+    pub async fn connect(
+        &self,
+        url: &str,
+        page_pool_limit: usize,
+    ) -> Result<BrowserSession, ToolError> {
+        session::connect(url, page_pool_limit)
+            .await
+            .map_err(launch_error)
+    }
+}
+
+fn launch_error(error: String) -> ToolError {
+    ToolError::new(
+        ErrorCode::BrowserUnavailable,
+        Stage::Fetch,
+        format!("browser failed to launch: {error}"),
+    )
+    .with_hint("run `ferret doctor` to check the installed build")
 }
 
 #[derive(Debug, thiserror::Error)]

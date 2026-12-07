@@ -236,6 +236,14 @@ impl UrlMap {
         Ok(path)
     }
 
+    /// The page path with the query removed. Two URLs that differ only by query fold to one key, for
+    /// reporting real pages separately from their `?q=...` variants.
+    pub fn page_path_without_query(&self, url: &Url) -> Result<PathBuf, UrlMapError> {
+        let mut url = url.clone();
+        url.set_query(None);
+        self.page_path(&url)
+    }
+
     /// The asset's mirror-relative path, under the reserved directory.
     pub fn asset_path(&self, url: &Url) -> Result<PathBuf, UrlMapError> {
         let mut segments = decoded_segments(url)?;

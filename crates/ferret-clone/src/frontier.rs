@@ -94,6 +94,23 @@ impl Frontier {
         true
     }
 
+    /// Record a page discovered over the budget without queueing it. The state file keeps it for a
+    /// later run with a larger `--max-pages`; the current run writes a local link but never fetches it.
+    pub fn reserve_page(&mut self, key: impl Into<String>, url: Url, depth: usize) -> bool {
+        let key = key.into();
+        if !self.seen.insert(key.clone()) {
+            return false;
+        }
+        self.pending.insert(
+            key,
+            PendingItem::Page {
+                url: url.to_string(),
+                depth,
+            },
+        );
+        true
+    }
+
     /// Offer an asset. Returns false when the key has already been seen.
     pub fn offer_asset(&mut self, key: impl Into<String>, url: Url, referer: Url) -> bool {
         let key = key.into();
@@ -292,6 +309,15 @@ mod tests {
         assert!(frontier.offer_page("a", url("https://example.com/a"), 0));
         assert!(!frontier.offer_page("a", url("https://example.com/a"), 0));
         assert_eq!(frontier.pending_count(), 1);
+    }
+
+    #[test]
+    fn a_reserved_page_is_pending_but_not_queued() {
+        let mut frontier = Frontier::new();
+        assert!(frontier.reserve_page("later/index.html", url("https://example.com/later"), 2));
+        assert!(frontier.is_empty());
+        assert_eq!(frontier.pending_count(), 1);
+        assert!(!frontier.reserve_page("later/index.html", url("https://example.com/later"), 2));
     }
 
     #[test]

@@ -336,7 +336,7 @@ One `lol_html` pass, with these handlers:
 | `element!("audio, track, embed")` | rewrite `src` |
 | `element!("object")` | rewrite `data` |
 | all elements | rewrite `style`; strip `on*`; neutralise `javascript:` |
-| `element!("script, noscript")` | remove (noscript kept only with `--keep-noscript`, later) |
+| `element!("script, noscript")` | remove; `--keep-noscript` unwraps the fallback content |
 | `element!("meta[http-equiv=refresh]")` | remove |
 | `element!("link[rel=preconnect], link[rel=dns-prefetch], link[rel=modulepreload]` | remove |
 | `element!("link[rel=preload]")` with `as=script` or `.js` | remove |
@@ -766,17 +766,20 @@ pub fn directory_response(root: &Path, reserved: &str, raw_path: &str) -> Respon
 **Commands**
 
 ```
-ferret clone <url> [--out DIR] [--max-pages N] [--max-depth N] [--workers N]
-    [--asset-workers N] [--max-asset-mb N] [--keep-media] [--skip-ext EXT]...
-    [--all-asset-hosts] [--timeout SECS] [--settle MS] [--scroll]
+ferret clone <url> [--out DIR] [--reserved NAME] [--max-pages N] [--max-depth N]
+    [--workers N] [--asset-workers N] [--max-asset-mb N] [--keep-media]
+    [--skip-ext EXT]... [--all-asset-hosts] [--timeout SECS] [--settle MS]
+    [--render-timeout SECS] [--scroll] [--keep-noscript] [--mobile]
+    [--browser-pages N] [--chrome PATH] [--headful] [--control-url URL]
     [--subdomains] [--scope-prefix PATH] [--exclude PATH]... [--no-robots]
     [--crawl-delay SECS] [--no-sitemap] [--refresh] [--force] [--no-resume]
     [--no-render] [--quiet]
 
-ferret pack <mirror|host> [--out FILE] [--title T] [--description D]
-    [--language L] [--date YYYY-MM-DD] [--no-compress]
+ferret pack <mirror|host> [--out FILE] [--format zim|binary] [--base FILE]
+    [--reserved NAME] [--title T] [--description D] [--language L]
+    [--date YYYY-MM-DD] [--no-compress] [--index] [--incremental]
 
-ferret open <mirror-dir|file.zim> [--addr HOST:PORT] [--no-open]
+ferret open <mirror-dir|file.zim> [--addr HOST:PORT] [--reserved NAME] [--no-open]
 ```
 
 - stdout stays empty for `clone` (progress and summary go to stderr), matching the repo's rule that

@@ -471,6 +471,23 @@ returned 200.
 - [x] D14 Page pool: reuse up to eight pages, reset each to `about:blank`, close the pool at session
       end; a page that cannot reset is dropped.
       — browser-session pins and a live clone run
+- [x] D15 Charset normalisation: rewrite stale `<meta charset>` / `Content-Type` declarations to
+      UTF-8 and insert one when missing.
+      — `a_source_charset_is_rewritten_to_utf8`, `a_page_without_a_charset_gets_one`
+- [x] D16 Render options: `--settle`, `--render-timeout`, `--scroll`; browser options
+      `--chrome`, `--headful`, `--control-url`, `--browser-pages`.
+      — live Chromium clone with `--chrome`, `--scroll`, `--settle`, `--render-timeout`
+- [x] D17 Legacy-page options: `--keep-noscript` unwraps fallback content, `--mobile` adds a viewport
+      and a small readable-layout stylesheet.
+      — `keep_noscript_unwraps_its_content`, `mobile_readable_adds_a_viewport_and_stylesheet`
+- [x] D18 CSP allows rewritten local frames and objects (`frame-src 'self'`, `object-src 'self'`).
+      — `the_saved_page_carries_a_csp_that_allows_local_frames`
+- [x] D19 Config correctness and reporting: `--max-asset-mb` falls back to
+      `clone_max_asset_bytes`; stats carry `page_paths` and `pages_linked`; pages discovered over the
+      page budget are pending in `state.json`.
+      — `a_page_over_the_budget_is_kept_for_the_next_run`
+- [x] D20 `--reserved` on clone/pack/open; PE binary output gets an `.exe` suffix.
+      — `a_windows_image_gets_one_exe_suffix`
 
 ## Not in this change
 
@@ -488,8 +505,9 @@ private index is present.
 
 Measured on this host:
 
-- `example.com` cloned with system Chromium 157 (`FERRET_BROWSER_PATH`), `--max-pages 1`: 1 page, 0
-  assets, 0 errors, one doctype, no `<script>`.
+- `example.com` cloned with system Chromium 157 (`--chrome` / `--scroll` / `--settle` /
+  `--render-timeout`) and `--mobile`: 1 page, 0 assets, 0 errors, one doctype, no `<script>`, a UTF-8
+  charset declaration, a viewport, and `frame-src 'self'`.
 - A local fixture cloned with the browser source rendered JavaScript before stripping it; page reuse
   was exercised by a second navigation.
 - The live ZIM packed to 12 entries / 2,542 bytes and was read by kage's Go ZIM reader, by `ferret
@@ -501,5 +519,5 @@ Measured on this host:
   `openspec validate --strict` pass.
 
 Not covered: the standard Xapian ZIM index, desktop app bundles (deliberately dropped), `appimagetool`,
-ZIM full-text search in Kiwix, and a dedicated browser page pool beyond the shared eight-page pool.
+and ZIM full-text search in Kiwix. The browser page pool is configurable with `--browser-pages`.
 `ferret serve` remains the REST daemon; the mirror preview is `ferret open`.

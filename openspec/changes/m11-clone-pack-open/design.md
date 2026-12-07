@@ -341,12 +341,12 @@ New `ferret-config` fields, all overridable by `FERRET_*`:
 | `clone_asset_workers` | 4 | concurrent asset downloads |
 | `clone_max_asset_bytes` | 25 MiB | per-asset cap |
 
-`--out`, `--max-pages`, `--max-depth`, `--workers`, `--asset-workers`, `--max-asset-mb`,
-`--keep-media`, `--skip-ext`, `--all-asset-hosts`, `--timeout`, `--settle`, `--scroll`, `--subdomains`,
-`--scope-prefix`, `--exclude`, `--no-robots`, `--crawl-delay`, `--no-sitemap`, `--refresh`,
-`--force`, `--no-resume`, `--no-render` are per-run overrides. The set is deliberately smaller than
-kage's: `--headful`, `--control-url`, `--chrome`, `--reserved`, and `--mobile` are not exposed until
-there is a test for them.
+`--out`, `--reserved`, `--max-pages`, `--max-depth`, `--workers`, `--asset-workers`,
+`--max-asset-mb`, `--keep-media`, `--skip-ext`, `--all-asset-hosts`, `--timeout`, `--settle`,
+`--render-timeout`, `--scroll`, `--keep-noscript`, `--mobile`, `--browser-pages`, `--chrome`,
+`--headful`, `--control-url`, `--subdomains`, `--scope-prefix`, `--exclude`, `--no-robots`,
+`--crawl-delay`, `--no-sitemap`, `--refresh`, `--force`, `--no-resume`, `--no-render` are per-run
+overrides. `--max-asset-mb` falls back to `clone_max_asset_bytes` when omitted.
 
 ## Testing
 

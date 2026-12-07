@@ -37,6 +37,8 @@ pub type Sink<'a> = dyn FnMut(&Url, ReferenceKind) -> Option<String> + 'a;
 pub struct RewriteOptions {
     /// Unwrap `<noscript>` content instead of removing it. Off by default.
     pub keep_noscript: bool,
+    /// Inject a viewport and a small readable-layout stylesheet for legacy sites.
+    pub mobile_readable: bool,
 }
 
 /// What one rewrite discovered and removed.
@@ -67,6 +69,7 @@ struct Context {
     pages: Vec<Url>,
     assets: Vec<Url>,
     keep_noscript: bool,
+    mobile_readable: bool,
 }
 
 /// Rewrite `html`, resolving relative references against `base`, and hand every rewriteable
@@ -87,6 +90,7 @@ where
         pages: Vec::new(),
         assets: Vec::new(),
         keep_noscript: options.keep_noscript,
+        mobile_readable: options.mobile_readable,
     }));
 
     let c = Rc::clone(&context);
@@ -107,8 +111,12 @@ where
             element!("noscript", {
                 let c = Rc::clone(&context);
                 move |el| {
-                    if !c.borrow().keep_noscript {
+                    if c.borrow().keep_noscript {
+                        el.remove_and_keep_content();
+                        c.borrow_mut().report.noscript_unwrapped += 1;
+                    } else {
                         el.remove();
+                        c.borrow_mut().report.noscript_removed += 1;
                     }
                     Ok(())
                 }
@@ -194,6 +202,7 @@ where
         mut report,
         pages,
         assets,
+        mobile_readable,
         ..
     } = context;
 
@@ -202,6 +211,14 @@ where
     let mut css_sink = |url: &Url| sink(url, ReferenceKind::Asset);
     let html = rewrite_style_blocks(&html, &base, &mut css_sink);
     let html = inject_csp(&html);
+    let (html, charset_added) = inject_charset(&html);
+    report.charset_added = charset_added;
+    let (html, mobile_injected) = if mobile_readable {
+        inject_mobile(&html)
+    } else {
+        (html, false)
+    };
+    report.mobile_injected = mobile_injected;
 
     Ok(RewriteOutcome {
         html,
@@ -232,7 +249,47 @@ fn handle_meta(element: &mut Element<'_, '_>, context: &Rc<RefCell<Context>>) {
     if http_equiv.eq_ignore_ascii_case("content-security-policy") {
         element.remove();
         context.borrow_mut().report.old_csp += 1;
+        return;
     }
+
+    // A page saved as UTF-8 must not keep a declaration for the source encoding. Chrome keeps the
+    // source `<meta>` in the DOM, so a page served as ISO-8859-1 would otherwise mojibake offline.
+    if let Some(charset) = element.get_attribute("charset")
+        && !charset.trim().eq_ignore_ascii_case("utf-8")
+    {
+        let _ = element.set_attribute("charset", "utf-8");
+        context.borrow_mut().report.charset_rewritten += 1;
+    }
+    if http_equiv.eq_ignore_ascii_case("content-type")
+        && let Some(content) = element.get_attribute("content")
+    {
+        let (rewritten, changed) = rewrite_content_type_charset(&content);
+        if changed {
+            let _ = element.set_attribute("content", &rewritten);
+            context.borrow_mut().report.charset_rewritten += 1;
+        }
+    }
+}
+
+/// Rewrite the `charset=` parameter of a legacy `Content-Type` value, preserving the media type and
+/// every other parameter.
+fn rewrite_content_type_charset(content: &str) -> (String, bool) {
+    let mut parts = Vec::new();
+    let mut changed = false;
+    for part in content.split(';') {
+        if let Some((key, value)) = part.split_once('=')
+            && key.trim().eq_ignore_ascii_case("charset")
+        {
+            let value = value.trim().trim_matches(['"', '\'']);
+            if !value.eq_ignore_ascii_case("utf-8") {
+                parts.push(" charset=utf-8".to_string());
+                changed = true;
+                continue;
+            }
+        }
+        parts.push(part.to_string());
+    }
+    (parts.join(";"), changed)
 }
 
 fn handle_link(element: &mut Element<'_, '_>, context: &Rc<RefCell<Context>>) {
@@ -488,6 +545,93 @@ fn inject_csp(html: &str) -> String {
     format!("{meta}{html}")
 }
 
+/// Insert a UTF-8 declaration when the head has none. An existing declaration is rewritten by
+/// [`handle_meta`] rather than duplicated.
+fn inject_charset(html: &str) -> (String, bool) {
+    let lower = html.to_ascii_lowercase();
+    let Some(head_start) = lower.find("<head") else {
+        return inject_after_html(html, "<meta charset=\"utf-8\">");
+    };
+    let Some(head_open_end) = lower[head_start..].find('>') else {
+        return (html.to_string(), false);
+    };
+    let content_start = head_start + head_open_end + 1;
+    let head_end = lower[content_start..]
+        .find("</head>")
+        .map(|offset| content_start + offset)
+        .unwrap_or(lower.len());
+    if lower[content_start..head_end].contains("charset") {
+        return (html.to_string(), false);
+    }
+    let meta = "<meta charset=\"utf-8\">";
+    (
+        format!(
+            "{}{}{}",
+            &html[..content_start],
+            meta,
+            &html[content_start..]
+        ),
+        true,
+    )
+}
+
+/// Insert a viewport and a small readable-layout stylesheet for legacy, font-era pages.
+fn inject_mobile(html: &str) -> (String, bool) {
+    let mut changed = false;
+    let lower = html.to_ascii_lowercase();
+    let mut out = html.to_string();
+
+    if !lower.contains("name=\"viewport\"") && !lower.contains("name='viewport'") {
+        let viewport = "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">";
+        if let Some(start) = lower.find("<head")
+            && let Some(end) = lower[start..].find('>')
+        {
+            let at = start + end + 1;
+            out = format!("{}{}{}", &out[..at], viewport, &out[at..]);
+            changed = true;
+        }
+    }
+
+    if !lower.contains("id=\"ferret-mobile\"") && !lower.contains("id='ferret-mobile'") {
+        let style = mobile_style();
+        let lower_out = out.to_ascii_lowercase();
+        if let Some(end) = lower_out.find("</head>") {
+            out = format!("{}{}{}", &out[..end], style, &out[end..]);
+        } else {
+            out.push_str(style);
+        }
+        changed = true;
+    }
+    (out, changed)
+}
+
+fn mobile_style() -> &'static str {
+    r#"<style id="ferret-mobile">
+*{box-sizing:border-box}html{font-size:18px}
+body{margin:0;padding:.75rem 1rem;line-height:1.7;font-family:Georgia,"Times New Roman",serif;overflow-x:hidden}
+font{font-size:1rem!important;font-family:inherit!important;color:inherit!important}
+[width]{width:auto!important;max-width:100%!important}[height]{height:auto!important}
+table{width:100%!important;table-layout:auto!important;border-collapse:collapse!important}
+td,th{width:auto!important;padding:.35rem .5rem!important;vertical-align:top!important;overflow-wrap:break-word}
+img{max-width:100%!important;height:auto!important}
+pre{white-space:pre-wrap!important;overflow-wrap:anywhere}
+</style>"#
+}
+
+fn inject_after_html(html: &str, markup: &str) -> (String, bool) {
+    let lower = html.to_ascii_lowercase();
+    if let Some(start) = lower.find("<html")
+        && let Some(end) = lower[start..].find('>')
+    {
+        let at = start + end + 1;
+        return (
+            format!("{}<head>{}</head>{}", &html[..at], markup, &html[at..]),
+            true,
+        );
+    }
+    (format!("{markup}{html}"), true)
+}
+
 /// Rewrite a standalone stylesheet (a downloaded `.css` asset).
 pub fn rewrite_stylesheet(
     css: &str,
@@ -526,10 +670,14 @@ mod tests {
     }
 
     fn run(html: &str) -> RewriteOutcome {
+        run_with(html, &RewriteOptions::default())
+    }
+
+    fn run_with(html: &str, options: &RewriteOptions) -> RewriteOutcome {
         rewrite(
             html,
             &Url::parse("https://example.com/docs/start").expect("base"),
-            &RewriteOptions::default(),
+            options,
             local_sink(map()),
         )
         .expect("rewrite")
@@ -669,10 +817,74 @@ mod tests {
     }
 
     #[test]
-    fn the_saved_page_carries_a_csp() {
-        let out = run("<html><head></head><body>x</body></html>");
+    fn the_saved_page_carries_a_csp_that_allows_local_frames() {
+        let out = run("<html><head></head><body><iframe src=\"/frame\"></iframe></body></html>");
         assert!(out.html.contains("Content-Security-Policy"), "{}", out.html);
         assert!(out.html.contains("script-src 'none'"), "{}", out.html);
+        assert!(out.html.contains("frame-src 'self'"), "{}", out.html);
+        assert!(out.html.contains("object-src 'self'"), "{}", out.html);
+    }
+
+    #[test]
+    fn a_source_charset_is_rewritten_to_utf8() {
+        let out = run(r#"<html><head><meta charset="iso-8859-1"></head><body>x</body></html>"#);
+        assert!(out.html.contains("charset=\"utf-8\""), "{}", out.html);
+        assert!(!out.html.to_ascii_lowercase().contains("iso-8859-1"));
+        assert_eq!(out.report.charset_rewritten, 1);
+        assert!(!out.report.charset_added);
+    }
+
+    #[test]
+    fn a_legacy_content_type_charset_is_rewritten() {
+        let out = run(
+            r#"<html><head><meta http-equiv="Content-Type" content="text/html; charset=gbk"></head></html>"#,
+        );
+        assert!(
+            out.html.to_ascii_lowercase().contains("charset=utf-8"),
+            "{}",
+            out.html
+        );
+        assert!(!out.html.to_ascii_lowercase().contains("gbk"));
+        assert_eq!(out.report.charset_rewritten, 1);
+    }
+
+    #[test]
+    fn a_page_without_a_charset_gets_one() {
+        let out = run("<html><head><title>x</title></head><body>x</body></html>");
+        assert!(out.html.contains("charset=\"utf-8\""), "{}", out.html);
+        assert!(out.report.charset_added);
+    }
+
+    #[test]
+    fn keep_noscript_unwraps_its_content() {
+        let out = run_with(
+            "<html><head></head><body><noscript><p>fallback</p></noscript></body></html>",
+            &RewriteOptions {
+                keep_noscript: true,
+                ..RewriteOptions::default()
+            },
+        );
+        assert!(
+            !out.html.to_ascii_lowercase().contains("<noscript"),
+            "{}",
+            out.html
+        );
+        assert!(out.html.contains("fallback"), "{}", out.html);
+        assert_eq!(out.report.noscript_unwrapped, 1);
+    }
+
+    #[test]
+    fn mobile_readable_adds_a_viewport_and_stylesheet() {
+        let out = run_with(
+            "<html><head><title>x</title></head><body><font size=2>x</font></body></html>",
+            &RewriteOptions {
+                mobile_readable: true,
+                ..RewriteOptions::default()
+            },
+        );
+        assert!(out.html.contains("name=\"viewport\""), "{}", out.html);
+        assert!(out.html.contains("id=\"ferret-mobile\""), "{}", out.html);
+        assert!(out.report.mobile_injected);
     }
 
     #[test]
