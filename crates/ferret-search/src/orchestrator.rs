@@ -40,6 +40,7 @@ use crate::fusion::{self, EngineList};
 use crate::intent;
 use crate::ledger::Ledger;
 use crate::off_query;
+use crate::rerank::{RerankClient, Scored};
 use crate::verticals;
 
 /// Consecutive failures after which an engine gets the tighter chronic budget.
@@ -145,6 +146,10 @@ pub struct SearchService {
     /// Whether a credential is configured, which decides whether its engine exists at all.
     has_brave_key: bool,
     has_github_token: bool,
+    /// An opt-in reranking service. `None` is the keyless default: fusion order is the answer.
+    reranker: Option<Arc<RerankClient>>,
+    /// Results below this rerank score are dropped. `0` keeps all.
+    relevance_threshold: f64,
 }
 
 impl std::fmt::Debug for SearchService {
@@ -202,6 +207,8 @@ impl SearchService {
             engine_timeout: Duration::from_millis(cfg.engine_timeout_ms),
             pool_soft_deadline: Duration::from_millis(cfg.pool_soft_deadline_ms),
             chronic_deadline: Duration::from_millis(cfg.chronic_deadline_ms),
+            reranker: RerankClient::from_config(cfg).map(Arc::new),
+            relevance_threshold: cfg.relevance_threshold,
         }
     }
 
@@ -351,9 +358,11 @@ impl SearchService {
             .collect();
 
         let narrowed = !filters.is_empty();
-        let output = self.assemble(
-            request, vertical, reached, executed, variants, elapsed_ms, &roster, &filters,
-        );
+        let output = self
+            .assemble(
+                request, vertical, reached, executed, variants, elapsed_ms, &roster, &filters,
+            )
+            .await;
         // A filtered answer is not stored: the cache key is the query alone, and a later
         // unfiltered call would replay this subset as if it were the whole answer.
         if !narrowed {
@@ -538,7 +547,7 @@ impl SearchService {
     /// the answer" — because an engine that fired and contributed nothing should not be
     /// listed as a source.
     #[allow(clippy::too_many_arguments)]
-    fn assemble(
+    async fn assemble(
         &self,
         request: SearchRequest,
         vertical: Vertical,
@@ -593,6 +602,46 @@ impl SearchService {
         }
 
         let mut fused = merge_dispatches(lists_per_query);
+        let mut rerank_note: Option<String> = None;
+        if let Some(reranker) = self.reranker.as_ref() {
+            let documents: Vec<String> = fused
+                .iter()
+                .map(|item| format!("{}\n{}", item.item.title, item.item.snippet))
+                .collect();
+            match reranker
+                .rerank(&request.query, &documents, fused.len())
+                .await
+            {
+                Ok(scores) => {
+                    let mut slots: Vec<Option<fusion::Fused>> = fused.drain(..).map(Some).collect();
+                    let mut ordered = Vec::with_capacity(slots.len());
+                    for Scored { index, score } in scores {
+                        let Some(mut item) = slots.get_mut(index).and_then(Option::take) else {
+                            continue;
+                        };
+                        let score = score.clamp(0.0, 1.0);
+                        item.item.relevance_score = score;
+                        item.item.evidence_score.components.cross_encoder = Some(score);
+                        item.item.evidence_score.explanation =
+                            format!("{} rerank={score:.3}", item.item.evidence_score.explanation);
+                        if score < self.relevance_threshold {
+                            continue;
+                        }
+                        ordered.push(item);
+                    }
+                    ordered.extend(slots.into_iter().flatten());
+                    fused = ordered;
+                }
+                Err(error) => {
+                    // A reranker that cannot answer is a degraded ordering, not a failed search:
+                    // keep the fusion order and say so, because a caller cannot see the difference
+                    // from a model that scored everything equally.
+                    tracing::warn!(error = %error, "reranker failed; keeping fusion order");
+                    rerank_note =
+                        Some(format!("reranker unavailable; fusion order kept ({error})"));
+                }
+            }
+        }
         // Narrow before telemetry and truncation: the counts a caller reads describe the
         // answer they received. A filter that removes every result is `empty`, not
         // `failed` — the web answered, the narrows did not accept the answer.
@@ -716,7 +765,7 @@ impl SearchService {
             citations: None,
             images,
             brand_collision_warning: None,
-            warning: None,
+            warning: rerank_note,
         }
     }
 
@@ -1256,6 +1305,113 @@ mod tests {
         let out = svc.search(drop).await;
         assert!(out.results.is_empty());
         assert_eq!(out.status, SearchStatus::Empty);
+    }
+
+    /// A loopback rerank service with a fixed status and body.
+    fn rerank_server(status: u16, body: &'static str) -> std::net::SocketAddr {
+        use std::io::{Read, Write};
+        use std::net::TcpListener;
+        let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
+        let addr = listener.local_addr().expect("addr");
+        std::thread::spawn(move || {
+            for stream in listener.incoming().flatten() {
+                let mut stream = stream;
+                let mut buf = [0u8; 16384];
+                let _ = stream.read(&mut buf);
+                let reason = if status == 200 { "OK" } else { "Error" };
+                let response = format!(
+                    "HTTP/1.1 {status} {reason}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+                let _ = stream.write_all(response.as_bytes());
+            }
+        });
+        addr
+    }
+
+    fn cfg_with_rerank(addr: std::net::SocketAddr, threshold: f64) -> Config {
+        Config {
+            rerank_api_base: Some(format!("http://{addr}")),
+            relevance_threshold: threshold,
+            ..cfg()
+        }
+    }
+
+    #[tokio::test]
+    async fn a_reranker_reorders_and_reports_its_component() {
+        let addr = rerank_server(
+            200,
+            r#"{"results":[{"index":1,"relevance_score":0.9},{"index":0,"relevance_score":0.1}]}"#,
+        );
+        let cfg = cfg_with_rerank(addr, 0.0);
+        let svc = SearchService::new(
+            vec![EngineEntry::new(Stub {
+                name: "a",
+                behaviour: Behaviour::Results(2),
+            })],
+            &cfg,
+        );
+        let out = svc.search(SearchRequest::new("on topic")).await;
+
+        assert_eq!(out.results.len(), 2);
+        assert!(
+            out.results[0].url.ends_with("/1"),
+            "the reranker's first place leads: {:?}",
+            out.results[0].url
+        );
+        assert_eq!(out.results[0].relevance_score, 0.9);
+        assert_eq!(
+            out.results[0].evidence_score.components.cross_encoder,
+            Some(0.9)
+        );
+        assert!(out.warning.is_none());
+    }
+
+    #[tokio::test]
+    async fn the_threshold_drops_low_scored_results() {
+        let addr = rerank_server(
+            200,
+            r#"{"results":[{"index":1,"relevance_score":0.9},{"index":0,"relevance_score":0.2}]}"#,
+        );
+        let cfg = cfg_with_rerank(addr, 0.5);
+        let svc = SearchService::new(
+            vec![EngineEntry::new(Stub {
+                name: "a",
+                behaviour: Behaviour::Results(2),
+            })],
+            &cfg,
+        );
+        let out = svc.search(SearchRequest::new("on topic")).await;
+        assert_eq!(out.results.len(), 1);
+        assert!(out.results[0].url.ends_with("/1"));
+        assert_eq!(out.status, SearchStatus::Ok);
+    }
+
+    #[tokio::test]
+    async fn a_failing_reranker_keeps_fusion_order_and_says_so() {
+        let addr = rerank_server(500, "");
+        let cfg = cfg_with_rerank(addr, 0.9);
+        let svc = SearchService::new(
+            vec![EngineEntry::new(Stub {
+                name: "a",
+                behaviour: Behaviour::Results(2),
+            })],
+            &cfg,
+        );
+        let out = svc.search(SearchRequest::new("on topic")).await;
+        assert_eq!(
+            out.results.len(),
+            2,
+            "nothing was dropped by a failed model"
+        );
+        assert!(
+            out.warning
+                .as_deref()
+                .unwrap_or_default()
+                .contains("reranker unavailable"),
+            "{:?}",
+            out.warning
+        );
     }
 
     #[tokio::test]

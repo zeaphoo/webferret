@@ -91,6 +91,10 @@ calls with a degraded payload.
 | `from_date` / `to_date` | inclusive `YYYY-MM-DD` publication bounds; an undated result passes | none |
 | `time_range` | `day`, `week`, `month`, `year`; resolves to `from_date`; cannot be combined with it | none |
 
+Reranking is configuration, not a request field: with `FERRET_RERANK_API_BASE` set, a configured
+service rescoring the fused list fills `results[].evidence_score.components.cross_encoder` and can
+drop results below `FERRET_RELEVANCE_THRESHOLD`; with it unset, `cross_encoder` stays absent.
+
 `fetch`, `crawl` and `extract` accept `max_tokens_out`: for `fetch` it bounds the returned markdown,
 for `crawl` it is spent across page bodies in order (a page past the budget keeps its URL and title
 with an empty body), and for `extract` it drops trailing rows or matches. Only `extract` reports the

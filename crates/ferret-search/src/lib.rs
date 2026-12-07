@@ -24,6 +24,7 @@ pub mod ledger;
 pub mod off_query;
 pub mod orchestrator;
 pub mod patterns;
+pub mod rerank;
 pub mod score;
 pub mod similar;
 pub mod verticals;
@@ -39,3 +40,4 @@ pub use engines::{
 };
 pub use fusion::{Fused, fuse};
 pub use orchestrator::{SearchRequest, SearchService};
+pub use rerank::{RerankClient, Scored};

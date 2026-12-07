@@ -21,6 +21,15 @@ pub struct Config {
     pub clone_asset_workers: usize,
     /// Per-asset byte cap for `clone`.
     pub clone_max_asset_bytes: u64,
+    /// Optional reranking service base URL (Cohere-style `POST <base>/rerank`). Unset means no
+    /// reranking: fusion order is the answer, which is the keyless default.
+    pub rerank_api_base: Option<String>,
+    /// Bearer token for the reranking service.
+    pub rerank_api_key: Option<String>,
+    /// Model name sent to the reranking service.
+    pub rerank_model: String,
+    /// Drop results whose rerank score is below this. `0` keeps all, which is the default.
+    pub relevance_threshold: f64,
     /// Minimum gap between two requests to one origin during a `crawl`, in milliseconds.
     /// A `Crawl-delay` in `robots.txt` overrides this upward; it never lowers it.
     pub crawl_delay_ms: u64,
@@ -111,6 +120,10 @@ struct PartialConfig {
     clone_page_workers: Option<usize>,
     clone_asset_workers: Option<usize>,
     clone_max_asset_bytes: Option<u64>,
+    rerank_api_base: Option<String>,
+    rerank_api_key: Option<String>,
+    rerank_model: Option<String>,
+    relevance_threshold: Option<f64>,
     crawl_delay_ms: Option<u64>,
     crawl_concurrency: Option<usize>,
     max_response_bytes: Option<usize>,
@@ -160,6 +173,18 @@ impl PartialConfig {
         }
         if let Some(v) = self.clone_max_asset_bytes {
             base.clone_max_asset_bytes = v;
+        }
+        if let Some(v) = self.rerank_api_base {
+            base.rerank_api_base = Some(v);
+        }
+        if let Some(v) = self.rerank_api_key {
+            base.rerank_api_key = Some(v);
+        }
+        if let Some(v) = self.rerank_model {
+            base.rerank_model = v;
+        }
+        if let Some(v) = self.relevance_threshold {
+            base.relevance_threshold = v;
         }
         if let Some(v) = self.crawl_delay_ms {
             base.crawl_delay_ms = v;
@@ -289,6 +314,10 @@ impl Default for Config {
             clone_max_asset_bytes: 25 * 1024 * 1024,
             // The reference's `CRAWL_DELAY_MS` / `CRAWL_CONCURRENCY`: half a second between
             // requests to one origin, two in flight. A crawl is not a scraper.
+            rerank_api_base: None,
+            rerank_api_key: None,
+            rerank_model: "bge-reranker-v2-m3".to_string(),
+            relevance_threshold: 0.0,
             crawl_delay_ms: 500,
             crawl_concurrency: 2,
         }
@@ -424,6 +453,23 @@ impl Config {
                 });
             }
         }
+        if !self.relevance_threshold.is_finite() || self.relevance_threshold < 0.0 {
+            return Err(ConfigError::OutOfRange {
+                field: "relevance_threshold",
+                expectation: "a finite number of at least zero",
+                value: self.relevance_threshold.to_string(),
+            });
+        }
+        if let Some(base) = &self.rerank_api_base {
+            let base = base.trim();
+            if !base.is_empty() && !(base.starts_with("http://") || base.starts_with("https://")) {
+                return Err(ConfigError::OutOfRange {
+                    field: "rerank_api_base",
+                    expectation: "an http(s) base URL",
+                    value: base.to_string(),
+                });
+            }
+        }
         if self.data_dir.as_os_str().is_empty() {
             return Err(ConfigError::OutOfRange {
                 field: "data_dir",
@@ -499,6 +545,18 @@ fn env_layer(env: &BTreeMap<String, String>) -> Result<PartialConfig, ConfigErro
         clone_page_workers: number(env, "CLONE_PAGE_WORKERS", "clone_page_workers")?,
         clone_asset_workers: number(env, "CLONE_ASSET_WORKERS", "clone_asset_workers")?,
         clone_max_asset_bytes: number(env, "CLONE_MAX_ASSET_BYTES", "clone_max_asset_bytes")?,
+        rerank_api_base: get(env, "RERANK_API_BASE").map(str::to_string),
+        rerank_api_key: get(env, "RERANK_API_KEY").map(str::to_string),
+        rerank_model: get(env, "RERANK_MODEL").map(str::to_string),
+        relevance_threshold: get(env, "RELEVANCE_THRESHOLD")
+            .map(|raw| raw.trim().parse::<f64>())
+            .transpose()
+            .map_err(|_| ConfigError::NotParsable {
+                field: "relevance_threshold",
+                value: get(env, "RELEVANCE_THRESHOLD")
+                    .unwrap_or_default()
+                    .to_string(),
+            })?,
         crawl_delay_ms: number(env, "CRAWL_DELAY_MS", "crawl_delay_ms")?,
         crawl_concurrency: number(env, "CRAWL_CONCURRENCY", "crawl_concurrency")?,
         max_response_bytes: number(env, "MAX_RESPONSE_BYTES", "max_response_bytes")?,
@@ -685,6 +743,45 @@ mod tests {
         .unwrap();
         assert_eq!(cfg.crawl_delay_ms, 0, "zero delay is a deliberate choice");
         assert_eq!(cfg.crawl_concurrency, 4);
+    }
+
+    #[test]
+    fn reranking_is_off_by_default_and_can_be_configured() {
+        let cfg = Config::load_with(&BTreeMap::new(), None).unwrap();
+        assert_eq!(cfg.rerank_api_base, None);
+        assert_eq!(cfg.rerank_model, "bge-reranker-v2-m3");
+        assert_eq!(cfg.relevance_threshold, 0.0);
+
+        let cfg = Config::load_with(
+            &env(&[
+                ("FERRET_RERANK_API_BASE", "http://127.0.0.1:8080/v1"),
+                ("FERRET_RERANK_API_KEY", "secret"),
+                ("FERRET_RERANK_MODEL", "custom-rerank"),
+                ("FERRET_RELEVANCE_THRESHOLD", "0.25"),
+            ]),
+            None,
+        )
+        .unwrap();
+        assert_eq!(
+            cfg.rerank_api_base.as_deref(),
+            Some("http://127.0.0.1:8080/v1")
+        );
+        assert_eq!(cfg.rerank_api_key.as_deref(), Some("secret"));
+        assert_eq!(cfg.rerank_model, "custom-rerank");
+        assert_eq!(cfg.relevance_threshold, 0.25);
+    }
+
+    #[test]
+    fn a_bad_rerank_endpoint_or_threshold_is_rejected() {
+        let err = Config::load_with(&env(&[("FERRET_RERANK_API_BASE", "not-a-url")]), None)
+            .unwrap_err()
+            .to_string();
+        assert!(err.contains("rerank_api_base"), "{err}");
+
+        for bad in ["-0.1", "NaN", "inf"] {
+            let err = Config::load_with(&env(&[("FERRET_RELEVANCE_THRESHOLD", bad)]), None);
+            assert!(err.is_err(), "{bad} should be refused");
+        }
     }
 
     #[test]

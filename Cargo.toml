@@ -46,6 +46,8 @@ reqwest = { version = "0.13", default-features = false, features = [
   "deflate",
   "stream",
   "charset",
+  # `post_json`: the opt-in rerank endpoint speaks JSON.
+  "json",
 ] }
 bytes = "1"
 url = "2.5"

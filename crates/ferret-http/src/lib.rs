@@ -187,6 +187,26 @@ impl HttpClient {
             .await
     }
 
+    /// One JSON POST, read to the cap.
+    ///
+    /// For an opt-in service the caller configured (a reranker or embedding endpoint). The
+    /// response is returned whole rather than parsed here: what a JSON body means is the caller's
+    /// contract, and this crate has no opinion about it.
+    pub async fn post_json(
+        &self,
+        url: &str,
+        body: &serde_json::Value,
+        extra_headers: &[(&str, &str)],
+    ) -> Result<HttpResponse, HttpError> {
+        let request = self
+            .inner
+            .post(self.parse(url)?)
+            .header("Content-Type", "application/json")
+            .json(body);
+        self.send_with_cap(request, url, extra_headers, self.max_bytes)
+            .await
+    }
+
     /// Stream a response straight to `dest`, hashing as it writes.
     ///
     /// Separate from [`Self::get`] because the two have different limits: a page
