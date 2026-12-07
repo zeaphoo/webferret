@@ -67,13 +67,25 @@ calls with a degraded payload.
 | Tool | What a caller gets |
 |---|---|
 | `search` | `status`, `reason`, `results[]` with score components, `engine_telemetry[]`, `engine_warnings[]`, `query_understanding`; plus `evidence[]` and `citations[]` when the call read result pages. Accepts one query or an array. |
-| `fetch` | `url`, `title`, `markdown`, `metadata`, `links`, `images`, `fetch_method`, `cached`, `content_completeness`, and failure fields when the page could not be read. `metadata.section_matched` is present when the call asked for a section; a PDF's markdown is its extracted text. |
+| `fetch` | `url`, `title`, `markdown`, `metadata`, `links`, `images`, `fetch_method`, `cached`, `content_completeness`, and failure fields when the page could not be read. `metadata.section_matched` is present when the call asked for a section; a PDF's markdown is its extracted text. `action_results[]` is present when the request carried `actions`, and `screenshot` when it asked for one. |
 | `extract` | `mode` plus `data`: metadata, one selector match (or several), tables, a structured object, a brand object, or a named shape (`mode: schema` + `named_schema`). A caller-supplied JSON Schema is refused by name. A `max_tokens_out` cut sets `truncated` and names what was cut in `warnings`. |
 | `crawl` | `pages[]` with each page's extracted content, plus the bounded traversal result. `strategy: map` returns `urls[]` and no pages; `sitemap_found` reports whether a sitemap contributed seeds. |
 | `diff` | A unified diff, hunks, or a summary. Pure function of its two inputs; no network. |
 | `find_similar` | `results[]` fused from the local full-text index, a web search and — when configured and backfilled — a vector leg, with `method` and `embedding_available` reporting which legs could answer. |
 | `cache` | Stats, page listings, full-text search, clear, and change checks over the local store. |
 | `watch` | `job` or `jobs[]` with status, interval, last check, and any change report. |
+
+### Interaction knobs
+
+| knob | values | default |
+|---|---|---|
+| `actions` | ordered list of `{type: click\|type\|wait\|wait_for\|scroll\|screenshot, …}` | none |
+| `screenshot` | capture a full-page PNG into `screenshot` (base64) | `false` |
+| `use_auth` | run inside `FERRET_AUTH_STATE_PATH` or `FERRET_CDP_URL` | `false` |
+
+Any of the three forces the browser rung and bypasses a cached read. `mode=cache` refuses all three
+by name: a stored copy cannot be clicked, captured, or read through a session. An authenticated read
+is never written to the cache.
 
 ### Reading, filters and depth
 
@@ -139,6 +151,8 @@ variants for cases no capture triggered; those are documented next to the varian
 | fetch | `content_completeness.level` | `partial`, `full` (also `shell`) |
 | fetch | `content_completeness.reason` | `thin_content`, `content_verified` |
 | fetch | `content_completeness.settled_by` | `budget`, `probe` |
+| fetch | `actions[].type` | `click`, `type`, `wait`, `wait_for`, `scroll`, `screenshot` (source-derived: the reference's own set) |
+| fetch | `actions[].direction` | `down` (default), `up` |
 | extract | `mode` | `metadata`, `tables`, `selector` (also `schema`, `structured`, `brand`; `schema` accepts `named_schema`) |
 | diff | `hunks[].change_type` | `added`, `removed`, `modified` |
 | find_similar | `method` | `fts5`, `hybrid` (also `search`, `vector`) |

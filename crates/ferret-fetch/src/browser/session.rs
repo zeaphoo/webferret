@@ -19,6 +19,7 @@ use chromiumoxide::cdp::browser_protocol::browser::{
 use chromiumoxide::cdp::browser_protocol::network::{
     EnableParams as NetworkEnable, EventResponseReceived, ResourceType,
 };
+use ferret_core::types::fetch::{ActionResult, BrowserAction};
 use futures_util::StreamExt;
 
 use super::BrowserSource;
@@ -46,6 +47,11 @@ const SAMPLE_INTERVAL: Duration = Duration::from_millis(250);
 const STABLE_SAMPLES: u8 = 2;
 /// How long a clean shutdown may take, twice: once for the request, once for the child.
 const SHUTDOWN_BUDGET: Duration = Duration::from_secs(5);
+/// How long to let the DOM settle again after a caller's actions ran. A click can replace the whole
+/// document; a bounded wait catches the common case without doubling the render budget.
+const POST_ACTION_SETTLE: Duration = Duration::from_millis(2_000);
+/// Budget for the throwaway page that installs an auth state before the real navigation.
+const AUTH_PAGE_BUDGET: Duration = Duration::from_secs(10);
 /// The expression the settle loop reads. Text length, not HTML length: markup arrives in bursts as
 /// scripts run.
 const TEXT_LENGTH_EXPRESSION: &str = "document.body ? document.body.innerText.length : 0";
@@ -124,6 +130,16 @@ impl Default for RenderOptions {
     }
 }
 
+/// What a navigation with actions produced.
+#[derive(Debug, Clone)]
+pub struct RenderedPage {
+    pub content: PageContent,
+    /// Empty when the request carried no actions.
+    pub action_results: Vec<ActionResult>,
+    /// Present only when the request asked for a full-page screenshot.
+    pub screenshot: Option<String>,
+}
+
 /// What a navigation produced.
 #[derive(Debug, Clone)]
 pub struct PageContent {
@@ -184,6 +200,48 @@ impl BrowserSession {
         url: &str,
         options: &RenderOptions,
     ) -> Result<PageContent, RenderError> {
+        Ok(self.render(url, options, &[], false).await?.content)
+    }
+
+    /// Navigate, run the caller's actions, and return the body, the per-action outcomes and an
+    /// optional full-page screenshot.
+    pub async fn fetch_with_actions(
+        &self,
+        url: &str,
+        options: &RenderOptions,
+        actions: &[BrowserAction],
+        screenshot: bool,
+    ) -> Result<RenderedPage, RenderError> {
+        self.render(url, options, actions, screenshot).await
+    }
+
+    /// Install a storage state into this session's browser context.
+    ///
+    /// A throwaway page carries the CDP commands: cookies and DOM storage belong to the context, so
+    /// the page that installs them is not the page that navigates.
+    pub async fn apply_auth_state(
+        &self,
+        state: &crate::auth::AuthState,
+    ) -> Result<crate::auth::AuthApplied, String> {
+        if state.is_empty() {
+            return Ok(crate::auth::AuthApplied::default());
+        }
+        let page = self
+            .acquire_page(AUTH_PAGE_BUDGET, "about:blank")
+            .await
+            .map_err(|error| format!("could not open a page to install the auth state: {error}"))?;
+        let applied = crate::auth::apply(&page, state).await;
+        self.release_page(page).await;
+        applied
+    }
+
+    async fn render(
+        &self,
+        url: &str,
+        options: &RenderOptions,
+        actions: &[BrowserAction],
+        screenshot: bool,
+    ) -> Result<RenderedPage, RenderError> {
         let page = self.acquire_page(options.timeout, url).await?;
 
         if !options.allow_downloads {
@@ -238,6 +296,32 @@ impl BrowserSession {
             let _ = tokio::time::sleep(Duration::from_millis(300)).await;
         }
 
+        // Actions run after the page has settled (so a selector exists) and before the body is read
+        // (so the body is the one the caller asked for).
+        let action_results = if actions.is_empty() {
+            Vec::new()
+        } else {
+            let results = crate::action::execute(&page, actions).await;
+            let failed = results.iter().filter(|result| !result.success).count();
+            tracing::debug!(total = results.len(), failed, "browser actions complete");
+            // A click can replace the document; wait for it to settle again, bounded.
+            let re_settle = POST_ACTION_SETTLE.min(options.settle);
+            settle_until_stable(&page, re_settle).await;
+            results
+        };
+
+        let screenshot = if screenshot {
+            match screenshot_base64(&page).await {
+                Ok(encoded) => Some(encoded),
+                Err(error) => {
+                    tracing::warn!(url, error = %error, "could not capture the page screenshot");
+                    None
+                }
+            }
+        } else {
+            None
+        };
+
         let html = tokio::time::timeout(options.timeout, page.content())
             .await
             .map_err(|_| RenderError::Failed(format!("browser did not return content for {url}")))?
@@ -261,11 +345,15 @@ impl BrowserSession {
             watcher.abort();
         }
 
-        Ok(PageContent {
-            final_url,
-            html,
-            status: main.as_ref().map(|main| main.status),
-            content_type: main.map(|main| main.mime_type),
+        Ok(RenderedPage {
+            content: PageContent {
+                final_url,
+                html,
+                status: main.as_ref().map(|main| main.status),
+                content_type: main.map(|main| main.mime_type),
+            },
+            action_results,
+            screenshot,
         })
     }
 
@@ -468,6 +556,11 @@ async fn settle_until_stable(page: &chromiumoxide::Page, budget: Duration) -> u6
         last = Some(length);
     }
     started.elapsed().as_millis() as u64
+}
+
+/// Capture the page as a full-page PNG, base64-encoded for the JSON payload.
+async fn screenshot_base64(page: &chromiumoxide::Page) -> Result<String, String> {
+    crate::action::capture(page).await
 }
 
 /// The document's rendered text length, or zero when it cannot be read.

@@ -96,6 +96,8 @@ async fn a_pdf_is_returned_as_its_text() {
                 render: false,
                 force_refresh: true,
                 headers: Vec::new(),
+
+                ..FetchRequest::default()
             },
         )
         .await;
@@ -122,6 +124,8 @@ async fn an_unreadable_pdf_falls_back_rather_than_failing() {
                 render: false,
                 force_refresh: true,
                 headers: Vec::new(),
+
+                ..FetchRequest::default()
             },
         )
         .await;

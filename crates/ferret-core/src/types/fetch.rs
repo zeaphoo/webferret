@@ -14,6 +14,76 @@ use crate::enums::*;
 #[allow(unused_imports)]
 use crate::tristate::TriState;
 
+/// One browser action, as a caller asks for it.
+///
+/// Actions run in order on the rendered page, after navigation and before the body is read. A
+/// failed action is recorded and the run continues: the page may still be worth returning, and a
+/// caller that wanted "click this, then read" should not lose the read because a selector moved.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum BrowserAction {
+    /// Click the first element matching a CSS selector.
+    Click { selector: String },
+    /// Focus the first element matching a selector and type into it.
+    Type { selector: String, text: String },
+    /// Sleep, capped at 10 seconds.
+    Wait { ms: u64 },
+    /// Wait for a selector to appear, up to `timeout` milliseconds (default 5000).
+    WaitFor {
+        selector: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        timeout: Option<u64>,
+    },
+    /// Scroll the window by `amount` pixels in `direction` (default: one viewport down).
+    Scroll {
+        #[serde(default)]
+        direction: ScrollDirection,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        amount: Option<u32>,
+    },
+    /// Capture a full-page PNG and return it as base64 in this action's result.
+    Screenshot,
+}
+
+impl BrowserAction {
+    /// The wire name of this action's type, used in `action_results[]`.
+    pub fn type_name(&self) -> &'static str {
+        match self {
+            BrowserAction::Click { .. } => "click",
+            BrowserAction::Type { .. } => "type",
+            BrowserAction::Wait { .. } => "wait",
+            BrowserAction::WaitFor { .. } => "wait_for",
+            BrowserAction::Scroll { .. } => "scroll",
+            BrowserAction::Screenshot => "screenshot",
+        }
+    }
+}
+
+/// Which way a scroll goes.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum ScrollDirection {
+    #[default]
+    Down,
+    Up,
+}
+
+/// One action's outcome.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+pub struct ActionResult {
+    pub action_index: u32,
+    /// The action's `type` value.
+    #[serde(rename = "type")]
+    pub action_type: String,
+    pub success: bool,
+    /// present when the action failed: the browser's own sentence
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
+    /// present for a `screenshot` action: full-page PNG, base64
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub screenshot: Option<String>,
+}
+
 /// `content_completeness`
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 pub struct ContentCompleteness {
@@ -98,6 +168,13 @@ pub struct FetchOutput {
     /// present in 73% of parent instances — conditional: the key is absent when None
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub evidence: Option<Vec<EvidenceItem>>,
+    /// source-derived: present only when the request carried `actions`. One entry per action, in
+    /// request order, whether it succeeded or not.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub action_results: Option<Vec<ActionResult>>,
+    /// source-derived: present only when the request asked for `screenshot`. Full-page PNG, base64.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub screenshot: Option<String>,
     /// present in 3% of parent instances — conditional: the key is absent when None
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fetch_failed: Option<String>,

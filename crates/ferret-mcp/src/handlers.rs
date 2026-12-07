@@ -223,10 +223,26 @@ impl WebferretServer {
                  fingerprint hardening. Use render_js for a rendered read.",
             ));
         }
+        let actions = params.actions.clone().unwrap_or_default();
+        let screenshot = params.screenshot.unwrap_or(false);
+        let use_auth = params.use_auth.unwrap_or(false);
+        if mode == ferret_core::FetchMode::Cache {
+            // A stored body cannot be clicked, screenshotted, or read through a borrowed session.
+            // Refusing is the only answer that does not silently do something else.
+            if !actions.is_empty() || screenshot || use_auth {
+                return Err(Failure::invalid_params(
+                    "mode=cache serves a stored copy: it cannot run actions, take a screenshot, \
+                     or use an authenticated session",
+                ));
+            }
+        }
         let request = FetchRequest {
             render: params.render_js.unwrap_or(false),
             force_refresh: params.force_refresh.unwrap_or(false),
             headers: Vec::new(),
+            actions,
+            screenshot,
+            use_auth,
         };
         let outcome = if mode == ferret_core::FetchMode::Cache {
             // `cache` is a promise not to dial, so it bypasses the ladder entirely.
@@ -297,6 +313,8 @@ impl WebferretServer {
                     render: false,
                     force_refresh: params.force_refresh.unwrap_or(false),
                     headers: Vec::new(),
+
+                    ..FetchRequest::default()
                 },
             )
             .await;

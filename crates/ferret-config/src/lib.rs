@@ -44,6 +44,12 @@ pub struct Config {
     /// Whether a search re-scores its fused list by semantic closeness to the query. Off by
     /// default: it costs one embedding per result, and a keyword install must not pay for it.
     pub context_rank: bool,
+    /// A Playwright-style storage-state JSON file: cookies and localStorage for `use_auth`.
+    /// Unset means `use_auth` has no session to borrow unless `cdp_url` is set.
+    pub auth_state_path: Option<PathBuf>,
+    /// A running Chrome DevTools endpoint to attach to for `use_auth` (`ws://…` or
+    /// `http://host:port`). Attaching borrows the human's live session without copying it.
+    pub cdp_url: Option<String>,
     /// Minimum gap between two requests to one origin during a `crawl`, in milliseconds.
     /// A `Crawl-delay` in `robots.txt` overrides this upward; it never lowers it.
     pub crawl_delay_ms: u64,
@@ -143,6 +149,8 @@ struct PartialConfig {
     embed_model: Option<String>,
     embed_dimensions: Option<usize>,
     context_rank: Option<bool>,
+    auth_state_path: Option<PathBuf>,
+    cdp_url: Option<String>,
     crawl_delay_ms: Option<u64>,
     crawl_concurrency: Option<usize>,
     max_response_bytes: Option<usize>,
@@ -219,6 +227,12 @@ impl PartialConfig {
         }
         if let Some(v) = self.context_rank {
             base.context_rank = v;
+        }
+        if let Some(v) = self.auth_state_path {
+            base.auth_state_path = Some(v);
+        }
+        if let Some(v) = self.cdp_url {
+            base.cdp_url = Some(v);
         }
         if let Some(v) = self.crawl_delay_ms {
             base.crawl_delay_ms = v;
@@ -359,6 +373,8 @@ impl Default for Config {
             // width; the client refuses an answer whose vectors do not match.
             embed_dimensions: 1536,
             context_rank: false,
+            auth_state_path: None,
+            cdp_url: None,
             crawl_delay_ms: 500,
             crawl_concurrency: 2,
         }
@@ -528,6 +544,21 @@ impl Config {
                 value: self.embed_dimensions.to_string(),
             });
         }
+        if let Some(url) = &self.cdp_url {
+            let url = url.trim();
+            let ok = url.is_empty()
+                || url.starts_with("ws://")
+                || url.starts_with("wss://")
+                || url.starts_with("http://")
+                || url.starts_with("https://");
+            if !ok {
+                return Err(ConfigError::OutOfRange {
+                    field: "cdp_url",
+                    expectation: "a ws(s):// or http(s):// DevTools endpoint",
+                    value: url.to_string(),
+                });
+            }
+        }
         if self.embed_model.trim().is_empty() {
             return Err(ConfigError::OutOfRange {
                 field: "embed_model",
@@ -626,6 +657,8 @@ fn env_layer(env: &BTreeMap<String, String>) -> Result<PartialConfig, ConfigErro
         embed_api_key: get(env, "EMBED_API_KEY").map(str::to_string),
         embed_model: get(env, "EMBED_MODEL").map(str::to_string),
         embed_dimensions: number(env, "EMBED_DIMENSIONS", "embed_dimensions")?,
+        auth_state_path: get(env, "AUTH_STATE_PATH").map(PathBuf::from),
+        cdp_url: get(env, "CDP_URL").map(str::to_string),
         context_rank: get(env, "CONTEXT_RANK")
             .map(|raw| parse_flag(raw, "context_rank"))
             .transpose()?,
@@ -883,6 +916,35 @@ mod tests {
         assert_eq!(cfg.embed_model, "bge-m3");
         assert_eq!(cfg.embed_dimensions, 1024);
         assert!(cfg.context_rank);
+    }
+
+    #[test]
+    fn auth_is_off_by_default_and_can_be_configured() {
+        let cfg = Config::load_with(&BTreeMap::new(), None).unwrap();
+        assert_eq!(cfg.auth_state_path, None);
+        assert_eq!(cfg.cdp_url, None);
+
+        let cfg = Config::load_with(
+            &env(&[
+                ("FERRET_AUTH_STATE_PATH", "/tmp/state.json"),
+                ("FERRET_CDP_URL", "ws://127.0.0.1:9222/devtools/browser/abc"),
+            ]),
+            None,
+        )
+        .unwrap();
+        assert_eq!(
+            cfg.auth_state_path.as_deref(),
+            Some(std::path::Path::new("/tmp/state.json"))
+        );
+        assert_eq!(
+            cfg.cdp_url.as_deref(),
+            Some("ws://127.0.0.1:9222/devtools/browser/abc")
+        );
+
+        let err = Config::load_with(&env(&[("FERRET_CDP_URL", "127.0.0.1:9222")]), None)
+            .unwrap_err()
+            .to_string();
+        assert!(err.contains("cdp_url"), "{err}");
     }
 
     #[test]

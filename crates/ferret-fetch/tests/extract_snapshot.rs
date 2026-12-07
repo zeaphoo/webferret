@@ -84,6 +84,8 @@ async fn the_captured_extractions_reproduce() {
                     render: false,
                     force_refresh: true,
                     headers: Vec::new(),
+
+                    ..FetchRequest::default()
                 },
             )
             .await;

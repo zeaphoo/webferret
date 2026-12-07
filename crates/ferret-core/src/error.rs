@@ -53,6 +53,9 @@ pub enum ErrorCode {
     PlaywrightFetchFailed,
     /// The embedding or rerank model is not available.
     ModelUnavailable,
+    /// `use_auth` was requested but no usable session is configured, or the browser could not
+    /// attach to it. A machine failure: the same URL is readable once the session exists.
+    AuthUnavailable,
 
     // ---- page failures: this page cannot be read -----------------------
     /// An anti-bot challenge that no rung of the ladder cleared.
@@ -112,6 +115,7 @@ impl ErrorCode {
                 | ErrorCode::TlsTierUnavailable
                 | ErrorCode::PlaywrightFetchFailed
                 | ErrorCode::ModelUnavailable
+                | ErrorCode::AuthUnavailable
         )
     }
 

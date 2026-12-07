@@ -134,6 +134,19 @@ enum Command {
         /// Read the page again instead of serving a stored capture
         #[arg(long)]
         force_refresh: bool,
+        /// Browser actions as a JSON array, e.g.
+        /// '[{"type":"click","selector":"#go"},{"type":"wait_for","selector":".row"}]'
+        #[arg(long)]
+        actions: Option<String>,
+        /// Capture a full-page PNG and return it base64-encoded
+        #[arg(long)]
+        screenshot: bool,
+        /// Write the requested screenshot's PNG bytes to this path
+        #[arg(long, requires = "screenshot")]
+        screenshot_out: Option<PathBuf>,
+        /// Use the session from FERRET_AUTH_STATE_PATH or FERRET_CDP_URL
+        #[arg(long)]
+        use_auth: bool,
         /// Emit one JSON document on stdout
         #[arg(long)]
         json: bool,
@@ -801,6 +814,10 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
             max_chars,
             max_tokens_out,
             force_refresh,
+            actions,
+            screenshot,
+            screenshot_out,
+            use_auth,
             json: _,
         } => {
             let mode = match mode.as_deref() {
@@ -822,6 +839,26 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
                 );
                 return Ok(ExitCode::from(EXIT_USAGE));
             }
+            // An unknown action type is a usage error, not a silently dropped action.
+            let actions: Vec<ferret_core::types::fetch::BrowserAction> = match actions {
+                None => Vec::new(),
+                Some(raw) => match serde_json::from_str(&raw) {
+                    Ok(actions) => actions,
+                    Err(error) => {
+                        eprintln!("ferret: --actions is not a valid action array: {error}");
+                        return Ok(ExitCode::from(EXIT_USAGE));
+                    }
+                },
+            };
+            if mode == ferret_core::FetchMode::Cache
+                && (!actions.is_empty() || screenshot || use_auth)
+            {
+                eprintln!(
+                    "ferret: --mode cache serves a stored copy: it cannot run --actions, take \
+                     --screenshot, or use --use-auth"
+                );
+                return Ok(ExitCode::from(EXIT_USAGE));
+            }
             let fetcher = Fetcher::from_config(&config)?;
             let outcome = if mode == ferret_core::FetchMode::Cache {
                 fetcher.cache_only(&url)
@@ -833,10 +870,42 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
                             render: render_js,
                             force_refresh,
                             headers: Vec::new(),
+                            actions,
+                            screenshot,
+                            use_auth,
                         },
                     )
                     .await
             };
+
+            // `--screenshot-out` writes the bytes so a caller is not left decoding base64 by hand.
+            // The payload keeps the base64: it is the wire shape, and this flag is a convenience.
+            if let Some(path) = screenshot_out.as_deref() {
+                match outcome.payload.screenshot.as_deref() {
+                    Some(encoded) => match decode_png(encoded) {
+                        Ok(bytes) => {
+                            if let Err(error) = std::fs::write(path, bytes) {
+                                eprintln!(
+                                    "ferret: could not write the screenshot to {}: {error}",
+                                    path.display()
+                                );
+                                return Ok(ExitCode::from(EXIT_TOOL_FAILURE));
+                            }
+                        }
+                        Err(error) => {
+                            eprintln!("ferret: the screenshot payload is not base64 PNG: {error}");
+                            return Ok(ExitCode::from(EXIT_TOOL_FAILURE));
+                        }
+                    },
+                    None => {
+                        eprintln!(
+                            "ferret: no screenshot was captured; the browser tier may have \
+                             failed or the capture exceeded what the compositor allows"
+                        );
+                        return Ok(ExitCode::from(EXIT_TOOL_FAILURE));
+                    }
+                }
+            }
 
             // The CLI failure shape IS the payload with `error` set — there is no
             // envelope here, which is exactly the divergence D-3 records.
@@ -933,6 +1002,8 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
                         render: false,
                         force_refresh,
                         headers: Vec::new(),
+
+                        ..FetchRequest::default()
                     },
                 )
                 .await;
@@ -1807,6 +1878,14 @@ fn build_server(config: &Config) -> anyhow::Result<WebferretServer> {
 }
 
 /// Write exactly one JSON document to stdout.
+/// Decode the base64 PNG a screenshot field carries.
+fn decode_png(encoded: &str) -> Result<Vec<u8>, String> {
+    use base64::Engine as _;
+    base64::engine::general_purpose::STANDARD
+        .decode(encoded)
+        .map_err(|error| error.to_string())
+}
+
 fn print_json(value: &serde_json::Value) -> anyhow::Result<()> {
     use std::io::Write;
     let mut stdout = std::io::stdout().lock();

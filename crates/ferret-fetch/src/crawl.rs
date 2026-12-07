@@ -313,6 +313,8 @@ pub async fn run(fetcher: &Fetcher, request: &CrawlRequest) -> CrawlResult {
                             render: false,
                             force_refresh: request.force_refresh,
                             headers: Vec::new(),
+
+                            ..FetchRequest::default()
                         },
                         conditional.as_ref(),
                     )
@@ -452,6 +454,8 @@ async fn revalidated_copy(fetcher: &Fetcher, url: &str) -> Option<ferret_core::F
                 render: false,
                 force_refresh: true,
                 headers: Vec::new(),
+
+                ..FetchRequest::default()
             },
         )
         .await;
@@ -487,6 +491,8 @@ async fn fetch_robots(fetcher: &Fetcher, origin: &str, force_refresh: bool) -> R
                 render: false,
                 force_refresh,
                 headers: Vec::new(),
+
+                ..FetchRequest::default()
             },
         )
         .await;
@@ -535,6 +541,8 @@ async fn discover_sitemap_urls(
                     render: false,
                     force_refresh: request.force_refresh,
                     headers: Vec::new(),
+
+                    ..FetchRequest::default()
                 },
             )
             .await;

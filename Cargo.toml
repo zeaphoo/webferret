@@ -101,6 +101,8 @@ wreq-util = { version = "=3.0.0-rc.14" }
 # CDP client for the browser tier. Tracks a stable Chrome protocol (1.3), so a
 # Chrome-for-Testing build of any recent major works against it.
 chromiumoxide = "0.9"
+# Full-page screenshots leave the tool as base64 in the JSON payload.
+base64 = "0.22"
 # Chrome for Testing ships as a .zip on every platform, including Linux.
 zip = "9.9"
 dom_smoothie = "0.20"

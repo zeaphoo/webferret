@@ -83,6 +83,9 @@ context: |
     ✓ m17-embeddings         an OpenAI-compatible embedding service, a local brute-force
                              vector table, `ferret embed`, and three consumers:
                              find-similar's vector leg, cache mode=hybrid, context_cosine.
+    ✓ m18-browser-interaction click/type/wait/wait_for/scroll/screenshot actions, a
+                             full-page PNG, and `use_auth` via a storage-state file or a
+                             CDP attach. New machine-failure code `auth_unavailable`.
       (surface settled: eight tools, two transports, four ops verbs)
 
   Ordering principle: the unmeasured thing moves up. Storage precedes more search
@@ -137,6 +140,14 @@ context: |
     is recorded in docs/spec/embeddings.md.
   - `ferret embed` is CLI-only. The MCP surface stays at eight tools; do not add an `embed`
     tool without a surface delta.
+  - `use_auth` has two sources — a Playwright storage-state file and a CDP attach — and no
+    profile-copy path. Do not describe it as reading the user's Chrome profile.
+  - An authenticated read is never written to the cache, because the cache is shared by later
+    callers of the same URL. Do not "fix" the repeat dial by storing it.
+  - `mode=stealth` stays refused. Actions do not harden a fingerprint; do not describe them as
+    stealth.
+  - A failed action is reported in `action_results[]` and the fetch continues; only an unknown
+    action *type* is a request error. Keep those two failure modes distinct.
   - With no embedding service, `find-similar`'s vector leg is absent and says so. A keyword
     answer must never be presented as a semantic one.
   - `brand` never emits `palette-extraction`: there is no logo fetch inside `extract`. A page

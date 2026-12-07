@@ -1,7 +1,10 @@
 # The browser session
 
-One session is: launch, open a page, wait for it to settle, read the rendered HTML, close. Scoped to
-what the fetch ladder needs — no tabs, no interaction, no screenshots.
+One session is: launch, open a page, wait for it to settle, (optionally run the caller's actions and
+capture a screenshot), read the rendered HTML, close. No tabs, no persistent profile.
+
+Interaction — actions, screenshots, and `use_auth` — is specified in `browser-actions.md`; this file
+covers the session those features run inside.
 
 ## Launch
 
@@ -39,6 +42,11 @@ assumption about it.
 |---|---|---|
 | `allow_downloads` | `true` | a clone sets `false`, so Chrome never writes a binary to the user's Downloads directory |
 | `scroll` | `false` | run one bounded scroll pass to trigger lazy content before reading the DOM |
+
+`fetch_with_actions` additionally takes the caller's action list and a screenshot flag; their order
+inside the session is: settle → optional scroll → actions → a bounded re-settle (2 s) → screenshot →
+read. The extra page a `use_auth` state is installed on is a throwaway: cookies and DOM storage
+belong to the browser context, not to the page that installs them.
 
 The HTTP page source is a separate source, not a browser option.
 

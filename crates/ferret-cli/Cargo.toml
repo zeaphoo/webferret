@@ -20,6 +20,7 @@ ferret-mcp.workspace = true
 ferret-http.workspace = true
 ferret-tls.workspace = true
 url.workspace = true
+base64.workspace = true
 ferret-embed.workspace = true
 ferret-store.workspace = true
 ferret-ops.workspace = true

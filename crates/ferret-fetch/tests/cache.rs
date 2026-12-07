@@ -41,6 +41,7 @@ fn request() -> FetchRequest {
         render: false,
         force_refresh: false,
         headers: Vec::new(),
+        ..FetchRequest::default()
     }
 }
 

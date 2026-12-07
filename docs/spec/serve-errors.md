@@ -68,7 +68,7 @@ build actually emits, `browser_unavailable`, fell through to 500.
 |---|---|
 | the envelope has exactly `ok`/`error`/`error_reason` and only the optional keys that apply | the shape, and absent-not-null |
 | a sentence containing "timeout" does not become a 504 | keying on codes |
-| `browser_unavailable` and the other machine failures are 503 | the class, not a list |
+| `browser_unavailable`, `auth_unavailable` and the other machine failures are 503 | the class, not a list |
 | `invalid_url` is 400; a page failure at the fetch stage is 502 | the other two classes |
 | a `failed` search is a 502 that keeps its body | the merge |
 | `partial` and `empty` are 200 | an answer is not a failure |

@@ -14,6 +14,8 @@ use ferret_core::{ContentLevel, ErrorCode, FetchMethod, Stage, ToolError};
 use ferret_core::{ContentReason, SettledBy};
 use ferret_http::{HttpClient, HttpError};
 
+pub mod action;
+pub mod auth;
 pub mod browser;
 pub mod cache_tool;
 pub mod crawl;
@@ -29,7 +31,7 @@ pub mod ssrf;
 pub mod tier;
 pub mod watch;
 
-use browser::BrowserManager;
+use browser::{BrowserManager, RenderOptions};
 
 use crate::ssrf::{
     ResolvedGuard, ServeTargetPolicy, Ssrf, SsrfRejection, guard_fetch_url, guard_resolved_target,
@@ -93,6 +95,20 @@ pub struct FetchRequest {
     pub force_refresh: bool,
     /// Extra request headers.
     pub headers: Vec<(String, String)>,
+    /// Browser actions to run on the rendered page, in order. Any action forces the browser rung:
+    /// an HTTP response has no DOM to click.
+    pub actions: Vec<ferret_core::types::fetch::BrowserAction>,
+    /// Capture a full-page PNG and return it base64-encoded in the payload.
+    pub screenshot: bool,
+    /// Use the configured session (`FERRET_AUTH_STATE_PATH` or `FERRET_CDP_URL`).
+    pub use_auth: bool,
+}
+
+impl FetchRequest {
+    /// A request that must run in the browser, because it needs a DOM.
+    fn needs_dom(&self) -> bool {
+        self.render || self.screenshot || self.use_auth || !self.actions.is_empty()
+    }
 }
 
 #[derive(Debug)]
@@ -122,6 +138,10 @@ pub struct Fetcher {
     /// The opt-in embedding service, when one is configured. `None` means the local vector table is
     /// never consulted or written, which is the keyless default.
     embedder: Option<ferret_embed::EmbeddingClient>,
+    /// A Playwright storage-state file for `use_auth`.
+    auth_state: Option<std::path::PathBuf>,
+    /// A running Chrome DevTools endpoint for `use_auth`.
+    cdp_url: Option<String>,
 }
 
 impl Fetcher {
@@ -157,6 +177,8 @@ impl Fetcher {
             crawl_delay: std::time::Duration::from_millis(cfg.crawl_delay_ms),
             crawl_concurrency: cfg.crawl_concurrency.max(1),
             embedder: ferret_embed::EmbeddingClient::from_config(cfg),
+            auth_state: cfg.auth_state_path.clone(),
+            cdp_url: cfg.cdp_url.clone(),
         }
     }
 
@@ -237,8 +259,14 @@ impl Fetcher {
         let started = Instant::now();
 
         // The cache is a rung in front of the ladder, not a tier inside it: a served
-        // row never escalates, because there is nothing to escalate from.
-        if let Some(store) = self.store.as_ref().filter(|_| !request.force_refresh) {
+        // row never escalates, because there is nothing to escalate from. A request that needs a
+        // DOM bypasses it for the same reason it bypasses HTTP: a stored body cannot be clicked,
+        // screenshotted, or read through a borrowed session.
+        if let Some(store) = self
+            .store
+            .as_ref()
+            .filter(|_| !request.force_refresh && !request.needs_dom())
+        {
             {
                 match store.usable_content(url) {
                     Ok(Some(row)) => {
@@ -267,7 +295,10 @@ impl Fetcher {
         let outcome = self.ladder(url, request, started, conditional).await;
         // A 304 is not new content: writing it would replace the stored copy with an empty
         // page, which is the opposite of what the origin just said about it.
-        if outcome.failure.is_none() && !outcome.not_modified {
+        //
+        // An authenticated read is never stored: the body may be a logged-in view, and the cache is
+        // shared by every later caller of the same URL.
+        if outcome.failure.is_none() && !outcome.not_modified && !request.use_auth {
             self.store_outcome(&outcome.payload, outcome.raw_html.as_deref());
         }
         outcome
@@ -397,7 +428,7 @@ impl Fetcher {
         started: Instant,
         conditional: Option<&Conditional>,
     ) -> FetchOutcome {
-        let mut tier = tier::starting_tier(request.render);
+        let mut tier = tier::starting_tier(request.needs_dom());
 
         loop {
             let outcome = self.attempt(url, tier, started, request, conditional).await;
@@ -464,7 +495,7 @@ impl Fetcher {
         &self,
         url: &str,
         started: Instant,
-        _request: &FetchRequest,
+        request: &FetchRequest,
     ) -> FetchOutcome {
         let elapsed = |t: Instant| t.elapsed().as_millis() as u64;
 
@@ -479,13 +510,13 @@ impl Fetcher {
             };
         };
 
-        let session = match self.browser.launch(&source).await {
-            Ok(s) => s,
-            Err(e) => {
+        let session = match self.open_session(&source, request).await {
+            Ok(session) => session,
+            Err(failure) => {
                 return FetchOutcome {
                     raw_html: None,
                     payload: failed_payload(url, elapsed(started)),
-                    failure: Some(e),
+                    failure: Some(failure),
                     not_modified: false,
                     etag: None,
                     last_modified: None,
@@ -496,15 +527,24 @@ impl Fetcher {
         tracing::debug!(
             source = %source.describe(),
             user_agent = source_user_agent(&session),
+            actions = request.actions.len(),
+            screenshot = request.screenshot,
+            use_auth = request.use_auth,
             "browser session launched"
         );
 
+        let options = RenderOptions {
+            timeout: self.browser_timeout,
+            settle: self.browser_settle,
+            ..RenderOptions::default()
+        };
         let page = match session
-            .fetch_html(url, self.browser_timeout, self.browser_settle)
+            .fetch_with_actions(url, &options, &request.actions, request.screenshot)
             .await
         {
             Ok(p) => p,
             Err(e) => {
+                session.close().await;
                 return FetchOutcome {
                     raw_html: None,
                     payload: failed_payload(url, elapsed(started)),
@@ -522,8 +562,9 @@ impl Fetcher {
 
         session.close().await;
 
-        let raw_html = page.html.clone();
-        let extracted = crate::extract::extract(&raw_html, &page.final_url);
+        let content = page.content;
+        let raw_html = content.html.clone();
+        let extracted = crate::extract::extract(&raw_html, &content.final_url);
         let mut payload = FetchOutput {
             url: url.to_string(),
             title: extracted.title.clone(),
@@ -532,9 +573,11 @@ impl Fetcher {
             links: extracted.links,
             images: extracted.images,
             fetch_method: Some(FetchMethod::Browser),
-            http_status: page.status,
+            http_status: content.status,
             response_time_ms: Some(elapsed(started)),
             content_hash: Some(extracted.content_hash),
+            action_results: (!page.action_results.is_empty()).then_some(page.action_results),
+            screenshot: page.screenshot,
             ..FetchOutput::default()
         };
         if !extracted.is_thin {
@@ -553,6 +596,58 @@ impl Fetcher {
             etag: None,
             last_modified: None,
         }
+    }
+
+    /// Open the browser session this request needs: the caller's, or a fresh temporary one.
+    ///
+    /// `use_auth` has two sources and no silent third. Neither configured is a machine failure that
+    /// names both variables, because a login wall is not a property of the page.
+    async fn open_session(
+        &self,
+        source: &crate::browser::BrowserSource,
+        request: &FetchRequest,
+    ) -> Result<crate::browser::BrowserSession, ToolError> {
+        if !request.use_auth {
+            return self.browser.launch(source).await;
+        }
+        if let Some(url) = self.cdp_url.as_deref().filter(|url| !url.trim().is_empty()) {
+            return crate::browser::session::connect(url, crate::browser::PAGE_POOL_LIMIT)
+                .await
+                .map_err(|error| {
+                    ToolError::new(
+                        ErrorCode::AuthUnavailable,
+                        Stage::Fetch,
+                        format!("could not attach to the Chrome at {url}: {error}"),
+                    )
+                    .with_hint("start Chrome with --remote-debugging-port and keep it running")
+                });
+        }
+        let Some(path) = self.auth_state.as_deref() else {
+            return Err(ToolError::new(
+                ErrorCode::AuthUnavailable,
+                Stage::Fetch,
+                "use_auth was requested but no session is configured",
+            )
+            .with_hint(
+                "set FERRET_AUTH_STATE_PATH to a Playwright storage-state JSON file, or \
+                 FERRET_CDP_URL to a running Chrome",
+            ));
+        };
+        let state = crate::auth::read_state(path).map_err(|error| {
+            ToolError::new(ErrorCode::AuthUnavailable, Stage::Fetch, error).with_hint(
+                "the file is Playwright's storage-state JSON: {cookies:[…], origins:[…]}",
+            )
+        })?;
+        let session = self.browser.launch(source).await?;
+        if let Err(error) = session.apply_auth_state(&state).await {
+            session.close().await;
+            return Err(ToolError::new(
+                ErrorCode::AuthUnavailable,
+                Stage::Fetch,
+                error,
+            ));
+        }
+        Ok(session)
     }
 
     async fn http_attempt(
@@ -938,6 +1033,34 @@ mod tests {
             not_modified: false,
             etag: None,
             last_modified: None,
+        }
+    }
+
+    /// A request that needs a DOM never starts at HTTP: there is nothing to click in a byte stream,
+    /// and a stored body is not a page a caller can drive.
+    #[test]
+    fn a_dom_request_skips_the_cheap_rungs() {
+        assert!(!FetchRequest::default().needs_dom());
+        for request in [
+            FetchRequest {
+                render: true,
+                ..FetchRequest::default()
+            },
+            FetchRequest {
+                screenshot: true,
+                ..FetchRequest::default()
+            },
+            FetchRequest {
+                use_auth: true,
+                ..FetchRequest::default()
+            },
+            FetchRequest {
+                actions: vec![ferret_core::types::fetch::BrowserAction::Wait { ms: 1 }],
+                ..FetchRequest::default()
+            },
+        ] {
+            assert!(request.needs_dom(), "{request:?}");
+            assert_eq!(tier::starting_tier(request.needs_dom()), Tier::Browser);
         }
     }
 

@@ -174,6 +174,16 @@ pub struct FetchParams {
     /// Read the page again instead of serving a stored capture, then replace it.
     #[serde(default)]
     pub force_refresh: Option<bool>,
+    /// Browser actions to run before the body is read, in order: `click`, `type`, `wait`,
+    /// `wait_for`, `scroll`, `screenshot`. Any action forces the browser tier.
+    #[serde(default)]
+    pub actions: Option<Vec<ferret_core::types::fetch::BrowserAction>>,
+    /// Capture a full-page PNG and return it base64-encoded as `screenshot`.
+    #[serde(default)]
+    pub screenshot: Option<bool>,
+    /// Use the session configured by `FERRET_AUTH_STATE_PATH` or `FERRET_CDP_URL`.
+    #[serde(default)]
+    pub use_auth: Option<bool>,
     /// Budget for the returned markdown, in cl100k tokens.
     #[serde(default)]
     pub max_tokens_out: Option<usize>,
@@ -408,7 +418,9 @@ impl WebferretServer {
                        which tier served the bytes; a `browser_unavailable` failure means this \
                        host cannot render, not that the page is broken. `section` returns one \
                        heading's subtree, `max_content_chars` cuts at a boundary, `mode: cache` \
-                       never dials, and a PDF is returned as its text."
+                       never dials, and a PDF is returned as its text. In the browser tier, \
+                       `actions` clicks/types/waits/scrolls before the read, `screenshot` returns \
+                       a full-page PNG, and `use_auth` runs inside the configured session."
     )]
     async fn fetch(
         &self,

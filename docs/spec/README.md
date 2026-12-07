@@ -22,6 +22,7 @@ specification that no longer matches the code is a documentation bug, not an opt
 |---|---|---|
 | `agents.md` | the eight MCP clients, their files and key paths | `ferret-ops/src/agents.rs` |
 | `bing-news.md` | the news vertical: request, failure mapping, four markups, dates | `ferret-search/src/engines/bing_news.rs` |
+| `browser-actions.md` | actions, screenshots, and the borrowed session `use_auth` | `ferret-fetch/src/action.rs`, `auth.rs` |
 | `browser-session.md` | launch flags, the settle loop, and what is not read | `ferret-fetch/src/browser/session.rs` |
 | `cache-filter.md` | the three cache narrows, FTS sanitising, change detection | `ferret-store/src/filter.rs` |
 | `clone.md` | scope, render, rewrite, assets, path map, resume, limits | `ferret-clone/src/*` |

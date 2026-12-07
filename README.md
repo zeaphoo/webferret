@@ -31,7 +31,7 @@ No account. No hosted backend. No per-call pricing.
 | Tool | What it does |
 |---|---|
 | `search` | Fans out across up to 22 engines in six verticals (general, news, code, docs, papers, images). Accepts one query or an array, merges results, reports per-engine telemetry, narrows by domain/date/phrase, can read the top result pages for verbatim evidence with citations, and can be rescored by an optional self-hosted reranking service. |
-| `fetch` | Retrieves one URL as markdown with metadata and links, using an HTTP-first ladder and a browser tier only when the page needs it. Reports which tier served the bytes; can return one heading's section, cut at a boundary, serve only the stored copy, and reads PDFs as text. |
+| `fetch` | Retrieves one URL as markdown with metadata and links, using an HTTP-first ladder and a browser tier only when the page needs it. Reports which tier served the bytes; can return one heading's section, cut at a boundary, serve only the stored copy, read PDFs as text, and — in the browser tier — run click/type/scroll actions, take a full-page screenshot, and use a configured session. |
 | `crawl` | Walks one origin breadth- or depth-first, or seeds from its sitemaps, or maps URLs without bodies. Honours `robots.txt`, paces and overlaps requests, revalidates with ETags, and returns each page extracted. |
 | `extract` | Reads one page as metadata, a CSS selector match, tables, a combined structured view (definitions, charts, key-value pairs, JSON-LD), brand identity, or a known shape such as Article or Product. |
 | `cache` | Inspects, searches, clears, and change-checks the local store. SQLite with FTS5, plus token-budgeted reads, and an optional `mode=hybrid` vector leg. |
@@ -78,6 +78,8 @@ ferret cache ls --limit 10
 ferret embed --limit 100
 ferret watch add https://example.com --interval 3600
 ferret diff --old "$OLD_TEXT" --new "$NEW_TEXT"
+ferret fetch https://example.com --actions '[{"type":"click","selector":"#more"}]' --screenshot --screenshot-out shot.png
+FERRET_AUTH_STATE_PATH=~/.ferret/state.json ferret fetch https://app.example.com --use-auth
 ```
 
 Every tool subcommand writes exactly one JSON document to stdout (pipe it through `jq`); logs and

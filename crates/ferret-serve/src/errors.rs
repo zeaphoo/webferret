@@ -341,6 +341,7 @@ mod tests {
             "tls_tier_unavailable",
             "playwright_fetch_failed",
             "model_unavailable",
+            "auth_unavailable",
         ] {
             assert_eq!(status_for_failure(code, "fetch"), 503, "{code}");
         }

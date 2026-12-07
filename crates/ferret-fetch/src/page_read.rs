@@ -162,6 +162,8 @@ pub async fn enrich(
                         render: false,
                         force_refresh: false,
                         headers: Vec::new(),
+
+                        ..FetchRequest::default()
                     },
                 )
                 .await;
