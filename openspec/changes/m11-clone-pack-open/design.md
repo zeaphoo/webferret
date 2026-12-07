@@ -59,7 +59,8 @@ Dependency direction: `ferret-clone` → `ferret-fetch`, `ferret-http`, `ferret-
 The writer is a close reading of the format rather than of kage: a valid file must satisfy Kiwix
 readers, and the Go comments explain *why* a field is what it is better than an independent guess
 would. The reader only needs to read what this writer produces, plus `compNone` and `compZstd`;
-XZ clusters are refused with a named error rather than half-supported.
+XZ clusters are accepted on read (older writers use them); this writer emits only zstd or stored
+clusters.
 
 ### `ferret-clone`
 

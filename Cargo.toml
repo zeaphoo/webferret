@@ -29,6 +29,8 @@ md-5 = "0.10"
 # ZIM text clusters are zstd-compressed. The format names the codec, so this is not a
 # tunable transport choice.
 zstd = "0.13"
+# Older ZIM writers use XZ clusters. The reader accepts them; the writer never emits them.
+xz2 = "0.1"
 
 tokio = { version = "1.54", features = ["rt-multi-thread", "macros", "time", "sync", "fs", "io-util", "signal", "net"] }
 futures-util = "0.3"

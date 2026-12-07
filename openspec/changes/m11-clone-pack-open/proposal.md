@@ -88,8 +88,7 @@ not on the wire payload, so no fetch requirement changes. The eight-tool contrac
 - **Bundle icons, `.icns`/PNG generation, and invoking `appimagetool`.** `--app` builds the `.app` and
   `.AppDir` layouts, and the ZIM carries the mirror's favicon; producing bundle icon assets is a
   separate change.
-- **Native webview window**, icon extraction, favicon metadata, incremental cluster cache, XZ
-  cluster reading, and ZIM full-text search indexes.
+- **Native webview window**, bundle icon extraction, and ZIM full-text search indexes.
 - **Byte-for-byte parity with kage.** The file format follows the ZIM specification and is readable by
   Kiwix-class readers; the mirror's exact HTML sanitisation and asset selection are webferret's own
   behaviour, documented in its spec, not a reimplementation of kage's line by line.

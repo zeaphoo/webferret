@@ -43,9 +43,9 @@ test that proves it independent of the new features.
       compression codes (`None=1`, `Xz=4`, `Zstd=5`), sentinels (`0xFFFF`, `0xFFFE`, `0xFFFD`),
       `0xFFFFFFFF` for "no main page", little-endian read/write helpers.
       — `the_header_has_the_documented_offsets` and `a_bad_magic_is_rejected`
-- [x] A1.2 `ferret-zim/src/codec.rs`: process-wide zstd encode/decode at a fixed level; a named
-      `UnsupportedCompression(xz)` error on read.
-      — `zstd_round_trips` and `xz_names_itself_unsupported`
+- [x] A1.2 `ferret-zim/src/codec.rs`: process-wide zstd encode/decode at a fixed level; XZ read
+      support for older writers; a named error for an unknown code.
+      — `zstd_round_trips` and `an_xz_cluster_decodes`
 - [x] A1.3 `Source` trait with `read_at`/`len`; implementations for `File`, `&[u8]`, and a
       `Section` (for the later embedded archive).
       — `a_section_reads_the_same_bytes_as_its_parent`
@@ -441,9 +441,9 @@ written down.
 **Status:** all C tasks are implemented. The coordinator runs page and asset jobs concurrently through
 two `JoinSet`s, and cancellation aborts in-flight jobs before the state save. C5.4: `example.com` was
 cloned with the system Chromium (via `FERRET_BROWSER_PATH`) and `--max-pages 1`; the saved page has
-one doctype and no script. C5.5: the resulting ZIM was read back by kage's Go ZIM reader and by
-`ferret open`; `kiwix-serve` is not installed on this host, so the Kiwix binary itself remains an
-external manual check.
+one doctype and no script. C5.5: the resulting ZIM was read back by kage's Go ZIM reader, by `ferret open`, and by
+`kiwix-serve` 3.5.0 (libzim 8.2.1) extracted into `/tmp/kiwix-root`; `/content/example/index.html`
+returned 200.
 
 ---
 
@@ -470,13 +470,15 @@ external manual check.
 - [x] D9 `Writer::set_compress` plus a content-addressed `<out>.ferretcache`; `--incremental`; stats.
       — `an_incremental_pack_reuses_compressed_clusters`
 - [x] D10 docs for the cache sidecar and its failure semantics.
+- [x] D11 XZ cluster read support (`xz2`), with a codec round-trip.
+      — `an_xz_cluster_decodes`
 
 ## Not in this change
 
 - Bundle icons, `.icns`/PNG generation and invoking `appimagetool`. The ZIM favicon (`Illustrator_48x48@1`)
   is written from the mirror; the `.app`/`.AppDir` layouts and self-contained binary are implemented.
 - `.app`, `.AppDir`, AppImage, `.icns`, icon extraction, AppImage tooling.
-- Favicon metadata, incremental cluster compression cache, XZ cluster reading, ZIM full-text index.
+- ZIM full-text index; bundle icons; `appimagetool`.
 - A `clone` MCP tool or REST route; the eight-tool contract is untouched.
 - A dedicated page pool beyond one page per job inside the one shared browser session.
 - Case-insensitive filesystem collision resolution (detected and reported, not silently overwritten).

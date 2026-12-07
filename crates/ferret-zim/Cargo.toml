@@ -12,6 +12,7 @@ authors.workspace = true
 md-5.workspace = true
 thiserror.workspace = true
 zstd.workspace = true
+xz2.workspace = true
 
 [lints.rust]
 missing_debug_implementations = "warn"

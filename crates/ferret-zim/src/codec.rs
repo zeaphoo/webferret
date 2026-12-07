@@ -25,6 +25,14 @@ pub fn decode(input: &[u8]) -> Result<Vec<u8>> {
     Ok(out)
 }
 
+/// Decompress an XZ/LZMA2 cluster. Older ZIM writers use this codec; this writer never emits it.
+pub fn decode_xz(input: &[u8]) -> Result<Vec<u8>> {
+    let mut decoder = xz2::read::XzDecoder::new(input);
+    let mut out = Vec::new();
+    decoder.read_to_end(&mut out).map_err(Error::Io)?;
+    Ok(out)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -41,5 +49,15 @@ mod tests {
     fn an_empty_body_round_trips() {
         let encoded = encode(b"").expect("encode");
         assert_eq!(decode(&encoded).expect("decode"), b"");
+    }
+
+    #[test]
+    fn an_xz_cluster_decodes() {
+        use std::io::Write;
+        let body = b"<html>older ZIM writers use xz</html>".repeat(20);
+        let mut encoder = xz2::write::XzEncoder::new(Vec::new(), 6);
+        encoder.write_all(&body).expect("encode xz");
+        let encoded = encoder.finish().expect("finish xz");
+        assert_eq!(decode_xz(&encoded).expect("decode xz"), body);
     }
 }

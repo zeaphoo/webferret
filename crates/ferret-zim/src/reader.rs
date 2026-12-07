@@ -516,12 +516,8 @@ impl<S: Source> Reader<S> {
             COMPRESSION_NONE => body.to_vec(),
             COMPRESSION_ZSTD => codec::decode(body)
                 .map_err(|error| Error::BadCompression(cluster, error.to_string()))?,
-            COMPRESSION_XZ => {
-                return Err(Error::UnsupportedCompression {
-                    cluster,
-                    compression,
-                });
-            }
+            COMPRESSION_XZ => codec::decode_xz(body)
+                .map_err(|error| Error::BadCompression(cluster, error.to_string()))?,
             other => {
                 return Err(Error::UnsupportedCompression {
                     cluster,

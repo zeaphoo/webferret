@@ -33,7 +33,7 @@ pub mod ns {
 
 /// A cluster stored without compression.
 pub const COMPRESSION_NONE: u8 = 1;
-/// A cluster stored as XZ/LZMA2. This reader refuses it; the writer never emits it.
+/// A cluster stored as XZ/LZMA2. The reader accepts it; the writer never emits it.
 pub const COMPRESSION_XZ: u8 = 4;
 /// A cluster stored as zstd. This is what the writer uses for text.
 pub const COMPRESSION_ZSTD: u8 = 5;

@@ -205,7 +205,7 @@ the later binary format).
 5. `blob_data(cluster, blob)` reads the cluster bounds from the cluster pointer list, decompresses
    the cluster, reads the `(blob, blob+1)` offsets (u32, or u64 when bit 4 of the info byte is set),
    and copies the slice. Decompressed clusters are cached in `Mutex<HashMap<u32, Arc<Vec<u8>>>>`.
-6. XZ clusters are refused with a named error; this writer never emits them.
+6. XZ clusters are accepted on read; this writer never emits them.
 
 **Edge cases to test**
 
@@ -887,8 +887,8 @@ adapter over the session extensions in 4.6.
 Open questions to settle during slice A/B, not before:
 
 1. Does the ZIM reader need to support archives from other writers (XZ, extended clusters) in this
-   change, or only round-trip our own? **Plan: our own + `compNone`/`compZstd`; XZ is a named
-   refusal.**
+   change, or only round-trip our own? **Implemented: our own + `compNone`/`compZstd`; XZ is accepted
+   on read.**
 2. Is the synthetic index's 500-link cap enough for a large docs mirror? **Plan: yes for v1; a
    paged index is a follow-up.**
 3. Should `--no-render` be documented as a first-class mode or a test escape hatch? **Plan: both,
