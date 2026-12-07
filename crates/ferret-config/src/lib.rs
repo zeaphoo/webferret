@@ -7,6 +7,39 @@ use serde::{Deserialize, Serialize};
 ///
 /// Unknown keys in a config file are an error: a typo that silently does nothing
 /// is worse than a startup failure.
+/// When the browser rung hardens its fingerprint.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum StealthMode {
+    /// Never harden: the browser is the managed build with its quiet flags only.
+    Off,
+    /// Harden only when a lower tier was blocked by a challenge. The default: a benign render does
+    /// not pay for a fresh hardened context.
+    #[default]
+    Auto,
+    /// Harden every browser fetch, including a caller-forced `render_js`.
+    On,
+}
+
+impl StealthMode {
+    pub fn parse(raw: &str) -> Option<Self> {
+        match raw.trim().to_ascii_lowercase().as_str() {
+            "off" => Some(Self::Off),
+            "auto" | "" => Some(Self::Auto),
+            "on" => Some(Self::On),
+            _ => None,
+        }
+    }
+
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Off => "off",
+            Self::Auto => "auto",
+            Self::On => "on",
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Config {
     /// Where the port keeps its state. `~` is expanded.
@@ -50,6 +83,11 @@ pub struct Config {
     /// A running Chrome DevTools endpoint to attach to for `use_auth` (`ws://…` or
     /// `http://host:port`). Attaching borrows the human's live session without copying it.
     pub cdp_url: Option<String>,
+    /// When the browser rung hardens its fingerprint. `auto` (the default) hardens only an
+    /// anti-bot escalation; `mode=stealth` on a request forces it regardless.
+    pub stealth: StealthMode,
+    /// The timezone a hardened page claims.
+    pub stealth_timezone: String,
     /// Minimum gap between two requests to one origin during a `crawl`, in milliseconds.
     /// A `Crawl-delay` in `robots.txt` overrides this upward; it never lowers it.
     pub crawl_delay_ms: u64,
@@ -151,6 +189,8 @@ struct PartialConfig {
     context_rank: Option<bool>,
     auth_state_path: Option<PathBuf>,
     cdp_url: Option<String>,
+    stealth: Option<StealthMode>,
+    stealth_timezone: Option<String>,
     crawl_delay_ms: Option<u64>,
     crawl_concurrency: Option<usize>,
     max_response_bytes: Option<usize>,
@@ -233,6 +273,12 @@ impl PartialConfig {
         }
         if let Some(v) = self.cdp_url {
             base.cdp_url = Some(v);
+        }
+        if let Some(v) = self.stealth {
+            base.stealth = v;
+        }
+        if let Some(v) = self.stealth_timezone {
+            base.stealth_timezone = v;
         }
         if let Some(v) = self.crawl_delay_ms {
             base.crawl_delay_ms = v;
@@ -375,6 +421,9 @@ impl Default for Config {
             context_rank: false,
             auth_state_path: None,
             cdp_url: None,
+            // The reference's default: harden an anti-bot escalation, not every render.
+            stealth: StealthMode::Auto,
+            stealth_timezone: "America/New_York".to_string(),
             crawl_delay_ms: 500,
             crawl_concurrency: 2,
         }
@@ -544,6 +593,18 @@ impl Config {
                 value: self.embed_dimensions.to_string(),
             });
         }
+        if !self.stealth_timezone.trim().is_empty()
+            && !self
+                .stealth_timezone
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, '/' | '_' | '-' | '+'))
+        {
+            return Err(ConfigError::OutOfRange {
+                field: "stealth_timezone",
+                expectation: "an IANA timezone name",
+                value: self.stealth_timezone.clone(),
+            });
+        }
         if let Some(url) = &self.cdp_url {
             let url = url.trim();
             let ok = url.is_empty()
@@ -659,6 +720,15 @@ fn env_layer(env: &BTreeMap<String, String>) -> Result<PartialConfig, ConfigErro
         embed_dimensions: number(env, "EMBED_DIMENSIONS", "embed_dimensions")?,
         auth_state_path: get(env, "AUTH_STATE_PATH").map(PathBuf::from),
         cdp_url: get(env, "CDP_URL").map(str::to_string),
+        stealth: get(env, "STEALTH")
+            .map(|raw| {
+                StealthMode::parse(raw).ok_or_else(|| ConfigError::NotParsable {
+                    field: "stealth",
+                    value: raw.to_string(),
+                })
+            })
+            .transpose()?,
+        stealth_timezone: get(env, "STEALTH_TIMEZONE").map(str::to_string),
         context_rank: get(env, "CONTEXT_RANK")
             .map(|raw| parse_flag(raw, "context_rank"))
             .transpose()?,
@@ -945,6 +1015,37 @@ mod tests {
             .unwrap_err()
             .to_string();
         assert!(err.contains("cdp_url"), "{err}");
+    }
+
+    #[test]
+    fn stealth_defaults_to_auto_and_can_be_overridden() {
+        let cfg = Config::load_with(&BTreeMap::new(), None).unwrap();
+        assert_eq!(cfg.stealth, StealthMode::Auto);
+        assert_eq!(cfg.stealth_timezone, "America/New_York");
+
+        let cfg = Config::load_with(&env(&[("FERRET_STEALTH", "on")]), None).unwrap();
+        assert_eq!(cfg.stealth, StealthMode::On);
+        let cfg = Config::load_with(&env(&[("FERRET_STEALTH", "off")]), None).unwrap();
+        assert_eq!(cfg.stealth, StealthMode::Off);
+
+        let cfg =
+            Config::load_with(&env(&[("FERRET_STEALTH_TIMEZONE", "Europe/Berlin")]), None).unwrap();
+        assert_eq!(cfg.stealth_timezone, "Europe/Berlin");
+    }
+
+    #[test]
+    fn an_unknown_stealth_mode_or_timezone_is_rejected() {
+        let err = Config::load_with(&env(&[("FERRET_STEALTH", "sometimes")]), None)
+            .unwrap_err()
+            .to_string();
+        assert!(err.contains("stealth"), "{err}");
+        let err = Config::load_with(
+            &env(&[("FERRET_STEALTH_TIMEZONE", "America/New York")]),
+            None,
+        )
+        .unwrap_err()
+        .to_string();
+        assert!(err.contains("stealth_timezone"), "{err}");
     }
 
     #[test]

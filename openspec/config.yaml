@@ -86,6 +86,9 @@ context: |
     ✓ m18-browser-interaction click/type/wait/wait_for/scroll/screenshot actions, a
                              full-page PNG, and `use_auth` via a storage-state file or a
                              CDP attach. New machine-failure code `auth_unavailable`.
+    ✓ m19-stealth             a coherent desktop-Chrome fingerprint: off/auto/on modes,
+                             mode=stealth (static first, then hardened), UA/platform/init
+                             coherence, and a WebGL tell check. No CAPTCHA solving.
       (surface settled: eight tools, two transports, four ops verbs)
 
   Ordering principle: the unmeasured thing moves up. Storage precedes more search
@@ -144,8 +147,13 @@ context: |
     profile-copy path. Do not describe it as reading the user's Chrome profile.
   - An authenticated read is never written to the cache, because the cache is shared by later
     callers of the same URL. Do not "fix" the repeat dial by storing it.
-  - `mode=stealth` stays refused. Actions do not harden a fingerprint; do not describe them as
-    stealth.
+  - `mode=stealth` is a real mode now (`m19-stealth`): static first, then a hardened browser.
+    But the driver-level CDP-timing leak is NOT patched and no CAPTCHA is solved. Do not
+    describe the build as undetectable or as a solver.
+  - `auto` hardening means "after a challenge", not "every browser fetch". A benign SPA render
+    keeps the pooled fingerprint; do not widen it without a measurement.
+  - WebGL strings are deliberately not spoofed from JS; a software renderer on a GPU-less host is
+    logged, not hidden.
   - A failed action is reported in `action_results[]` and the fetch continues; only an unknown
     action *type* is a request error. Keep those two failure modes distinct.
   - With no embedding service, `find-similar`'s vector leg is absent and says so. A keyword

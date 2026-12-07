@@ -55,6 +55,7 @@ specification that no longer matches the code is a documentation bug, not an opt
 | `serve-runtime.md` | the socket layer: bind, accept, cap, translate | `ferret-serve/src/lib.rs` |
 | `sitemaps.md` | sitemap discovery, parsing, ordering and validators | `ferret-fetch/src/sitemap.rs` |
 | `ssrf.md` | the address classes, the three guards and the resolved gate | `ferret-fetch/src/ssrf.rs` |
+| `stealth.md` | the three modes, the fingerprint layers, and what is not spoofed | `ferret-fetch/src/stealth.rs` |
 | `status.md` | the status bag and its absent-subsystem vocabulary | `ferret-ops/src/status.rs` |
 | `tokens.md` | measuring, cutting, and spending one budget across rows | `ferret-core/src/tokens.rs` |
 | `url-normalisation.md` | what counts as "the same page", quirks included | `ferret-store/src/url.rs` |

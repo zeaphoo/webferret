@@ -87,6 +87,11 @@ Any of the three forces the browser rung and bypasses a cached read. `mode=cache
 by name: a stored copy cannot be clicked, captured, or read through a session. An authenticated read
 is never written to the cache.
 
+`mode: stealth` reads statically first and escalates into a fingerprint-hardened browser when the body
+is thin or a challenge shell. `FERRET_STEALTH` (`off`/`auto`/`on`) decides when an ordinary browser
+fetch hardens: `auto` (default) only after a challenge blocked the lower tiers, `on` always.
+`FERRET_STEALTH_TIMEZONE` sets the timezone the page claims.
+
 ### Reading, filters and depth
 
 `search` accepts a small set of request-only knobs. None of them adds a required response field.

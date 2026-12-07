@@ -51,9 +51,10 @@ page may be reachable, and caching the miss would be wrong.
 
 ## `mode: stealth`
 
-Refused with an invalid-input sentence naming the reason: this build's managed Chrome for Testing
-has no fingerprint hardening, and shipping a "stealth" label over an ordinary browser would be a
-claim the code cannot keep. `render_js` remains the way to ask for a rendered read.
+Read statically first, then escalate into a **fingerprint-hardened** browser when the body is thin or
+a challenge shell. Unlike `render_js`, it does not skip the cheap rung: the static attempt is what
+tells the tool whether the wall is there at all. It bypasses the cache read — a stored wall is not a
+way past one — and is specified in `stealth.md`.
 
 ## PDFs
 
@@ -72,6 +73,6 @@ text is what could not be recovered.
 | a child heading stays inside its parent section | the level rule |
 | a boundary in the last 30% is taken; one in the first third is not | smart truncation |
 | `mode=cache` with no row is `cache_miss` | the machine-failure rule |
-| `mode=stealth` is refused with a reason | the browser policy |
+| `mode=stealth` starts static and escalates into the hardened session | the mode's contract |
 | a PDF's text is the markdown | `fetch_pdf` integration test |
 | an unreadable PDF falls back to bytes, not an error | same suite |

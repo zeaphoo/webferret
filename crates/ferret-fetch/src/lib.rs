@@ -28,6 +28,7 @@ pub mod page_read;
 pub mod robots;
 pub mod sitemap;
 pub mod ssrf;
+pub mod stealth;
 pub mod tier;
 pub mod watch;
 
@@ -102,12 +103,23 @@ pub struct FetchRequest {
     pub screenshot: bool,
     /// Use the configured session (`FERRET_AUTH_STATE_PATH` or `FERRET_CDP_URL`).
     pub use_auth: bool,
+    /// `mode=stealth`: read statically first, then escalate into a hardened browser. Unlike the
+    /// other three, this does **not** force the browser rung — it changes what the browser rung is.
+    pub stealth: bool,
 }
 
 impl FetchRequest {
     /// A request that must run in the browser, because it needs a DOM.
     fn needs_dom(&self) -> bool {
         self.render || self.screenshot || self.use_auth || !self.actions.is_empty()
+    }
+
+    /// Whether a stored row may answer this request.
+    ///
+    /// A DOM request cannot be driven from a stored body, and a stealth request is asking for a
+    /// *fresh* read past whatever blocked the lower tiers — a cached wall is not that.
+    fn may_serve_from_cache(&self) -> bool {
+        !self.force_refresh && !self.needs_dom() && !self.stealth
     }
 }
 
@@ -142,6 +154,11 @@ pub struct Fetcher {
     auth_state: Option<std::path::PathBuf>,
     /// A running Chrome DevTools endpoint for `use_auth`.
     cdp_url: Option<String>,
+    /// When the browser rung hardens its fingerprint: never, only on an anti-bot escalation, or
+    /// always.
+    stealth: ferret_config::StealthMode,
+    /// The timezone a hardened page claims.
+    stealth_timezone: String,
 }
 
 impl Fetcher {
@@ -179,6 +196,8 @@ impl Fetcher {
             embedder: ferret_embed::EmbeddingClient::from_config(cfg),
             auth_state: cfg.auth_state_path.clone(),
             cdp_url: cfg.cdp_url.clone(),
+            stealth: cfg.stealth,
+            stealth_timezone: cfg.stealth_timezone.clone(),
         }
     }
 
@@ -265,7 +284,7 @@ impl Fetcher {
         if let Some(store) = self
             .store
             .as_ref()
-            .filter(|_| !request.force_refresh && !request.needs_dom())
+            .filter(|_| request.may_serve_from_cache())
         {
             {
                 match store.usable_content(url) {
@@ -429,9 +448,14 @@ impl Fetcher {
         conditional: Option<&Conditional>,
     ) -> FetchOutcome {
         let mut tier = tier::starting_tier(request.needs_dom());
+        // Whether the browser rung, when reached, hardens its fingerprint. `Auto` waits for an
+        // anti-bot signal: hardening a benign SPA render costs a fresh context for no benefit.
+        let mut stealth = self.harden(request, false);
 
         loop {
-            let outcome = self.attempt(url, tier, started, request, conditional).await;
+            let outcome = self
+                .attempt(url, tier, started, request, conditional, stealth)
+                .await;
 
             // A rung that succeeded, or a rung that failed for a reason no higher
             // rung can cure, ends the ladder.
@@ -443,6 +467,10 @@ impl Fetcher {
             match tier::decide(tier, &signal) {
                 Next::Serve => return outcome,
                 Next::Escalate(mut higher) => {
+                    // An anti-bot escalation is what `auto` is for; a shell or an error status is
+                    // not a bot wall, and hardening every escalation would pay for a fresh context
+                    // on ordinary SPA pages.
+                    stealth = self.harden(request, matches!(signal, Signal::Challenge));
                     // Walk up past rungs this build does not have. A shell that
                     // needs rendering must reach the browser, not stop at a TLS rung
                     // that is declared but unimplemented.
@@ -469,10 +497,11 @@ impl Fetcher {
         started: Instant,
         request: &FetchRequest,
         conditional: Option<&Conditional>,
+        stealth: bool,
     ) -> FetchOutcome {
         match tier {
             Tier::Http => self.http_attempt(url, started, request, conditional).await,
-            Tier::Browser => self.browser_attempt(url, started, request).await,
+            Tier::Browser => self.browser_attempt(url, started, request, stealth).await,
             other => self.unavailable(url, other, other, started),
         }
     }
@@ -496,6 +525,7 @@ impl Fetcher {
         url: &str,
         started: Instant,
         request: &FetchRequest,
+        stealth: bool,
     ) -> FetchOutcome {
         let elapsed = |t: Instant| t.elapsed().as_millis() as u64;
 
@@ -510,7 +540,7 @@ impl Fetcher {
             };
         };
 
-        let session = match self.open_session(&source, request).await {
+        let session = match self.open_session(&source, request, stealth).await {
             Ok(session) => session,
             Err(failure) => {
                 return FetchOutcome {
@@ -530,12 +560,14 @@ impl Fetcher {
             actions = request.actions.len(),
             screenshot = request.screenshot,
             use_auth = request.use_auth,
+            stealth,
             "browser session launched"
         );
 
         let options = RenderOptions {
             timeout: self.browser_timeout,
             settle: self.browser_settle,
+            stealth,
             ..RenderOptions::default()
         };
         let page = match session
@@ -606,13 +638,15 @@ impl Fetcher {
         &self,
         source: &crate::browser::BrowserSource,
         request: &FetchRequest,
+        stealth: bool,
     ) -> Result<crate::browser::BrowserSession, ToolError> {
         if !request.use_auth {
-            return self.browser.launch(source).await;
+            return self.launch_session(source, stealth).await;
         }
         if let Some(url) = self.cdp_url.as_deref().filter(|url| !url.trim().is_empty()) {
             return crate::browser::session::connect(url, crate::browser::PAGE_POOL_LIMIT)
                 .await
+                .map(|session| session.with_stealth_timezone(&self.stealth_timezone))
                 .map_err(|error| {
                     ToolError::new(
                         ErrorCode::AuthUnavailable,
@@ -638,7 +672,7 @@ impl Fetcher {
                 "the file is Playwright's storage-state JSON: {cookies:[…], origins:[…]}",
             )
         })?;
-        let session = self.browser.launch(source).await?;
+        let session = self.launch_session(source, stealth).await?;
         if let Err(error) = session.apply_auth_state(&state).await {
             session.close().await;
             return Err(ToolError::new(
@@ -648,6 +682,31 @@ impl Fetcher {
             ));
         }
         Ok(session)
+    }
+
+    /// Whether the browser rung hardens its fingerprint for this request.
+    ///
+    /// `mode=stealth` and `stealth=on` always do; `auto` only when the lower tiers hit a challenge;
+    /// `off` never.
+    fn harden(&self, request: &FetchRequest, anti_bot_escalation: bool) -> bool {
+        request.stealth
+            || self.stealth == ferret_config::StealthMode::On
+            || (self.stealth == ferret_config::StealthMode::Auto && anti_bot_escalation)
+    }
+
+    /// Launch a session, hardened or not.
+    async fn launch_session(
+        &self,
+        source: &crate::browser::BrowserSource,
+        stealth: bool,
+    ) -> Result<crate::browser::BrowserSession, ToolError> {
+        if stealth {
+            crate::browser::session::launch_stealth(source, &self.stealth_timezone)
+                .await
+                .map_err(|error| ToolError::new(ErrorCode::BrowserUnavailable, Stage::Fetch, error))
+        } else {
+            self.browser.launch(source).await
+        }
     }
 
     async fn http_attempt(
@@ -1061,7 +1120,59 @@ mod tests {
         ] {
             assert!(request.needs_dom(), "{request:?}");
             assert_eq!(tier::starting_tier(request.needs_dom()), Tier::Browser);
+            assert!(!request.may_serve_from_cache(), "{request:?}");
         }
+    }
+
+    /// Stealth starts at HTTP — it is what the *browser* rung becomes — but it never serves a stored
+    /// copy: the caller is asking for a fresh read past a wall.
+    #[test]
+    fn a_stealth_request_starts_cheap_and_skips_the_cache() {
+        let request = FetchRequest {
+            stealth: true,
+            ..FetchRequest::default()
+        };
+        assert!(!request.needs_dom());
+        assert_eq!(tier::starting_tier(request.needs_dom()), Tier::Http);
+        assert!(!request.may_serve_from_cache());
+        assert!(FetchRequest::default().may_serve_from_cache());
+    }
+
+    fn stealth_config(mode: ferret_config::StealthMode) -> Config {
+        Config {
+            stealth: mode,
+            ..Config::default()
+        }
+    }
+
+    /// The three-mode matrix, pinned: `off` never, `auto` only on a challenge, `on` always.
+    #[test]
+    fn hardening_follows_the_configured_mode() {
+        let plain = FetchRequest::default();
+        let forced = FetchRequest {
+            stealth: true,
+            ..FetchRequest::default()
+        };
+        let fetcher = |mode| {
+            Fetcher::new(
+                HttpClient::new(&stealth_config(mode)).expect("client"),
+                &stealth_config(mode),
+            )
+        };
+
+        let off = fetcher(ferret_config::StealthMode::Off);
+        assert!(!off.harden(&plain, false));
+        assert!(!off.harden(&plain, true), "off means off");
+        assert!(off.harden(&forced, false), "mode=stealth is explicit");
+
+        let auto = fetcher(ferret_config::StealthMode::Auto);
+        assert!(!auto.harden(&plain, false));
+        assert!(auto.harden(&plain, true));
+        assert!(auto.harden(&forced, false));
+
+        let on = fetcher(ferret_config::StealthMode::On);
+        assert!(on.harden(&plain, false));
+        assert!(on.harden(&plain, true));
     }
 
     #[test]

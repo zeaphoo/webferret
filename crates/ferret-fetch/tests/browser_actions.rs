@@ -220,3 +220,81 @@ async fn a_storage_state_session_reaches_the_origin_with_its_cookie() {
 
     session.close().await;
 }
+
+#[tokio::test]
+#[ignore = "needs a managed browser: FERRET_BROWSER_PATH or `ferret browser install`"]
+async fn a_stealth_session_does_not_advertise_automation() {
+    let cfg = config();
+    let Some(source) = BrowserManager::new(&cfg).resolve() else {
+        eprintln!("no browser installed; skipping (run `ferret browser install`)");
+        return;
+    };
+    let session = ferret_fetch::browser::session::launch_stealth(&source, "America/New_York")
+        .await
+        .expect("launch stealth");
+
+    // The page reports the four properties a detector reads first, in its title, so the answer
+    // comes back through the same HTML read the tool performs.
+    let dir = cfg.data_dir.join("fixtures");
+    std::fs::create_dir_all(&dir).expect("fixtures dir");
+    let path = dir.join("stealth.html");
+    std::fs::write(
+        &path,
+        r#"<!doctype html>
+<html><head><title>pending</title></head>
+<body>
+  <p>Enough prose to look like a page rather than a shell. A few sentences,
+     which is what keeps a thin-content probe quiet.</p>
+  <script>
+    document.title = JSON.stringify({
+      webdriver: typeof navigator.webdriver,
+      plugins: navigator.plugins ? navigator.plugins.length : 0,
+      languages: navigator.languages,
+      chrome: typeof window.chrome,
+      platform: navigator.platform,
+      ua: navigator.userAgent
+    });
+  </script>
+</body></html>"#,
+    )
+    .expect("write fixture");
+
+    let page = session
+        .fetch_with_actions(
+            &format!("file://{}", path.display()),
+            &RenderOptions {
+                stealth: true,
+                ..short_options()
+            },
+            &[],
+            false,
+        )
+        .await
+        .expect("render");
+
+    let title = page
+        .content
+        .html
+        .split("<title>")
+        .nth(1)
+        .and_then(|rest| rest.split("</title>").next())
+        .expect("the probe title");
+    let json: serde_json::Value = serde_json::from_str(title).expect("json");
+    assert_ne!(
+        json["webdriver"], "boolean",
+        "navigator.webdriver is still exposed: {json}"
+    );
+    assert!(json["plugins"].as_u64().unwrap_or(0) >= 3, "{json}");
+    assert_eq!(json["chrome"], "object", "{json}");
+    assert!(
+        !json["ua"].as_str().unwrap_or("").contains("HeadlessChrome"),
+        "the UA still says HeadlessChrome: {json}"
+    );
+    assert_eq!(
+        json["platform"],
+        ferret_fetch::stealth::platform(),
+        "the platform token disagrees with the host: {json}"
+    );
+
+    session.close().await;
+}

@@ -243,6 +243,7 @@ impl WebferretServer {
             actions,
             screenshot,
             use_auth,
+            stealth: mode == ferret_core::FetchMode::Stealth,
         };
         let outcome = if mode == ferret_core::FetchMode::Cache {
             // `cache` is a promise not to dial, so it bypasses the ladder entirely.

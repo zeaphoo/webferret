@@ -113,7 +113,7 @@ enum Command {
         /// Force browser rendering
         #[arg(long)]
         render_js: bool,
-        /// default, cache (stored copy only) or stealth (not available in this build)
+        /// default, cache (stored copy only) or stealth (static first, then a hardened browser)
         #[arg(long)]
         mode: Option<String>,
         /// Return only the section under this markdown heading
@@ -832,13 +832,6 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
                     }
                 },
             };
-            if mode == ferret_core::FetchMode::Stealth {
-                eprintln!(
-                    "ferret: mode=stealth is not available in this build: the managed browser \
-                     has no fingerprint hardening. Use --render-js for a rendered read."
-                );
-                return Ok(ExitCode::from(EXIT_USAGE));
-            }
             // An unknown action type is a usage error, not a silently dropped action.
             let actions: Vec<ferret_core::types::fetch::BrowserAction> = match actions {
                 None => Vec::new(),
@@ -873,6 +866,7 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
                             actions,
                             screenshot,
                             use_auth,
+                            stealth: mode == ferret_core::FetchMode::Stealth,
                         },
                     )
                     .await
@@ -1179,6 +1173,7 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
                         ),
                         scroll,
                         allow_downloads: false,
+                        stealth: false,
                     },
                     !headful,
                     browser_pages

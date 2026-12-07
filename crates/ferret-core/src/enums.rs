@@ -208,7 +208,7 @@ pub enum FetchMode {
     /// The ordinary ladder: cache when fresh, HTTP, then a browser when the page needs one.
     #[default]
     Default,
-    /// Recognised, refused: this build ships no stealth browser.
+    /// Read statically first, then escalate into a hardened browser (`stealth.md`).
     Stealth,
 }
 

@@ -113,8 +113,9 @@ secrets, and copying it is a data-handling decision this tool does not make on a
 
 - **Downloads.** An interactive run does not wait for one, and no download path is returned.
 - **File upload.** There is no `set_input_files` action; a page that needs one is out of scope.
-- **Stealth.** `mode=stealth` stays refused. Actions do not harden a fingerprint, and the browser
-  this build manages does not pretend to.
+- **Stealth after actions.** `mode=stealth` hardens the *session* (`stealth.md`); it is not an
+  action. An action list can be combined with it, and the fingerprint applies to the page the
+  actions run on.
 - **Session persistence.** Cookies set during a run live in the temporary profile and are removed
   with it. Writing them back to the storage-state file is not done: a tool that silently rewrites the
   caller's credentials file is a surprise, not a feature.

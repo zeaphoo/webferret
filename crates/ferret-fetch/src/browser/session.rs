@@ -101,6 +101,9 @@ pub struct BrowserSession {
     pages: Mutex<Vec<Page>>,
     /// How many pages the session keeps after a render.
     page_pool_limit: usize,
+    /// The timezone a stealth page claims. Chosen at launch because it is a property of the
+    /// session's identity, not of one render.
+    stealth_timezone: String,
 }
 
 /// How many pages a session keeps for reuse by default.
@@ -117,6 +120,9 @@ pub struct RenderOptions {
     pub scroll: bool,
     /// Whether Chrome may save a download. A clone denies this.
     pub allow_downloads: bool,
+    /// Apply the stealth fingerprint before navigating. A property of the request: the same session
+    /// can serve a plain render and a hardened one.
+    pub stealth: bool,
 }
 
 impl Default for RenderOptions {
@@ -126,6 +132,7 @@ impl Default for RenderOptions {
             settle: Duration::from_secs(8),
             scroll: false,
             allow_downloads: true,
+            stealth: false,
         }
     }
 }
@@ -215,6 +222,14 @@ impl BrowserSession {
         self.render(url, options, actions, screenshot).await
     }
 
+    /// Claim `timezone` for this session's stealth pages. Used when the session was attached to an
+    /// existing browser, where launch flags cannot be supplied but per-page overrides still can.
+    #[must_use]
+    pub fn with_stealth_timezone(mut self, timezone: &str) -> Self {
+        self.stealth_timezone = timezone.to_string();
+        self
+    }
+
     /// Install a storage state into this session's browser context.
     ///
     /// A throwaway page carries the CDP commands: cookies and DOM storage belong to the context, so
@@ -243,6 +258,14 @@ impl BrowserSession {
         screenshot: bool,
     ) -> Result<RenderedPage, RenderError> {
         let page = self.acquire_page(options.timeout, url).await?;
+
+        // Before the first request: a UA override applied after navigation would change only the
+        // next one, and an init script has to be registered before the document that runs it.
+        if options.stealth {
+            crate::stealth::apply(&page, self.user_agent.as_deref(), &self.stealth_timezone)
+                .await
+                .map_err(RenderError::Failed)?;
+        }
 
         if !options.allow_downloads {
             // Best effort: the non-HTML detection still keeps a binary out of the mirror when the
@@ -289,6 +312,21 @@ impl BrowserSession {
 
         let settled_ms = settle_until_stable(&page, options.settle).await;
         tracing::debug!(url, settled_ms, "document settled");
+
+        if options.stealth
+            && let Some(renderer) = crate::stealth::webgl_renderer(&page).await
+            && crate::stealth::is_software_renderer(&renderer)
+        {
+            // A residual software rasterizer is the one tell this build cannot remove without a GPU.
+            // Reporting it is the difference between a hardening that mostly worked and a claim that
+            // it always does.
+            tracing::warn!(
+                url,
+                renderer,
+                "stealth renderer is a software rasterizer; the WebGL fingerprint still reads as \
+                 headless"
+            );
+        }
 
         if options.scroll {
             let budget = scroll_budget(options.timeout);
@@ -437,11 +475,37 @@ pub async fn launch(source: &BrowserSource) -> Result<BrowserSession, String> {
     launch_with(source, true, PAGE_POOL_LIMIT).await
 }
 
+/// Launch a session whose pages default to the stealth fingerprint, claiming `timezone`.
+pub async fn launch_stealth(
+    source: &BrowserSource,
+    timezone: &str,
+) -> Result<BrowserSession, String> {
+    launch_with_options(source, true, PAGE_POOL_LIMIT, true, timezone).await
+}
+
 /// Launch `source` with explicit window and page-pool options.
 pub async fn launch_with(
     source: &BrowserSource,
     headless: bool,
     page_pool_limit: usize,
+) -> Result<BrowserSession, String> {
+    launch_with_options(
+        source,
+        headless,
+        page_pool_limit,
+        false,
+        crate::stealth::DEFAULT_TIMEZONE,
+    )
+    .await
+}
+
+/// The full launch: window, pool, and whether the session hardens its fingerprint.
+pub async fn launch_with_options(
+    source: &BrowserSource,
+    headless: bool,
+    page_pool_limit: usize,
+    stealth: bool,
+    timezone: &str,
 ) -> Result<BrowserSession, String> {
     let profile_dir = unique_profile_dir();
     std::fs::create_dir_all(&profile_dir)
@@ -458,7 +522,18 @@ pub async fn launch_with(
         builder.with_head()
     };
     for flag in QUIET_FLAGS {
+        // `--disable-gpu` is right for a render and wrong for a hardened one: it forces the software
+        // rasterizer that stealth exists to avoid.
+        if stealth && *flag == "--disable-gpu" {
+            continue;
+        }
         builder = builder.arg(*flag);
+    }
+    if stealth {
+        for flag in crate::stealth::LAUNCH_ARGS {
+            builder = builder.arg(*flag);
+        }
+        builder = builder.arg(crate::stealth::window_size_arg());
     }
     // Running as root inside a container cannot use the sandbox. Detected rather than configured,
     // because a wrong answer here becomes a launch failure whose message never mentions sandboxing.
@@ -495,6 +570,7 @@ pub async fn launch_with(
         user_agent,
         pages: Mutex::new(Vec::new()),
         page_pool_limit: page_pool_limit.max(1),
+        stealth_timezone: timezone.to_string(),
     })
 }
 
@@ -518,6 +594,7 @@ pub async fn connect(url: &str, page_pool_limit: usize) -> Result<BrowserSession
         user_agent,
         pages: Mutex::new(Vec::new()),
         page_pool_limit: page_pool_limit.max(1),
+        stealth_timezone: crate::stealth::DEFAULT_TIMEZONE.to_string(),
     })
 }
 
