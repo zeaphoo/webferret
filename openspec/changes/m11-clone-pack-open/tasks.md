@@ -464,6 +464,11 @@ returned 200.
 - [x] D10 docs for the cache sidecar and its failure semantics.
 - [x] D11 XZ cluster read support (`xz2`), with a codec round-trip.
       — `an_xz_cluster_decodes`
+- [x] D12 Private Tantivy index (route C): build over HTML titles/body, zip to `X/ferret/tantivy`,
+      `ferret pack --index`, `/search?q=` in `ferret open`, 404/400 refusals.
+      — `an_index_round_trips_through_zip`, `the_search_route_returns_json_when_an_index_exists`,
+      `pack_index_builds_a_searchable_private_index`
+- [x] D13 Docs: private index vs Kiwix Xapian, `--index`, `/search`, determinism trade-off.
 
 ## Not in this change
 

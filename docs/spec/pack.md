@@ -88,8 +88,8 @@ the site, so it opens the embedded archive in the viewer and ignores the CLI.
 
 ## What is not here
 
-- A full-text search index (`Xapian`/`title/xapian`). Browsing works in a ZIM reader; in-reader search
-  is the reader's own index, which this pack does not build.
+- The standard ZIM Xapian index (`X/fulltext/xapian`, `X/title/xapian`). The private Tantivy index is
+  stored at `X/ferret/tantivy`; Kiwix ignores it, and in-reader search is not claimed.
 - Desktop app bundles, `.icns`/`.AppDir` output and `appimagetool`; only the ZIM and the self-contained
   binary are in scope.
 - XZ output.

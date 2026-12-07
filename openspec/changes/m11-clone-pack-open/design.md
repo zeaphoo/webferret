@@ -299,6 +299,15 @@ No MCP tool, no REST route. A clone is a long-running job with a progress stream
 result; the MCP contract is request/response JSON. Adding it would need a job model (start, poll,
 cancel, result) that is its own change. The eight-tool roster and the snapshot corpus are untouched.
 
+### D13 — full text is a private Tantivy index, not Xapian
+
+Kiwix's full-text index is a single-file Xapian database in `X/fulltext/xapian`. Building it would
+mean linking a GPL C++ library into an Apache-2.0 binary or shipping a GPL subprocess, and it would
+make a pack non-deterministic. This change instead builds a Tantivy index, zips its directory into
+`X/ferret/tantivy`, and teaches `ferret open` a `/search?q=` route. Kiwix ignores the entry; the
+archive remains a normal ZIM for browsing. `--index` is opt-in, so a deterministic pack stays
+deterministic when it is absent.
+
 ### D12 — the browser session needs four things the clone cannot fake
 
 `ferret-fetch::browser::session` is a good fetch renderer and an incomplete clone renderer. Four gaps

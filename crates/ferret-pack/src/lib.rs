@@ -8,6 +8,7 @@
 
 pub mod binary;
 pub mod icon;
+pub mod index;
 pub mod mime;
 pub mod open;
 pub mod pack;
@@ -17,6 +18,10 @@ pub use binary::{
     BinaryError, BinaryOptions, assemble, build as build_binary, embedded, embedded_from,
 };
 pub use icon::{Icon, encode_png as encode_icon_png, favicon48, find as find_icon};
+pub use index::{
+    BuiltIndex, ENTRY_MIME as INDEX_MIME, ENTRY_PATH as INDEX_PATH, IndexError, IndexHandle,
+    SearchHit, build as build_index, open as open_index,
+};
 pub use open::{OpenError, Target};
 pub use pack::{
     PackError, PackOptions, PackOutcome, PackStats, default_output, pack, pack_bytes,

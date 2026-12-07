@@ -29,6 +29,8 @@ pub mod ns {
     pub const METADATA: u8 = b'M';
     /// Well-known entries such as the `mainPage` redirect.
     pub const WELL_KNOWN: u8 = b'W';
+    /// Search indexes. The standard namespace is used for a private Tantivy index.
+    pub const SEARCH: u8 = b'X';
 }
 
 /// A cluster stored without compression.

@@ -84,7 +84,8 @@ not on the wire payload, so no fetch requirement changes. The eight-tool contrac
 ## Not covered
 
 - **Incremental cluster compression.** `--incremental` reuses compressed clusters from a sidecar.
-- **Native webview window** and ZIM full-text search indexes.
+- **The standard Xapian ZIM index** (`X/fulltext/xapian`). A private Tantivy index is included for
+  `ferret open`; Kiwix ignores it. Native webview windows remain out.
 - **Byte-for-byte parity with kage.** The file format follows the ZIM specification and is readable by
   Kiwix-class readers; the mirror's exact HTML sanitisation and asset selection are webferret's own
   behaviour, documented in its spec, not a reimplementation of kage's line by line.

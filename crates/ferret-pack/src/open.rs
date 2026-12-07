@@ -6,10 +6,13 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use ferret_zim::{Reader, Source};
+use ferret_zim::{Reader, Source, ns};
+use serde_json::json;
+
+use crate::index::{self, IndexHandle};
 use tokio::net::TcpListener;
 
-use crate::serve::{self, archive_response, directory_response};
+use crate::serve::{self, Response, archive_response, directory_response};
 
 /// What the user pointed `open` at.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -80,7 +83,14 @@ where
         launch_browser(&url);
     }
     let reader = Arc::new(reader);
-    let handler = move |request_path: &str| archive_response(reader.as_ref(), request_path);
+    let index = Arc::new(load_index(reader.as_ref()));
+    let handler = move |request_path: &str| {
+        if is_search(request_path) {
+            search_response(index.as_ref().as_ref(), request_path)
+        } else {
+            archive_response(reader.as_ref(), request_path)
+        }
+    };
     tokio::select! {
         result = serve::serve(listener, handler) => result.map_err(OpenError::Io),
         _ = tokio::signal::ctrl_c() => Ok(()),
@@ -111,7 +121,14 @@ pub async fn run(
                 path: path.clone(),
                 source,
             })?);
-            let handler = move |request_path: &str| archive_response(reader.as_ref(), request_path);
+            let index = Arc::new(load_index(reader.as_ref()));
+            let handler = move |request_path: &str| {
+                if is_search(request_path) {
+                    search_response(index.as_ref().as_ref(), request_path)
+                } else {
+                    archive_response(reader.as_ref(), request_path)
+                }
+            };
             tokio::select! {
                 result = serve::serve(listener, handler) => result.map_err(OpenError::Io),
                 _ = tokio::signal::ctrl_c() => Ok(()),
@@ -128,6 +145,63 @@ pub async fn run(
                 _ = tokio::signal::ctrl_c() => Ok(()),
             }
         }
+    }
+}
+
+fn load_index<S: Source>(reader: &Reader<S>) -> Option<IndexHandle> {
+    let blob = reader.get(ns::SEARCH, index::ENTRY_PATH).ok()?;
+    match index::open(&blob.data) {
+        Ok(index) => Some(index),
+        Err(error) => {
+            tracing::warn!(%error, "the archive has a full-text index that could not be opened");
+            None
+        }
+    }
+}
+
+fn is_search(raw: &str) -> bool {
+    raw.split(['?', '#']).next() == Some("/search")
+}
+
+fn search_response(index: Option<&IndexHandle>, raw: &str) -> Response {
+    let Some(index) = index else {
+        return Response::text(
+            404,
+            "this archive has no full-text index; repack it with `ferret pack --index`",
+        );
+    };
+    let query = raw
+        .split_once('?')
+        .map(|(_, query)| query)
+        .unwrap_or_default();
+    let mut term = String::new();
+    let mut limit = 20usize;
+    for (key, value) in url::form_urlencoded::parse(query.as_bytes()) {
+        match key.as_ref() {
+            "q" => term = value.into_owned(),
+            "limit" => limit = value.parse().unwrap_or(20),
+            _ => {}
+        }
+    }
+    if term.trim().is_empty() {
+        return Response::text(400, "the search query is empty: pass ?q=<terms>");
+    }
+    match index.search(&term, limit) {
+        Ok(hits) => {
+            let results: Vec<_> = hits
+                .iter()
+                .map(|hit| {
+                    json!({
+                        "path": hit.path,
+                        "title": hit.title,
+                        "score": hit.score,
+                    })
+                })
+                .collect();
+            let body = json!({ "query": term, "results": results });
+            Response::json(200, serde_json::to_vec(&body).unwrap_or_default())
+        }
+        Err(error) => Response::text(400, format!("could not parse the query: {error}")),
     }
 }
 
@@ -184,6 +258,22 @@ mod tests {
             Target::classify(&path),
             Err(OpenError::Missing(_))
         ));
+    }
+
+    #[test]
+    fn the_search_route_returns_json_when_an_index_exists() {
+        let mirror =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/mirrors/mini");
+        let built = crate::index::build(&mirror)
+            .expect("build index")
+            .expect("html");
+        let handle = crate::index::open(&built.zip).expect("open index");
+        let response = search_response(Some(&handle), "/search?q=mini");
+        assert_eq!(response.status, 200);
+        let body = String::from_utf8_lossy(&response.body);
+        assert!(body.contains("index.html"), "{body}");
+        assert_eq!(search_response(None, "/search?q=x").status, 404);
+        assert_eq!(search_response(Some(&handle), "/search").status, 400);
     }
 
     #[test]

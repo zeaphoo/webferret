@@ -31,6 +31,8 @@ md-5 = "0.10"
 zstd = "0.13"
 # Older ZIM writers use XZ clusters. The reader accepts them; the writer never emits them.
 xz2 = "0.1"
+# Private full-text index for ferret open (route C). Not the ZIM Xapian index.
+tantivy = "0.25"
 
 tokio = { version = "1.54", features = ["rt-multi-thread", "macros", "time", "sync", "fs", "io-util", "signal", "net"] }
 futures-util = "0.3"

@@ -5,7 +5,7 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use ferret_pack::{archive_response, embedded_from};
+use ferret_pack::{archive_response, embedded_from, open_index};
 use ferret_zim::{Reader, ns};
 
 fn fixture() -> PathBuf {
@@ -64,6 +64,35 @@ fn pack_writes_a_readable_archive() {
         b"2026-01-01"
     );
     let _ = std::fs::remove_dir_all(out.parent().expect("parent"));
+}
+
+#[test]
+fn pack_index_builds_a_searchable_private_index() {
+    let out = temp_dir("index");
+    let zim = out.join("mini.zim");
+    let output = Command::new(env!("CARGO_BIN_EXE_ferret"))
+        .args([
+            "pack",
+            fixture().to_str().expect("utf8"),
+            "--index",
+            "--out",
+            zim.to_str().expect("utf8"),
+        ])
+        .output()
+        .expect("run ferret pack --index");
+    assert!(
+        output.status.success(),
+        "ferret pack --index failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let reader = Reader::open(&zim).expect("open archive");
+    let blob = reader
+        .get(ferret_zim::ns::SEARCH, ferret_pack::INDEX_PATH)
+        .expect("private index entry");
+    let index = open_index(&blob.data).expect("open index");
+    let hits = index.search("mini", 5).expect("search");
+    assert!(!hits.is_empty());
+    let _ = std::fs::remove_dir_all(out);
 }
 
 #[test]

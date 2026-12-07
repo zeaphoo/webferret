@@ -36,6 +36,18 @@ There is no directory listing, range support, or on-the-fly compression.
   directory are served normally.
 - A permission error is `403`; any other read error is `500`.
 
+## Search
+
+When the archive carries the private index (`ferret pack --index`), `/search?q=<terms>` returns JSON:
+
+```json
+{"query":"mini","results":[{"path":"index.html","title":"Mini mirror","score":1.25}]}
+```
+
+`limit` is optional (default 20, maximum 50). A missing query is `400`; an archive without an index is
+`404` with a sentence naming `--index`. This is the private Tantivy index, not Kiwix's Xapian
+in-reader search; a directory target has no search route.
+
 ## Embedded archive
 
 A binary produced by `ferret pack --format binary` carries a ZIM after the executable and a

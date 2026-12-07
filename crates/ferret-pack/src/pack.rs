@@ -39,6 +39,8 @@ pub struct PackOptions {
     pub scraper_version: String,
     /// Reserved directory inside the mirror. Its `state.json` is not published.
     pub reserved: String,
+    /// Build a private Tantivy full-text index and store it under `X/ferret/tantivy`.
+    pub index: bool,
     /// Reuse compressed clusters from a sidecar cache.
     pub incremental: bool,
     /// Explicit cache path; `None` derives `<out>.ferretcache` when incremental.
@@ -56,6 +58,7 @@ impl Default for PackOptions {
             date: String::new(),
             scraper_version: format!("ferret {}", env!("CARGO_PKG_VERSION")),
             reserved: "_ferret".to_string(),
+            index: false,
             incremental: false,
             cache_path: None,
         }
@@ -84,6 +87,8 @@ pub struct PackStats {
     pub clusters_reused: usize,
     /// Text clusters compressed on this run.
     pub clusters_compressed: usize,
+    /// HTML pages added to the private full-text index.
+    pub indexed_pages: usize,
 }
 
 /// A content-addressed sidecar of compressed clusters.
@@ -191,6 +196,9 @@ pub enum PackError {
     /// The archive writer refused the entries.
     #[error("could not build the archive: {0}")]
     Zim(#[from] ferret_zim::Error),
+    /// The private full-text index could not be built.
+    #[error("{0}")]
+    Index(#[from] crate::index::IndexError),
     /// The output could not be written atomically.
     #[error("could not write {path}: {message}")]
     Output {
@@ -223,6 +231,18 @@ fn pack_bytes_with_out(
     out: Option<&Path>,
 ) -> Result<(Vec<u8>, PackStats), PackError> {
     let (mut writer, mut stats) = build_writer(mirror, opts)?;
+    if opts.index
+        && let Some(index) = crate::index::build(mirror)?
+    {
+        stats.indexed_pages = index.pages;
+        writer.add_content(
+            ns::SEARCH,
+            crate::index::ENTRY_PATH,
+            "Full-text index",
+            crate::index::ENTRY_MIME,
+            index.zip,
+        );
+    }
     let cache_path = out.and_then(|out| cache_path(opts, out));
     let cache = cache_path
         .as_ref()
@@ -389,6 +409,7 @@ fn build_writer(mirror: &Path, opts: &PackOptions) -> Result<(Writer, PackStats)
         mime_counts: counts,
         clusters_reused: 0,
         clusters_compressed: 0,
+        indexed_pages: 0,
     };
     Ok((writer, stats))
 }
@@ -468,7 +489,7 @@ fn synthetic_index(pages: &[(String, String)], title: &str) -> String {
     out
 }
 
-fn html_title(data: &[u8]) -> String {
+pub(crate) fn html_title(data: &[u8]) -> String {
     let text = String::from_utf8_lossy(data);
     let document = Html::parse_document(&text);
     let selector = Selector::parse("title").expect("title is a valid selector");
@@ -661,6 +682,25 @@ mod tests {
             reader.get(ns::METADATA, "Title").expect("title").data,
             b"Home & away"
         );
+        cleanup(&root);
+    }
+
+    #[test]
+    fn an_indexed_pack_carries_a_searchable_private_index() {
+        let root = mirror();
+        let options = PackOptions {
+            index: true,
+            ..PackOptions::default()
+        };
+        let (bytes, stats) = pack_bytes(&root, &options).expect("pack");
+        assert!(stats.indexed_pages >= 1);
+        let reader = Reader::new(ferret_zim::BytesSource::new(bytes)).expect("read");
+        let blob = reader
+            .get(ns::SEARCH, crate::index::ENTRY_PATH)
+            .expect("index entry");
+        let handle = crate::index::open(&blob.data).expect("open index");
+        let hits = handle.search("home", 5).expect("search");
+        assert!(!hits.is_empty());
         cleanup(&root);
     }
 

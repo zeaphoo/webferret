@@ -68,6 +68,16 @@ impl Response {
         }
     }
 
+    /// A JSON body.
+    #[must_use]
+    pub fn json(status: u16, body: impl Into<Vec<u8>>) -> Self {
+        Self {
+            status,
+            headers: vec![("content-type".to_string(), "application/json".to_string())],
+            body: body.into(),
+        }
+    }
+
     /// A redirect to `location`.
     #[must_use]
     pub fn redirect(location: impl Into<String>) -> Self {
@@ -211,7 +221,12 @@ where
             .unwrap_or_else(|_| fallback(500));
     }
 
-    let response = handler(request.uri().path());
+    let path = request
+        .uri()
+        .path_and_query()
+        .map(|value| value.as_str().to_string())
+        .unwrap_or_else(|| request.uri().path().to_string());
+    let response = handler(&path);
     to_http(response, is_head).unwrap_or_else(|_| fallback(500))
 }
 
