@@ -5,12 +5,14 @@
 //! judgement is the main page: the root `index.html` if present, else the shallowest HTML page, and a
 //! synthetic index when a mirror has HTML but no root index at all.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, MutexGuard};
 
-use ferret_zim::{Writer, ns};
+use ferret_zim::{Writer, codec, ns};
 use scraper::{Html, Selector};
+use sha2::{Digest, Sha256};
 use walkdir::WalkDir;
 
 use crate::mime;
@@ -37,6 +39,10 @@ pub struct PackOptions {
     pub scraper_version: String,
     /// Reserved directory inside the mirror. Its `state.json` is not published.
     pub reserved: String,
+    /// Reuse compressed clusters from a sidecar cache.
+    pub incremental: bool,
+    /// Explicit cache path; `None` derives `<out>.ferretcache` when incremental.
+    pub cache_path: Option<PathBuf>,
 }
 
 impl Default for PackOptions {
@@ -50,6 +56,8 @@ impl Default for PackOptions {
             date: String::new(),
             scraper_version: format!("ferret {}", env!("CARGO_PKG_VERSION")),
             reserved: "_ferret".to_string(),
+            incremental: false,
+            cache_path: None,
         }
     }
 }
@@ -72,6 +80,91 @@ pub struct PackStats {
     pub bytes: u64,
     /// Entries by MIME type, including a synthetic index.
     pub mime_counts: BTreeMap<String, usize>,
+    /// Text clusters whose compressed bytes came from the sidecar cache.
+    pub clusters_reused: usize,
+    /// Text clusters compressed on this run.
+    pub clusters_compressed: usize,
+}
+
+/// A content-addressed sidecar of compressed clusters.
+#[derive(Debug, Default)]
+struct ClusterCache {
+    entries: HashMap<[u8; 32], Vec<u8>>,
+    reused: usize,
+    compressed: usize,
+}
+
+impl ClusterCache {
+    fn load(path: &Path) -> Self {
+        let Ok(data) = std::fs::read(path) else {
+            return Self::default();
+        };
+        if data.len() < 8 || &data[..8] != b"FERCLST1" {
+            return Self::default();
+        }
+        let mut cache = Self::default();
+        let mut at = 8;
+        while at + 36 <= data.len() {
+            let mut hash = [0u8; 32];
+            hash.copy_from_slice(&data[at..at + 32]);
+            let length =
+                u32::from_le_bytes(data[at + 32..at + 36].try_into().expect("four bytes")) as usize;
+            at += 36;
+            if at + length > data.len() {
+                break;
+            }
+            cache.entries.insert(hash, data[at..at + length].to_vec());
+            at += length;
+        }
+        cache
+    }
+
+    fn compress(&mut self, data: &[u8]) -> ferret_zim::Result<Vec<u8>> {
+        let mut digest = Sha256::new();
+        digest.update(data);
+        let hash: [u8; 32] = digest.finalize().into();
+        if let Some(compressed) = self.entries.get(&hash) {
+            self.reused += 1;
+            return Ok(compressed.clone());
+        }
+        let compressed = codec::encode(data)?;
+        self.compressed += 1;
+        self.entries.insert(hash, compressed.clone());
+        Ok(compressed)
+    }
+
+    fn save(&self, path: &Path) -> io::Result<()> {
+        let mut entries: Vec<_> = self.entries.iter().collect();
+        entries.sort_by_key(|(hash, _)| *hash);
+        let mut data = Vec::new();
+        data.extend_from_slice(b"FERCLST1");
+        for (hash, compressed) in entries {
+            data.extend_from_slice(hash);
+            let length = u32::try_from(compressed.len()).map_err(io::Error::other)?;
+            data.extend_from_slice(&length.to_le_bytes());
+            data.extend_from_slice(compressed);
+        }
+        if let Some(parent) = path.parent()
+            && !parent.as_os_str().is_empty()
+        {
+            std::fs::create_dir_all(parent)?;
+        }
+        let temp = PathBuf::from(format!("{}.tmp", path.display()));
+        std::fs::write(&temp, data)?;
+        std::fs::rename(temp, path)
+    }
+}
+
+fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(|poison| poison.into_inner())
+}
+
+fn cache_path(options: &PackOptions, out: &Path) -> Option<PathBuf> {
+    options.cache_path.clone().or_else(|| {
+        options
+            .incremental
+            .then(|| PathBuf::from(format!("{}.ferretcache", out.display())))
+    })
 }
 
 /// Everything that can go wrong while packing.
@@ -111,20 +204,43 @@ pub enum PackError {
 /// Pack `mirror` into `opts.out`, or the default name, writing atomically.
 pub fn pack(mirror: &Path, opts: &PackOptions) -> Result<PackOutcome, PackError> {
     let mirror = absolute_mirror(mirror)?;
-    let (writer, mut stats) = build_writer(&mirror, opts)?;
-    let bytes = writer.to_bytes()?;
     let out = opts.out.clone().unwrap_or_else(|| default_output(&mirror));
+    let (bytes, mut stats) = pack_bytes_with_out(&mirror, opts, Some(&out))?;
     write_atomic(&out, &bytes)?;
     stats.bytes = bytes.len() as u64;
     Ok(PackOutcome { path: out, stats })
 }
 
-/// Pack `mirror` and return the archive in memory, for the future embedded-binary format.
+/// Pack `mirror` and return the archive in memory, for the embedded-binary and app formats.
 pub fn pack_bytes(mirror: &Path, opts: &PackOptions) -> Result<(Vec<u8>, PackStats), PackError> {
     let mirror = absolute_mirror(mirror)?;
-    let (writer, stats) = build_writer(&mirror, opts)?;
+    pack_bytes_with_out(&mirror, opts, opts.out.as_deref())
+}
+
+fn pack_bytes_with_out(
+    mirror: &Path,
+    opts: &PackOptions,
+    out: Option<&Path>,
+) -> Result<(Vec<u8>, PackStats), PackError> {
+    let (mut writer, mut stats) = build_writer(mirror, opts)?;
+    let cache_path = out.and_then(|out| cache_path(opts, out));
+    let cache = cache_path
+        .as_ref()
+        .map(|path| Arc::new(Mutex::new(ClusterCache::load(path))));
+    if let Some(cache) = &cache {
+        let compressor = Arc::clone(cache);
+        writer.set_compress(move |data| lock(&compressor).compress(data));
+    }
     let bytes = writer.to_bytes()?;
-    let mut stats = stats;
+    if let (Some(cache), Some(path)) = (&cache, &cache_path) {
+        let cache = lock(cache);
+        stats.clusters_reused = cache.reused;
+        stats.clusters_compressed = cache.compressed;
+        cache.save(path).map_err(|source| PackError::Io {
+            path: path.clone(),
+            source,
+        })?;
+    }
     stats.bytes = bytes.len() as u64;
     Ok((bytes, stats))
 }
@@ -271,6 +387,8 @@ fn build_writer(mirror: &Path, opts: &PackOptions) -> Result<(Writer, PackStats)
         entries: writer.len(),
         bytes: 0,
         mime_counts: counts,
+        clusters_reused: 0,
+        clusters_compressed: 0,
     };
     Ok((writer, stats))
 }
@@ -543,6 +661,38 @@ mod tests {
             reader.get(ns::METADATA, "Title").expect("title").data,
             b"Home & away"
         );
+        cleanup(&root);
+    }
+
+    #[test]
+    fn an_incremental_pack_reuses_compressed_clusters() {
+        let root = mirror();
+        let out = std::env::temp_dir().join(format!(
+            "ferret-incremental-{}-{}.zim",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .expect("clock")
+                .as_nanos()
+        ));
+        let options = PackOptions {
+            out: Some(out.clone()),
+            incremental: true,
+            ..PackOptions::default()
+        };
+        let first = pack(&root, &options).expect("first");
+        assert!(first.stats.clusters_compressed > 0, "{:?}", first.stats);
+        let first_bytes = std::fs::read(&out).expect("first bytes");
+        let second = pack(&root, &options).expect("second");
+        assert_eq!(second.stats.clusters_compressed, 0, "{:?}", second.stats);
+        assert_eq!(
+            second.stats.clusters_reused,
+            first.stats.clusters_compressed
+        );
+        assert_eq!(std::fs::read(&out).expect("second bytes"), first_bytes);
+        assert!(PathBuf::from(format!("{}.ferretcache", out.display())).is_file());
+        let _ = std::fs::remove_file(out);
+        let _ = std::fs::remove_file(format!("{}.ferretcache", first.path.display()));
         cleanup(&root);
     }
 

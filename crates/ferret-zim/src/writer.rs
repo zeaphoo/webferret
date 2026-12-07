@@ -10,6 +10,7 @@
 
 use std::collections::HashMap;
 use std::io::Write;
+use std::sync::Arc;
 
 use md5::{Digest, Md5};
 
@@ -65,12 +66,26 @@ fn display_key(namespace: u8, url: &str) -> String {
 /// let bytes = writer.to_bytes().expect("an in-memory archive writes");
 /// assert!(bytes.starts_with(&ferret_zim::MAGIC.to_le_bytes()));
 /// ```
-#[derive(Debug, Default)]
+pub type Compressor = dyn Fn(&[u8]) -> Result<Vec<u8>> + Send + Sync;
+
+/// Builds a ZIM archive.
+#[derive(Default)]
 pub struct Writer {
     entries: Vec<Entry>,
     index: HashMap<Vec<u8>, usize>,
     main_key: Option<Vec<u8>>,
     no_compress: bool,
+    compress: Option<Arc<Compressor>>,
+}
+
+impl std::fmt::Debug for Writer {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Writer")
+            .field("entries", &self.entries.len())
+            .field("no_compress", &self.no_compress)
+            .field("custom_compress", &self.compress.is_some())
+            .finish()
+    }
 }
 
 impl Writer {
@@ -84,6 +99,15 @@ impl Writer {
     /// without zstd must open the file.
     pub fn set_no_compress(&mut self, no_compress: bool) {
         self.no_compress = no_compress;
+    }
+
+    /// Replace the zstd compressor. The function must return zstd-compressed bytes; a caching
+    /// wrapper can reuse an unchanged cluster's bytes while still producing a valid archive.
+    pub fn set_compress<F>(&mut self, compress: F)
+    where
+        F: Fn(&[u8]) -> Result<Vec<u8>> + Send + Sync + 'static,
+    {
+        self.compress = Some(Arc::new(compress));
     }
 
     /// Number of entries, redirects included.
@@ -260,7 +284,7 @@ impl Writer {
         let clusters = self.pack_clusters(&entries, &mut assigned);
         let clusters: Vec<Vec<u8>> = clusters
             .iter()
-            .map(|cluster| cluster.encode(self.no_compress))
+            .map(|cluster| cluster.encode(self.no_compress, self.compress.as_deref()))
             .collect::<Result<_>>()?;
 
         let dirents: Vec<Vec<u8>> = entries
@@ -391,7 +415,7 @@ struct ClusterBuf {
 }
 
 impl ClusterBuf {
-    fn encode(&self, no_compress: bool) -> Result<Vec<u8>> {
+    fn encode(&self, no_compress: bool, compress: Option<&Compressor>) -> Result<Vec<u8>> {
         let n = self.blobs.len();
         let table_len = 4 * (n + 1);
         let total = table_len + self.blobs.iter().map(Vec::len).sum::<usize>();
@@ -412,7 +436,10 @@ impl ClusterBuf {
             self.compression
         };
         let payload = if compression == COMPRESSION_ZSTD {
-            codec::encode(&data)?
+            match compress {
+                Some(compress) => compress(&data)?,
+                None => codec::encode(&data)?,
+            }
         } else {
             data
         };

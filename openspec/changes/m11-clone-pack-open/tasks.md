@@ -467,6 +467,9 @@ external manual check.
       the detected base OS.
       — `pack_app_builds_an_appdir_around_the_viewer`
 - [x] D8 docs for the bundle layouts and what is still absent (icons, `.icns`, `appimagetool`).
+- [x] D9 `Writer::set_compress` plus a content-addressed `<out>.ferretcache`; `--incremental`; stats.
+      — `an_incremental_pack_reuses_compressed_clusters`
+- [x] D10 docs for the cache sidecar and its failure semantics.
 
 ## Not in this change
 

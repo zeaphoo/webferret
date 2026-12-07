@@ -244,6 +244,9 @@ enum Command {
         /// Store every cluster raw, without zstd
         #[arg(long)]
         no_compress: bool,
+        /// Reuse compression from a `<out>.ferretcache` sidecar
+        #[arg(long)]
+        incremental: bool,
     },
     /// Serve a mirror directory or a .zim archive in a browser
     Open {
@@ -886,6 +889,7 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
             language,
             date,
             no_compress,
+            incremental,
         } => {
             let mirror = ferret_pack::resolve_mirror(&mirror, &config.mirror_dir)
                 .map_err(|error| anyhow::anyhow!(error))?;
@@ -899,6 +903,8 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
                 date,
                 scraper_version: format!("ferret {}", env!("CARGO_PKG_VERSION")),
                 reserved: config.clone_reserved.clone(),
+                incremental,
+                cache_path: None,
             };
             if app {
                 let (zim, stats) = ferret_pack::pack_bytes(&mirror, &options)

@@ -100,12 +100,20 @@ the site, so it opens the embedded archive in the viewer and ignores the CLI.
 platform; without it the running executable is inspected by magic bytes. The `.AppDir` is ready for
 `appimagetool`, but this build does not invoke it.
 
+## Incremental repacks
+
+`--incremental` keeps `<out>.ferretcache`, a content-addressed sidecar of compressed text clusters.
+Each cluster is keyed by SHA-256 of its uncompressed data; a repack reuses the bytes of an unchanged
+cluster and zstd-compresses only the new ones. The archive is byte-identical to a fresh pack, and the
+summary reports reused/compressed counts. A corrupt or missing sidecar is ignored; a failed pack does
+not leave a half-updated cache.
+
 ## What is not here
 
 - A full-text search index (`Xapian`/`title/xapian`). Browsing works in a ZIM reader; in-reader search
   is the reader's own index, which this pack does not build.
 - Bundle icons and `.icns`/`.png` generation for the desktop bundles. The ZIM favicon is written.
-- Incremental cluster compression, XZ output, and invoking `appimagetool`.
+- XZ output and invoking `appimagetool`.
 - Byte-for-byte parity with kage. The format is the contract, not another writer's output.
 
 ## Acceptance

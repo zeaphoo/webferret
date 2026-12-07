@@ -53,6 +53,7 @@ ferret clone example.com --max-pages 50
 ferret pack ~/.ferret/mirrors/example.com --out example.com.zim
 ferret open example.com.zim
 ferret pack ~/.ferret/mirrors/example.com --format binary --out example.com
+ferret pack ~/.ferret/mirrors/example.com --incremental
 ferret pack ~/.ferret/mirrors/example.com --app --out example.com.app
 ```
 

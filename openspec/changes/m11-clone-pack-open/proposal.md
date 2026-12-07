@@ -84,6 +84,7 @@ not on the wire payload, so no fetch requirement changes. The eight-tool contrac
 
 ## Not covered
 
+- **Incremental cluster compression.** `--incremental` reuses compressed clusters from a sidecar.
 - **Bundle icons, `.icns`/PNG generation, and invoking `appimagetool`.** `--app` builds the `.app` and
   `.AppDir` layouts, and the ZIM carries the mirror's favicon; producing bundle icon assets is a
   separate change.
