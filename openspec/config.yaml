@@ -289,8 +289,20 @@ context: |
 
   Out of scope for v0.1
   ---------------------
-  TUI wizard, searxng sidecar, Docker packaging, plugin system, Python/TS SDKs,
-  and the Firecrawl-compatible REST shim.
+  TUI wizard, searxng sidecar, Docker packaging, plugin system, and Python/TS SDKs.
+
+  The Firecrawl-compatible REST shim is RESERVED, not planned: `/compat/firecrawl`
+  keeps its documented 404 (`ferret-serve/src/router.rs` NOT_SERVED). Revisit only
+  when a concrete existing integration must migrate; the scope then is
+  `/v1/scrape`, `/v1/map` and `/v1/crawl` + `GET /v1/crawl/{id}`, with `/v1/extract`,
+  `/v2/*`, batch, webhooks and changeTracking refused by name. It is an entry point
+  for other people's integrations, not a surface AI uses — agents use the CLI, MCP or
+  REST directly.
+
+  No SDK ships (no Python/TS package, no `ferret-client` crate): the CLI, the three
+  transports and `/openapi.json` already cover the callers. Generate a client from
+  the OpenAPI document if one is needed; do not hand-maintain a package without a
+  drift test.
 
 rules:
   proposal:

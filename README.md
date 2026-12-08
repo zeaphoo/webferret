@@ -91,7 +91,8 @@ FERRET_AUTH_STATE_PATH=~/.ferret/state.json ferret fetch https://app.example.com
 Every tool subcommand writes exactly one JSON document to stdout (pipe it through `jq`); logs and
 progress go to stderr. Exit codes are script-friendly: `0` success, `1` the tool ran and failed, `2`
 the invocation was wrong. Operational commands print a human-readable report unless you pass
-`--json`.
+`--json`; on tool subcommands the flag is accepted for symmetry and changes nothing, because their
+output is always the JSON document.
 
 ## Use it as an agent
 

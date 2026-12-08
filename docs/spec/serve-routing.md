@@ -24,7 +24,10 @@ The query string is not part of the path. Neither is a fragment.
 Two paths are **not served by this router**, and they are refused *before* authentication:
 
 * `/sse` — the legacy SSE transport; MCP over HTTP is `/mcp` (StreamableHTTP, see `serve-mcp.md`)
-* `/compat/firecrawl` (and anything beneath it)
+* `/compat/firecrawl` (and anything beneath it) — **reserved**, not planned. It exists so another
+  product's integrations can migrate to this daemon by changing a base URL; agents do not need it,
+  because they use the CLI, MCP or REST directly. The trigger and the scope are recorded in
+  `openspec/config.yaml`; until then this stays a documented 404.
 
 Each answers the standard `404 not_found` envelope, and each is printed at startup with its reason.
 

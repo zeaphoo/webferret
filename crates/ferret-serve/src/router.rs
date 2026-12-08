@@ -66,8 +66,9 @@ pub const NOT_SERVED: &[(&str, &str)] = &[
     ),
     (
         "/compat/firecrawl",
-        "the Firecrawl-compat shim is not implemented; it is an experimental compatibility layer in \
-         the reference, served only behind a flag",
+        "the Firecrawl-compat shim is reserved, not planned: it exists for other people's \
+         integrations to migrate, not for agents (they use the CLI, MCP or REST). The scope is \
+         recorded in openspec/config.yaml",
     ),
 ];
 

@@ -102,7 +102,7 @@ enum Command {
         /// Budget for page text, in cl100k tokens
         #[arg(long)]
         max_tokens_out: Option<usize>,
-        /// Emit one JSON document on stdout
+        /// Accepted for symmetry: tool commands always emit one JSON document
         #[arg(long)]
         json: bool,
     },
@@ -147,7 +147,7 @@ enum Command {
         /// Use the session from FERRET_AUTH_STATE_PATH or FERRET_CDP_URL
         #[arg(long)]
         use_auth: bool,
-        /// Emit one JSON document on stdout
+        /// Accepted for symmetry: tool commands always emit one JSON document
         #[arg(long)]
         json: bool,
     },
@@ -174,7 +174,7 @@ enum Command {
         /// Budget for the extracted data, in cl100k tokens
         #[arg(long)]
         max_tokens_out: Option<usize>,
-        /// Emit one JSON document on stdout
+        /// Accepted for symmetry: tool commands always emit one JSON document
         #[arg(long)]
         json: bool,
     },
@@ -200,7 +200,7 @@ enum Command {
         /// Aggregate budget for every page body, in cl100k tokens
         #[arg(long)]
         max_tokens_out: Option<usize>,
-        /// Emit one JSON document on stdout
+        /// Accepted for symmetry: tool commands always emit one JSON document
         #[arg(long)]
         json: bool,
     },
@@ -380,7 +380,7 @@ enum Command {
         /// line (default) or word; section is not implemented
         #[arg(long, default_value = "line")]
         granularity: String,
-        /// Emit one JSON document on stdout
+        /// Accepted for symmetry: tool commands always emit one JSON document
         #[arg(long)]
         json: bool,
     },
@@ -400,7 +400,7 @@ enum Command {
         /// Only these domains, comma separated
         #[arg(long)]
         domains: Option<String>,
-        /// Emit one JSON document on stdout
+        /// Accepted for symmetry: tool commands always emit one JSON document
         #[arg(long)]
         json: bool,
     },
