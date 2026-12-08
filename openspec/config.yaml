@@ -180,9 +180,10 @@ context: |
   - `window.chrome.runtime` is real because a hardened session loads an inert extension, not because
     the object is patched in. A page can therefore see that an extension is installed — it is. Do not
     describe the session as extension-free.
-  - `--enable-automation` still comes from the driver's default args. Its page-visible effects are
-    neutralised (`Emulation.setAutomationOverride(false)` plus the blink flag), and the flag itself is
-    visible only on `chrome://version`, which a page cannot read. Do not describe the launch as clean.
+  - The launch no longer carries `--enable-automation`: the driver's default set is dropped and
+    re-stated in `BASE_FLAGS`. That list is now OURS — a new Chromium that needs another operational
+    switch will not get it from the driver, so a launch regression is the failure mode to watch. Do
+    not delete `disable_default_args` to "fix" a launch without re-checking the flag list.
   - Site extractors read the markup a site ships, not a rendered page. Modern Reddit's client
     renders the thread in JavaScript, so `reddit` usually declines there — that is the browser
     rung's job, not this one's. Do not describe the extractor as reading reddit.com threads.

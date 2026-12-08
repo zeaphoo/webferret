@@ -29,12 +29,13 @@ afterwards, like any other successful read.
 
 | layer | change | tell it addresses |
 |---|---|---|
+| launch | `--enable-automation` is **not passed**: the driver's whole default set is dropped (`disable_default_args`) and re-stated without it | the automation flag, its infobar, and the automation-only behaviour behind both |
 | launch | `--disable-blink-features=AutomationControlled` | `navigator.webdriver === true` |
 | launch | `--disable-infobars`, `--lang=en-US`, `--window-size=1280,800` | the infobar and a default small window |
 | launch | `--use-gl=angle`, `--enable-webgl`, `--ignore-gpu-blocklist` | the `SwiftShader` unmasked renderer |
 | launch | `--disable-gpu` is **removed** for a hardened session | it is what forces the software renderer |
 | user agent | `HeadlessChrome` is replaced with `Chrome`, the real version kept | the product token that says "headless" |
-| automation flag | `Emulation.setAutomationOverride(false)` | the driver's own `--enable-automation`, which the blink flag alone does not clear |
+| automation flag | `Emulation.setAutomationOverride(false)` | a browser that still thinks it is automated, whatever the command line said |
 | user agent | `Emulation.setUserAgentOverride` with the host's platform token, `en-US`, **and** matching `userAgentMetadata` | UA / `navigator.platform` disagreement, and UA-CH answering differently from the UA string |
 | locale / timezone | `Emulation.setLocaleOverride`, `Emulation.setTimezoneOverride` | locale and clock disagreeing with the UA |
 | layout | `Emulation.setDeviceMetricsOverride` (viewport = `screen` = 1280×800, DPR 1) | a window larger than its own screen, or a default 800×600 display |
@@ -175,6 +176,7 @@ gap below is real but not demonstrated by this probe. It is measured, not assume
 | the client hints are derived from the UA that was set | `stealth::tests::the_client_hints_follow_the_user_agent_that_was_set` |
 | `screen` and the viewport are one value | `stealth::tests::the_screen_and_the_viewport_are_the_same_size` |
 | the automation flag is cleared, not set | `stealth::tests::the_automation_flag_is_cleared_not_enabled` |
+| no launch ever passes `--enable-automation`, and the language agrees with the UA | `browser::session::tests::the_launch_never_advertises_automation` |
 | nothing in the crate evaluates in the main world | `browser::world::tests::nothing_in_this_crate_evaluates_in_the_main_world` |
 | a missing world context is recognised and retried | `browser::world::tests::a_missing_context_is_recognised_in_the_shapes_cdp_uses` |
 | the session extension is inert and lists `<all_urls>` | `stealth::tests::the_session_extension_is_a_valid_inert_manifest` |

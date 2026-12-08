@@ -38,6 +38,62 @@ const QUIET_FLAGS: &[&str] = &[
     "--disable-gpu",
 ];
 
+/// The operational switches the driver would have passed, minus the one that advertises automation.
+///
+/// `chromiumoxide` launches with `--enable-automation` in its default set: it sets
+/// `navigator.webdriver`, shows the "controlled by automated software" infobar and turns on
+/// automation-only behaviour. The only way to remove one switch from that set is to drop the set
+/// (`disable_default_args`) and name the rest here — so this list is the driver's defaults minus
+/// `--enable-automation`, minus what [`QUIET_FLAGS`] already carries.
+///
+/// Every entry is about a headless browser behaving predictably (no first-run UI, no background
+/// networking, no `/dev/shm` exhaustion, a stable colour profile), not about what a page sees. The
+/// one entry that *is* page-visible is the language: `en-US` is what the UA and `navigator.languages`
+/// claim, so the command line agrees with them instead of saying `en_US`.
+pub const BASE_FLAGS: &[&str] = &[
+    "--enable-features=NetworkService,NetworkServiceInProcess",
+    "--disable-background-timer-throttling",
+    "--disable-backgrounding-occluded-windows",
+    "--disable-breakpad",
+    "--disable-client-side-phishing-detection",
+    "--disable-component-extensions-with-background-pages",
+    "--disable-default-apps",
+    "--disable-dev-shm-usage",
+    "--disable-features=TranslateUI",
+    "--disable-hang-monitor",
+    "--disable-ipc-flooding-protection",
+    "--disable-popup-blocking",
+    "--disable-prompt-on-repost",
+    "--disable-renderer-backgrounding",
+    "--disable-sync",
+    "--force-color-profile=srgb",
+    "--metrics-recording-only",
+    "--enable-blink-features=IdleDetection",
+    "--lang=en-US",
+];
+
+/// The switches one launch passes, in order: baseline, quiet, then stealth.
+///
+/// A function rather than three loops inside the launch, so a test can assert on the exact list —
+/// "the automation flag is gone" is a property of the command line, and the command line is not
+/// otherwise reachable from a test.
+pub fn launch_flags(stealth: bool) -> Vec<&'static str> {
+    let mut flags: Vec<&'static str> = BASE_FLAGS.to_vec();
+    for flag in QUIET_FLAGS {
+        // `--disable-gpu` is right for a render and wrong for a hardened one: it forces the software
+        // rasterizer that stealth exists to avoid.
+        if stealth && *flag == "--disable-gpu" {
+            continue;
+        }
+        flags.push(flag);
+    }
+    if stealth {
+        flags.extend(crate::stealth::LAUNCH_ARGS.iter().copied());
+        // `--window-size` is a formatted value; the launch adds it separately.
+    }
+    flags
+}
+
 /// How long to wait for the first paint before polling.
 const FIRST_PAINT: Duration = Duration::from_millis(300);
 /// How often to sample the document's text length.
@@ -562,7 +618,10 @@ pub async fn launch_with_options(
     // Bound before the launch so a failed launch removes the directory too.
     let profile = TempProfile(profile_dir.clone());
 
+    // `disable_default_args` is what makes removing `--enable-automation` possible: the crate adds
+    // its whole default set or none of it, so the set is re-stated in `BASE_FLAGS`.
     let mut builder = BrowserConfig::builder()
+        .disable_default_args()
         .chrome_executable(source.executable())
         .user_data_dir(&profile_dir);
     builder = if headless {
@@ -570,19 +629,11 @@ pub async fn launch_with_options(
     } else {
         builder.with_head()
     };
-    for flag in QUIET_FLAGS {
-        // `--disable-gpu` is right for a render and wrong for a hardened one: it forces the software
-        // rasterizer that stealth exists to avoid.
-        if stealth && *flag == "--disable-gpu" {
-            continue;
-        }
-        builder = builder.arg(*flag);
+    for flag in launch_flags(stealth) {
+        builder = builder.arg(flag);
     }
     let mut extension = None;
     if stealth {
-        for flag in crate::stealth::LAUNCH_ARGS {
-            builder = builder.arg(*flag);
-        }
         builder = builder.arg(crate::stealth::window_size_arg());
 
         // `window.chrome.runtime` is present on a browser with an extension and absent on one
@@ -994,6 +1045,35 @@ mod tests {
             "ordinary fetch keeps Chrome's default"
         );
         assert!(!options.scroll);
+    }
+
+    /// The command line is where `--enable-automation` lived; a page sees its effects, so the list
+    /// is pinned rather than trusted.
+    #[test]
+    fn the_launch_never_advertises_automation() {
+        for stealth in [false, true] {
+            let flags = launch_flags(stealth);
+            assert!(
+                !flags.iter().any(|flag| flag.contains("enable-automation")),
+                "stealth={stealth}: {flags:?}"
+            );
+            // What the driver's default set carried that a page could observe.
+            assert!(
+                !flags.iter().any(|flag| flag.starts_with("--lang=en_US")),
+                "the language must agree with the UA: {flags:?}"
+            );
+            assert!(flags.contains(&"--lang=en-US"), "{flags:?}");
+        }
+        // A hardened launch keeps the GPU path; a plain render keeps `--disable-gpu`.
+        assert!(launch_flags(true).contains(&"--use-gl=angle"));
+        assert!(!launch_flags(true).contains(&"--disable-gpu"));
+        assert!(launch_flags(false).contains(&"--disable-gpu"));
+        assert!(
+            launch_flags(true)
+                .iter()
+                .any(|flag| flag.contains("AutomationControlled")),
+            "the blink flag is still wanted: it is what clears the webdriver property"
+        );
     }
 
     #[test]

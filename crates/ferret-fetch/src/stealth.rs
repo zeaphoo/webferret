@@ -60,7 +60,6 @@ pub const DEFAULT_TIMEZONE: &str = "America/New_York";
 pub const LAUNCH_ARGS: &[&str] = &[
     "--disable-blink-features=AutomationControlled",
     "--disable-infobars",
-    "--lang=en-US",
     "--use-gl=angle",
     "--enable-webgl",
     "--ignore-gpu-blocklist",
