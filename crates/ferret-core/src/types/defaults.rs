@@ -57,6 +57,7 @@ impl Default for FetchOutput {
             response_time_ms: None,
             content_completeness: None,
             evidence: None,
+            extractor: None,
             action_results: None,
             screenshot: None,
         }

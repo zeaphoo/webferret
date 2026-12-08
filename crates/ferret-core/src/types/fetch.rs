@@ -194,6 +194,10 @@ pub struct FetchOutput {
     /// present in 73% of parent instances — conditional: the key is absent when None
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub evidence: Option<Vec<EvidenceItem>>,
+    /// source-derived: which extraction produced `markdown` — absent for the generic readability
+    /// pass, `site:<name>` when a site extractor did (`site:github`, `site:mdn`, …)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub extractor: Option<String>,
     /// source-derived: present only when the request carried `actions`. One entry per action, in
     /// request order, whether it succeeded or not.
     #[serde(default, skip_serializing_if = "Option::is_none")]

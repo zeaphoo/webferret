@@ -33,7 +33,7 @@ specification that no longer matches the code is a documentation bug, not an opt
 | `doctor.md` | the probes, and the difference between `fixable` and a fix | `ferret-ops/src/doctor.rs` |
 | `embeddings.md` | the opt-in service, the local vector table, backfill and the three consumers | `ferret-embed/*`, `ferret-store/src/vectors.rs` |
 | `extract.md` | body → markdown, metadata, links, images, thin flag | `ferret-fetch/src/extract.rs` |
-| `extract-modes.md` | metadata, selector, tables, structured, brand and named shapes | `ferret-fetch/src/extract_tool.rs` |
+| `extract-modes.md` | metadata, selector, tables, structured, brand, site and named shapes | `ferret-fetch/src/extract_tool.rs` |
 | `fetch-view.md` | one section, a character bound, cache-only mode and PDFs | `ferret-fetch/src/fetch_view.rs` |
 | `fanout.md` | query lists and the two bounded variants | `ferret-search/src/fanout.rs` |
 | `find-similar.md` | up to three retriever legs, reciprocal-rank fusion, and the advisory | `ferret-search/src/similar.rs` |
@@ -56,6 +56,7 @@ specification that no longer matches the code is a documentation bug, not an opt
 | `serve-openapi.md` | the two discovery documents a REST client needs | `ferret-serve/src/openapi.rs` |
 | `serve-routing.md` | path → route, and the order of method / auth / body | `ferret-serve/src/router.rs` |
 | `serve-runtime.md` | the socket layer: bind, accept, cap, translate | `ferret-serve/src/lib.rs` |
+| `site-extractors.md` | the ten site shapes, host matching, block detection, boundaries | `ferret-fetch/src/site/*` |
 | `sitemaps.md` | sitemap discovery, parsing, ordering and validators | `ferret-fetch/src/sitemap.rs` |
 | `ssrf.md` | the address classes, the three guards and the resolved gate | `ferret-fetch/src/ssrf.rs` |
 | `stealth.md` | the three modes, the fingerprint layers, and what is not spoofed | `ferret-fetch/src/stealth.rs` |

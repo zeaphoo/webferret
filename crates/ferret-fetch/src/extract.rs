@@ -53,6 +53,9 @@ pub struct Extracted {
     /// Both halves are needed: a link directory is also mostly link markup but has no mount point,
     /// and a marketing page has many scripts but nothing to mount into.
     pub is_thin: bool,
+    /// Which pass produced `markdown`: absent for the generic readability pass, `site:<name>` when a
+    /// site extractor did (`site:github`, `site:stackexchange`, `site:mdn`, …).
+    pub extractor: Option<String>,
 }
 
 /// The `<meta>` keys this module reads. A closed set, so the selectors are built once and a typo in
@@ -162,8 +165,40 @@ pub fn extract(html: &str, base_url: &str) -> Extracted {
     let doc = Html::parse_document(html);
 
     // The title is computed once and reused in the metadata, which used to compute it a second time.
-    let title = extract_title(&doc);
-    let metadata = extract_metadata(&doc, base_url, title.clone());
+    let generic_title = extract_title(&doc);
+    let metadata = extract_metadata(&doc, base_url, generic_title.clone());
+
+    // A site shape is tried first, and only a hit is used: host, path and markup have to agree, and a
+    // refusal (a block page, a redesign) leaves the page on the generic path below. `docs/spec/
+    // site-extractors.md` is the contract.
+    if let crate::site::Outcome::Hit(page) = crate::site::extract(html, base_url) {
+        let scoped = Html::parse_document(&page.content_html);
+        let mut links: Vec<String> = Vec::new();
+        let mut images: Vec<String> = Vec::new();
+        if !page.content_html.trim().is_empty() {
+            collect_links(&scoped, base_url, &mut links);
+            collect_images(&scoped, base_url, &mut images);
+        }
+        let text_length: usize = page.markdown.split_whitespace().map(str::len).sum();
+        return Extracted {
+            content_hash: sha256_hex(page.markdown.as_bytes()),
+            metadata,
+            text_length,
+            // A site shape has already decided what the page's content is, so the mount-point marker
+            // — which lives in the chrome that was discarded — is no longer evidence of a shell. What
+            // remains is the plain case: a shape that produced almost no prose.
+            is_thin: text_length < THIN_PROSE_CHARS,
+            markdown: page.markdown,
+            title: if page.title.trim().is_empty() {
+                generic_title
+            } else {
+                page.title
+            },
+            links,
+            images,
+            extractor: Some(format!("site:{}", page.extractor)),
+        };
+    }
 
     let article_html = readability_content(html, base_url);
     let markdown = render_markdown(&article_html)
@@ -190,9 +225,10 @@ pub fn extract(html: &str, base_url: &str) -> Extracted {
         text_length,
         is_thin,
         markdown,
-        title,
+        title: generic_title,
         links,
         images,
+        extractor: None,
     }
 }
 
@@ -228,7 +264,7 @@ fn readability_content(html: &str, base_url: &str) -> String {
     }
 }
 
-fn render_markdown(html: &str) -> Option<String> {
+pub(crate) fn render_markdown(html: &str) -> Option<String> {
     if html.trim().is_empty() {
         return None;
     }

@@ -26,6 +26,7 @@ pub mod fetch_view;
 pub mod named_schema;
 pub mod page_read;
 pub mod robots;
+pub mod site;
 pub mod sitemap;
 pub mod ssrf;
 pub mod stealth;
@@ -649,6 +650,7 @@ impl Fetcher {
             http_status: content.status,
             response_time_ms: Some(elapsed(started)),
             content_hash: Some(extracted.content_hash),
+            extractor: extracted.extractor,
             action_results: (!page.action_results.is_empty()).then_some(page.action_results),
             screenshot: page.screenshot,
             ..FetchOutput::default()
@@ -1137,6 +1139,7 @@ impl Fetcher {
         payload.links = extracted.links;
         payload.images = extracted.images;
         payload.content_hash = Some(extracted.content_hash);
+        payload.extractor = extracted.extractor;
         if extracted.is_thin {
             // The contract already has the vocabulary for this: a partial
             // body whose thinness was settled by a probe. Using it means the

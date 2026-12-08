@@ -33,7 +33,7 @@ No account. No hosted backend. No per-call pricing.
 | `search` | Fans out across up to 22 engines in six verticals (general, news, code, docs, papers, images). Accepts one query or an array, merges results, reports per-engine telemetry, narrows by domain/date/phrase, can read the top result pages for verbatim evidence with citations, and can be rescored by an optional self-hosted reranking service. |
 | `fetch` | Retrieves one URL as markdown with metadata and links, using an HTTP-first ladder with an optional TLS-impersonation rung and a browser tier only when the page needs it. Remembers which domains needed which rung. Reports which tier served the bytes; can return one heading's section, cut at a boundary, serve only the stored copy, read PDFs as text, and — in the browser tier — run click/type/scroll/upload/drag/download actions, take a full-page screenshot, use (and optionally write back) a configured session, and harden its fingerprint (`mode=stealth` or `FERRET_STEALTH`). |
 | `crawl` | Walks one origin breadth- or depth-first, or seeds from its sitemaps, or maps URLs without bodies. Honours `robots.txt`, paces and overlaps requests, revalidates with ETags, and returns each page extracted. |
-| `extract` | Reads one page as metadata, a CSS selector match, tables, a combined structured view (definitions, charts, key-value pairs, JSON-LD), brand identity, or a known shape such as Article or Product. |
+| `extract` | Reads one page as metadata, a CSS selector match, tables, a combined structured view (definitions, charts, key-value pairs, JSON-LD), brand identity, a known shape such as Article or Product, or the page's own site record (`mode: site`: GitHub, Stack Exchange, documentation, Reddit, YouTube, Amazon). |
 | `cache` | Inspects, searches, clears, and change-checks the local store. SQLite with FTS5, plus token-budgeted reads, and an optional `mode=hybrid` vector leg. |
 | `find-similar` | Fuses a local full-text pass with a live web search using reciprocal-rank fusion, plus a vector leg when an embedding service is configured and backfilled. |
 | `diff` | Compares two texts or two cached pages and returns a unified diff, hunks, or a summary. Runs offline. |
@@ -76,7 +76,9 @@ answers `/search?q=...` (Kiwix's own in-reader search is not claimed). This is a
 ```bash
 ferret search "postgres logical replication" --max-results 5
 ferret fetch https://example.com
+ferret fetch https://github.com/rust-lang/rust/issues/1   # read in GitHub's own shape
 ferret extract https://example.com --mode tables
+ferret extract https://stackoverflow.com/questions/1 --mode site
 ferret crawl https://example.com --max-depth 2 --max-pages 20
 ferret cache ls --limit 10
 ferret embed --limit 100

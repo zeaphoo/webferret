@@ -238,7 +238,8 @@ pub fn unimplemented_notice(mode: ExtractMode) -> Option<&'static str> {
         ExtractMode::Schema => Some(
             "mode=schema with a caller-supplied JSON Schema is not implemented in this build. \
              Pass named_schema (Article, Recipe, Product, CodeSnippet, Paper, EventListing or \
-             JobPosting), or use mode=metadata, mode=tables, mode=structured or mode=brand.",
+             JobPosting), or use mode=metadata, mode=tables, mode=structured, mode=brand or \
+             mode=site.",
         ),
         _ => None,
     }
@@ -696,6 +697,36 @@ fn direct_cells<'a>(row: &scraper::ElementRef<'a>) -> Vec<scraper::ElementRef<'a
         .collect()
 }
 
+// ---------------------------------------------------------------- site shapes
+
+/// The site-specific record for this page, its title, and the name of the shape that read it.
+///
+/// A miss and a block are different answers, and the sentences say which: "no site extractor matched"
+/// means the page is not one this build knows (the generic read is the fallback), while a block page
+/// means the site refused — a caller that retries should not retry the same way.
+pub fn site(html: &str, url: &str) -> Extracted {
+    match crate::site::extract(html, url) {
+        crate::site::Outcome::Hit(page) => {
+            let mut data = serde_json::Map::new();
+            data.insert(
+                "extractor".into(),
+                Value::String(page.extractor.to_string()),
+            );
+            data.insert("title".into(), Value::String(page.title));
+            data.insert("record".into(), page.record);
+            Extracted::Json(Value::Object(data))
+        }
+        crate::site::Outcome::Blocked { extractor, reason } => {
+            Extracted::Nothing(format!("{reason} (site extractor: {extractor})"))
+        }
+        crate::site::Outcome::NoMatch => Extracted::Nothing(format!(
+            "no site extractor matched this page; known sites: {}. Read it with the fetch tool for \
+             its markdown, or use mode=structured",
+            crate::site::NAMES.join(", ")
+        )),
+    }
+}
+
 // ---------------------------------------------------------------- entry point
 
 /// Run one extraction against HTML this process already has.
@@ -729,6 +760,7 @@ pub fn run(request: &ExtractRequest, html: &str) -> (Extracted, Option<String>) 
         ExtractMode::Tables => tables(html),
         ExtractMode::Structured => Extracted::Json(crate::extract_modes::structured(html)),
         ExtractMode::Brand => Extracted::Json(crate::extract_modes::brand(html, &request.url)),
+        ExtractMode::Site => site(html, &request.url),
         _ => Extracted::Nothing("unsupported mode".to_string()),
     };
     (extracted, None)

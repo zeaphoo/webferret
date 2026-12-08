@@ -1,8 +1,8 @@
 # Extract modes
 
-One page in, structured data out. Six modes are implemented — `metadata`, `selector`, `tables`,
-`structured`, `brand`, and `schema` with a known shape — and one spelling is refused, and says so:
-`schema` with a caller-supplied JSON Schema.
+One page in, structured data out. Seven modes are implemented — `metadata`, `selector`, `tables`,
+`structured`, `brand`, `site`, and `schema` with a known shape — and one spelling is refused, and says
+so: `schema` with a caller-supplied JSON Schema.
 
 Every deterministic mode is heuristic. No mode in this build calls a model, fetches a logo to sample
 its palette, or invents a field to fill a shape: a field with no source is absent.
@@ -201,6 +201,23 @@ when both its value and count are.
 
 `mode: schema` **without** `named_schema` is the one refused spelling: a caller-supplied JSON Schema
 is not implemented, and answering it with a different shape would be worse than refusing.
+
+## 7b. `site`
+
+`data` is `{extractor, title, record}` for the pages this build reads in their own shape: GitHub,
+Stack Exchange, documentation (MDN, Docusaurus, MkDocs, Sphinx, GitBook), Reddit, YouTube and Amazon.
+
+`record` is the site's structured answer, not the page re-serialised — the shapes and their fields are
+in [`site-extractors.md`](site-extractors.md). `data.title` is the heading the site gave the page; the
+prose stays a `fetch` concern, so a caller that wants both asks for both.
+
+Three answers, and the difference is the point:
+
+* a **hit** — the record;
+* a **miss** — `data: {}` with `error: "no site extractor matched this page; known sites: …"`, which
+  tells the caller to use `fetch` or `mode=structured`;
+* a **block** — `data: {}` with `error: "<reason> (site extractor: <name>)"`. A site that refused is
+  not a page that did not match, and a caller that retries should not retry the same way.
 
 ## 8. A token budget
 

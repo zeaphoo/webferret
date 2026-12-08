@@ -237,9 +237,10 @@ impl WebferretServer {
 pub struct ExtractParams {
     /// Absolute URL to read. The page is fetched (and cached) before extraction.
     pub url: String,
-    /// Which extraction to run: `metadata`, `selector`, `tables`, `structured`, `brand`, or
-    /// `schema` with `named_schema`. A caller-supplied JSON Schema (`schema` without
-    /// `named_schema`) is not implemented and says so.
+    /// Which extraction to run: `metadata`, `selector`, `tables`, `structured`, `brand`, `site`,
+    /// or `schema` with `named_schema`. `site` reads GitHub, Stack Exchange, documentation, Reddit,
+    /// YouTube and Amazon pages in their own shape. A caller-supplied JSON Schema (`schema`
+    /// without `named_schema`) is not implemented and says so.
     #[serde(default)]
     pub mode: Option<ferret_core::ExtractMode>,
     /// CSS selector, required by `mode: selector`.

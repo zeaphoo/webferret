@@ -97,6 +97,9 @@ context: |
                              /sse remains a documented 404.
     ✓ m23-proxy               one outbound proxy for the HTTP/TLS rungs, engine sessions,
                              the browser and the model clients; loopback always bypasses.
+    ✓ m24-site-extractors     GitHub, Stack Exchange, five documentation profiles, Reddit,
+                             YouTube and Amazon read in their own shape; `mode=site` answers
+                             the record and `fetch.extractor` names the pass that ran.
       (surface settled: eight tools, three transports, four ops verbs)
 
   Ordering principle: the unmeasured thing moves up. Storage precedes more search
@@ -170,6 +173,16 @@ context: |
     keeps the pooled fingerprint; do not widen it without a measurement.
   - WebGL strings are deliberately not spoofed from JS; a software renderer on a GPU-less host is
     logged, not hidden.
+  - Site extractors read the markup a site ships, not a rendered page. Modern Reddit's client
+    renders the thread in JavaScript, so `reddit` usually declines there — that is the browser
+    rung's job, not this one's. Do not describe the extractor as reading reddit.com threads.
+  - A site extractor makes no second request: a GitHub blob that is truncated says `truncated: true`
+    instead of fetching the raw file, and YouTube caption *tracks* are listed while `transcript` is
+    always empty. Do not "fix" either by adding a fetch inside extraction.
+  - The extractor list is compiled in (`NAMES`). A runtime registry is the plugins feature, with its
+    own trust story, and is not implemented. Do not describe custom extractors as supported.
+  - `fetch.extractor` is present only for a hit. Absent is not "readability, guaranteed": it also
+    means a known site declined or was blocked. `mode=site` is where the difference is reported.
   - `FERRET_ROUTING` writes only evidence: `prefer_playwright` means the browser *served* the page,
     not that an escalation happened. The row expires after 7 days; do not remove the TTL without a
     replacement clearing rule, or one blocked afternoon pins a domain forever.

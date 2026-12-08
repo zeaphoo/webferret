@@ -155,7 +155,7 @@ enum Command {
     Extract {
         /// Absolute URL
         url: String,
-        /// metadata, selector, tables, structured, brand, or schema with --named-schema
+        /// metadata, selector, tables, structured, brand, site, or schema with --named-schema
         #[arg(long, default_value = "metadata")]
         mode: String,
         /// CSS selector, required by --mode selector
@@ -965,10 +965,11 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
                 "schema" => ferret_core::ExtractMode::Schema,
                 "structured" => ferret_core::ExtractMode::Structured,
                 "brand" => ferret_core::ExtractMode::Brand,
+                "site" => ferret_core::ExtractMode::Site,
                 other => {
                     eprintln!(
                         "ferret: unknown mode {other:?}; expected metadata, selector, tables, \
-                         structured, brand or schema"
+                         structured, brand, site or schema"
                     );
                     return Ok(ExitCode::from(EXIT_USAGE));
                 }

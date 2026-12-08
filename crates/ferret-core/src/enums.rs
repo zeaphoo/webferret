@@ -281,6 +281,9 @@ pub enum ExtractMode {
     Structured,
     /// Brand identity: names, marks, colours, fonts and social links.
     Brand,
+    /// The page's own shape, for the sites this build knows (GitHub, Stack Exchange, documentation,
+    /// Reddit, YouTube, Amazon). See `docs/spec/site-extractors.md`.
+    Site,
 }
 
 /// What a diff hunk did.

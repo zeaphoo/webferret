@@ -6,6 +6,10 @@ come from one HTML body and must agree about what the page said.
 
 ## The pipeline, and how many parses it takes
 
+A **site extractor** is tried before any of the parses below, and a hit replaces the whole body pass
+(the title, the markdown, and the region links and images come from). It is specified in
+[`site-extractors.md`](site-extractors.md); when it declines, the pipeline below runs unchanged.
+
 Three parses, and it is worth being exact about why, because "one parse" is the kind of claim that
 reads well and is false:
 
@@ -97,6 +101,9 @@ unjoinable reference is kept as it was.
   Shape is contract; the extracted text is not compared byte for byte.
 - **The caps.** The reference caps neither array; this build does, so a page with 475 links reports
   200.
+- **Site shapes.** A fetch of a GitHub, Stack Exchange, documentation, Reddit, YouTube or Amazon page
+  may be read by a site extractor rather than readability. `extractor` names which pass ran; absent
+  means the generic one, or that a known site declined.
 
 ## Acceptance
 
