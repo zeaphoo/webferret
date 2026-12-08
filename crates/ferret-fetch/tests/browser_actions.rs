@@ -247,7 +247,9 @@ async fn a_stealth_session_does_not_advertise_automation() {
      which is what keeps a thin-content probe quiet.</p>
   <script>
     document.title = JSON.stringify({
-      webdriver: typeof navigator.webdriver,
+      webdriver: navigator.webdriver,
+      webdriver_type: typeof navigator.webdriver,
+      own: Object.getOwnPropertyNames(navigator),
       plugins: navigator.plugins ? navigator.plugins.length : 0,
       languages: navigator.languages,
       chrome: typeof window.chrome,
@@ -280,11 +282,24 @@ async fn a_stealth_session_does_not_advertise_automation() {
         .and_then(|rest| rest.split("</title>").next())
         .expect("the probe title");
     let json: serde_json::Value = serde_json::from_str(title).expect("json");
-    assert_ne!(
-        json["webdriver"], "boolean",
-        "navigator.webdriver is still exposed: {json}"
+    // A browser that is not being driven reports `false`, and the descriptor lives on the
+    // prototype: an own property on `navigator` is the tell this test exists for.
+    assert_eq!(
+        json["webdriver"],
+        serde_json::json!(false),
+        "navigator.webdriver must be false: {json}"
     );
-    assert!(json["plugins"].as_u64().unwrap_or(0) >= 3, "{json}");
+    assert_eq!(json["webdriver_type"], "boolean", "{json}");
+    assert_eq!(
+        json["own"],
+        serde_json::json!([]),
+        "own properties on navigator are the tell: {json}"
+    );
+    // Recorded, not asserted: the count is the browser's own. This build no longer fabricates a
+    // three-entry plugin array (which replaced the real one), so whatever the build reports is what
+    // a detector sees.
+    eprintln!("navigator.plugins.length = {}", json["plugins"]);
+    assert!(json["plugins"].is_u64(), "{json}");
     assert_eq!(json["chrome"], "object", "{json}");
     assert!(
         !json["ua"].as_str().unwrap_or("").contains("HeadlessChrome"),

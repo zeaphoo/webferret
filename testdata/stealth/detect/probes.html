@@ -1,0 +1,88 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>stealth probes</title>
+</head>
+<body>
+  <h1>Stealth probes</h1>
+  <p>This page measures what a detector can see from inside a hardened session. Every probe is a
+     one-liner a real detection script uses; the report is written into <code>#report</code> as
+     base64 so the HTML serialiser cannot mangle it.</p>
+  <p>The assertions live in <code>crates/ferret-fetch/tests/stealth_probes.rs</code>; the numbers are
+     printed with <code>--nocapture</code> so a change in a browser build is visible, not silent.</p>
+  <pre id="report"></pre>
+
+  <script>
+  (() => {
+    const report = {};
+
+    // 1. The automation flag. A browser that is not being driven reports `false`, not `undefined`,
+    //    and the descriptor lives on `Navigator.prototype`.
+    report.webdriver = navigator.webdriver;
+    const descriptor = Object.getOwnPropertyDescriptor(Navigator.prototype, 'webdriver');
+    report.webdriver_on_prototype = !!descriptor;
+    report.webdriver_getter_native = !!(
+      descriptor && descriptor.get &&
+      /native code/.test(Function.prototype.toString.call(descriptor.get))
+    );
+    report.navigator_own_properties = Object.getOwnPropertyNames(navigator);
+
+    // 2. Cross-layer consistency: the UA string, `navigator.platform` and the client hints.
+    report.user_agent = navigator.userAgent;
+    report.ua_major = (navigator.userAgent.match(/Chrome\/(\d+)/) || [])[1] || null;
+    report.platform = navigator.platform;
+    report.languages = navigator.languages;
+
+    // 3. Layout: a window larger than its own screen is a contradiction.
+    report.screen = [screen.width, screen.height];
+    report.viewport = [innerWidth, innerHeight];
+    report.has_focus = document.hasFocus();
+
+    // 4. Surfaces this build does not fabricate. Recorded, not asserted: a fake PluginArray whose
+    //    `enabledPlugin` links do not round-trip is more detectable than the absence it replaces.
+    report.plugins_length = navigator.plugins.length;
+    report.mime_types_length = navigator.mimeTypes.length;
+    report.chrome_runtime = !!(window.chrome && window.chrome.runtime);
+
+    // 5. The console trap: a getter that fires only if something outside the page serialises the
+    //    logged object. This is the baseline for the CDP-hygiene layer (`Runtime.enable`).
+    let trapFired = false;
+    const probe = {};
+    Object.defineProperty(probe, 'trap', {
+      enumerable: true,
+      get() { trapFired = true; return 'trapped'; }
+    });
+    console.debug('ferret-console-probe', probe);
+    report.console_trap_fired = trapFired;
+
+    const finish = () => {
+      const json = JSON.stringify(report);
+      const bytes = new TextEncoder().encode(json);
+      let binary = '';
+      for (const byte of bytes) binary += String.fromCharCode(byte);
+      document.getElementById('report').textContent = btoa(binary);
+    };
+
+    // 6. Client hints are asynchronous by design.
+    if (navigator.userAgentData) {
+      report.ua_ch_platform = navigator.userAgentData.platform;
+      report.ua_ch_brands = navigator.userAgentData.brands.map((b) => b.brand + '=' + b.version);
+      navigator.userAgentData
+        .getHighEntropyValues(['platformVersion', 'architecture', 'bitness', 'fullVersionList'])
+        .then((values) => {
+          report.ua_ch_platform_version = values.platformVersion;
+          report.ua_ch_architecture = values.architecture;
+          report.ua_ch_bitness = values.bitness;
+          report.ua_ch_full = (values.fullVersionList || []).map((b) => b.brand + '=' + b.version);
+        })
+        .catch((error) => { report.ua_ch_error = String(error); })
+        .finally(finish);
+    } else {
+      report.ua_ch_error = 'no userAgentData';
+      finish();
+    }
+  })();
+  </script>
+</body>
+</html>

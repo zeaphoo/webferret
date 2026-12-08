@@ -7,19 +7,35 @@
 //!   launch (`--disable-blink-features=AutomationControlled`) rather than patched away in JS.
 //! - The user agent must not say `HeadlessChrome`, and its platform token must match the platform
 //!   `navigator.platform` reports — a mismatch between the two is the highest-signal tell there is.
-//! - `navigator.plugins`, `navigator.languages`, `window.chrome` and the notifications permission
-//!   quirk must look like a desktop browser, because a headless one reports them empty or absent.
+//! - `navigator.webdriver`, `navigator.languages` and the notifications permission quirk are made to
+//!   match a desktop browser, **on the prototypes** — a patch that lands as an own property of
+//!   `navigator` is itself the tell, and one whose getter stringifies as source is a second one.
+//! - The automation flag is cleared twice: at launch (`--disable-blink-features=AutomationControlled`)
+//!   and over CDP (`Emulation.setAutomationOverride(false)`), because the driver also passes
+//!   `--enable-automation` and a launch flag alone leaves the infobar and the flag in place.
+//! - The user agent must not say `HeadlessChrome`, its platform token must match `navigator.platform`,
+//!   and its version must agree with what `navigator.userAgentData` reports: an override that leaves
+//!   the client hints untouched is a cross-layer contradiction, which is the highest-signal tell
+//!   there is.
+//! - `screen.*` must agree with the viewport, and `document.hasFocus()` must be true; a background
+//!   page reports false and a default screen is 800×600.
 //! - WebGL must not report a software rasterizer. The GPU path is enabled at launch (ANGLE) instead
 //!   of forcing SwiftShader, and the renderer is *checked* afterwards: a residual software renderer
 //!   is logged, because a fingerprint that quietly stayed tell-tale is worse than none.
 //!
 //! What this module deliberately does **not** do: spoof WebGL strings from JS (piecemeal spoofing
-//! de-coheres from the rest of the fingerprint and is separately detectable), solve CAPTCHAs, or
-//! mask the driver's CDP footprint. `docs/spec/stealth.md` states the boundary.
+//! de-coheres from the rest of the fingerprint and is separately detectable), fabricate
+//! `navigator.plugins`/`mimeTypes` (a `PluginArray` whose `enabledPlugin` links and `length` do not
+//! round-trip is more detectable than the absence it replaces), fabricate `chrome.runtime` (real
+//! Chrome has it only with an extension loaded), solve CAPTCHAs, or mask the driver's CDP footprint
+//! (`Runtime.enable` and main-world evaluation are a separate, unpatched layer).
+//! `docs/spec/stealth.md` states the boundary.
 
 use chromiumoxide::Page;
 use chromiumoxide::cdp::browser_protocol::emulation::{
+    SetAutomationOverrideParams, SetDeviceMetricsOverrideParams, SetFocusEmulationEnabledParams,
     SetLocaleOverrideParams, SetTimezoneOverrideParams, SetUserAgentOverrideParams,
+    UserAgentBrandVersion, UserAgentMetadata,
 };
 use chromiumoxide::cdp::browser_protocol::page::AddScriptToEvaluateOnNewDocumentParams;
 
@@ -116,46 +132,190 @@ pub fn is_software_renderer(renderer: &str) -> bool {
 
 /// The page init script: the JS-observable half of the fingerprint.
 ///
-/// Written as an IIFE with `try` around each patch, because a page may have redefined a property
-/// already and a throw here would abort the rest of the patches. Nothing is spoofed that the
-/// browser can answer truthfully; the patches only fill in what a headless build leaves absent.
+/// Three rules shape it, and each one is a rule because breaking it is detectable:
+///
+/// 1. **Prototypes, not instances.** `Object.defineProperty(navigator, 'webdriver', …)` leaves an own
+///    property on `navigator`, and `Object.getOwnPropertyNames(navigator)` is a one-line check. The
+///    real descriptors live on `Navigator.prototype`.
+/// 2. **Native-looking getters.** A getter whose `toString()` shows source is a tell even when its
+///    value is right, so `Function.prototype.toString` answers `[native code]` for the functions
+///    this script installs — and for itself.
+/// 3. **`false`, not `undefined`.** A desktop Chrome that is not being automated reports
+///    `navigator.webdriver === false`. `undefined` is the shape of a patch, not of a browser.
+///
+/// Every patch is guarded: a page that has already redefined a property must not abort the rest.
 pub const INIT_SCRIPT: &str = r#"(() => {
-  const patch = (target, name, descriptor) => {
-    try { Object.defineProperty(target, name, descriptor); } catch (e) {}
+  const nativeToString = Function.prototype.toString;
+  const ours = new WeakSet();
+  const asNative = (fn, name) => {
+    try { Object.defineProperty(fn, 'name', { value: name, configurable: true }); } catch (e) {}
+    ours.add(fn);
+    return fn;
   };
-  patch(navigator, 'webdriver', { get: () => undefined, configurable: true });
-  patch(navigator, 'languages', { get: () => ['en-US', 'en'], configurable: true });
-  patch(navigator, 'plugins', {
-    get: () => {
-      const plugins = [
-        { name: 'PDF Viewer', filename: 'internal-pdf-viewer', description: 'Portable Document Format' },
-        { name: 'Chrome PDF Viewer', filename: 'internal-pdf-viewer', description: 'Portable Document Format' },
-        { name: 'Chromium PDF Viewer', filename: 'internal-pdf-viewer', description: 'Portable Document Format' }
-      ];
-      plugins.item = (index) => plugins[index] || null;
-      plugins.namedItem = (name) => plugins.find((entry) => entry.name === name) || null;
-      plugins.refresh = () => {};
-      return plugins;
-    },
-    configurable: true
+
+  const disguised = new Proxy(nativeToString, {
+    apply(target, self, args) {
+      if (ours.has(self)) {
+        const name = typeof self.name === 'string' ? self.name : '';
+        return 'function ' + name + '() { [native code] }';
+      }
+      return Reflect.apply(target, self, args);
+    }
   });
-  if (!window.chrome) {
-    patch(window, 'chrome', { value: {}, configurable: true, writable: true });
-  }
-  try { if (!window.chrome.runtime) window.chrome.runtime = {}; } catch (e) {}
+  ours.add(disguised);
   try {
-    if (navigator.permissions && navigator.permissions.query) {
-      const query = navigator.permissions.query.bind(navigator.permissions);
-      navigator.permissions.query = (parameters) => {
+    Object.defineProperty(Function.prototype, 'toString', {
+      value: disguised, writable: true, configurable: true, enumerable: false
+    });
+  } catch (e) {}
+
+  const defineGetter = (proto, name, fn, enumerable) => {
+    asNative(fn, 'get ' + name);
+    try {
+      Object.defineProperty(proto, name, {
+        get: fn, configurable: true, enumerable: enumerable !== false
+      });
+    } catch (e) {}
+  };
+
+  defineGetter(Navigator.prototype, 'webdriver', () => false);
+  defineGetter(Navigator.prototype, 'languages', () => ['en-US', 'en']);
+
+  try {
+    if (typeof Permissions !== 'undefined' && Permissions.prototype) {
+      const nativeQuery = Permissions.prototype.query;
+      const query = asNative(function query(parameters) {
         if (parameters && parameters.name === 'notifications') {
           const state = typeof Notification !== 'undefined' ? Notification.permission : 'default';
           return Promise.resolve({ state, onchange: null });
         }
-        return query(parameters);
-      };
+        return Reflect.apply(nativeQuery, this, arguments);
+      }, 'query');
+      Object.defineProperty(Permissions.prototype, 'query', {
+        value: query, writable: true, configurable: true, enumerable: true
+      });
     }
   } catch (e) {}
 })();"#;
+
+/// The `Emulation.setAutomationOverride` command that clears the automation flag.
+///
+/// The driver launches Chrome with `--enable-automation`, which sets `navigator.webdriver`, shows the
+/// "controlled by automated software" infobar and enables automation-only behaviour. The blink flag
+/// at launch removes the first of those; this removes the flag itself, so a page that asks
+/// `chrome://version`-style questions (or reads `navigator.webdriver` before the init script runs)
+/// sees an ordinary browser.
+pub fn automation_override() -> SetAutomationOverrideParams {
+    SetAutomationOverrideParams::new(false)
+}
+
+/// `screen.*` and the viewport, as one override.
+///
+/// Without it the viewport is 1280×800 while `screen` reports the driver's default (often 800×600),
+/// and a window larger than its own screen is a contradiction no desktop has.
+pub fn device_metrics() -> SetDeviceMetricsOverrideParams {
+    SetDeviceMetricsOverrideParams {
+        width: VIEWPORT_WIDTH as i64,
+        height: VIEWPORT_HEIGHT as i64,
+        device_scale_factor: 1.0,
+        mobile: false,
+        scale: None,
+        screen_width: Some(VIEWPORT_WIDTH as i64),
+        screen_height: Some(VIEWPORT_HEIGHT as i64),
+        position_x: Some(0),
+        position_y: Some(0),
+        dont_set_visible_size: None,
+        screen_orientation: None,
+        viewport: None,
+    }
+}
+
+/// The client hints that must agree with the user agent string.
+///
+/// `Emulation.setUserAgentOverride` with `userAgentMetadata: None` changes `navigator.userAgent` and
+/// leaves `navigator.userAgentData` reporting the real browser — the same request answered two ways.
+/// The values here are derived from the UA that was actually set, so the pair cannot drift.
+pub fn user_agent_metadata(user_agent: &str) -> UserAgentMetadata {
+    let (major, full) = chrome_version(user_agent);
+    UserAgentMetadata {
+        brands: Some(vec![
+            UserAgentBrandVersion::new("Chromium", major.clone()),
+            UserAgentBrandVersion::new("Google Chrome", major),
+            UserAgentBrandVersion::new("Not_A Brand", "99"),
+        ]),
+        full_version_list: Some(vec![
+            UserAgentBrandVersion::new("Chromium", full.clone()),
+            UserAgentBrandVersion::new("Google Chrome", full),
+            UserAgentBrandVersion::new("Not_A Brand", "99.0.0.0"),
+        ]),
+        platform: client_hint_platform().to_string(),
+        platform_version: client_hint_platform_version().to_string(),
+        // Chrome on x86-64 reports `x86` (not `x86_64`) and bitness `64`; the pair is what a detector
+        // compares against the UA's architecture.
+        architecture: "x86".to_string(),
+        model: String::new(),
+        mobile: false,
+        bitness: Some("64".to_string()),
+        wow64: Some(false),
+        form_factors: None,
+    }
+}
+
+/// The Chrome version in a user agent, as `(major, full)`.
+///
+/// A UA without a version gets a plausible pair rather than an empty string: an empty client hint is
+/// a stronger tell than a wrong-but-coherent version.
+pub fn chrome_version(user_agent: &str) -> (String, String) {
+    let Some(index) = user_agent.find("Chrome/") else {
+        return ("120".to_string(), "120.0.0.0".to_string());
+    };
+    let rest = &user_agent[index + "Chrome/".len()..];
+    let full: String = rest
+        .chars()
+        .take_while(|c| c.is_ascii_digit() || *c == '.')
+        .collect();
+    let full = full.trim_end_matches('.').to_string();
+    if full.is_empty() {
+        return ("120".to_string(), "120.0.0.0".to_string());
+    }
+    let major = full.split('.').next().unwrap_or("120").to_string();
+    (major, full)
+}
+
+/// The UA-CH platform name, which is capitalised differently from the UA token.
+pub const fn client_hint_platform() -> &'static str {
+    #[cfg(target_os = "macos")]
+    {
+        "macOS"
+    }
+    #[cfg(target_os = "windows")]
+    {
+        "Windows"
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    {
+        "Linux"
+    }
+}
+
+/// The UA-CH platform version, in the spelling Chrome uses per OS.
+///
+/// Linux sends an empty string — that is Chrome's own answer, not an omission — and Windows sends a
+/// compatibility version, not the marketing one.
+pub const fn client_hint_platform_version() -> &'static str {
+    #[cfg(target_os = "macos")]
+    {
+        "10.15.7"
+    }
+    #[cfg(target_os = "windows")]
+    {
+        "10.0.0"
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    {
+        ""
+    }
+}
 
 /// Read the unmasked WebGL renderer, or `None` when the page cannot answer.
 const RENDERER_EXPRESSION: &str = r#"(() => {
@@ -179,12 +339,22 @@ pub async fn apply(
     native_user_agent: Option<&str>,
     timezone: &str,
 ) -> Result<(), String> {
+    // The flag first: it decides what `navigator.webdriver` says before the init script runs, and a
+    // page that reads it during parse must already see a browser that is not being driven.
+    if let Err(error) = page.execute(automation_override()).await {
+        // Not fatal: the blink flag at launch usually removed the observable half already. Logged
+        // because "hardened except for the automation flag" is a claim the caller should be able to
+        // see in the daemon's output.
+        tracing::warn!(%error, "stealth: could not clear the automation flag");
+    }
+
     let user_agent = sanitize_user_agent(native_user_agent.unwrap_or(""));
     let params = SetUserAgentOverrideParams {
-        user_agent,
+        user_agent: user_agent.clone(),
         accept_language: Some(ACCEPT_LANGUAGE.to_string()),
         platform: Some(platform().to_string()),
-        user_agent_metadata: None,
+        // Without this the UA string is overridden and `navigator.userAgentData` is not.
+        user_agent_metadata: Some(user_agent_metadata(&user_agent)),
     };
     page.execute(params)
         .await
@@ -193,9 +363,26 @@ pub async fn apply(
     let locale = SetLocaleOverrideParams {
         locale: Some(LOCALE.to_string()),
     };
-    let _ = page.execute(locale).await;
+    if let Err(error) = page.execute(locale).await {
+        tracing::warn!(%error, "stealth: could not override the locale");
+    }
 
-    let _ = page.execute(SetTimezoneOverrideParams::new(timezone)).await;
+    if let Err(error) = page.execute(SetTimezoneOverrideParams::new(timezone)).await {
+        tracing::warn!(%error, timezone, "stealth: could not override the timezone");
+    }
+
+    // `screen` and the viewport, so a window is not larger than the display it claims.
+    if let Err(error) = page.execute(device_metrics()).await {
+        tracing::warn!(%error, "stealth: could not set the device metrics");
+    }
+
+    // A background page reports `document.hasFocus() === false`, and several detectors ask.
+    if let Err(error) = page
+        .execute(SetFocusEmulationEnabledParams::new(true))
+        .await
+    {
+        tracing::warn!(%error, "stealth: could not emulate focus");
+    }
 
     page.execute(AddScriptToEvaluateOnNewDocumentParams::new(INIT_SCRIPT))
         .await
@@ -271,26 +458,96 @@ mod tests {
         assert_eq!(window_size_arg(), "--window-size=1280,800");
     }
 
-    /// The init script must patch the four leaks a page checks; a syntax error would make all four
-    /// silently ineffective, so the strings are pinned as well as the presence.
+    /// The init script must patch the observable leaks **on the prototypes**; a syntax error would
+    /// make all of them silently ineffective, so the strings are pinned as well as the placement.
     #[test]
-    fn the_init_script_patches_the_observable_leaks() {
+    fn the_init_script_patches_the_prototypes_not_the_instances() {
         for needle in [
-            "navigator, 'webdriver'",
-            "navigator, 'plugins'",
-            "navigator, 'languages'",
-            "window, 'chrome'",
-            "navigator.permissions.query",
+            "Navigator.prototype, 'webdriver'",
+            "Navigator.prototype, 'languages'",
+            "Permissions.prototype, 'query'",
+            "Function.prototype, 'toString'",
         ] {
             assert!(INIT_SCRIPT.contains(needle), "missing {needle}");
         }
+        // The three tells this script used to have: an own property on `navigator`, `undefined`
+        // instead of `false`, and a fabricated plugin array / `chrome.runtime`.
+        for needle in [
+            "patch(navigator, 'webdriver'",
+            "get: () => undefined",
+            "navigator, 'plugins'",
+            "window.chrome.runtime",
+        ] {
+            assert!(!INIT_SCRIPT.contains(needle), "still present: {needle}");
+        }
         assert!(
-            INIT_SCRIPT.contains("try {"),
-            "a patch must not abort the rest"
+            INIT_SCRIPT.contains("() => false"),
+            "webdriver must be false"
         );
         assert!(
-            INIT_SCRIPT.matches("catch (e)").count() >= 3,
+            INIT_SCRIPT.matches("catch (e)").count() >= 4,
             "guards around the risky patches"
         );
+    }
+
+    /// The UA string and the client hints must be derived from one value, or they disagree.
+    #[test]
+    fn the_client_hints_follow_the_user_agent_that_was_set() {
+        let ua = sanitize_user_agent(
+            "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) \
+             HeadlessChrome/142.0.7444.0 Safari/537.36",
+        );
+        let metadata = user_agent_metadata(&ua);
+        let (major, full) = chrome_version(&ua);
+        assert_eq!(major, "142");
+        assert_eq!(full, "142.0.7444.0");
+        let brands = metadata.brands.expect("brands");
+        assert!(
+            brands
+                .iter()
+                .any(|b| b.brand == "Chromium" && b.version == "142")
+        );
+        assert!(
+            brands
+                .iter()
+                .any(|b| b.brand == "Google Chrome" && b.version == "142")
+        );
+        let full_list = metadata.full_version_list.expect("full version list");
+        assert!(full_list.iter().any(|b| b.version == "142.0.7444.0"));
+        // Chrome on Linux sends an empty platform version and `x86`/64-bit.
+        assert_eq!(metadata.platform, client_hint_platform());
+        assert_eq!(metadata.platform_version, client_hint_platform_version());
+        assert_eq!(metadata.architecture, "x86");
+        assert_eq!(metadata.bitness.as_deref(), Some("64"));
+        assert!(!metadata.mobile);
+    }
+
+    /// A UA with no version still gets a coherent pair rather than an empty hint.
+    #[test]
+    fn a_user_agent_without_a_version_still_answers_client_hints() {
+        let (major, full) = chrome_version("Mozilla/5.0");
+        assert_eq!(major, "120");
+        assert_eq!(full, "120.0.0.0");
+        let metadata = user_agent_metadata("Mozilla/5.0");
+        assert!(metadata.brands.is_some());
+        assert!(!metadata.platform.is_empty());
+    }
+
+    /// `screen` and the viewport are one value; a window larger than its own display is a tell.
+    #[test]
+    fn the_screen_and_the_viewport_are_the_same_size() {
+        let metrics = device_metrics();
+        assert_eq!(metrics.width, VIEWPORT_WIDTH as i64);
+        assert_eq!(metrics.height, VIEWPORT_HEIGHT as i64);
+        assert_eq!(metrics.screen_width, Some(VIEWPORT_WIDTH as i64));
+        assert_eq!(metrics.screen_height, Some(VIEWPORT_HEIGHT as i64));
+        assert!(!metrics.mobile);
+        assert_eq!(metrics.device_scale_factor, 1.0);
+    }
+
+    /// The automation flag is cleared over CDP as well as at launch.
+    #[test]
+    fn the_automation_flag_is_cleared_not_enabled() {
+        assert!(!automation_override().enabled);
     }
 }
