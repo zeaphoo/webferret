@@ -127,7 +127,8 @@ async fn actions_run_in_order_and_a_screenshot_is_a_png() {
     // The click read the typed value, so the DOM changed in the order the actions ran.
     assert!(
         page.content.html.contains("clicked:rust"),
-        "the page did not reflect the actions"
+        "the page did not reflect the actions: {}",
+        page.content.html
     );
 
     let action_shot = page

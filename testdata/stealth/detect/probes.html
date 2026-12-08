@@ -44,6 +44,10 @@
     report.plugins_length = navigator.plugins.length;
     report.mime_types_length = navigator.mimeTypes.length;
     report.chrome_runtime = !!(window.chrome && window.chrome.runtime);
+    report.chrome_runtime_id = (window.chrome && window.chrome.runtime && window.chrome.runtime.id) || null;
+    report.chrome_runtime_methods = !!(window.chrome && window.chrome.runtime &&
+      typeof window.chrome.runtime.connect === 'function' &&
+      typeof window.chrome.runtime.sendMessage === 'function');
 
     // 5. The console trap: a getter that fires only if something outside the page serialises the
     //    logged object. This is the baseline for the CDP-hygiene layer (`Runtime.enable`).
@@ -55,6 +59,27 @@
     });
     console.debug('ferret-console-probe', probe);
     report.console_trap_fired = trapFired;
+
+    // 7. Main-world reads. A driver that serialises this document from the page's own realm has to
+    //    go through this prototype; the hook writes a marker into the DOM, which lands in the very
+    //    HTML the driver returns. In an isolated world the prototype is a different object, so the
+    //    hook never runs and the marker never appears.
+    (() => {
+      try {
+        const nativeSerialize = XMLSerializer.prototype.serializeToString;
+        XMLSerializer.prototype.serializeToString = function (node) {
+          try {
+            const marker = document.createElement('meta');
+            marker.setAttribute('name', 'ferret-main-world-read');
+            marker.setAttribute('content', String((new Error()).stack || '').slice(0, 160));
+            (document.head || document.documentElement).appendChild(marker);
+          } catch (e) {}
+          return Reflect.apply(nativeSerialize, this, arguments);
+        };
+      } catch (e) {
+        report.main_world_hook = 'failed';
+      }
+    })();
 
     const finish = () => {
       const json = JSON.stringify(report);

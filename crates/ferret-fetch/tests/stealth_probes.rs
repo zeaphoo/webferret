@@ -139,18 +139,45 @@ async fn a_hardened_session_presents_a_coherent_fingerprint() {
     );
     assert_eq!(report["screen"], serde_json::json!([1280, 800]));
 
-    // 4. Recorded, not asserted. These are the surfaces this build deliberately does not fabricate;
-    //    the values are the baseline a future layer would move.
-    for key in [
-        "plugins_length",
-        "mime_types_length",
-        "chrome_runtime",
-        "console_trap_fired",
-    ] {
+    // 4. No main-world read. The probe page hooks `XMLSerializer.prototype.serializeToString`, so a
+    //    driver that serialises the document from the page's own realm writes a marker into the very
+    //    HTML it returns. The isolated world has its own prototype, so the hook never runs.
+    assert!(
+        // The serialised element, not the hook's source: the page carries the script either way.
+        !page.html.contains("<meta name=\"ferret-main-world-read\""),
+        "the document was serialised in the page's realm: {}",
+        page.html
+    );
+
+    // 5. No CDP client was listening while the page's script ran: the console trap is silent.
+    assert_eq!(
+        report["console_trap_fired"],
+        Value::Bool(false),
+        "a console getter fired, so a CDP client serialised page arguments: {report}"
+    );
+
+    // 6. `chrome.runtime` is real, because a real (inert) extension is loaded: the object exists,
+    //    its methods exist, and `id` is absent — which is what Chrome gives a page that an extension
+    //    lists in `externally_connectable`. Fabricating the object gave `{}` with neither.
+    assert_eq!(
+        report["chrome_runtime"],
+        Value::Bool(true),
+        "the session extension did not load: {report}"
+    );
+    assert_eq!(
+        report["chrome_runtime_methods"],
+        Value::Bool(true),
+        "chrome.runtime exists but is not the real object: {report}"
+    );
+    assert_eq!(
+        report["chrome_runtime_id"],
+        Value::Null,
+        "a web page does not get the extension id: {report}"
+    );
+
+    // 7. Recorded, not asserted: these are the browser's own answers, which this build does not
+    //    fabricate (a fake plugin array is more detectable than the absence it replaces).
+    for key in ["plugins_length", "mime_types_length"] {
         eprintln!("baseline {key} = {}", report[key]);
     }
-    assert!(
-        report["console_trap_fired"].is_boolean(),
-        "the console trap must have run: {report}"
-    );
 }

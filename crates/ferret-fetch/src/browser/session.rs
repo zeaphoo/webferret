@@ -95,6 +95,9 @@ pub struct BrowserSession {
     /// Held for its `Drop`: the directory is removed with the session. Attaching to an existing
     /// browser owns no profile.
     _profile: Option<TempProfile>,
+    /// The inert extension a hardened session loads, held for the same reason: the browser reads it
+    /// from disk for as long as it runs.
+    _extension: Option<TempProfile>,
     /// Recorded at launch, for diagnostics and the snapshot tests.
     pub user_agent: Option<String>,
     /// Pages kept for reuse. A page is navigated to `about:blank` before it returns to the pool.
@@ -301,6 +304,11 @@ impl BrowserSession {
                 .await;
         }
 
+        // The driver's reads move into an isolated world, and the Runtime domain is switched off
+        // before the document's own scripts run. Both are the CDP-hygiene layer: `Runtime.enable`
+        // and main-world evaluation are the two things a page can notice about a driver.
+        crate::browser::world::disable_runtime(&page).await;
+
         let (main_response, mut watcher) = watch_main_document(&page).await;
 
         let navigation = tokio::time::timeout(options.timeout, page.goto(url)).await;
@@ -333,16 +341,22 @@ impl BrowserSession {
             return Err(error);
         }
 
+        // The document exists now, so the world can be opened: a context belongs to a document, and
+        // a navigation destroys every one of them.
+        let world = crate::browser::world::World::open(&page)
+            .await
+            .map_err(RenderError::Failed)?;
+
         if let Some(css) = options.overlay_css.as_deref() {
             let expression = overlay_expression(css);
-            let _ = tokio::time::timeout(options.timeout, page.evaluate(expression)).await;
+            let _ = tokio::time::timeout(options.timeout, world.eval(&page, expression)).await;
         }
 
-        let settled_ms = settle_until_stable(&page, options.settle).await;
+        let settled_ms = settle_until_stable(&page, &world, options.settle).await;
         tracing::debug!(url, settled_ms, "document settled");
 
         if options.stealth
-            && let Some(renderer) = crate::stealth::webgl_renderer(&page).await
+            && let Some(renderer) = crate::stealth::webgl_renderer(&page, &world).await
             && crate::stealth::is_software_renderer(&renderer)
         {
             // A residual software rasterizer is the one tell this build cannot remove without a GPU.
@@ -358,7 +372,7 @@ impl BrowserSession {
 
         if options.scroll {
             let budget = scroll_budget(options.timeout);
-            let _ = tokio::time::timeout(budget, page.evaluate(AUTO_SCROLL_EXPRESSION)).await;
+            let _ = tokio::time::timeout(budget, world.eval(&page, AUTO_SCROLL_EXPRESSION)).await;
             let _ = tokio::time::sleep(Duration::from_millis(300)).await;
         }
 
@@ -367,12 +381,12 @@ impl BrowserSession {
         let action_results = if actions.is_empty() {
             Vec::new()
         } else {
-            let results = crate::action::execute(&page, actions).await;
+            let results = crate::action::execute(&page, &world, actions).await;
             let failed = results.iter().filter(|result| !result.success).count();
             tracing::debug!(total = results.len(), failed, "browser actions complete");
             // A click can replace the document; wait for it to settle again, bounded.
             let re_settle = POST_ACTION_SETTLE.min(options.settle);
-            settle_until_stable(&page, re_settle).await;
+            settle_until_stable(&page, &world, re_settle).await;
             results
         };
 
@@ -388,14 +402,17 @@ impl BrowserSession {
             None
         };
 
-        let html = tokio::time::timeout(options.timeout, page.content())
-            .await
-            .map_err(|_| RenderError::Failed(format!("browser did not return content for {url}")))?
-            .map_err(|error| {
-                RenderError::Failed(format!("browser could not read content for {url}: {error}"))
-            })?;
+        let html = tokio::time::timeout(
+            options.timeout,
+            world.value::<String>(&page, crate::browser::world::CONTENT_EXPRESSION),
+        )
+        .await
+        .map_err(|_| RenderError::Failed(format!("browser did not return content for {url}")))?
+        .map_err(|error| {
+            RenderError::Failed(format!("browser could not read content for {url}: {error}"))
+        })?;
 
-        let doctype = read_doctype(&page).await;
+        let doctype = read_doctype(&page, &world).await;
         let html = prepend_doctype(html, doctype.as_deref());
 
         let final_url = page
@@ -561,11 +578,29 @@ pub async fn launch_with_options(
         }
         builder = builder.arg(*flag);
     }
+    let mut extension = None;
     if stealth {
         for flag in crate::stealth::LAUNCH_ARGS {
             builder = builder.arg(*flag);
         }
         builder = builder.arg(crate::stealth::window_size_arg());
+
+        // `window.chrome.runtime` is present on a browser with an extension and absent on one
+        // without. Loading a real, inert extension makes it real; fabricating the object in JS does
+        // not (the id and the methods would be missing).
+        let dir = unique_profile_dir();
+        match crate::stealth::install_extension(&dir) {
+            Ok(path) => {
+                builder = builder.extension(path.to_string_lossy().to_string());
+                extension = Some(TempProfile(dir));
+            }
+            Err(error) => {
+                tracing::warn!(
+                    %error,
+                    "stealth: could not install the session extension; chrome.runtime stays absent"
+                );
+            }
+        }
     }
     if let Some(proxy) = proxy.filter(|proxy| !proxy.trim().is_empty()) {
         // Chrome does not accept inline credentials here; the URL this receives has them removed,
@@ -604,6 +639,7 @@ pub async fn launch_with_options(
         browser,
         driver,
         _profile: Some(profile),
+        _extension: extension,
         user_agent,
         pages: Mutex::new(Vec::new()),
         page_pool_limit: page_pool_limit.max(1),
@@ -628,6 +664,7 @@ pub async fn connect(url: &str, page_pool_limit: usize) -> Result<BrowserSession
         browser,
         driver,
         _profile: None,
+        _extension: None,
         user_agent,
         pages: Mutex::new(Vec::new()),
         page_pool_limit: page_pool_limit.max(1),
@@ -649,7 +686,11 @@ fn unique_profile_dir() -> PathBuf {
 /// Returns how long it waited, for the log. Two consecutive equal samples are required so a page that
 /// pauses mid-render is not read early; a zero-length document does not count as stable, because a
 /// shell that never renders is exactly what the caller needs to hear about.
-async fn settle_until_stable(page: &chromiumoxide::Page, budget: Duration) -> u64 {
+async fn settle_until_stable(
+    page: &chromiumoxide::Page,
+    world: &crate::browser::world::World,
+    budget: Duration,
+) -> u64 {
     let started = Instant::now();
     tokio::time::sleep(FIRST_PAINT).await;
 
@@ -657,7 +698,7 @@ async fn settle_until_stable(page: &chromiumoxide::Page, budget: Duration) -> u6
     let mut stable: u8 = 0;
     while started.elapsed() < budget {
         tokio::time::sleep(SAMPLE_INTERVAL).await;
-        let length = text_length(page).await;
+        let length = text_length(page, world).await;
         match last {
             Some(previous) if previous == length && length > 0 => {
                 stable += 1;
@@ -678,25 +719,27 @@ async fn screenshot_base64(page: &chromiumoxide::Page) -> Result<String, String>
 }
 
 /// The document's rendered text length, or zero when it cannot be read.
-async fn text_length(page: &chromiumoxide::Page) -> usize {
-    page.evaluate(TEXT_LENGTH_EXPRESSION)
+async fn text_length(page: &chromiumoxide::Page, world: &crate::browser::world::World) -> usize {
+    world
+        .eval(page, TEXT_LENGTH_EXPRESSION)
         .await
         .ok()
-        .and_then(|value| value.into_value::<i64>().ok())
+        .and_then(|value| value.as_i64())
         .unwrap_or(0) as usize
 }
 
 /// Read the browser's own user agent over CDP.
 async fn probe_user_agent(browser: &Browser) -> Option<String> {
     let page = browser.new_page("about:blank").await.ok()?;
-    let user_agent = page
-        .evaluate("navigator.userAgent")
+    // Our own blank page, but the read still goes through the world: one evaluation path means the
+    // "no main-world evaluation" rule has no exceptions to remember.
+    let world = crate::browser::world::World::open(&page).await.ok()?;
+    let user_agent = world
+        .value::<String>(&page, "navigator.userAgent")
         .await
-        .ok()?
-        .into_value::<String>()
-        .ok()?;
+        .ok();
     let _ = page.clone().close().await;
-    Some(user_agent)
+    user_agent
 }
 
 /// Is this process root?
@@ -805,13 +848,9 @@ fn is_html(content_type: &str) -> bool {
     mime.is_empty() || mime == "text/html" || mime == "application/xhtml+xml"
 }
 
-async fn read_doctype(page: &Page) -> Option<String> {
-    let value = page
-        .evaluate(DOCTYPE_EXPRESSION)
-        .await
-        .ok()?
-        .into_value::<String>()
-        .ok()?;
+async fn read_doctype(page: &Page, world: &crate::browser::world::World) -> Option<String> {
+    let value = world.eval(page, DOCTYPE_EXPRESSION).await.ok()?;
+    let value = value.as_str()?.to_string();
     if value.is_empty() {
         return None;
     }

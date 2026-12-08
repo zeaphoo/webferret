@@ -167,16 +167,19 @@ context: |
   - An authenticated read is never written to the cache, because the cache is shared by later
     callers of the same URL. Do not "fix" the repeat dial by storing it.
   - `mode=stealth` is a real mode now (`m19-stealth`): static first, then a hardened browser.
-    But the driver-level CDP leak is NOT patched (`Runtime.enable` on attach, main-world
-    evaluation) and no CAPTCHA is solved. The console trap in `testdata/stealth/detect/` does
-    not fire against this driver, so the leak is named, not demonstrated. Do not describe the
-    build as undetectable or as a solver.
+    The CDP leak is half closed: every driver read runs in an isolated world and `Runtime` is
+    disabled before the document's scripts run, but `chromiumoxide` still sends `Runtime.enable`
+    on attach (hard-wired) and no CAPTCHA is solved. Do not describe the build as undetectable,
+    as a solver, or as a driver without CDP traffic.
   - `auto` hardening means "after a challenge", not "every browser fetch". A benign SPA render
     keeps the pooled fingerprint; do not widen it without a measurement.
   - WebGL strings are deliberately not spoofed from JS; a software renderer on a GPU-less host is
-    logged, not hidden. `navigator.plugins`/`mimeTypes` and `chrome.runtime` are not fabricated
-    either: the browser's own answer is kept (a fake plugin array whose `enabledPlugin` links do not
-    round-trip is more detectable than the absence it replaces).
+    logged, not hidden. `navigator.plugins`/`mimeTypes` are not fabricated either: the browser's own
+    answer is kept (a fake plugin array whose `enabledPlugin` links do not round-trip is more
+    detectable than the absence it replaces).
+  - `window.chrome.runtime` is real because a hardened session loads an inert extension, not because
+    the object is patched in. A page can therefore see that an extension is installed — it is. Do not
+    describe the session as extension-free.
   - `--enable-automation` still comes from the driver's default args. Its page-visible effects are
     neutralised (`Emulation.setAutomationOverride(false)` plus the blink flag), and the flag itself is
     visible only on `chrome://version`, which a page cannot read. Do not describe the launch as clean.

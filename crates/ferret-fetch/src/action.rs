@@ -50,10 +50,14 @@ const DOWNLOAD_BUDGET: Duration = Duration::from_secs(10);
 const DOWNLOAD_POLL: Duration = Duration::from_millis(100);
 
 /// Run `actions` in order and report one outcome per action.
-pub async fn execute(page: &Page, actions: &[BrowserAction]) -> Vec<ActionResult> {
+pub async fn execute(
+    page: &Page,
+    world: &crate::browser::world::World,
+    actions: &[BrowserAction],
+) -> Vec<ActionResult> {
     let mut results = Vec::with_capacity(actions.len());
     for (index, action) in actions.iter().enumerate() {
-        let outcome = tokio::time::timeout(action_timeout(action), run(page, action))
+        let outcome = tokio::time::timeout(action_timeout(action), run(page, world, action))
             .await
             .unwrap_or_else(|_| {
                 Err(format!(
@@ -105,7 +109,11 @@ enum Capture {
 }
 
 /// One action.
-async fn run(page: &Page, action: &BrowserAction) -> Result<Capture, String> {
+async fn run(
+    page: &Page,
+    world: &crate::browser::world::World,
+    action: &BrowserAction,
+) -> Result<Capture, String> {
     match action {
         BrowserAction::Click { selector } => {
             let element = wait_for(
@@ -146,13 +154,14 @@ async fn run(page: &Page, action: &BrowserAction) -> Result<Capture, String> {
         BrowserAction::Scroll { direction, amount } => {
             let pixels = match amount {
                 Some(amount) => *amount,
-                None => viewport_height(page).await,
+                None => viewport_height(page, world).await,
             };
             let delta = match direction {
                 ScrollDirection::Down => i64::from(pixels),
                 ScrollDirection::Up => -i64::from(pixels),
             };
-            page.evaluate(format!("window.scrollBy(0, {delta})"))
+            world
+                .eval(page, format!("window.scrollBy(0, {delta})"))
                 .await
                 .map_err(|error| format!("scroll: {error}"))?;
             Ok(Capture::None)
@@ -163,7 +172,7 @@ async fn run(page: &Page, action: &BrowserAction) -> Result<Capture, String> {
             Ok(Capture::None)
         }
         BrowserAction::Drag { from, to } => {
-            drag(page, from, to).await?;
+            drag(page, world, from, to).await?;
             Ok(Capture::None)
         }
         BrowserAction::Download { selector } => {
@@ -209,7 +218,12 @@ async fn upload(page: &Page, selector: &str, files: &[String]) -> Result<(), Str
 /// Synthesised DragEvents, not a mouse trajectory: a page that listens for `dragstart`/`drop` sees
 /// the same sequence, while a canvas widget driven by pointer coordinates does not. The limitation is
 /// stated in the spec rather than hidden.
-async fn drag(page: &Page, from: &str, to: &str) -> Result<(), String> {
+async fn drag(
+    page: &Page,
+    world: &crate::browser::world::World,
+    from: &str,
+    to: &str,
+) -> Result<(), String> {
     let from = serde_json::to_string(from).map_err(|error| error.to_string())?;
     let to = serde_json::to_string(to).map_err(|error| error.to_string())?;
     let script = format!(
@@ -229,11 +243,9 @@ async fn drag(page: &Page, from: &str, to: &str) -> Result<(), String> {
   return 'ok';
 }})()"#
     );
-    let value = page
-        .evaluate(script)
+    let value = world
+        .value::<String>(page, script)
         .await
-        .map_err(|error| format!("drag: {error}"))?
-        .into_value::<String>()
         .map_err(|error| format!("drag: {error}"))?;
     if value == "ok" {
         Ok(())
@@ -407,11 +419,13 @@ async fn wait_for(
 }
 
 /// The window's inner height, or the fallback when the page will not report one.
-async fn viewport_height(page: &Page) -> u32 {
-    page.evaluate("window.innerHeight")
+async fn viewport_height(page: &Page, world: &crate::browser::world::World) -> u32 {
+    world
+        .eval(page, "window.innerHeight")
         .await
         .ok()
-        .and_then(|value| value.into_value::<u32>().ok())
+        .and_then(|value| value.as_u64())
+        .map(|height| height as u32)
         .unwrap_or(FALLBACK_VIEWPORT)
 }
 

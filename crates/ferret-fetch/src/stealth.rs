@@ -317,6 +317,33 @@ pub const fn client_hint_platform_version() -> &'static str {
     }
 }
 
+/// The one-extension profile a hardened session loads.
+///
+/// A real Chrome with an extension exposes `window.chrome.runtime` to a page that the extension lists
+/// in `externally_connectable`; a Chrome without one exposes nothing. The previous version of this
+/// module fabricated `chrome.runtime = {}`, which is the shape of a patch: `runtime.id` is undefined,
+/// `runtime.connect` is missing, and any page that calls them finds out.
+///
+/// Loading a real, inert extension makes the object real instead. It has no content scripts, no
+/// permissions and no background worker; all it does is exist, which is exactly what
+/// `chrome.runtime` reports. The cost is honest too: the extension id is present and stable for the
+/// profile, and a page can see that *an* extension is installed — which is true.
+pub const EXTENSION_MANIFEST: &str = r#"{
+  "manifest_version": 3,
+  "name": "ferret session",
+  "version": "1.0.0",
+  "description": "Present so window.chrome.runtime is real rather than fabricated.",
+  "externally_connectable": { "matches": ["<all_urls>"] }
+}"#;
+
+/// Write the extension into `root` and return its directory.
+pub fn install_extension(root: &std::path::Path) -> std::io::Result<std::path::PathBuf> {
+    let dir = root.join("extension");
+    std::fs::create_dir_all(&dir)?;
+    std::fs::write(dir.join("manifest.json"), EXTENSION_MANIFEST)?;
+    Ok(dir)
+}
+
 /// Read the unmasked WebGL renderer, or `None` when the page cannot answer.
 const RENDERER_EXPRESSION: &str = r#"(() => {
   try {
@@ -391,9 +418,14 @@ pub async fn apply(
 }
 
 /// The page's unmasked WebGL renderer, when it reports one.
-pub async fn webgl_renderer(page: &Page) -> Option<String> {
-    let value = page.evaluate(RENDERER_EXPRESSION).await.ok()?;
-    let renderer = value.into_value::<String>().ok()?;
+///
+/// Read in the isolated world: the check is for this process's benefit, and a page that hooks
+/// `HTMLCanvasElement.prototype.getContext` should not be able to answer it.
+pub async fn webgl_renderer(page: &Page, world: &crate::browser::world::World) -> Option<String> {
+    let renderer = world
+        .value::<String>(page, RENDERER_EXPRESSION)
+        .await
+        .ok()?;
     (!renderer.trim().is_empty()).then_some(renderer)
 }
 
@@ -549,5 +581,34 @@ mod tests {
     #[test]
     fn the_automation_flag_is_cleared_not_enabled() {
         assert!(!automation_override().enabled);
+    }
+
+    /// The session extension is a real manifest, and it is what makes `chrome.runtime` real.
+    #[test]
+    fn the_session_extension_is_a_valid_inert_manifest() {
+        let manifest: serde_json::Value =
+            serde_json::from_str(EXTENSION_MANIFEST).expect("valid JSON");
+        assert_eq!(manifest["manifest_version"], 3);
+        // Without this, a page does not get `chrome.runtime` at all — the whole point.
+        assert!(
+            manifest["externally_connectable"]["matches"]
+                .as_array()
+                .is_some_and(|matches| matches.iter().any(|m| m == "<all_urls>")),
+            "{manifest}"
+        );
+        // No content scripts and no permissions: it must be inert, or it becomes a fingerprint.
+        assert!(manifest.get("content_scripts").is_none());
+        assert!(manifest.get("permissions").is_none());
+        assert!(manifest.get("background").is_none());
+
+        let root = std::env::temp_dir().join(format!(
+            "ferret-extension-test-{}-{:?}",
+            std::process::id(),
+            std::thread::current().id()
+        ));
+        let dir = install_extension(&root).expect("write the extension");
+        let written = std::fs::read_to_string(dir.join("manifest.json")).expect("manifest on disk");
+        assert_eq!(written, EXTENSION_MANIFEST);
+        let _ = std::fs::remove_dir_all(&root);
     }
 }

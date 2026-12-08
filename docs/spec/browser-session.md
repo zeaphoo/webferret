@@ -107,6 +107,8 @@ exchange and aborting the driver first leaves the command unanswered.
 | the profile is removed when the session ends, and when launch fails | `Drop` on the profile |
 | `--no-sandbox` appears only as root | the capability probe |
 | an external source's extra switches are appended | the source's own flags |
+| a hardened session loads an inert extension from its own temp directory, removed with the session | `stealth.md` (why `chrome.runtime` is real) |
+| every read runs in an isolated world, and `Runtime` is disabled before the document runs | `stealth.md`; pinned by `browser::world::tests::nothing_in_this_crate_evaluates_in_the_main_world` |
 | the settle loop needs two equal non-zero samples | a paused render is not read early |
 | a zero-length document is not settled | the shell case |
 | the settle budget is a ceiling | the loop's bound |

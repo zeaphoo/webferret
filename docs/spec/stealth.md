@@ -40,6 +40,8 @@ afterwards, like any other successful read.
 | layout | `Emulation.setDeviceMetricsOverride` (viewport = `screen` = 1280×800, DPR 1) | a window larger than its own screen, or a default 800×600 display |
 | focus | `Emulation.setFocusEmulationEnabled(true)` | a background page reporting `document.hasFocus() === false` |
 | init script | `navigator.webdriver` → `false`, `navigator.languages`, the notifications permission quirk, **on the prototypes**, with native-looking getters | own properties on `navigator`, `undefined` instead of `false`, and a patched getter whose `toString()` shows source |
+| driver reads | every evaluation moves into an isolated world, and `Runtime` is switched off before the document runs | a driver that serialises the document from the page's own realm, and a CDP client listening to the page's console |
+| extension | an inert MV3 extension is loaded, so `window.chrome.runtime` is the real object | a page that calls `chrome.runtime.sendMessage` and finds a `{}` |
 | post-render check | the unmasked WebGL renderer is read and logged when it is software | a hardening that did not take, reported instead of assumed |
 
 The platform token is compiled from the build target (`MacIntel`, `Win32`, `Linux x86_64`), so the
@@ -76,11 +78,38 @@ answers correctly is not touched at all**:
   the build this was measured on). The previous version replaced them with a three-entry fake whose
   `enabledPlugin` links and `length` did not round-trip — more detectable than the absence it was
   meant to fill.
-- **`window.chrome.runtime` is not fabricated.** Real Chrome has it only with an extension loaded; an
-  empty object is the shape of a patch.
+- **`window.chrome.runtime` is not fabricated — it is made real.** A hardened session loads an inert
+  MV3 extension (no content scripts, no permissions, no background worker) whose
+  `externally_connectable` lists `<all_urls>`; that is exactly the configuration under which Chrome
+  gives a web page `chrome.runtime`. The cost is honest: a page can see that *an* extension is
+  installed, because one is.
 - **WebGL strings are not rewritten from JS.** Piecemeal spoofing de-coheres from the rest of the
   fingerprint and is separately detectable. The GPU path is enabled at launch instead, and a host
   with no GPU keeps the SwiftShader renderer it honestly has — which is logged.
+
+## Where the driver's reads happen
+
+The driver's own evaluation path is `Runtime.evaluate` against the page's **main world** — the realm
+the page's scripts run in. A page can wrap the globals a driver touches
+(`XMLSerializer.prototype.serializeToString` is the cheapest) and watch a caller that is not its own
+code, and a client that keeps `Runtime` enabled is what a console trap catches.
+
+So this build does neither:
+
+* every read — the document, the doctype, text length, the WebGL probe, scroll and drag — runs in an
+  **isolated world** created with `Page.createIsolatedWorld`, which is a separate realm over the same
+  DOM. `window` is not shared, which costs nothing here because no page variable is ever read;
+* `Runtime.disable` is sent before the document's own scripts run, so no client is listening while
+  they execute. The world's context id comes from `createIsolatedWorld` directly, not from
+  `Runtime.executionContextCreated`, so the domain is not needed.
+
+A test pins the invariant from the source side: `page.evaluate` and `page.content` — the two calls
+that fill in the main world's context id — may not appear anywhere in the crate.
+
+The probe page measures it: it hooks `XMLSerializer.prototype.serializeToString` to write a
+`<meta name="ferret-main-world-read">` marker into the DOM, so a driver that serialises the document
+from the page's realm writes the marker into the very HTML it returns. Before this layer the marker
+appears (with the driver's stack); after it, it does not.
 
 ## What it looks like from inside
 
@@ -98,7 +127,8 @@ answers correctly is not touched at all**:
 | `screen` / viewport | `800×600` / `800×600` | `1280×800` / `1280×800` |
 | `document.hasFocus()` | `true` | `true` |
 | `navigator.plugins.length` | `3` (fake) | `5` (the browser's own) |
-| `window.chrome.runtime` | `{}` (fake) | absent, as on a browser without extensions |
+| `window.chrome.runtime` | `{}` (fake) | the real object: `connect`/`sendMessage` present, `id` absent as for any web page |
+| main-world read marker in the HTML | present (with the driver's stack) | absent |
 | console trap fires | no | no |
 
 The console trap is the interesting one: it is the cheapest page-side detector of a CDP client that
@@ -110,10 +140,14 @@ gap below is real but not demonstrated by this probe. It is measured, not assume
 - **CAPTCHA solving.** There is no solver, no AI-vision challenge pass, and no automated checkbox
   gesture. `mode=stealth` may get past a passive bot wall; it cannot answer a challenge that requires
   a human.
-- **Driver-level patching.** The driver enables `Runtime` on attach and evaluates in the page's main
-  world; neither is patched here. The console trap above does not fire, so the leak is not
-  demonstrated by the probes this build runs — it is named rather than papered over, and closing it
-  means an isolated-world evaluation path (or a driver that never enables `Runtime`).
+- **The driver still sends `Runtime.enable` on attach.** This build disables the domain before the
+  document runs and never evaluates in the main world, so the window in which a page could observe a
+  listener is closed — but the command itself is still sent, because it is hard-wired in
+  `chromiumoxide`'s frame initialisation. Removing it needs a patched driver or a hand-written CDP
+  client.
+- **The init script still runs in the main world.** It has to: its whole job is to change what the
+  page sees. What it installs is a coherent descriptor set, not a wrapper the page can detect by
+  calling something the wrapper forgot to forward.
 - **WebGL/Canvas spoofing.** See above: enabling the real GPU path is preferred to rewriting strings.
 - **Human-like interaction.** No mouse-path, scroll or timing simulation.
 - **A guaranteed outcome.** A wall may still block, and that is reported as `blocked_by_challenge`
@@ -141,6 +175,9 @@ gap below is real but not demonstrated by this probe. It is measured, not assume
 | the client hints are derived from the UA that was set | `stealth::tests::the_client_hints_follow_the_user_agent_that_was_set` |
 | `screen` and the viewport are one value | `stealth::tests::the_screen_and_the_viewport_are_the_same_size` |
 | the automation flag is cleared, not set | `stealth::tests::the_automation_flag_is_cleared_not_enabled` |
-| a hardened page reports `webdriver === false`, no own properties on `navigator`, coherent UA-CH, matching screen/viewport, focus, and no fabricated `chrome.runtime` | `tests/stealth_probes.rs::a_hardened_session_presents_a_coherent_fingerprint` (ignored: needs a browser) |
+| nothing in the crate evaluates in the main world | `browser::world::tests::nothing_in_this_crate_evaluates_in_the_main_world` |
+| a missing world context is recognised and retried | `browser::world::tests::a_missing_context_is_recognised_in_the_shapes_cdp_uses` |
+| the session extension is inert and lists `<all_urls>` | `stealth::tests::the_session_extension_is_a_valid_inert_manifest` |
+| a hardened page reports `webdriver === false`, no own properties on `navigator`, coherent UA-CH, matching screen/viewport, focus, a real `chrome.runtime`, and no main-world read marker | `tests/stealth_probes.rs::a_hardened_session_presents_a_coherent_fingerprint` (ignored: needs a browser) |
 | a software renderer is recognised | `stealth::tests::a_software_renderer_is_recognised` |
 | a real hardened page reports `webdriver === false`, no own properties on `navigator`, a non-headless UA and the host platform | `tests/browser_actions.rs::a_stealth_session_does_not_advertise_automation` (ignored: needs a browser) |

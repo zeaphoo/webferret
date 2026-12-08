@@ -19,6 +19,7 @@
 
 pub mod cft;
 pub mod session;
+pub mod world;
 
 use std::path::{Path, PathBuf};
 
@@ -27,6 +28,7 @@ use ferret_core::{ErrorCode, Stage, ToolError};
 
 pub use cft::{DownloadSize, Platform};
 pub use session::{BrowserSession, PAGE_POOL_LIMIT, PageContent, RenderError, RenderOptions};
+pub use world::World;
 
 /// Where a browser came from.
 ///
