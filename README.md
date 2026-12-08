@@ -9,15 +9,6 @@ machine, keeps its state in a local SQLite file, and speaks the same tool contra
 
 No account. No hosted backend. No per-call pricing.
 
-### 中文简介
-
-webferret 是给 AI agent 用的**一体化 web 工具**：搜索、抓取、爬取、结构化抽取、缓存检索、相似页查找、
-文本 diff、页面变更监控——八个工具一套契约，同时提供 CLI、MCP（stdio 与 HTTP）和 REST 四种调用方式。
-
-它完全跑在你自己机器上：页面、搜索结果、监控任务和配置只写入本地 SQLite（`~/.ferret`），默认不需要任何
-API key，没有云端后端，也没有按次计费。唯一的可选下载是给 JavaScript 重页面用的 Chrome。它不向任何
-远程服务上报数据——没有远端遥测，也没有"某个 webferret 服务"，因为它不存在。
-
 ## Why webferret
 
 - **No API keys required.** The default engine pool works out of the box. Optional keys for Brave,
