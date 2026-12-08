@@ -1,4 +1,4 @@
-//! The ops verbs: `status`, `health`, `doctor`, `verify`.
+//! The ops verbs: `status`, `health`, `doctor`, `verify`, `warmup`.
 //!
 //! Four questions, four answers, and one rule they share: **an absent capability says so**. This
 //! build has no search sidecar, no cross-encoder, no embedding model and no `init` command, and each
@@ -16,9 +16,11 @@ pub mod doctor;
 pub mod health;
 pub mod status;
 pub mod verify;
+pub mod warmup;
 
 pub use agents::{ConnectedAgent, home_dir, read_connected_agents};
-pub use doctor::{Check, DoctorReport, doctor};
+pub use doctor::{Check, DoctorReport, Fix, FixAction, doctor};
 pub use health::{HealthProbe, HealthReport, probe_daemon};
 pub use status::{CacheTotals, StatusBag, cache_totals, format_status, status, status_with_home};
 pub use verify::{Capability, VerifyReport, verify};
+pub use warmup::{Warmup, WarmupCheck, warmup};

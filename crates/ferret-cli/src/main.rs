@@ -419,8 +419,15 @@ enum Command {
         #[arg(long)]
         json: bool,
     },
-    /// Print the effective configuration
-    Config,
+    /// Print the effective configuration, or write one value into the config file
+    Config {
+        /// Write a key: --set learn_routing=false (repeatable)
+        #[arg(long = "set", value_name = "KEY=VALUE")]
+        set: Vec<String>,
+        /// Remove a key from the config file (repeatable)
+        #[arg(long = "unset", value_name = "KEY")]
+        unset: Vec<String>,
+    },
     /// Manage the browser engine used by `fetch`
     Browser {
         #[command(subcommand)]
@@ -462,6 +469,18 @@ enum Command {
     },
     /// Check every subsystem and say what would fix what is broken
     Doctor {
+        /// Carry out the fixes this build can run itself (currently: the browser install)
+        #[arg(long)]
+        fix: bool,
+        /// With --fix, print what would run and change nothing
+        #[arg(long)]
+        dry_run: bool,
+        /// Emit one JSON document on stdout
+        #[arg(long)]
+        json: bool,
+    },
+    /// Pay the one-time costs (store, HTTP client, browser launch) before the first request
+    Warmup {
         /// Emit one JSON document on stdout
         #[arg(long)]
         json: bool,
@@ -1570,10 +1589,18 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
             }
         }
 
-        Command::Doctor { json } => {
+        Command::Doctor { fix, dry_run, json } => {
             let report = ferret_ops::doctor(&config);
+            let mut applied = Vec::new();
+            if fix || dry_run {
+                applied = apply_fixes(&config, &report.fixes, dry_run).await?;
+            }
             if json {
-                print_json(&serde_json::to_value(&report)?)?;
+                let mut value = serde_json::to_value(&report)?;
+                if fix || dry_run {
+                    value["applied"] = serde_json::to_value(&applied)?;
+                }
+                print_json(&value)?;
             } else {
                 for check in &report.checks {
                     let mark = match check.status {
@@ -1586,8 +1613,42 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
                 for fix in &report.fixes {
                     eprintln!("  fix {}: {}", fix.check, fix.command);
                 }
+                for entry in &applied {
+                    let verb = if entry.ran { "ran" } else { "would run" };
+                    let outcome = if entry.ok { "ok" } else { "failed" };
+                    eprintln!("  {verb} {}: {outcome} — {}", entry.check, entry.detail);
+                }
             }
-            Ok(ExitCode::from(report.exit_code as u8))
+            // A fix that was requested and failed is a failed run, even when the probe list is
+            // unchanged: the caller asked for a repair, not for a report.
+            let failed_fix = applied.iter().any(|entry| entry.ran && !entry.ok);
+            let code = if failed_fix {
+                1
+            } else {
+                report.exit_code as u8
+            };
+            Ok(ExitCode::from(code))
+        }
+
+        Command::Warmup { json } => {
+            let report = ferret_ops::warmup(&config).await;
+            if json {
+                print_json(&serde_json::to_value(&report)?)?;
+            } else {
+                for check in &report.checks {
+                    let mark = match check.status {
+                        "ok" => "✓",
+                        "failed" => "✗",
+                        _ => "⊘",
+                    };
+                    eprintln!(
+                        "{mark} {} ({} ms): {}",
+                        check.name, check.elapsed_ms, check.detail
+                    );
+                }
+                eprintln!("warmup finished in {} ms", report.elapsed_ms);
+            }
+            Ok(ExitCode::from(u8::from(!report.ok)))
         }
 
         Command::Verify { json } => {
@@ -1620,8 +1681,32 @@ async fn run(cli: Cli) -> anyhow::Result<ExitCode> {
             Ok(ExitCode::SUCCESS)
         }
 
-        Command::Config => {
-            print_json(&serde_json::to_value(&config)?)?;
+        Command::Config { set, unset } => {
+            if set.is_empty() && unset.is_empty() {
+                print_json(&serde_json::to_value(&config)?)?;
+                return Ok(ExitCode::SUCCESS);
+            }
+            let mut sets = Vec::with_capacity(set.len());
+            for entry in &set {
+                let Some((key, value)) = entry.split_once('=') else {
+                    eprintln!("ferret: --set expects KEY=VALUE, got {entry:?}");
+                    return Ok(ExitCode::from(EXIT_USAGE));
+                };
+                if key.trim().is_empty() {
+                    eprintln!("ferret: --set needs a key before the '='");
+                    return Ok(ExitCode::from(EXIT_USAGE));
+                }
+                sets.push((key.trim().to_string(), value.to_string()));
+            }
+            let env: std::collections::BTreeMap<String, String> = std::env::vars().collect();
+            let path = ferret_config::config_file_path(&env);
+            let outcome = ferret_config::edit::edit(&path, &sets, &unset, &env)?;
+            print_json(&serde_json::json!({
+                "path": outcome.path,
+                "written": outcome.written,
+                "changed": outcome.changed,
+                "notes": outcome.notes,
+            }))?;
             Ok(ExitCode::SUCCESS)
         }
 
@@ -1936,6 +2021,81 @@ fn parse_vertical(raw: &str) -> Option<ferret_core::Vertical> {
 /// The reference's CLI verbs map onto the tool's actions, and every mutation carries the same
 /// caveat: a one-shot process has no resident scheduler, so a job created here does not fire on
 /// its own. Saying so is better than a write that looks like it did something it did not.
+/// One attempted fix, for the report.
+#[derive(Debug, Clone, serde::Serialize)]
+struct AppliedFix {
+    check: String,
+    command: String,
+    /// False for a dry run: the command was planned, not executed.
+    ran: bool,
+    ok: bool,
+    detail: String,
+}
+
+/// Run the fixes `doctor` asked for, where this build has an operation behind them.
+///
+/// The set is closed (`FixAction`), not the report's `command` string: a diagnostic is data, and
+/// executing its text through a shell would make every report a potential command injection.
+async fn apply_fixes(
+    config: &Config,
+    fixes: &[ferret_ops::Fix],
+    dry_run: bool,
+) -> anyhow::Result<Vec<AppliedFix>> {
+    let mut applied = Vec::new();
+    for fix in fixes {
+        let Some(action) = fix.action else {
+            applied.push(AppliedFix {
+                check: fix.check.clone(),
+                command: fix.command.clone(),
+                ran: false,
+                ok: false,
+                detail: "no operation in this build; run the command yourself".to_string(),
+            });
+            continue;
+        };
+        if dry_run {
+            applied.push(AppliedFix {
+                check: fix.check.clone(),
+                command: fix.command.clone(),
+                ran: false,
+                ok: true,
+                detail: "dry run: nothing was changed".to_string(),
+            });
+            continue;
+        }
+        match action {
+            ferret_ops::FixAction::InstallBrowser => {
+                let fetcher = Fetcher::from_config(config)?;
+                let manager = fetcher.browser();
+                match manager
+                    .install(&ferret_http::HttpClient::new(config)?, None)
+                    .await
+                {
+                    Ok(installed) => applied.push(AppliedFix {
+                        check: fix.check.clone(),
+                        command: fix.command.clone(),
+                        ran: true,
+                        ok: true,
+                        detail: format!(
+                            "installed {} at {}",
+                            installed.version,
+                            installed.executable.display()
+                        ),
+                    }),
+                    Err(error) => applied.push(AppliedFix {
+                        check: fix.check.clone(),
+                        command: fix.command.clone(),
+                        ran: true,
+                        ok: false,
+                        detail: error.to_string(),
+                    }),
+                }
+            }
+        }
+    }
+    Ok(applied)
+}
+
 async fn run_watch(config: &Config, action: WatchAction) -> anyhow::Result<ExitCode> {
     if !config.cache_enabled {
         eprintln!(

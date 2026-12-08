@@ -6,7 +6,7 @@ A report of
 { status, exitCode, version, install_channel, checks[], fixes[] }
 ```
 
-where `checks[]` is `{ name, status, fixable, detail }` and `fixes[]` is `{ check, command }`.
+where `checks[]` is `{ name, status, fixable, detail }` and `fixes[]` is `{ check, command, action? }`.
 `status` is `ok` when no check failed — `skipped` never counts — and `exitCode` follows it: `0` or `1`.
 
 Field names are mixed case on purpose: `exitCode` is camel and `install_channel` is snake, because
@@ -51,6 +51,26 @@ the meaning of the field.
 The invariant that does hold: **every entry in `fixes` names a check that is not `ok`, and carries a
 non-empty command.** A fix for something that is fine is a command that does nothing.
 
+## `doctor --fix`
+
+`fixes[]` entries carry an optional `action`: the operation this build can carry out itself. It is a
+**closed set** (`install_browser`, today the only member), not a shell string — a report is data, and
+running its `command` field through a shell would turn a diagnostic into an execution primitive.
+
+| invocation | what happens |
+|---|---|
+| `doctor` | the report, unchanged |
+| `doctor --fix --dry-run` | the report plus `applied[]`, with `ran: false` and `ok: true` for each planned fix; nothing is downloaded |
+| `doctor --fix` | the report plus `applied[]`, each entry `{check, command, ran, ok, detail}` |
+
+A fix with no `action` is reported as `ran: false, ok: false` with the detail "no operation in this
+build; run the command yourself" — the honest answer for a fix that is a sentence rather than an
+operation. `doctor --fix` exits `1` when a fix it ran failed, even if the probe list was already
+`failed`: the caller asked for a repair, not for a report.
+
+The report shape without `--fix` is byte-identical to the captured one: `action` and `applied` are
+omitted when absent.
+
 ## `install_channel`
 
 The reference reports `npm-or-source`. This build is a Cargo binary or a checkout, and
@@ -67,3 +87,4 @@ The reference reports `npm-or-source`. This build is a Cargo binary or a checkou
 | every fix names a non-ok check and a non-empty command | the fix rule |
 | a `fixable` check with nothing wrong contributes no fix | the two facts, distinguished |
 | the skipped subsystems each carry a reason | "not installed" is an answer |
+| a dry run plans the fix and changes nothing | `ferret-cli/tests/offline_commands.rs::doctor_dry_run_plans_the_fix_without_running_it` |

@@ -82,6 +82,9 @@ ferret extract https://stackoverflow.com/questions/1 --mode site
 ferret crawl https://example.com --max-depth 2 --max-pages 20
 ferret cache ls --limit 10
 ferret embed --limit 100
+ferret warmup
+ferret config --set learn_routing=false
+ferret doctor --fix --dry-run
 ferret watch add https://example.com --interval 3600
 ferret diff --old "$OLD_TEXT" --new "$NEW_TEXT"
 ferret fetch https://example.com --actions '[{"type":"click","selector":"#more"}]' --screenshot --screenshot-out shot.png

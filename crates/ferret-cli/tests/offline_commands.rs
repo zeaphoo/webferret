@@ -137,6 +137,7 @@ fn help_names_the_new_commands() {
     let text = String::from_utf8_lossy(&output.stdout);
     assert!(text.contains("pack"), "{text}");
     assert!(text.contains("open"), "{text}");
+    assert!(text.contains("warmup"), "{text}");
 }
 
 /// A tiny blocking HTTP server for the CLI clone test. It stops after a fixed number of requests,
@@ -267,4 +268,105 @@ fn clone_no_render_writes_a_script_free_mirror() {
         200
     );
     let _ = std::fs::remove_dir_all(out);
+}
+
+/// `ferret config --set` writes a file the loader reads back, and refuses a key it would ignore.
+#[test]
+fn config_set_writes_a_value_and_refuses_an_unknown_key() {
+    let data_dir = temp_dir("config");
+    let run = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_ferret"))
+            .args(args)
+            .env("FERRET_DATA_DIR", &data_dir)
+            .output()
+            .expect("run ferret config")
+    };
+
+    let set = run(&["config", "--set", "learn_routing=false"]);
+    assert!(
+        set.status.success(),
+        "config --set failed: {}",
+        String::from_utf8_lossy(&set.stderr)
+    );
+    let printed: serde_json::Value =
+        serde_json::from_slice(&set.stdout).expect("one JSON document on stdout");
+    assert_eq!(printed["written"], true);
+    assert_eq!(printed["changed"][0], "learn_routing");
+
+    let file = std::fs::read_to_string(data_dir.join("config.toml")).expect("config file");
+    assert!(file.contains("learn_routing = false"), "{file}");
+
+    // The effective configuration now says false, through the same loader every command uses.
+    let show = run(&["config"]);
+    let effective: serde_json::Value =
+        serde_json::from_slice(&show.stdout).expect("the effective config");
+    assert_eq!(effective["learn_routing"], false);
+
+    // A typo is refused by name, and the file is left alone.
+    let bad = run(&["config", "--set", "learn_routin=false"]);
+    assert!(!bad.status.success(), "an unknown key must fail");
+    let message = String::from_utf8_lossy(&bad.stderr);
+    assert!(message.contains("unknown config key"), "{message}");
+    let after = std::fs::read_to_string(data_dir.join("config.toml")).expect("config file");
+    assert_eq!(after, file, "a refused edit must not rewrite the file");
+}
+
+/// `ferret warmup` prepares what is local and reports an absent browser as skipped, not failed.
+#[test]
+fn warmup_reports_the_local_costs_and_never_fails_on_an_absent_browser() {
+    let data_dir = temp_dir("warmup");
+    let output = Command::new(env!("CARGO_BIN_EXE_ferret"))
+        .args(["warmup", "--json"])
+        .env("FERRET_DATA_DIR", &data_dir)
+        .env_remove("FERRET_BROWSER_PATH")
+        .output()
+        .expect("run ferret warmup");
+    assert!(
+        output.status.success(),
+        "warmup failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let report: serde_json::Value =
+        serde_json::from_slice(&output.stdout).expect("one JSON document on stdout");
+    assert_eq!(report["ok"], true, "{report}");
+    let names: Vec<&str> = report["checks"]
+        .as_array()
+        .expect("checks")
+        .iter()
+        .map(|check| check["name"].as_str().unwrap_or_default())
+        .collect();
+    assert_eq!(
+        names,
+        vec!["store", "http", "browser", "models"],
+        "{report}"
+    );
+    assert!(data_dir.join("cache.db").is_file(), "the store was created");
+}
+
+/// `doctor --fix --dry-run` prints what it would do and changes nothing.
+#[test]
+fn doctor_dry_run_plans_the_fix_without_running_it() {
+    let data_dir = temp_dir("doctor-dry");
+    let output = Command::new(env!("CARGO_BIN_EXE_ferret"))
+        .args(["doctor", "--fix", "--dry-run", "--json"])
+        .env("FERRET_DATA_DIR", &data_dir)
+        .env_remove("FERRET_BROWSER_PATH")
+        .output()
+        .expect("run ferret doctor");
+    let report: serde_json::Value =
+        serde_json::from_slice(&output.stdout).expect("one JSON document on stdout");
+    let applied = report["applied"].as_array().expect("an applied array");
+    // With no browser on this machine the browser fix is the one planned; a machine that has one
+    // plans nothing, which is also correct.
+    for entry in applied {
+        assert_eq!(entry["ran"], false, "{entry}");
+        assert_eq!(entry["ok"], true, "{entry}");
+    }
+    assert!(
+        !data_dir.join("browsers").exists()
+            || std::fs::read_dir(data_dir.join("browsers"))
+                .map(|mut dir| dir.next().is_none())
+                .unwrap_or(true),
+        "a dry run must not install anything"
+    );
 }

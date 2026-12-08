@@ -100,6 +100,9 @@ context: |
     ✓ m24-site-extractors     GitHub, Stack Exchange, five documentation profiles, Reddit,
                              YouTube and Amazon read in their own shape; `mode=site` answers
                              the record and `fetch.extractor` names the pass that ran.
+    ✓ m25-ops-compensation    `config --set/--unset` (validated, atomic, 0600), `doctor --fix
+                             [--dry-run]` over a closed action set, and `warmup` for the local
+                             cold-start costs.
       (surface settled: eight tools, three transports, four ops verbs)
 
   Ordering principle: the unmeasured thing moves up. Storage precedes more search
@@ -184,6 +187,13 @@ context: |
     re-stated in `BASE_FLAGS`. That list is now OURS — a new Chromium that needs another operational
     switch will not get it from the driver, so a launch regression is the failure mode to watch. Do
     not delete `disable_default_args` to "fix" a launch without re-checking the flag list.
+  - `doctor --fix` runs only the actions in `FixAction` (today: the browser install). A fix that is a
+    sentence is reported as `ran: false, ok: false` with "run the command yourself". Do not make it
+    execute `fixes[].command` through a shell: the report is data.
+  - `warmup` contacts nothing: the model services are reported as configured and explicitly "not
+    contacted", and no search is run. Do not turn it into a smoke test — that is `verify`.
+  - `config --set` validates the file without the environment, so a shell variable can still win at
+    runtime; the outcome says so in `notes`. Do not "fix" that by writing the variable's value.
   - Site extractors read the markup a site ships, not a rendered page. Modern Reddit's client
     renders the thread in JavaScript, so `reddit` usually declines there — that is the browser
     rung's job, not this one's. Do not describe the extractor as reading reddit.com threads.

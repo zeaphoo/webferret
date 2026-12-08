@@ -1,3 +1,5 @@
+pub mod edit;
+
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
@@ -568,25 +570,28 @@ pub enum ConfigError {
     NotParsable { field: &'static str, value: String },
 }
 
+/// The config file this process reads: `FERRET_CONFIG`, else `<data dir>/config.toml`.
+///
+/// The directory is resolved from the environment only: a `data_dir` inside the file cannot decide
+/// where the file is, which is the usual convention and avoids a chicken-and-egg read. One function
+/// so the reader and the writer (`ferret config --set`) cannot disagree about the path.
+pub fn config_file_path(env: &BTreeMap<String, String>) -> PathBuf {
+    let probe_dir = env
+        .get("FERRET_DATA_DIR")
+        .filter(|v| !v.trim().is_empty())
+        .map(|v| expand_tilde(v))
+        .unwrap_or_else(default_data_dir);
+    env.get("FERRET_CONFIG")
+        .filter(|v| !v.trim().is_empty())
+        .map(|v| expand_tilde(v))
+        .unwrap_or_else(|| probe_dir.join("config.toml"))
+}
+
 impl Config {
     /// Read the process environment and the config file, then resolve.
     pub fn load() -> Result<Self, ConfigError> {
         let env: BTreeMap<String, String> = std::env::vars().collect();
-
-        // The config path itself may depend on the data directory, so resolve
-        // that one knob first from the environment only. A `data_dir` in the file
-        // cannot influence where the file is, which is the usual convention and
-        // avoids a chicken-and-egg read.
-        let probe_dir = env
-            .get("FERRET_DATA_DIR")
-            .filter(|v| !v.trim().is_empty())
-            .map(|v| expand_tilde(v))
-            .unwrap_or_else(default_data_dir);
-        let path = env
-            .get("FERRET_CONFIG")
-            .filter(|v| !v.trim().is_empty())
-            .map(|v| expand_tilde(v))
-            .unwrap_or_else(|| probe_dir.join("config.toml"));
+        let path = config_file_path(&env);
 
         let file = if path.is_file() {
             Some(

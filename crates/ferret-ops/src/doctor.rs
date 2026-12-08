@@ -64,6 +64,24 @@ impl Check {
 pub struct Fix {
     pub check: String,
     pub command: String,
+    /// The fix this build can carry out itself, when there is one.
+    ///
+    /// Absent for a fix that is a sentence rather than an operation: `doctor --fix` runs what is
+    /// typed here and prints the rest, so "we cannot do this one" is never silent. Omitted from the
+    /// wire when absent, which keeps the captured report byte-identical.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub action: Option<FixAction>,
+}
+
+/// What `doctor --fix` can actually do.
+///
+/// A closed set of operations, not a shell string: a report is data, and running its `command` field
+/// through a shell would turn a diagnostic into an execution primitive.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FixAction {
+    /// Download and unpack the managed browser (`ferret browser install`).
+    InstallBrowser,
 }
 
 /// What `ferret doctor` reports.
@@ -188,6 +206,7 @@ fn check_browser(config: &Config, fixes: &mut Vec<Fix>) -> Option<Check> {
             fixes.push(Fix {
                 check: "browser".to_string(),
                 command: "ferret browser install".to_string(),
+                action: Some(FixAction::InstallBrowser),
             });
             Some(Check::skipped_fixable(
                 "browser",
@@ -335,6 +354,7 @@ mod tests {
         fixes.push(Fix {
             check: "browser".to_string(),
             command: "ferret browser install".to_string(),
+            action: Some(FixAction::InstallBrowser),
         });
         assert_eq!(fixes.len(), 1, "only a pending fix is a fix");
     }

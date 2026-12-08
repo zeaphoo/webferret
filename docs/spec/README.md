@@ -64,6 +64,8 @@ specification that no longer matches the code is a documentation bug, not an opt
 | `tls-tier.md` | the impersonating client in the fetch ladder, and its three modes | `ferret-fetch/src/lib.rs`, `ferret-tls` |
 | `tokens.md` | measuring, cutting, and spending one budget across rows | `ferret-core/src/tokens.rs` |
 | `url-normalisation.md` | what counts as "the same page", quirks included | `ferret-store/src/url.rs` |
+| `config-edit.md` | `config --set/--unset`: validation before write, refusal by name, `0600` | `ferret-config/src/edit.rs` |
+| `warmup.md` | the one-time local costs, and what is deliberately not contacted | `ferret-ops/src/warmup.rs` |
 | `verify.md` | what `verify` probes, and why `skipped` passes | `ferret-ops/src/verify.rs` |
 | `watch.md` | a URL, an interval, and a check that runs on request | `ferret-store/src/watch.rs`, `ferret-fetch/src/watch.rs` |
 
